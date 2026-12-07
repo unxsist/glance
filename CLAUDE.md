@@ -5,12 +5,14 @@ Glance turns ESP32-2432S024 touch boards (320x240, USB serial) into desk-side sc
 ## How it fits together
 
 - **The Mac renders, the board displays.** Every screen is drawn on the Mac into a 320x240 bitmap by pure-Swift code, diffed, compressed and streamed to the board over USB serial. The board sends touches back. The firmware is a thin client; it only draws its own idle clock.
-- `app/Sources/GlanceCore`: all logic that can be platform-neutral, and it must stay that way (Foundation only, no AppKit, SwiftUI or CoreGraphics). It builds and is tested on Linux.
-  - `Graphics/`: `Canvas` (drawing), `Bitmap` (+ QOI), `Font`, `Assets`, `PNG`.
-  - `UI/`: `Screen` protocol, `Deck` (pages, swipes, overlays), `Theme`, `HUD` (the shared widget kit), `Gallery` (every screen with sample data).
-  - `OpenCode/`: client for the OpenCode 2 server.
+- The Swift package in `app/` is split into platform-neutral libraries (Foundation only: no AppKit, SwiftUI or CoreGraphics), each with its own test target, all built and tested on Linux:
+  - `GlanceCore`: `Graphics/` (`Canvas`, `Bitmap` + QOI, `Font`, `Assets`, `PNG`), `UI/` (`Screen` protocol, `Deck` for pages and swipes, `Theme`, `HUD` widget kit, `Gallery` of every screen with sample data), `ByteTransport`.
+  - `GlanceProtocol`: the wire protocol to the boards (framing, frame encoder, virtual board, session state machine).
+  - `GlanceCockpit`: OpenCode 2 client, live event stream, cockpit state store.
+  - `GlanceControl`: what agents use to drive a board (cards, draw commands, HTTP API, MCP).
+  - `GlanceSerial`: serial ports.
 - `app/Sources/Glance`: the macOS app (SwiftUI). Wrapped in `#if canImport(AppKit)`; on Linux it compiles to a stub.
-- `app/Sources/glance-sim`: renders screens to PNG on any OS.
+- Tools: `glance-sim` (renders screens to PNG on any OS), `glance-proto`, `glance-watch`, `glancectl`.
 - `app/Assets`: runtime assets. `fonts/*.gfont` are built by `scripts/build-fonts.py`; `img/*.qoi` are images.
 - `firmware/`: the ESP32 firmware. `docs/`: protocol and other specs.
 
@@ -19,7 +21,7 @@ Glance turns ESP32-2432S024 touch boards (320x240, USB serial) into desk-side sc
 ```sh
 source ~/.local/share/swiftly/env.sh        # puts swift on PATH on the Linux dev box
 cd app
-swift build && swift test                   # Linux: GlanceCore, tests, glance-sim
+swift build && swift test                   # Linux: all libraries, tests and tools
 .build/debug/glance-sim list
 .build/debug/glance-sim render <id|all> --out /tmp/x --scale 3    # then open the PNG and look at it
 .build/debug/glance-sim frames <id> --out /tmp/x --fps 10 --seconds 3
@@ -28,7 +30,7 @@ swift build && swift test                   # Linux: GlanceCore, tests, glance-s
 
 **Look at what you draw.** Any change to a screen or to `HUD` is verified by rendering it with `glance-sim` and reading the PNG. A screen that has not been looked at is not done. Check: nothing overlaps or is cut off, text is readable at 1x (the panel is 2.4"), touch targets are at least 44 px tall.
 
-The macOS app cannot be run on the dev box, only compiled. Keep app code thin and push logic into `GlanceCore`, where it can be tested. Say plainly in your report what was only compiled and never run.
+The macOS app cannot be run on the dev box, only compiled. Keep app code thin and push logic into the libraries, where it can be tested. Say plainly in your report what was only compiled and never run.
 
 ## Screens
 
@@ -51,6 +53,6 @@ Prompts live in `art/jobs/*.prompt` and say `$imagegen`. Jobs can stop early on 
 
 - Swift 6 toolchain, language mode 5. No third-party Swift packages without asking.
 - Comments explain why, not what. Public API gets a doc comment.
-- Tests live in `app/Tests/GlanceCoreTests`, one file per area. Run the whole suite before you finish.
+- Tests live in `app/Tests/<Library>Tests`. Run the whole suite before you finish.
 - Do not weaken or delete a failing test to get green; fix the cause or report it.
 - User-facing text is plain and short; the HUD shows uppercase labels, so write labels that read well in caps.

@@ -1,9 +1,22 @@
 // swift-tools-version: 6.0
 import PackageDescription
 
-// GlanceCore is platform-neutral and unit-tested on Linux and macOS.
-// Glance is the macOS app; on other hosts it compiles to a stub so
-// `swift test` keeps working everywhere.
+// Every library here is platform-neutral (Foundation only) and is built and
+// tested on Linux as well as macOS. Only the `Glance` app target is macOS
+// code; on other hosts it compiles to a stub so `swift test` works anywhere.
+let v5: [SwiftSetting] = [.swiftLanguageMode(.v5)]
+
+func library(_ name: String, _ dependencies: [Target.Dependency] = ["GlanceCore"]) -> [Target] {
+    [
+        .target(name: name, dependencies: dependencies, swiftSettings: v5),
+        .testTarget(name: name + "Tests", dependencies: [.byName(name: name)] + dependencies, swiftSettings: v5),
+    ]
+}
+
+func tool(_ name: String, _ dependencies: [Target.Dependency]) -> Target {
+    .executableTarget(name: name, dependencies: dependencies, swiftSettings: v5)
+}
+
 let package = Package(
     name: "Glance",
     platforms: [.macOS("26.0")],
@@ -11,40 +24,22 @@ let package = Package(
         .executable(name: "Glance", targets: ["Glance"]),
         .library(name: "GlanceCore", targets: ["GlanceCore"]),
     ],
-    targets: [
-        .target(
-            name: "GlanceCore",
-            swiftSettings: [.swiftLanguageMode(.v5)]
-        ),
-        .executableTarget(
-            name: "Glance",
-            dependencies: ["GlanceCore"],
-            swiftSettings: [.swiftLanguageMode(.v5)]
-        ),
-        .executableTarget(
-            name: "glance-sim",
-            dependencies: ["GlanceCore"],
-            swiftSettings: [.swiftLanguageMode(.v5)]
-        ),
-        .executableTarget(
-            name: "glancectl",
-            dependencies: ["GlanceCore"],
-            swiftSettings: [.swiftLanguageMode(.v5)]
-        ),
-        .executableTarget(
-            name: "glance-watch",
-            dependencies: ["GlanceCore"],
-            swiftSettings: [.swiftLanguageMode(.v5)]
-        ),
-        .executableTarget(
-            name: "glance-proto",
-            dependencies: ["GlanceCore"],
-            swiftSettings: [.swiftLanguageMode(.v5)]
-        ),
-        .testTarget(
-            name: "GlanceCoreTests",
-            dependencies: ["GlanceCore"],
-            swiftSettings: [.swiftLanguageMode(.v5)]
-        ),
-    ]
+    targets:
+        // Drawing, fonts, assets, the screen runtime and the HUD kit.
+        library("GlanceCore", [])
+        // Wire protocol to the boards: framing, frame encoder, virtual board.
+        + library("GlanceProtocol")
+        // OpenCode client, live event stream and the cockpit state store.
+        + library("GlanceCockpit")
+        // What agents use to drive a board: cards, draw commands, HTTP API, MCP.
+        + library("GlanceControl")
+        // Serial ports: open, configure, read and write, watch for hot-plug.
+        + library("GlanceSerial")
+        + [
+            tool("Glance", ["GlanceCore", "GlanceProtocol", "GlanceCockpit", "GlanceControl", "GlanceSerial"]),
+            tool("glance-sim", ["GlanceCore"]),
+            tool("glance-proto", ["GlanceCore", "GlanceProtocol"]),
+            tool("glance-watch", ["GlanceCore", "GlanceCockpit"]),
+            tool("glancectl", ["GlanceCore", "GlanceControl"]),
+        ]
 )

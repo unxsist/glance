@@ -1,4 +1,5 @@
 #if canImport(AppKit) && canImport(SwiftUI)
+import GlanceCockpit
 import GlanceCore
 import SwiftUI
 

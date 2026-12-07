@@ -1,4 +1,5 @@
 import Foundation
+import GlanceCore
 
 /// What Glance knows about the local OpenCode server at one moment.
 public enum OpenCodeStatus: Equatable, Sendable {

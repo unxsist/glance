@@ -1,5 +1,6 @@
 #if canImport(AppKit) && canImport(SwiftUI)
 import AppKit
+import GlanceCockpit
 import GlanceCore
 import SwiftUI
 
@@ -36,6 +37,7 @@ struct GlanceApp: App {
 }
 #else
 import Foundation
+import GlanceCockpit
 import GlanceCore
 
 enum AppInfo {
