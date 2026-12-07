@@ -103,7 +103,6 @@ struct AccessTab: View {
         do {
             try CLITools.link(into: folder.url)
             linkMessage = (true, "Linked into \(folder.url.path)." + (folder.onPath ? "" : " Add it to your PATH to use the commands."))
-            path = path + []
         } catch {
             linkMessage = (false, "\(error)")
         }

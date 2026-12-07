@@ -40,7 +40,7 @@ jobs:
           ASAN_OPTIONS: detect_leaks=0
       - name: Test summary
         if: always()
-        run: grep -E "Executed [0-9]+ tests|Test run with" test-linux.log | tail -3 || true
+        run: .github/scripts/test-summary.sh test-linux.log
 
   macos:
     name: macOS · build, test, app, self-test, screenshots
@@ -57,9 +57,6 @@ jobs:
           uname -m
           swift --version
           xcodebuild -version
-      - name: Pseudo-terminal behaviour (diagnostic)
-        continue-on-error: true
-        run: cc -o /tmp/pty-check .github/scripts/pty-check.c && /tmp/pty-check
       - uses: actions/cache@v6
         with:
           path: app/.build
@@ -96,7 +93,7 @@ jobs:
         run: .github/scripts/capture.sh dist/Glance.app out/screens
       - name: Test summary
         if: always()
-        run: grep -E "Executed [0-9]+ tests|Test run with" test-macos.log | tail -3 || true
+        run: .github/scripts/test-summary.sh test-macos.log
       - uses: actions/upload-artifact@v7
         if: always()
         with:

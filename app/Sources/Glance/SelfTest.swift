@@ -175,7 +175,8 @@ final class SelfTest {
         if let service = OpenCodeDiscovery.discover() {
             probe(name: "local", service: service)
         } else {
-            let looked = OpenCodeDiscovery.registrationFiles().map(\.path).joined(separator: ", ")
+            var seen = Set<String>()
+            let looked = OpenCodeDiscovery.registrationFiles().map(\.path).filter { seen.insert($0).inserted }.joined(separator: ", ")
             line(.warn, "opencode", "no local OpenCode 2 server registered (looked in \(looked)); start OpenCode or its background service")
         }
         let config = CockpitConfig.standard()

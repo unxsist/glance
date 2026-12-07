@@ -100,10 +100,16 @@ final class SerialPortTests: XCTestCase {
         let closes = Locked([String]())
         port.onClose = { error in closes.mutate { $0.append(error.map { "\($0)" } ?? "clean") } }
         port.write(Data("bye".utf8))
+        // Queued bytes are drained before the descriptor closes. Read while
+        // it closes: macOS (BSD ttys) throws away what the far end has not
+        // read yet once the last descriptor is closed, so drained means read.
+        let drained = Locked(Data())
+        let reader = Thread { drained.mutate { $0 = pty.read(count: 3, timeout: 1) } }
+        reader.start()
         port.close()
         XCTAssertFalse(port.isOpen)
-        // Queued bytes are drained before the descriptor closes.
-        XCTAssertEqual(pty.read(count: 3, timeout: 1), Data("bye".utf8))
+        XCTAssertTrue(eventually(timeout: 2) { drained.current.count == 3 })
+        XCTAssertEqual(drained.current, Data("bye".utf8))
         XCTAssertTrue(eventually { closes.current == ["clean"] })
         port.close()          // idempotent
         port.write(Data([1])) // dropped, no crash
@@ -150,6 +156,12 @@ final class SerialPortTests: XCTestCase {
         let first = try open(pty)
         defer { first.close() }
         guard getuid() != 0 else { throw XCTSkip("root ignores TIOCEXCL") }
+        #if canImport(Darwin)
+        // Checked on a macOS 27 CI runner: a pty slave accepts TIOCEXCL and
+        // still lets the same user open it again. Real serial ports
+        // (IOSerialBSDClient) enforce it; this needs hardware to test.
+        throw XCTSkip("macOS pseudo-terminals accept TIOCEXCL but do not enforce it")
+        #endif
         XCTAssertThrowsError(try open(pty)) { error in
             XCTAssertEqual(error as? SerialPortError, .busy(path: pty.slavePath))
         }

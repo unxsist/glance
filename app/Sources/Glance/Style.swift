@@ -225,9 +225,10 @@ struct Chip: View {
         Text(text.uppercased())
             .font(HUDFont.label(10, bold: true))
             .tracking(0.8)
-            .foregroundStyle(palette.tone(tone))
-            .padding(.horizontal, 7)
-            .padding(.vertical, 3)
+            // Dark on the lit plate, the way the boards draw their chips.
+            .foregroundStyle(palette.background)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
             .background(PaintedFrame(name: "chip", tone: tone))
             .fixedSize()
     }

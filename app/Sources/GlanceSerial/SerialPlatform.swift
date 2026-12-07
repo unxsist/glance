@@ -34,6 +34,18 @@ enum SerialPlatform {
     static let IBSHIFT: UInt32 = 16
     #endif
 
+    #if canImport(Darwin)
+    static let TIOCOUTQ: UInt = 0x4004_7473        // _IOR('t', 115, int)
+    #else
+    static let TIOCOUTQ: UInt = 0x5411
+    #endif
+
+    /// Bytes the driver still holds for sending, or nil if it cannot say.
+    static func outputQueued(fd: Int32) -> Int? {
+        var count: Int32 = 0
+        return ioctl(fd, TIOCOUTQ, &count) == 0 ? Int(count) : nil
+    }
+
     static let TIOCM_DTR: Int32 = 0x002
     static let TIOCM_RTS: Int32 = 0x004
 

@@ -65,26 +65,64 @@ final class CaptureRun {
 
         await openMenuBarPanel()
         await sleep(2)
-        let panel = NSApp.windows.first { $0.isVisible && $0 !== window && $0.className.contains("MenuBarExtra") }
-            ?? NSApp.windows.first { $0.isVisible && $0 !== window && !$0.className.contains("StatusBar") && $0.frame.width < 500 }
-        log("capture: windows \(NSApp.windows.map { "\($0.className) visible=\($0.isVisible) \(Int($0.frame.width))x\(Int($0.frame.height))" })")
-        await step("menubar", window: panel)
+        if let panel = menuBarPanel(besides: window) {
+            await step("menubar", window: panel)
+        } else {
+            // The status item did not open its window (a click from inside
+            // the process may not reach SwiftUI's tracking). Render the same
+            // panel offscreen instead, so the docs still show it.
+            log("capture: windows \(NSApp.windows.map { "\($0.className) visible=\($0.isVisible) \(Int($0.frame.width))x\(Int($0.frame.height))" })")
+            log("capture: menu bar panel did not open; rendering it offscreen")
+            await renderPanelOffscreen()
+        }
 
         log("capture: done")
         await sleep(0.5)
         NSApp.terminate(nil)
     }
 
-    /// Clicks the status item, as a user would.
+    private func menuBarPanel(besides studio: NSWindow) -> NSWindow? {
+        NSApp.windows.first { $0.isVisible && $0 !== studio && $0.className.contains("MenuBarExtra") }
+            ?? NSApp.windows.first { $0.isVisible && $0 !== studio && !$0.className.contains("StatusBar") && $0.frame.width < 600 && $0.frame.height > 100 }
+    }
+
+    /// Clicks the status item, as a user would: first a real mouse down and
+    /// up delivered to its window, then `performClick` if that did nothing.
     private func openMenuBarPanel() async {
-        for w in NSApp.windows where w.className.contains("StatusBarWindow") {
-            if let button = findButton(in: w.contentView) {
-                log("capture: clicking the status item")
-                button.performClick(nil)
-                return
+        guard let w = NSApp.windows.first(where: { $0.className.contains("StatusBarWindow") }),
+              let button = findButton(in: w.contentView) else {
+            log("capture: status item button not found")
+            return
+        }
+        log("capture: clicking the status item")
+        let point = button.convert(NSPoint(x: button.bounds.midX, y: button.bounds.midY), to: nil)
+        for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+            if let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                              windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) {
+                NSApp.postEvent(event, atStart: false)
             }
         }
-        log("capture: status item button not found")
+        await sleep(1.5)
+        if menuBarPanel(besides: StudioWindow.window ?? w) == nil {
+            log("capture: posted click did not open the panel; trying performClick")
+            button.performClick(nil)
+        }
+    }
+
+    /// The menu bar panel drawn by AppKit in an offscreen window.
+    private func renderPanelOffscreen() async {
+        let root = MenuPanel()
+            .environmentObject(model)
+            .environment(\.palette, model.palette)
+        let host = NSHostingView(rootView: root)
+        let size = host.fittingSize
+        let window = NSWindow(contentRect: NSRect(x: -4000, y: -4000, width: max(size.width, 360), height: max(size.height, 200)),
+                              styleMask: [.borderless], backing: .buffered, defer: false)
+        window.contentView = host
+        window.orderFrontRegardless()
+        await sleep(1)
+        await step("menubar", window: window)
+        window.orderOut(nil)
     }
 
     private func findButton(in view: NSView?) -> NSButton? {
