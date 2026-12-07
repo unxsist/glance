@@ -273,7 +273,7 @@ public enum CockpitReducer {
         }
     }
 
-    private static func startRun(_ s: inout CockpitSession, now: Date) {
+    static func startRun(_ s: inout CockpitSession, now: Date) {
         s.isRunning = true
         s.outcome = nil
         s.lastError = nil
@@ -289,7 +289,7 @@ public enum CockpitReducer {
         if !s.isRunning { startRun(&s, now: now) }
     }
 
-    private static func endRun(_ s: inout CockpitSession, outcome: RunOutcome, now: Date) {
+    static func endRun(_ s: inout CockpitSession, outcome: RunOutcome, now: Date) {
         s.isRunning = false
         s.outcome = outcome
         s.retry = nil
@@ -320,14 +320,14 @@ public enum CockpitReducer {
         text.count > limit ? String(text.suffix(limit)) : text
     }
 
-    private static func appendLine(_ s: inout CockpitSession, _ line: TranscriptLine) {
+    static func appendLine(_ s: inout CockpitSession, _ line: TranscriptLine) {
         s.transcript.append(line)
         if s.transcript.count > CockpitLimits.transcriptLines {
             s.transcript.removeFirst(s.transcript.count - CockpitLimits.transcriptLines)
         }
     }
 
-    private static func upsertLine(_ s: inout CockpitSession, id: String, kind: TranscriptLine.Kind, now: Date, update: (String) -> String) {
+    static func upsertLine(_ s: inout CockpitSession, id: String, kind: TranscriptLine.Kind, now: Date, update: (String) -> String) {
         if let index = s.transcript.lastIndex(where: { $0.id == id }) {
             s.transcript[index].text = update(s.transcript[index].text)
             s.transcript[index].kind = kind

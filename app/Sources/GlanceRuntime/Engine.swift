@@ -81,6 +81,8 @@ public final class GlanceEngine: @unchecked Sendable {
     public let system: SystemStatsSource
     /// The agent-facing logic (cards, drawings, questions) over this engine's boards.
     public private(set) var control: ControlCenter!
+    /// Claude Code, Codex and other self-reporting agents (`/v1/agents`).
+    public private(set) lazy var agents: AgentHub = makeAgentHub()
     public let widgetManager: WidgetManager
 
     let queue = DispatchQueue(label: "glance.engine")
@@ -232,6 +234,7 @@ public final class GlanceEngine: @unchecked Sendable {
         studio?.stop()
         widgetManager.stop()
         control.stop()
+        agents.stop()
         if ownsCockpit { cockpit.stop() }
         saveNow()
         log("engine stopped")
@@ -937,7 +940,9 @@ public final class GlanceEngine: @unchecked Sendable {
         o.token = options.controlToken
         o.configPath = options.controlConfigURL
         if options.logRequests { o.log = { [weak self] in self?.log("api: \($0)") } }
-        if let studio { o.routes = { [weak studio] request, authorized in studio?.route(request, authorized: authorized) } }
+        var studioRoutes: (@Sendable (HTTPRequest, Bool) -> HTTPResponse?)?
+        if let studio { studioRoutes = { [weak studio] request, authorized in studio?.route(request, authorized: authorized) } }
+        o.routes = agentRoutes(then: studioRoutes)
         let s = ControlServer(center: control, options: o)
         do {
             try s.start()
