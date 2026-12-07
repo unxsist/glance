@@ -139,8 +139,14 @@ static void driver_window() {
     ui_splash("PRESS BOOT NOW TO CHANGE THE DISPLAY DRIVER");
     app_set_led(0, 0, 80);
     uint32_t start = millis();
+    // Only a fresh press counts. A button that is already down when the
+    // window opens is someone holding BOOT to flash the board, and stepping
+    // the driver then would leave it forced to the wrong one.
+    bool armed = !button_down();
     while (millis() - start < timing::driver_window_ms) {
-        if (button_down()) {
+        if (!armed) {
+            armed = !button_down();
+        } else if (button_down()) {
             delay(30);
             if (!button_down()) continue;
             settings.panel_driver = (settings.panel_driver + 1) % 3;
@@ -182,8 +188,8 @@ void setup() {
     else if (settings.touch == 3) link_log(1, "CST820 forced by setting but not answering");
 
     PanelKind detected = display_detect();
-    link_log(0, "display: RDDID %06lX RDDST %06lX -> %s", (unsigned long)(display_info.id04 & 0xFFFFFF),
-             (unsigned long)(display_info.id09 & 0xFFFFFF), panel_name(detected));
+    link_log(0, "display: RDDID %06lX RDDST %06lX ID4 %08lX -> %s", (unsigned long)(display_info.id04 & 0xFFFFFF),
+             (unsigned long)(display_info.id09 & 0xFFFFFF), (unsigned long)display_info.idd3, panel_name(detected));
 
     if (touch == TouchKind::none && want_xpt) {
         bool found = touch_probe_xpt2046();

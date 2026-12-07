@@ -16,6 +16,7 @@ enum SerialPlatform {
     #if canImport(Darwin)
     // <sys/ttycom.h>
     static let TIOCEXCL: UInt = 0x2000_740D        // _IO('t', 13)
+    static let TIOCNXCL: UInt = 0x2000_740E        // _IO('t', 14)
     static let TIOCMGET: UInt = 0x4004_746A        // _IOR('t', 106, int)
     static let TIOCMSET: UInt = 0x8004_746D        // _IOW('t', 109, int)
     // <IOKit/serial/ioss.h>
@@ -24,6 +25,7 @@ enum SerialPlatform {
     #else
     // <asm-generic/ioctls.h>
     static let TIOCEXCL: UInt = 0x540C
+    static let TIOCNXCL: UInt = 0x540D
     static let TIOCMGET: UInt = 0x5415
     static let TIOCMSET: UInt = 0x5418
     static let TCGETS2: UInt = 0x802C_542A         // _IOR('T', 0x2A, struct termios2)

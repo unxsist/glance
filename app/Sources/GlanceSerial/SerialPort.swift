@@ -320,6 +320,11 @@ public final class SerialPort: ByteTransport, ESPLink {
             outbox.removeAll()
             outboxOffset = 0
         }
+        // Exclusive access belongs to the terminal, not to this descriptor: if
+        // another process keeps the device open (a serial-over-network bridge
+        // holding its pseudo-terminal), the flag would outlive this port and
+        // lock every later open out.
+        _ = ioctl(descriptor, SerialPlatform.TIOCNXCL)
         _ = Glance_close(descriptor)
         _ = Glance_close(wakeRead)
         _ = Glance_close(wakeWrite)

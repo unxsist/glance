@@ -40,6 +40,7 @@ let usage = """
         --opencode URL [--password P]  live data from one server ($OPENCODE_PASSWORD if no --password)
         --animate                      move the sample cockpit forward in real time
         --no-serial                    do not look for boards on serial ports
+        --board PATH                   treat this serial port as a board (repeatable; for bridges and odd adapters)
         --port P                       control API and studio port (default from the config, 47474)
         --no-control                   no control API and no studio
         --no-studio                    control API without the studio
@@ -228,6 +229,8 @@ case "run":
     let password = option("--password")
     let animate = flag("--animate")
     let noSerial = flag("--no-serial")
+    var boardPaths: [String] = []
+    while let path = option("--board") { boardPaths.append(path) }
     let port: UInt16? = option("--port").map { text in
         guard let p = UInt16(text) else { fail("bad --port \(text)") }
         return p
@@ -250,6 +253,20 @@ case "run":
     let cockpit = makeCockpit(cockpitMode, url: opencodeURL, password: password)
     o.cockpit = cockpit?.0
     o.serial = !noSerial
+    if !boardPaths.isEmpty {
+        // Ports named on the command line count as boards whatever they look
+        // like: a pseudo-terminal from a serial-over-network bridge, an
+        // adapter with an unknown USB id.
+        o.portLister = {
+            var devices = SerialDiscovery.list().filter { !boardPaths.contains($0.path) }
+            for path in boardPaths where FileManager.default.fileExists(atPath: path) {
+                var device = SerialDevice(path: path, usb: nil)
+                device.likelihood = .glanceBoard
+                devices.append(device)
+            }
+            return devices
+        }
+    }
     o.controlServer = !noControl
     o.studio = !noStudio
     o.controlPort = port
@@ -257,6 +274,7 @@ case "run":
     o.widgetFolder = widgets.map(expand)
     o.log = quiet ? nil : logLine
     o.logRequests = verbose
+    o.logInput = verbose
     let engine = GlanceEngine(options: o)
     if cockpit?.1 == true { cockpit?.0.start() }
     if animate { engine.cockpit.startSampleAnimation() }

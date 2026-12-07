@@ -17,12 +17,13 @@ Glance turns the ESP32-2432S024, a board from the "Cheap Yellow Display" family,
 
 Your Mac (or any Linux box, headless) draws every page in full colour and streams it to the board over USB-C. The board is a thin client: it shows pixels and sends touches back. So everything on the screen is ordinary Swift, scripts or JSON on your computer, and the firmware never needs updating to get a new page.
 
-## Status: first release, not yet run on a real board
+## Status: early, first board running
 
-Be clear about what you are getting. This release was built in a day, entirely on Linux, with no board on the desk and no Mac at hand.
+Be clear about what you are getting. Glance was built in a day on Linux; the first real board came up a day later.
 
-- **Simulated and tested:** the renderer and every page; the wire protocol (the firmware's C decoder is checked against the Swift encoder); the OpenCode integration, against a real OpenCode 2.4.5 server; the agent control API, CLI and MCP server; the engine and daemon with virtual boards, which run the firmware's protocol model in memory.
-- **Not yet run on real hardware:** the firmware on an actual board (pin map, display driver, touch), the serial link at full speed, and the flasher against a real chip. The firmware builds; the pin map comes from community configs.
+- **Simulated and tested:** the renderer and every page; the wire protocol (the firmware's C decoder is checked against the Swift encoder); the OpenCode integration, against a real OpenCode 2.4.5 server; the agent control API, CLI and MCP server; the engine and daemon with virtual boards.
+- **Run on one real board** (an ESP32-2432S024R with an ST7789 panel): the firmware, the serial link at 921600 baud (hundreds of frames, no errors), panel detection, landscape orientation and touch. The first firmware got this panel wrong; 0.1.1 fixes it. See [what the first board taught us](docs/serial.md#first-run-on-a-real-board-2026-12-08).
+- **Not yet run on real hardware:** the Swift flasher against a real chip, a capacitive (C) board, an ILI9341 panel batch, the RGB LED and light sensor.
 - **macOS app:** built, tested and screenshotted on a macOS 27 runner in CI (309 tests, the app's self-test, every studio tab), with virtual boards. Not yet used on a person's Mac with a real board; the screen mirror's permission prompt and launch at login are untested.
 
 If you have a board and try it, please open an issue with what you see, even if it works. The [flasher page](https://unxsist.github.io/glance/flash/) and [docs/serial.md](docs/serial.md#trying-it-on-a-real-board) list what to check first.

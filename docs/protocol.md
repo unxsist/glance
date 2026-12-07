@@ -66,7 +66,7 @@ COBS( type:u8 | payload:0..4096 bytes | crc:u16 big-endian ) 0x00
 | 0x07 | `ROTATE` | `flipped:u8` (0 = normal landscape, 1 = turned 180 degrees). Persisted. A change clears the screen and is answered with `INFO` with the `idle` flag (repaint fully). |
 | 0x08 | `TOUCH_CAL` | six `i32`: `ax bx cx ay by cy` (see 6). All zero restores the default. Persisted. |
 | 0x09 | `CONFIG` | `key:u8 value:i32` (see 7). Persisted; most keys apply after `REBOOT`. |
-| 0x0A | `REBOOT` | none. The device restarts after flushing its output. |
+| 0x0A | `REBOOT` | optional `mode:u8`. Absent or 0: the device restarts after flushing its output. 1 (firmware 0.1.1+): a full chip reset through the RTC watchdog, which re-reads the boot pins: a host holding GPIO0 low (DTR asserted, RTS not) gets the ROM's download mode without timing the reset lines. |
 | 0x0B | `BYE` | none. The host is going away: the device shows its idle screen now. |
 
 ### Device to host

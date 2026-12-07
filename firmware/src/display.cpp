@@ -65,14 +65,21 @@ PanelKind display_detect() {
 
     display_info.id04 = read_id(0x04);
     display_info.id09 = read_id(0x09);
+    display_info.idd3 = read_id(0xD3);
     lcd.bus.release();
 
-    uint8_t id1 = display_info.id04 & 0xFF;
+    // RDDID (04h) as three bytes, ID1 first. An ILI9341 answers 00 00 00 there
+    // (its own ID is in D3h, read only for the log). The ST7789 family answers RDDID with
+    // its real ID: 85 85 52 (ST7789V) or 81 81 B3 (the batch on the
+    // ESP32-2432S024R that was first tested on hardware, 2026-12).
+    uint32_t id = display_info.id04 & 0xFFFFFF;
     PanelKind kind;
-    if (id1 == 0x85) {
-        kind = PanelKind::st7789;  // ST7789V answers 85 85 52
-    } else if ((display_info.id04 & 0xFFFFFF) != 0xFFFFFF && (display_info.id09 & 0xFFFFFF) != 0) {
-        // ILI9341 answers 00 00 00 to RDDID but has a non-zero status.
+    if (id != 0 && id != 0xFFFFFF) {
+        // Driving an ST7789 as an ILI9341 half works, which is worse than not
+        // at all: the ILI9341's power command C0h is the ST7789's LCMCTRL and
+        // flips its mirror, row/column and scan bits.
+        kind = PanelKind::st7789;
+    } else if (id == 0 && (display_info.id09 & 0xFFFFFF) != 0) {
         kind = PanelKind::ili9341;
     } else {
         kind = PanelKind::unknown;  // nothing answered (MISO not wired?)
@@ -107,8 +114,9 @@ void display_begin(bool with_xpt2046) {
         cfg.dummy_read_pixel = 8;
         cfg.dummy_read_bits = 1;
         cfg.readable = true;
-        // Both batches reportedly want BGR and no inversion (unverified;
-        // CONFIG keys 3 and 4 override).
+        // BGR and no inversion. Confirmed on the 81 81 B3 (ST7789) panel with
+        // a test card; for the ILI9341 batch it is what the community configs
+        // say. CONFIG keys 3 and 4 override.
         cfg.invert = settings.invert == 1;
         cfg.rgb_order = settings.bgr == 0;  // LovyanGFX: false = BGR
         cfg.dlen_16bit = false;

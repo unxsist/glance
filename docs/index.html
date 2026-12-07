@@ -235,11 +235,12 @@ footer p { margin: 0; flex: 1 1 420px; }
 
 <section class="status" aria-labelledby="status-h">
   <div class="panel warn">
-    <h2 id="status-h">Status: first release, not yet run on a real board</h2>
-    <p>This release was built in a day, entirely on Linux, with no board on the desk and no Mac at hand.</p>
+    <h2 id="status-h">Status: early, first board running</h2>
+    <p>Glance was built in a day on Linux; the first real board came up a day later.</p>
     <ul>
       <li><b>Simulated and tested:</b> the renderer and every page; the wire protocol (the firmware's C decoder is checked against the Swift encoder); the OpenCode integration, against a real OpenCode 2.4.5 server; the agent API, CLI and MCP server; the engine with virtual boards.</li>
-      <li><b>Not yet run on real hardware:</b> the firmware on an actual board (pin map, display driver, touch), the serial link at full speed, and the flasher against a real chip.</li>
+      <li><b>Run on one real board</b> (ESP32-2432S024R, ST7789 panel): the firmware, the serial link at 921600 baud, panel detection, orientation and touch.</li>
+      <li><b>Not yet run on real hardware:</b> the Swift flasher against a real chip, a capacitive board, an ILI9341 panel batch.</li>
       <li><b>macOS app:</b> built, tested and screenshotted on a macOS 27 runner in CI, with virtual boards. Not yet used on a person's Mac with a real board.</li>
     </ul>
     <p>Have a board? Try it and <a href="https://github.com/unxsist/glance/issues">open an issue</a> with what you see.</p>

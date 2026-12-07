@@ -1,7 +1,6 @@
 {
   "name": "Glance",
-  "version": "0.1.0",
-  "home_assistant_domain": "",
+  "version": "0.1.1",
   "new_install_prompt_erase": true,
   "builds": [
     {

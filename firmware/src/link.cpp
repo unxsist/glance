@@ -2,6 +2,7 @@
 
 #include <Arduino.h>
 #include <esp_mac.h>
+#include <soc/rtc_wdt.h>
 #include <stdarg.h>
 
 #include "config.h"
@@ -191,6 +192,23 @@ static void handle(const gp_packet_t &p) {
         break;
     }
     case GP_REBOOT:
+        if (p.len >= 1 && b[0] == 1) {
+            // Full chip reset through the RTC watchdog. Unlike a software
+            // restart it re-reads the boot pins, so a host that holds GPIO0
+            // low (DTR asserted, RTS not) lands in the ROM's download mode
+            // without having to time the two reset lines against each other.
+            link_log(0, "full reset");
+            Serial.flush();
+            delay(20);
+            rtc_wdt_protect_off();
+            rtc_wdt_disable();
+            rtc_wdt_set_stage(RTC_WDT_STAGE0, RTC_WDT_STAGE_ACTION_RESET_RTC);
+            rtc_wdt_set_time(RTC_WDT_STAGE0, 30);
+            rtc_wdt_enable();
+            rtc_wdt_protect_on();
+            for (;;) {
+            }
+        }
         link_log(0, "rebooting");
         Serial.flush();
         delay(20);

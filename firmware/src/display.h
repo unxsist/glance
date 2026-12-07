@@ -22,6 +22,7 @@ struct DisplayInfo {
     PanelKind detected = PanelKind::unknown;
     uint32_t id04 = 0;    // RDDID, bytes as read (ID1 in the low byte)
     uint32_t id09 = 0;    // RDDST
+    uint32_t idd3 = 0;    // ILI9341 ID4, for the log only
     bool forced = false;  // driver chosen by setting, not detection
 };
 

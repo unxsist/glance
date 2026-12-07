@@ -269,7 +269,50 @@ reset behaviour, the real ROM's replies and its decompressor are untested.
 | Discovery | sysfs run on fixture trees and the real `/sys` | IOKit compiled only |
 | Hot-plug | polling tested with a fake lister | IOKit notifications compiled only |
 | Flasher | run against the simulator and cross-checked with esptool | compiled only |
-| Real ESP32-2432S024 | not tried | not tried |
+| Real ESP32-2432S024 | link run through a bridge (below); flasher not tried | not tried |
+
+### First run on a real board (2026-12-08)
+
+An ESP32-2432S024**R** (resistive), plugged into a Windows PC and driven from
+the Linux dev box through `firmware/tools/bridge.py`:
+
+- **Link:** handshake, frames, ACK pacing and touch reports work at 921600 baud
+  through the CH340. 546 frames of the animated cockpit at 10 fps, 0 CRC
+  errors, 0 timeouts.
+- **Panel:** this batch answers RDDID with `81 81 B3`: an ST7789-family chip,
+  BGR, no inversion. Firmware 0.1.0 only knew `85 85 52` and drove it as an
+  ILI9341, which showed a mirrored portrait picture with red and blue swapped
+  (the ILI9341's power command C0h is the ST7789's LCMCTRL). Fixed in 0.1.1:
+  every panel with a real RDDID is an ST7789.
+- **Touch:** the XPT2046 is detected and its default mapping puts taps on the
+  right corners.
+- **Download mode from Windows does not work by reset lines.** Windows sets
+  DTR and RTS with separate driver calls about 1 to 2 ms apart; EN on this
+  board rises faster than that, so the chip samples GPIO0 high and boots
+  normally (`boot:0x13`). Linux and macOS switch both lines in one call.
+  Firmware 0.1.1 adds a way that needs no timing: `REBOOT` with mode 1 does a
+  full chip reset, and a host that holds GPIO0 low with DTR lands in download
+  mode. `firmware/tools/flash-windows.py` does that, and falls back to
+  waiting for someone to hold BOOT on older firmware.
+- **Not yet tried:** the Swift flasher against the chip, IOKit discovery, the
+  LED pins, the light sensor's range, a capacitive (C) board, an ILI9341 batch.
+
+### Bring-up tools
+
+`firmware/tools/` holds small Python scripts (pyserial, esptool) for a board
+on a machine that cannot run the Swift tools:
+
+- `probe.py [PORT] [SECONDS] [--reset] [--hello] [--send config:KEY:VALUE] [--send reboot]`
+  prints the boot text, `LOG` and `INFO` packets.
+- `flash-windows.py` is esptool with the reset described above; same arguments
+  as esptool.
+- `bridge.py [PORT] [BAUD]` pipes the port to stdin/stdout so an engine
+  elsewhere can drive the board:
+
+  ```sh
+  socat PTY,link=/tmp/ttyGlance,raw,echo=0 EXEC:'ssh winbox python -u bridge.py COM3 921600'
+  glanced run --board /tmp/ttyGlance
+  ```
 
 ## Trying it on a real board
 

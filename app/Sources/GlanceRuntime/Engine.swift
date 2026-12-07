@@ -62,6 +62,8 @@ public final class GlanceEngine: @unchecked Sendable {
         public var log: ((String) -> Void)?
         /// Log every control API request.
         public var logRequests = false
+        /// Log touches (down and up) and button events from boards: bring-up.
+        public var logInput = false
         /// Seconds; the clock decks render with. Nil: monotonic since start.
         public var clock: (() -> Double)?
         /// Wall clock for screens. Nil: `Date()`.
@@ -555,10 +557,14 @@ public final class GlanceEngine: @unchecked Sendable {
         }
         session.onTouch = { [weak self, weak link] event in
             guard let self, let c = link?.board else { return }
+            if self.options.logInput, event.phase != .move {
+                self.log("touch \(c.id) \(event.phase == .down ? "down" : "up") at \(event.point.x),\(event.point.y)")
+            }
             self.handleTouch(c, event)
         }
         session.onButton = { [weak self, weak link] button, event in
             guard let self, let c = link?.board else { return }
+            if self.options.logInput { self.log("button \(c.id) \(button) \(event)") }
             self.handleButton(c, button, event)
         }
         session.onLight = { [weak self, weak link] level in
