@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  push:
+    branches: [main, mac-app]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux · build, test, protocol
+    runs-on: ubuntu-24.04
+    container: swift:6.4.1-noble
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tools for the protocol test
+        run: apt-get update -qq && apt-get install -y -qq gcc > /dev/null
+      - uses: actions/cache@v6
+        with:
+          path: app/.build
+          key: linux-swift-6.4.1-${{ hashFiles('app/Package.swift') }}-${{ github.sha }}
+          restore-keys: linux-swift-6.4.1-${{ hashFiles('app/Package.swift') }}-
+      - name: Build
+        run: swift build --package-path app
+      - name: Test
+        run: swift test --package-path app 2>&1 | tee test-linux.log
+        shell: bash -o pipefail {0}
+      - name: Protocol conformance (Swift encoder against the firmware's C decoder)
+        run: scripts/test-protocol.sh
+        env:
+          # LeakSanitizer needs ptrace, which containers do not allow.
+          ASAN_OPTIONS: detect_leaks=0
+      - name: Test summary
+        if: always()
+        run: grep -E "Executed [0-9]+ tests|Test run with" test-linux.log | tail -3 || true
+
+  macos:
+    name: macOS · build, test, app, self-test, screenshots
+    # The newest image: macOS 27 with Xcode 27.
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7
+      - name: Toolchain
+        run: |
+          sw_vers
+          uname -m
+          swift --version
+          xcodebuild -version
+      - uses: actions/cache@v6
+        with:
+          path: app/.build
+          key: macos-xcode-27.2-${{ hashFiles('app/Package.swift') }}-${{ github.sha }}
+          restore-keys: macos-xcode-27.2-${{ hashFiles('app/Package.swift') }}-
+      - name: Build
+        run: swift build --package-path app
+      - name: Test
+        run: swift test --package-path app 2>&1 | tee test-macos.log
+        shell: bash -o pipefail {0}
+      - name: Protocol conformance
+        run: scripts/test-protocol.sh
+      - name: Build the app bundle (native toolchain)
+        run: scripts/build-app.sh
+      - name: Verify the bundle
+        run: |
+          codesign --verify --deep --strict --verbose=2 dist/Glance.app
+          codesign -dv dist/Glance.app 2>&1 | head -20
+          find dist/Glance.app -maxdepth 3 | sort
+          file dist/Glance.app/Contents/MacOS/*
+      - name: Self-test (Glance --doctor)
+        run: |
+          mkdir -p out
+          dist/Glance.app/Contents/MacOS/Glance --doctor --doctor-out out 2>&1 | tee out/doctor.txt
+        shell: bash -o pipefail {0}
+      - name: Launch the app and take screenshots
+        run: .github/scripts/capture.sh dist/Glance.app out/screens
+      - name: Test summary
+        if: always()
+        run: grep -E "Executed [0-9]+ tests|Test run with" test-macos.log | tail -3 || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: macos-screens
+          path: |
+            out/
+            test-macos.log
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v7
+        if: success()
+        with:
+          name: Glance.app
+          path: dist/Glance.app.tar.gz
