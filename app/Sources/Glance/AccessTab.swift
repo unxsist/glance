@@ -45,6 +45,16 @@ struct AccessTab: View {
                     CopyButton(text: c.token ?? "")
                 }
                 Fact(key: "Listening", value: model.config.control.lan ? "on every interface (LAN), token required" : "this Mac only")
+                if let studio = model.engine.studioURL {
+                    HStack(alignment: .firstTextBaseline) {
+                        Caption(text: "Browser").frame(width: 92, alignment: .leading)
+                        Text("The same studio as a web page, also for your phone when LAN access is on.")
+                            .font(HUDFont.label(11)).foregroundStyle(palette.dim)
+                        Spacer()
+                        Button("Open") { NSWorkspace.shared.open(studio) }.buttonStyle(HUDButtonStyle(tone: .dim, compact: true))
+                        CopyButton(text: studio.absoluteString)
+                    }
+                }
                 Text("glancectl and the MCP server on this Mac read the address and token from \(ControlConfig.defaultPath.path.replacingOccurrences(of: NSHomeDirectory(), with: "~")), so they need no setup.")
                     .font(HUDFont.label(11)).foregroundStyle(palette.dim)
             } else {

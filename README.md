@@ -23,7 +23,7 @@ Be clear about what you are getting. This release was built in a day, entirely o
 
 - **Simulated and tested:** the renderer and every page; the wire protocol (the firmware's C decoder is checked against the Swift encoder); the OpenCode integration, against a real OpenCode 2.4.5 server; the agent control API, CLI and MCP server; the engine and daemon with virtual boards, which run the firmware's protocol model in memory.
 - **Not yet run on real hardware:** the firmware on an actual board (pin map, display driver, touch), the serial link at full speed, and the flasher against a real chip. The firmware builds; the pin map comes from community configs.
-<!-- MAC APP STATUS (owner to fill in, one line): - **macOS app:** ... -->
+- **macOS app:** built, tested and screenshotted on a macOS 27 runner in CI (309 tests, the app's self-test, every studio tab), with virtual boards. Not yet used on a person's Mac with a real board; the screen mirror's permission prompt and launch at login are untested.
 
 If you have a board and try it, please open an issue with what you see, even if it works. The [flasher page](https://unxsist.github.io/glance/flash/) and [docs/serial.md](docs/serial.md#trying-it-on-a-real-board) list what to check first.
 
@@ -58,6 +58,16 @@ Drop a script in `~/.config/glance/widgets/` and it becomes a page on every boar
 <img src="docs/img/readme/themes.png" alt="The same cockpit page in the Neon, Amber and Matrix themes" width="880">
 
 The chrome is painted art (machined frames, glyph icons, holographic agent portraits), stored in greyscale and re-coloured per theme at draw time. Neon, Amber and Matrix, per board. [docs/hud-kit.md](docs/hud-kit.md)
+
+### Two studios: a Mac app and a browser page
+
+<img src="docs/img/mac/studio-boards.png" alt="The Glance Studio window on macOS: two boards mirrored live in their yellow bezels, with name, status, link statistics, theme and brightness controls" width="880">
+
+The **Mac app** lives in the menu bar and opens a studio window: every board, real or virtual, mirrored live in its bezel (click and drag is touch), pages per board, themes, in-app flashing, agent hosts, widgets, and a page that mirrors a region of your Mac's screen to a board. [docs/mac-app.md](docs/mac-app.md)
+
+<img src="docs/img/web/desktop.png" alt="The browser studio: two live boards in bezels beside a list of agent sessions" width="880">
+
+The **browser studio** is the same thing served by the engine itself, on any machine, phone included. `glanced demo` starts it with two virtual boards and sample agents, so you can try all of Glance with no board and no Mac. [docs/web-studio.md](docs/web-studio.md)
 
 <details>
 <summary>The whole range</summary>
@@ -113,10 +123,12 @@ The script downloads the latest release into `~/Applications`, signs it locally 
 ```sh
 git clone https://github.com/unxsist/glance && cd glance/app
 swift build -c release
-.build/release/glanced run --virtual 1 --cockpit sample      # sample agents, one virtual board
+.build/release/glanced demo      # two virtual boards, sample agents; prints the studio URL
 ```
 
-In a second terminal, look at the virtual board and talk to it:
+Open the printed URL: the boards are live, and clicking and dragging on them is touch. Add `--lan` to open it from your phone. `glanced run` is the real thing: boards on USB, your OpenCode server, the same studio.
+
+In a second terminal, talk to the boards:
 
 ```sh
 .build/release/glancectl boards
@@ -124,7 +136,7 @@ In a second terminal, look at the virtual board and talk to it:
 .build/release/glancectl screenshot --out board.png --scale 2
 ```
 
-Drop `--cockpit sample` to watch your real OpenCode server, and plug in a board: on Linux it shows up as `/dev/ttyUSB0` (your user needs to be in the `dialout` or `uucp` group). `glanced shot --standalone --pages all --out shots/` renders every page to PNG without running anything. Settings live in `~/.config/glance/config.json`: pages per board, theme, brightness, night dimming. [docs/runtime.md](docs/runtime.md)
+With `glanced run`, plug in a board: on Linux it shows up as `/dev/ttyUSB0` (your user needs to be in the `dialout` or `uucp` group). `glanced shot --standalone --pages all --out shots/` renders every page to PNG without running anything. Settings live in `~/.config/glance/config.json`: pages per board, theme, brightness, night dimming. [docs/runtime.md](docs/runtime.md)
 
 ### Other machines' agents
 
@@ -164,8 +176,7 @@ answer=$(glancectl ask "Run migrations on prod?" Yes No --timeout 300) && [ "$an
 
 `ask` prints the option you tapped; it exits 2 on timeout and 3 if you dismissed the question. `glancectl draw` takes a list of [draw commands](docs/agent-api.md#draw-commands) (shapes, text, gauges, sparklines, images, pixel art) for the canvas page.
 
-`glancectl` is not in the app bundle yet: build it with `swift build -c release --product glancectl` in `app/` and put `.build/release/glancectl` on your `PATH`.
-<!-- OWNER: update the line above if the Mac app ships glancectl. -->
+The Mac app bundles `glancectl` and `glanced`; its Agent access tab links them into a folder on your `PATH`. Elsewhere, build them with `swift build -c release` in `app/`.
 
 ## Write a widget
 
@@ -221,7 +232,7 @@ Every page is drawn on the computer into a 320x240 bitmap by pure-Swift code wit
 | [Protocol](docs/protocol.md) | The bytes on the USB link, for firmware and host |
 | [Serial and flashing](docs/serial.md) | Ports, auto-reset, the pure-Swift ESP32 flasher, hardware checks |
 
-All of it, with the docs being written for the Mac app and the browser studio, is indexed in [docs/README.md](docs/README.md).
+All of it is indexed in [docs/README.md](docs/README.md).
 
 ## Build from source
 

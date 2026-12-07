@@ -240,7 +240,7 @@ footer p { margin: 0; flex: 1 1 420px; }
     <ul>
       <li><b>Simulated and tested:</b> the renderer and every page; the wire protocol (the firmware's C decoder is checked against the Swift encoder); the OpenCode integration, against a real OpenCode 2.4.5 server; the agent API, CLI and MCP server; the engine with virtual boards.</li>
       <li><b>Not yet run on real hardware:</b> the firmware on an actual board (pin map, display driver, touch), the serial link at full speed, and the flasher against a real chip.</li>
-      <!-- MAC APP STATUS (owner to fill in, one line): <li><b>macOS app:</b> ...</li> -->
+      <li><b>macOS app:</b> built, tested and screenshotted on a macOS 27 runner in CI, with virtual boards. Not yet used on a person's Mac with a real board.</li>
     </ul>
     <p>Have a board? Try it and <a href="https://github.com/unxsist/glance/issues">open an issue</a> with what you see.</p>
   </div>
@@ -371,7 +371,7 @@ print(json.dumps([
       <p>On Linux or macOS, with a <a href="https://www.swift.org/install/">Swift 6 toolchain</a>. No board needed to try it:</p>
 <pre>git clone https://github.com/unxsist/glance
 cd glance/app &amp;&amp; swift build -c release
-.build/release/glanced run --virtual 1 --cockpit sample
+.build/release/glanced demo
 .build/release/glancectl screenshot --out board.png</pre>
     </div>
     <div class="panel wide">
