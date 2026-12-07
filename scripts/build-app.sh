@@ -29,6 +29,9 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Glance"
 sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD/" "$ROOT/app/Support/Info.plist" > "$APP/Contents/Info.plist"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
+# Fonts and images: Assets.swift looks for Resources/Assets inside the bundle.
+cp -R "$ROOT/app/Assets" "$APP/Contents/Resources/Assets"
+if [[ -f "$ROOT/app/Support/Glance.icns" ]]; then cp "$ROOT/app/Support/Glance.icns" "$APP/Contents/Resources/Glance.icns"; fi
 
 # Ad-hoc signature: Apple Silicon refuses to run unsigned code.
 if command -v codesign >/dev/null 2>&1; then

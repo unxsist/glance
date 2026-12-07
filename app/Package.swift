@@ -26,6 +26,21 @@ let package = Package(
             dependencies: ["GlanceCore"],
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
+        .executableTarget(
+            name: "glancectl",
+            dependencies: ["GlanceCore"],
+            swiftSettings: [.swiftLanguageMode(.v5)]
+        ),
+        .executableTarget(
+            name: "glance-watch",
+            dependencies: ["GlanceCore"],
+            swiftSettings: [.swiftLanguageMode(.v5)]
+        ),
+        .executableTarget(
+            name: "glance-proto",
+            dependencies: ["GlanceCore"],
+            swiftSettings: [.swiftLanguageMode(.v5)]
+        ),
         .testTarget(
             name: "GlanceCoreTests",
             dependencies: ["GlanceCore"],
