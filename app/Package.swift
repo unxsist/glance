@@ -21,6 +21,11 @@ let package = Package(
             dependencies: ["GlanceCore"],
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
+        .executableTarget(
+            name: "glance-sim",
+            dependencies: ["GlanceCore"],
+            swiftSettings: [.swiftLanguageMode(.v5)]
+        ),
         .testTarget(
             name: "GlanceCoreTests",
             dependencies: ["GlanceCore"],
