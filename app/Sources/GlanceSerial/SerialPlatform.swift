@@ -75,8 +75,16 @@ enum SerialPlatform {
         guard baudRate > 0, baudRate <= 12_000_000 else { throw SerialPortError.unsupportedBaudRate(baudRate) }
         #if canImport(Darwin)
         var speed = speed_t(baudRate)
-        guard ioctl(fd, IOSSIOSPEED, &speed) == 0 else {
-            throw SerialPortError.configure(errno: errno, what: "IOSSIOSPEED \(baudRate)")
+        if ioctl(fd, IOSSIOSPEED, &speed) != 0 {
+            let error = errno
+            // Pseudo-terminals (and drivers without IOSSIOSPEED) refuse it
+            // with ENOTTY. macOS termios speeds are plain numbers, so
+            // tcsetattr carries the rate there.
+            var tio = termios()
+            guard error == ENOTTY, tcgetattr(fd, &tio) == 0, cfsetspeed(&tio, speed_t(baudRate)) == 0,
+                  tcsetattr(fd, TCSANOW, &tio) == 0 else {
+                throw SerialPortError.configure(errno: error, what: "IOSSIOSPEED \(baudRate)")
+            }
         }
         // Ask the driver to hand over received bytes after 1 ms instead of
         // its default batching; the board protocol is latency-sensitive.

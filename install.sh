@@ -26,13 +26,17 @@ mkdir -p "$DEST"
 if [[ -d "$APP" ]]; then rm -rf "$APP"; fi
 mv "$TMP/Glance.app" "$APP"
 
-# The release is built and ad-hoc signed on Linux. Re-sign with Apple's own
-# tool so the signature is one this Mac produced, and drop any quarantine flag.
+# The release is ad-hoc signed where it was built. Re-sign with Apple's own
+# tool so the signature is one this Mac produced (the command-line tools in
+# Contents/MacOS too), and drop any quarantine flag.
 xattr -cr "$APP" 2>/dev/null || true
-codesign --force --sign - "$APP"
+codesign --force --deep --sign - "$APP"
 
 echo
-"$APP/Contents/MacOS/Glance" --doctor || echo "(doctor exited with an error; please report the output above)"
+echo "Self-test (paste this into an issue if something is wrong):"
+echo
+"$APP/Contents/MacOS/Glance" --doctor || echo "(the self-test found problems; please report the output above)"
 echo
 open "$APP"
 echo "Glance is running: look for its icon in the menu bar. Installed at $APP"
+echo "Run the self-test again any time: $APP/Contents/MacOS/Glance --doctor"
