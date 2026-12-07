@@ -52,6 +52,9 @@ jobs:
       DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The bundle's build number is the commit count.
+          fetch-depth: 0
       - name: Toolchain
         run: |
           sw_vers
