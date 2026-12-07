@@ -43,7 +43,7 @@ let package = Package(
         + [
             tool("Glance", ["GlanceCore", "GlanceProtocol", "GlanceCockpit", "GlanceControl", "GlanceSerial", "GlanceScreens", "GlanceRuntime"]),
             tool("glanced", ["GlanceCore", "GlanceProtocol", "GlanceCockpit", "GlanceControl", "GlanceSerial", "GlanceScreens", "GlanceRuntime"]),
-            tool("glance-sim", ["GlanceCore", "GlanceCockpit", "GlanceControl", "GlanceScreens"]),
+            tool("glance-sim", ["GlanceCore", "GlanceCockpit", "GlanceControl", "GlanceProtocol", "GlanceScreens"]),
             tool("glance-proto", ["GlanceCore", "GlanceProtocol"]),
             tool("glance-watch", ["GlanceCore", "GlanceCockpit"]),
             tool("glancectl", ["GlanceCore", "GlanceControl"]),

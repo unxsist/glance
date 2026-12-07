@@ -56,3 +56,7 @@ Prompts live in `art/jobs/*.prompt` and say `$imagegen`. Jobs can stop early on 
 - Tests live in `app/Tests/<Library>Tests`. Run the whole suite before you finish.
 - Do not weaken or delete a failing test to get green; fix the cause or report it.
 - User-facing text is plain and short; the HUD shows uppercase labels, so write labels that read well in caps.
+
+## Link budget
+
+`glance-sim cost <id>` estimates a full repaint; `glance-sim linkcost <id> --fps N` runs an animated screen through the real frame encoder and reports bytes per second. The serial link carries about 90 KB/s. Keep a full repaint under roughly 45 KB and steady animation under roughly 30 KB/s, or the board visibly lags.

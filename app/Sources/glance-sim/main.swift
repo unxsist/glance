@@ -1,6 +1,7 @@
 import Foundation
 import GlanceControl
 import GlanceCore
+import GlanceProtocol
 import GlanceScreens
 
 // Board simulator: renders screens to PNG without a Mac or a board.
@@ -114,8 +115,31 @@ case "cost":
         print("\(entry.id)\t\(bytes)\t\(String(format: "%.1f", Double(bytes) / 1000))\t\(Int(Double(bytes) / 90.0))\(flag)")
     }
 
+case "linkcost":
+    // What an animated screen costs on the wire: runs it through the real
+    // frame encoder at a frame rate and reports bytes per second. The link
+    // carries about 90 KB/s, shared with everything else on the page.
+    guard let target = arguments.first, let entry = galleryEntries.first(where: { $0.id == target }) else {
+        fail("usage: glance-sim linkcost <id> [--fps N] [--seconds N]")
+    }
+    let fps = Double(option("--fps") ?? "10") ?? 10
+    let seconds = Double(option("--seconds") ?? "5") ?? 5
+    let deck = Deck(screens: [entry.make()], theme: theme)
+    deck.attention = attention
+    let encoder = FrameEncoder()
+    var first = 0, rest = 0, largest = 0, frames = 0
+    for frame in 0..<Int(fps * seconds) {
+        let t = Double(frame) / fps
+        let canvas = Canvas(width: Display.width, height: Display.height)
+        deck.render(into: canvas, time: t, date: fixedDate.addingTimeInterval(t))
+        let bytes = encoder.encodeFrame(canvas.bitmap, seq: UInt16(frame & 0xFFFF))?.bytes.count ?? 0
+        if frame == 0 { first = bytes } else { rest += bytes; largest = max(largest, bytes); frames += 1 }
+    }
+    let perSecond = Double(rest) / max(0.001, seconds - 1 / fps)
+    print("\(target): first frame \(first) B, then \(frames) frames at \(Int(fps)) fps: avg \(rest / max(1, frames)) B, max \(largest) B, \(String(format: "%.1f", perSecond / 1000)) KB/s (\(Int(perSecond / 900))% of the link)")
+
 default:
-    fail("unknown command \(command); use list, render, frames, sheet or cost")
+    fail("unknown command \(command); use list, render, frames, sheet, cost or linkcost")
 }
 
 /// Bytes to send `bitmap` as PackBits over RGB565 pixels: a run of 2...128
