@@ -41,7 +41,9 @@ Open it from the menu bar. It has six tabs.
 
 **Agents.** Shows the OpenCode hosts (this Mac and any paired machines), every session, and a **Needs you** list. From that list you can allow, always allow or deny a permission, or open a question in OpenCode. To pair another machine, start OpenCode there with `opencode service set hostname 0.0.0.0`, get a code with `glance-watch pair-code`, and enter the address and code here.
 
-![Agents](img/mac/studio-agents.png)
+| | |
+|---|---|
+| ![Agents](img/mac/studio-agents.png) | ![Agents, amber theme](img/mac/studio-agents-amber.png) |
 
 **Flash.** Puts the Glance firmware on a new board. Pick the serial port (the CYD's CH340 shows up as `/dev/cu.usbserial-…` or `/dev/cu.wchusbserial…`) and press **Flash Glance firmware**. The firmware is bundled with the app. The tab shows progress and the full flasher log. If the board does not connect, hold BOOT, tap RST, release BOOT and try again.
 
@@ -54,6 +56,8 @@ Open it from the menu bar. It has six tabs.
 ![Agent access](img/mac/studio-access.png)
 
 **Widgets.** Lists each widget with its state and its last error (with the script's stderr). You can show a widget on a board or reveal its file. The tab also shows the folder (with **Open folder**), the runtimes it found (bun, node, deno, python3), and the widget contract. **Install examples** copies the bundled examples into your folder. See [widgets.md](widgets.md).
+
+![Widgets](img/mac/studio-widgets.png)
 
 **Settings.** Covers:
 
@@ -140,3 +144,7 @@ To release by hand instead, download the `Glance.app` artifact from a green run 
 ```sh
 gh release create v0.2.0 Glance.app.tar.gz
 ```
+
+## Screenshots
+
+The images on this page come from CI. The macOS job launches the bundle with `--demo --capture DIR`, which uses sample agents, two virtual boards (Desk and Shelf) and a throwaway config. At each step the app saves AppKit's own rendering of the window, and `.github/scripts/capture.sh` takes a real `screencapture` of the runner's 1024x768 display next to it. A status item click sent from inside the app does not open the menu bar panel on the runner, so `menubar.png` is the same panel drawn in an offscreen window.
