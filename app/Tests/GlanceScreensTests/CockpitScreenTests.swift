@@ -168,8 +168,12 @@ final class CockpitScreenTests: XCTestCase {
         let pane = try! XCTUnwrap(screen.nav.top as? PermissionPane)
         let permission = pane.permission
         tap(screen, pane.hits["once"])
-        // A second tap while the first is in flight does nothing.
-        XCTAssertNil(pane.hits["always"])
+        // A second tap while the first is in flight does nothing. On a fast
+        // machine the reply can finish before the redraw and the next request
+        // takes the pane's place, so the drawn buttons are only checked while
+        // the pane is still up; the guard itself is checked either way.
+        if screen.nav.top === pane { XCTAssertNil(pane.hits["always"]) }
+        pane.reply(.always)
         await settle(screen.nav, screen)
         XCTAssertEqual(rig.studio.calls, [.permission(session: permission.session.id, request: permission.id, .once)])
         XCTAssertFalse(rig.store.state.attention.contains { $0.id == permission.id })

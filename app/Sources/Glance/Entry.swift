@@ -51,6 +51,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         LogFile.shared.write("Glance \(AppInfo.version) (build \(AppInfo.build)) starting\(AppDelegate.launch.demo ? " in demo mode" : "")")
         HUDFont.register()
         ScreenMirror.source = ScreenCapture.shared
+        ImageDecoders.register()
         return AppModel(launch: AppDelegate.launch)
     }()
 

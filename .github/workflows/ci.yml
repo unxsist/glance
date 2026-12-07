@@ -57,32 +57,42 @@ jobs:
           uname -m
           swift --version
           xcodebuild -version
+      - name: Pseudo-terminal behaviour (diagnostic)
+        continue-on-error: true
+        run: cc -o /tmp/pty-check .github/scripts/pty-check.c && /tmp/pty-check
       - uses: actions/cache@v6
         with:
           path: app/.build
           key: macos-xcode-27.2-${{ hashFiles('app/Package.swift') }}-${{ github.sha }}
           restore-keys: macos-xcode-27.2-${{ hashFiles('app/Package.swift') }}-
       - name: Build
+        id: build
         run: swift build --package-path app
       - name: Test
         run: swift test --package-path app 2>&1 | tee test-macos.log
         shell: bash -o pipefail {0}
       - name: Protocol conformance
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: scripts/test-protocol.sh
       - name: Build the app bundle (native toolchain)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: scripts/build-app.sh
       - name: Verify the bundle
+        id: bundle
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
           codesign --verify --deep --strict --verbose=2 dist/Glance.app
           codesign -dv dist/Glance.app 2>&1 | head -20
           find dist/Glance.app -maxdepth 3 | sort
           file dist/Glance.app/Contents/MacOS/*
       - name: Self-test (Glance --doctor)
+        if: ${{ !cancelled() && steps.bundle.outcome == 'success' }}
         run: |
           mkdir -p out
           dist/Glance.app/Contents/MacOS/Glance --doctor --doctor-out out 2>&1 | tee out/doctor.txt
         shell: bash -o pipefail {0}
       - name: Launch the app and take screenshots
+        if: ${{ !cancelled() && steps.bundle.outcome == 'success' }}
         run: .github/scripts/capture.sh dist/Glance.app out/screens
       - name: Test summary
         if: always()
