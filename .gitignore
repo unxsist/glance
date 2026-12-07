@@ -8,3 +8,4 @@ DerivedData/
 .pio/
 art/inbox/
 sim-out/
+.build-*/
