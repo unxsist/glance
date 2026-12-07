@@ -241,6 +241,7 @@ private struct BoardInspector: View {
     @Environment(\.palette) private var palette
     @State private var name = ""
     @State private var brightness = 1.0
+    @FocusState private var editingName: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -249,7 +250,10 @@ private struct BoardInspector: View {
                     .textFieldStyle(.plain)
                     .font(HUDFont.display(16, .heavy))
                     .padding(.vertical, 4)
+                    .overlay(alignment: .bottom) { Rectangle().fill(palette.edge).frame(height: 1) }
+                    .focused($editingName)
                     .onSubmit { model.engine.rename(board.id, to: name) }
+                    .onChange(of: editingName) { if !editingName, name != board.name { model.engine.rename(board.id, to: name) } }
                     .onAppear { name = board.name }
                     .onChange(of: board.id) { name = board.name }
                 Fact(key: "Status", value: board.status.label, tone: .of(board.status))

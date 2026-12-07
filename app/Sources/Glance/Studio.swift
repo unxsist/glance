@@ -88,6 +88,14 @@ struct StudioView: View {
         .tint(palette.accent)
         .preferredColorScheme(.dark)
         .font(HUDFont.label(13))
+        // AppKit focuses the first text field of a new window, which would
+        // leave the board's name selected; start, and change tabs, unfocused.
+        .onAppear { clearFocus() }
+        .onChange(of: model.tab) { clearFocus() }
+    }
+
+    private func clearFocus() {
+        DispatchQueue.main.async { StudioWindow.window?.makeFirstResponder(nil) }
     }
 }
 

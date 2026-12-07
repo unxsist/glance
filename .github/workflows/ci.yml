@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main, mac-app]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -57,6 +58,12 @@ jobs:
           uname -m
           swift --version
           xcodebuild -version
+      - name: Tools for the cross-check tests (ImageMagick, esptool)
+        continue-on-error: true
+        run: brew install --quiet imagemagick esptool
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
       - uses: actions/cache@v6
         with:
           path: app/.build
@@ -107,3 +114,25 @@ jobs:
         with:
           name: Glance.app
           path: dist/Glance.app.tar.gz
+
+  # Pushing a tag like v0.2.0 publishes the bundle the macOS job built and
+  # tested (natively compiled, ad-hoc signed) as that tag's release, which
+  # is what install.sh downloads.
+  release:
+    name: Release · attach Glance.app.tar.gz
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, macos]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: Glance.app
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" Glance.app.tar.gz --repo "$GITHUB_REPOSITORY" \
+            --title "Glance $TAG" --generate-notes
