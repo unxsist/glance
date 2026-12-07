@@ -52,6 +52,9 @@ public final class GlanceEngine: @unchecked Sendable {
         public var widgets = true
         /// Opens URLs for screens (deep links). Nil where there is no desktop.
         public var openURL: ((URL) -> Void)?
+        /// Pages the host app adds to the catalog (e.g. the Mac app's screen
+        /// mirror). Not shown by default; boards opt in through their page list.
+        public var extraPages: [ScreenFactory] = []
         /// Log lines (board connects, widget errors, server requests).
         public var log: ((String) -> Void)?
         /// Log every control API request.
@@ -244,7 +247,7 @@ public final class GlanceEngine: @unchecked Sendable {
     /// Every page a board can be given: catalog pages, the agent pages and
     /// the widgets.
     public var availablePages: [PageInfo] {
-        var pages = ScreenCatalog.all.map { PageInfo(id: $0.id, name: $0.name, summary: $0.summary, source: .catalog) }
+        var pages = (ScreenCatalog.all + options.extraPages).map { PageInfo(id: $0.id, name: $0.name, summary: $0.summary, source: .catalog) }
         pages.append(PageInfo(id: AgentFeedScreen.screenID, name: "Agent feed", summary: "Cards and questions from agents.", source: .agent))
         pages.append(PageInfo(id: AgentCanvasScreen.screenID, name: "Agent canvas", summary: "Drawings from agents.", source: .agent))
         for host in widgetManager.hosts {
@@ -726,7 +729,7 @@ public final class GlanceEngine: @unchecked Sendable {
             if id.hasPrefix("widget:") {
                 made = widgetManager.host(pageID: id).map { WidgetScreen(host: $0, boardID: c.id) }
             } else {
-                made = ScreenCatalog.factory(id)?.make(environment)
+                made = (options.extraPages.first { $0.id == id } ?? ScreenCatalog.factory(id))?.make(environment)
             }
         }
         if let made { c.screenCache[id] = made }
