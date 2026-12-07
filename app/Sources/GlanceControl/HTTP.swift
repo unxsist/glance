@@ -37,6 +37,11 @@ public struct HTTPResponse: Sendable {
     public var status: Int
     public var headers: [(String, String)]
     public var body: Data
+    /// Takes the connection over after the head is sent (WebSocket
+    /// upgrades, streams). The head then carries only `headers`, no
+    /// Content-Length or `Connection: close`, and the body is ignored. The
+    /// connection closes when the handler returns.
+    public var upgrade: (@Sendable (HTTPConnection) -> Void)?
 
     public init(status: Int, headers: [(String, String)] = [], body: Data = Data()) {
         self.status = status
@@ -58,7 +63,10 @@ public struct HTTPResponse: Sendable {
         switch status {
         case 200: return "OK"
         case 201: return "Created"
+        case 101: return "Switching Protocols"
         case 204: return "No Content"
+        case 302: return "Found"
+        case 304: return "Not Modified"
         case 400: return "Bad Request"
         case 401: return "Unauthorized"
         case 403: return "Forbidden"
@@ -71,6 +79,12 @@ public struct HTTPResponse: Sendable {
         case 503: return "Service Unavailable"
         default: return "Status"
         }
+    }
+
+    func serializedHead() -> Data {
+        var head = "HTTP/1.1 \(status) \(HTTPResponse.reason(status))\r\n"
+        for (k, v) in headers { head += "\(k): \(v)\r\n" }
+        return Data((head + "\r\n").utf8)
     }
 
     func serialized() -> Data {
@@ -161,6 +175,12 @@ public final class HTTPServer {
             response = .error(status, failure.message)
         }
         Sock.setTimeout(fd, seconds: 30)
+        if let upgrade = response.upgrade {
+            guard Sock.sendAll(fd, response.serializedHead()) else { return }
+            upgrade(HTTPConnection(fd: fd, remote: remote))
+            Sock.shutdownBoth(fd)
+            return
+        }
         Sock.sendAll(fd, response.serialized())
         Sock.shutdownBoth(fd)
     }
@@ -234,6 +254,68 @@ public final class HTTPServer {
             }
         }
         return (path, query)
+    }
+}
+
+/// A connection taken over by `HTTPResponse.upgrade`. Reads belong to the
+/// handler's thread; `write` may be called from any thread (writes are
+/// serialised, each one goes out whole).
+public final class HTTPConnection: @unchecked Sendable {
+    public enum ReadResult: Equatable, Sendable {
+        case data([UInt8])
+        case timeout
+        case closed
+    }
+
+    let fd: Int32
+    /// Address of the peer, for logs.
+    public let remote: String
+    private let writeLock = NSLock()
+    private let stateLock = NSLock()
+    private var isClosed = false
+
+    init(fd: Int32, remote: String) {
+        self.fd = fd
+        self.remote = remote
+    }
+
+    /// Waits up to `timeout` seconds for bytes.
+    public func read(limit: Int = 65536, timeout: Double) -> ReadResult {
+        if closed { return .closed }
+        var p = pollfd(fd: fd, events: Int16(POLLIN), revents: 0)
+        let ready = poll(&p, 1, Int32(max(0, min(timeout, 3600)) * 1000))
+        if ready == 0 { return .timeout }
+        if ready < 0 { return errno == EINTR ? .timeout : .closed }
+        guard let bytes = Sock.receive(fd, max: limit) else { return closed ? .closed : .timeout }
+        return bytes.isEmpty ? .closed : .data(bytes)
+    }
+
+    /// Sends all of `data`; false once the peer is gone or a send stalls
+    /// past the send timeout (30 s).
+    @discardableResult
+    public func write(_ data: Data) -> Bool {
+        writeLock.lock()
+        defer { writeLock.unlock() }
+        if closed { return false }
+        let ok = Sock.sendAll(fd, data)
+        if !ok { close() }
+        return ok
+    }
+
+    /// Shuts the socket down; a blocked `read` returns `.closed`. The
+    /// server closes the descriptor when the upgrade handler returns.
+    public func close() {
+        stateLock.lock()
+        let was = isClosed
+        isClosed = true
+        stateLock.unlock()
+        if !was { Sock.shutdownBoth(fd) }
+    }
+
+    public var closed: Bool {
+        stateLock.lock()
+        defer { stateLock.unlock() }
+        return isClosed
     }
 }
 

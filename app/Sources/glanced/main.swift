@@ -16,24 +16,42 @@ import Darwin
 // the cockpit, widgets and the control API; takes screenshots; flashes boards.
 
 let usage = """
-    glanced: run Glance without the Mac app.
+    glanced: Glance without the Mac app. Runs the engine (boards, cockpit, widgets,
+    control API) and the web studio, where you see and touch every board.
+
+    start here:
+      glanced demo                     two virtual boards, sample agents, the studio; prints its URL
+      glanced run                      the real thing: boards on USB, live OpenCode, the studio
+      glanced studio                   print the studio URL of the engine that is running
 
     usage:
+      glanced demo [options]           a self-contained demo that never touches your config
+        --boards N                     virtual boards (default 2)
+        --lan                          reachable from your phone (prints LAN URLs; the token still guards it)
+        --port P                       port (default 47474, or a free one if that is taken)
+        --dir DIR                      demo state: config and token (default ~/.cache/glance/demo)
+        --reset                        start the demo from scratch
+        --theme NAME                   neon, amber or matrix
+        --widgets DIR                  run the widget scripts in DIR
+        --quiet | --verbose            less, or more (every API request)
       glanced run [options]            run the engine until Ctrl-C
         --virtual N                    make sure there are at least N virtual boards
         --cockpit live|sample|none     OpenCode data (default live: the local server and hosts.json)
         --opencode URL [--password P]  live data from one server ($OPENCODE_PASSWORD if no --password)
         --animate                      move the sample cockpit forward in real time
         --no-serial                    do not look for boards on serial ports
-        --port P                       control API port (default from the config, 47474)
-        --no-control                   no control API
-        --lan                          control API on all interfaces
+        --port P                       control API and studio port (default from the config, 47474)
+        --no-control                   no control API and no studio
+        --no-studio                    control API without the studio
+        --lan                          control API and studio on all interfaces (saved in the config)
         --config PATH                  config file (default ~/.config/glance/config.json)
         --control-config PATH          where to write the API address and token for glancectl
         --widgets DIR                  widget folder (overrides the config)
         --theme NAME                   global theme (neon, amber, matrix), saved
         --no-save                      do not write the config file
         --quiet | --verbose            less, or more (every API request)
+      glanced studio [--control-config PATH]
+                                       print the studio URLs (with the token) of a running engine
       glanced shot [--board B] [--out FILE] [--scale N] [--host H:P] [--token T]
                                        save a board's current frame from a running engine as PNG
       glanced shot --standalone [--pages all|deck|ID,ID] [--out DIR] [--scale N] [--cockpit sample|none]
@@ -43,6 +61,9 @@ let usage = """
                                        write a firmware image (merged images go to offset 0)
       glanced pages                    list the pages a board can show
       glanced ports                    list serial ports and which look like boards
+
+    The studio URL carries the access token after '#': anyone with the full link can
+    drive your boards and answer your agents, so share it like a password.
     """
 
 var args = Array(CommandLine.arguments.dropFirst())
@@ -118,6 +139,65 @@ func prepareStopSignals() {
     #endif
 }
 
+/// Prints where the studio is, in a box that stands out from the log.
+func announceStudio(_ engine: GlanceEngine, lanRequested: Bool) {
+    let status = engine.controlServerStatus
+    guard status.running else {
+        if let error = status.error { logLine("control API and studio did not start: \(error)") }
+        return
+    }
+    let urls = engine.studioURLs()
+    guard let local = urls.first else { return }
+    var lines = ["GLANCE STUDIO", "", "open   \(local.absoluteString)"]
+    for url in urls.dropFirst() { lines.append("phone  \(url.absoluteString)") }
+    if lanRequested && urls.count == 1 { lines.append("(no LAN address found; is the network up?)") }
+    if !lanRequested { lines.append("(this machine only; add --lan to open it from your phone)") }
+    lines += ["", "The link carries the access token. Treat it like a password."]
+    let width = lines.map(\.count).max() ?? 0
+    var out = "\n  ┌" + String(repeating: "─", count: width + 2) + "┐\n"
+    for l in lines { out += "  │ " + l + String(repeating: " ", count: width - l.count) + " │\n" }
+    out += "  └" + String(repeating: "─", count: width + 2) + "┘\n"
+    #if DEBUG
+    out += "  This is a debug build: rendering is slow. For a smooth studio use\n"
+    out += "  swift build -c release --product glanced\n"
+    #endif
+    print(out)
+    fflush(stdout)
+}
+
+/// True when nothing listens on `port` at `host` yet.
+func portIsFree(_ port: UInt16, host: String) -> Bool {
+    #if canImport(Darwin)
+    let fd = socket(AF_INET, SOCK_STREAM, 0)
+    #else
+    let fd = socket(AF_INET, Int32(SOCK_STREAM.rawValue), 0)
+    #endif
+    guard fd >= 0 else { return true }
+    defer { close(fd) }
+    var yes: Int32 = 1
+    setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &yes, socklen_t(MemoryLayout<Int32>.size))
+    var addr = sockaddr_in()
+    addr.sin_family = sa_family_t(AF_INET)
+    addr.sin_port = port.bigEndian
+    inet_pton(AF_INET, host, &addr.sin_addr)
+    return withUnsafePointer(to: &addr) {
+        $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }
+    } == 0
+}
+
+/// Cards on the first board's agent feed, so the demo has something there.
+func seedAgentFeed(_ engine: GlanceEngine) {
+    let control = engine.control!
+    _ = try? control.pushCard(["title": "Deploy finished", "body": "api v2.4.0 is live on prod-eu. 0 errors in 5 min.",
+                               "tone": "ok", "source": "ci · api", "icon": "done"], kind: .notification)
+    _ = try? control.pushCard(["id": "migrate", "title": "Migrating billing", "detail": "copying invoices", "value": 0.62,
+                               "source": "opencode · billing"], kind: .progress)
+    _ = try? control.pushCard(["id": "p95", "title": "API p95", "values": [212, 198, 240, 231, 187, 176, 190, 205, 168, 159],
+                               "unit": "ms", "chart": "line", "source": "grafana"], kind: .metric)
+    _ = try? control.ask(["prompt": "Merge the billing migration?", "options": ["Merge", "Wait", "Close PR"],
+                          "body": "All checks green. 14 files, +620 -212.", "timeout": 3600, "wait": false, "focus": false])
+}
+
 func runForever(_ engine: GlanceEngine, cleanup: @escaping () -> Void) -> Never {
     var sources: [DispatchSourceSignal] = []
     for sig in [SIGINT, SIGTERM] {
@@ -136,6 +216,9 @@ func runForever(_ engine: GlanceEngine, cleanup: @escaping () -> Void) -> Never 
 
 let command = args.isEmpty ? "help" : args.removeFirst()
 
+/// LAN addresses, the way the engine lists them for the studio.
+func engineLANAddresses() -> [String] { GlanceEngine.lanAddresses() }
+
 switch command {
 case "run":
     prepareStopSignals()
@@ -150,6 +233,7 @@ case "run":
         return p
     }
     let noControl = flag("--no-control")
+    let noStudio = flag("--no-studio")
     let lan = flag("--lan")
     let configPath = option("--config")
     let controlConfig = option("--control-config")
@@ -167,6 +251,7 @@ case "run":
     o.cockpit = cockpit?.0
     o.serial = !noSerial
     o.controlServer = !noControl
+    o.studio = !noStudio
     o.controlPort = port
     if let controlConfig { o.controlConfigURL = expand(controlConfig) }
     o.widgetFolder = widgets.map(expand)
@@ -210,7 +295,86 @@ case "run":
     }
     let status = engine.controlServerStatus
     if status.running, let url = status.url { logLine("control API at \(url) (glancectl finds it through \(o.controlConfigURL?.path ?? "--host/--token"))") }
+    if !noStudio { announceStudio(engine, lanRequested: engine.configuration.control.lan) }
     runForever(engine) { withExtendedLifetime(observation) {} }
+
+case "demo":
+    prepareStopSignals()
+    let boardCount = max(1, min(8, option("--boards").flatMap(Int.init) ?? 2))
+    let lan = flag("--lan")
+    let portText = option("--port")
+    let dirText = option("--dir")
+    let reset = flag("--reset")
+    let theme = option("--theme")
+    let widgets = option("--widgets")
+    let quiet = flag("--quiet")
+    let verbose = flag("--verbose")
+    finishArgs()
+
+    let cacheHome = ProcessInfo.processInfo.environment["XDG_CACHE_HOME"].map(expand)
+        ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".cache")
+    let dir = dirText.map(expand) ?? cacheHome.appendingPathComponent("glance/demo")
+    if reset { try? FileManager.default.removeItem(at: dir.appendingPathComponent("config.json")) }
+    try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    let host = lan ? "0.0.0.0" : "127.0.0.1"
+    var port: UInt16 = 47474
+    if let portText {
+        guard let p = UInt16(portText) else { fail("bad --port \(portText)") }
+        port = p
+    } else if !portIsFree(port, host: host) {
+        port = (47475...47499).first { portIsFree($0, host: host) } ?? 0
+        logLine("port 47474 is taken (is Glance running?); the demo uses \(port == 0 ? "a free port" : String(port))")
+    }
+
+    var o = GlanceEngine.Options()
+    o.configURL = dir.appendingPathComponent("config.json")
+    o.controlConfigURL = dir.appendingPathComponent("control.json")
+    o.controlPort = port
+    o.cockpit = CockpitStore.sample()
+    o.serial = false
+    o.widgets = widgets != nil
+    o.widgetFolder = widgets.map(expand) ?? dir.appendingPathComponent("widgets")
+    o.log = quiet ? nil : logLine
+    o.logRequests = verbose
+    let engine = GlanceEngine(options: o)
+    engine.cockpit.startSampleAnimation()
+    engine.updateConfiguration { c in
+        c.control.lan = lan
+        c.control.enabled = true
+        if let theme { c.theme = theme }
+    }
+    engine.start()
+    let existing = engine.boards.filter { $0.kind == .virtual }.count
+    let names = ["Desk", "Side", "Shelf", "Rack", "Lab", "Den", "Loft", "Bay"]
+    for i in existing..<max(existing, boardCount) { engine.addVirtualBoard(name: names[i % names.count]) }
+    if existing == 0, let side = engine.boards.dropFirst().first {
+        // A different first page on the second board, so the two differ at a glance.
+        engine.showPage(side.id, page: "clock")
+    }
+    seedAgentFeed(engine)
+    // The control server starts on the engine queue; give it a moment.
+    for _ in 0..<50 where !engine.controlServerStatus.running && engine.controlServerStatus.error == nil { usleep(20_000) }
+    logLine("demo state in \(dir.path); glancectl works with GLANCE_CONTROL_CONFIG=\(o.controlConfigURL!.path)")
+    announceStudio(engine, lanRequested: lan)
+    runForever(engine) {}
+
+case "studio":
+    let controlConfig = option("--control-config")
+    finishArgs()
+    let path = controlConfig.map(expand) ?? ControlConfig.defaultPath
+    guard let config = ControlConfig.load(from: path) else {
+        fail("no running engine found (\(path.path) is missing). Start one with: glanced demo, or glanced run")
+    }
+    if let pid = config.pid, kill(pid, 0) != 0 {
+        FileHandle.standardError.write(Data("glanced: warning: process \(pid) from \(path.path) is not running\n".utf8))
+    }
+    var hosts = ["127.0.0.1"]
+    if config.host == "0.0.0.0" {
+        hosts += engineLANAddresses()
+    } else if config.host != "127.0.0.1" {
+        hosts = [config.host]
+    }
+    for h in hosts { print("http://\(h):\(config.port)/studio/#token=\(config.token)") }
 
 case "shot" where args.contains("--standalone"):
     _ = flag("--standalone")
@@ -349,7 +513,7 @@ case "ports":
         print("\(d.path)\t\(d.bridge.displayName)\t\(d.usb?.vidPid ?? "-")\t\(d.isLikelyBoard ? "likely board" : "\(d.likelihood)")")
     }
 
-case "help", "--help", "-h":
+case "help", "--help", "-h", "help-all":
     print(usage)
 
 default:

@@ -39,6 +39,9 @@ public final class GlanceEngine: @unchecked Sendable {
         public var portScanInterval = 1.0
         /// Run the control server (also subject to the config's `control.enabled`).
         public var controlServer = true
+        /// Serve the web studio from the control server (`/studio/`, same
+        /// token; see docs/web-studio.md and `studioURLs`).
+        public var studio = true
         /// Overrides the config's control port. 0 picks a free port.
         public var controlPort: UInt16?
         /// Where the server writes host, port and token for `glancectl`.
@@ -83,6 +86,7 @@ public final class GlanceEngine: @unchecked Sendable {
     private let ownsCockpit: Bool
     private let startUptime = ProcessInfo.processInfo.systemUptime
     private var hub: EngineHub!
+    private var studio: Studio?
 
     // Engine-queue state.
     private var config: GlanceConfig
@@ -157,6 +161,7 @@ public final class GlanceEngine: @unchecked Sendable {
         // must not wait on the engine (the engine waits on them when stopping).
         widgetManager.environment = { [weak self] in self?.currentWidgetEnvironment ?? [:] }
         widgetManager.runtime = { [weak self] in self?.currentWidgetRuntime }
+        if options.studio { studio = Studio(engine: self) }
     }
 
     deinit {
@@ -185,6 +190,7 @@ public final class GlanceEngine: @unchecked Sendable {
             cockpitChanged(cockpit.state)
             for id in config.virtualBoards { createVirtualBoard(id: id) }
             if options.widgets { widgetManager.start() }
+            studio?.start()
             startControlServer()
             if options.serial { startWatcher() }
             let t = DispatchSource.makeTimerSource(queue: queue)
@@ -221,6 +227,7 @@ public final class GlanceEngine: @unchecked Sendable {
             server = nil
             controlStatus = ControlStatus(running: false)
         }
+        studio?.stop()
         widgetManager.stop()
         control.stop()
         if ownsCockpit { cockpit.stop() }
@@ -360,6 +367,33 @@ public final class GlanceEngine: @unchecked Sendable {
         sync {
             guard let c = controllers[boardID] else { return false }
             return c.deck.show(page, at: time)
+        }
+    }
+
+    /// Does what tapping the "needs you" marker does: shows the cockpit
+    /// with the oldest request open, or the agent feed. False when nothing
+    /// is waiting on this board.
+    @discardableResult
+    public func openAttention(_ boardID: String) -> Bool {
+        sync {
+            guard let c = controllers[boardID], c.deck.attention > 0 else { return false }
+            attentionTapped(c)
+            return true
+        }
+    }
+
+    /// Shows the cockpit page with one session's detail open. False when
+    /// the board has no cockpit page or the cockpit does not know the session.
+    @discardableResult
+    public func showSession(_ boardID: String, host: String, session: String) -> Bool {
+        sync {
+            guard let c = controllers[boardID],
+                  let screen = c.deck.screens.first(where: { $0.id == "cockpit" }) as? CockpitScreen else { return false }
+            guard screen.showSession(SessionRef(host: host, id: session)) else { return false }
+            c.deck.show("cockpit", at: time)
+            c.deck.invalidate()
+            emit(.boards)
+            return true
         }
     }
 
@@ -897,6 +931,7 @@ public final class GlanceEngine: @unchecked Sendable {
         o.token = options.controlToken
         o.configPath = options.controlConfigURL
         if options.logRequests { o.log = { [weak self] in self?.log("api: \($0)") } }
+        if let studio { o.routes = { [weak studio] request, authorized in studio?.route(request, authorized: authorized) } }
         let s = ControlServer(center: control, options: o)
         do {
             try s.start()

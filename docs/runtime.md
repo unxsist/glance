@@ -1,6 +1,6 @@
 # Runtime
 
-`GlanceRuntime` is the headless core of Glance. It ties the pieces together: boards on serial ports and virtual boards, one deck of pages per board, the OpenCode cockpit, the control API for agents (`glancectl`, MCP), [widgets](widgets.md), backlight and the configuration file. The Mac app is a UI on top of it; `glanced` runs it without a UI, on macOS and Linux.
+`GlanceRuntime` is the headless core of Glance. It ties the pieces together: boards on serial ports and virtual boards, one deck of pages per board, the OpenCode cockpit, the control API for agents (`glancectl`, MCP), the [web studio](web-studio.md), [widgets](widgets.md), backlight and the configuration file. The Mac app is a UI on top of it; `glanced` runs it without a UI, on macOS and Linux.
 
 ```
  serial ports ──PortWatcher──► BoardSession ─┐
@@ -39,16 +39,17 @@ One private serial queue owns every board, deck, screen and protocol session. Ev
 |---|---|
 | Lifetime | `init(options:)`, `start()`, `stop()` (closes sessions, stops widgets, the control server and a live cockpit, saves) |
 | Boards | `boards: [BoardSnapshot]`, `board(id)`, `frame(of:) -> Bitmap?`, `serialPorts`, `addVirtualBoard(name:) -> String`, `removeVirtualBoard(_:)` |
-| Input | `touch(id, phase, at:)`, `tap(id, at:)`, `swipe(id, direction)`, `pressButton(id, long:)` (BOOT: short = next page), `showPage(id, page:) -> Bool` |
+| Input | `touch(id, phase, at:)`, `tap(id, at:)`, `swipe(id, direction)`, `pressButton(id, long:)` (BOOT: short = next page), `showPage(id, page:) -> Bool`, `openAttention(id) -> Bool` (as tapping the attention marker), `showSession(id, host:, session:) -> Bool` (one OpenCode session on the cockpit page) |
 | Settings | `rename`, `setPages`, `resetPages`, `setTheme`, `setBrightness`, `setFlipped`, `setAutoDim`, `setNightDim`, `updateBoard(id) { $0... }`, `updateConfiguration { $0... }`, `configuration`, `saveNow()` |
 | Pages | `availablePages: [PageInfo]` (catalog, agent and widget pages) |
 | Other state | `cockpitSummary`, `widgets: [WidgetSnapshot]`, `controlServerStatus` (url, token, error), `flashStatus`, `cockpit`, `system`, `control` (`ControlCenter`), `widgetManager` |
+| Studio | `studioURLs(token:) -> [URL]` (loopback, then LAN addresses when the API listens there; the token in the `#fragment`), `studioURL`, `GlanceEngine.lanAddresses()` |
 | Observing | `observe(on:_:) -> EngineObservation`; changes `.boards`, `.frame(id)`, `.cockpit`, `.widgets`, `.settings`, `.flash`, `.control` |
 | Flashing | `flash(port:image:offset:options:callbackQueue:progress:log:completion:) -> FlashJob` |
 
 `BoardSnapshot` carries id, name, kind (`.serial(path:)` or `.virtual`), status (`connecting`, `live`, `unplugged`, `flashing(progress)`, `failed(reason)`), firmware (version, protocol, chip, panel, flash size), link statistics (frames/s, bytes/s, ACK round trip, retries, drops), the current page and page list, settings, theme, backlight, last light reading and the attention count.
 
-`Options` choose what runs: `configURL`, `saveConfig`, an injected `cockpit` (else `CockpitStore.live()`, which the engine starts and stops), `system`, `serial` and `portLister` (fakes for tests), `controlServer`, `controlPort` (0 picks a free one), `controlConfigURL` (where `glancectl` finds host and token), `controlToken`, `widgetFolder`, `widgets`, `openURL`, `log`, `logRequests`, `clock`, `date`, `renderInterval` (1/50 s).
+`Options` choose what runs: `configURL`, `saveConfig`, an injected `cockpit` (else `CockpitStore.live()`, which the engine starts and stops), `system`, `serial` and `portLister` (fakes for tests), `controlServer`, `studio` (serve the [web studio](web-studio.md) on the control server; default on), `controlPort` (0 picks a free one), `controlConfigURL` (where `glancectl` finds host and token), `controlToken`, `widgetFolder`, `widgets`, `openURL`, `log`, `logRequests`, `clock`, `date`, `renderInterval` (1/50 s).
 
 ### Boards
 
@@ -125,9 +126,11 @@ Reading is tolerant: a missing file or missing keys give defaults, values of the
 ## glanced
 
 ```
+glanced demo [--boards N] [--lan] [--port P] [--dir DIR] [--reset] [--theme NAME] [--widgets DIR] [--quiet|--verbose]
 glanced run [--virtual N] [--cockpit live|sample|none] [--opencode URL --password P] [--animate]
-            [--no-serial] [--port P] [--no-control] [--lan] [--config PATH]
+            [--no-serial] [--port P] [--no-control] [--no-studio] [--lan] [--config PATH]
             [--control-config PATH] [--widgets DIR] [--theme NAME] [--no-save] [--quiet|--verbose]
+glanced studio [--control-config PATH]                    # print the studio link of a running engine
 glanced shot [--board B] [--out FILE] [--scale N]          # from a running engine, via the control API
 glanced shot --standalone [--pages all|deck|ID,ID] [--out DIR] [--scale N] [--cockpit sample|none]
              [--widgets DIR] [--wait S] [--theme NAME]     # one throwaway virtual board, a PNG per page
@@ -135,7 +138,11 @@ glanced flash PORT IMAGE [--offset 0x0] [--compress] [--baud N]
 glanced pages | glanced ports
 ```
 
-`run` logs board, cockpit and widget events and stops cleanly on Ctrl-C or SIGTERM. `--virtual N` makes sure at least N virtual boards exist (they are saved, so the next run has them anyway). The control API writes its address and token to `~/.config/glance/control.json`, where `glancectl` finds them, so with `glanced run` going every `glancectl` command works against its boards:
+Build it with `swift build -c release --product glanced`: a debug build renders slowly enough to make the studio stutter (it says so when it starts).
+
+`demo` is the quickest look: two virtual boards, the animated sample cockpit, a few cards on the agent feed (one a question that waits) and the [web studio](web-studio.md), whose link it prints. It keeps its own config and token in `~/.cache/glance/demo` (`--dir`; `--reset` starts over), never opens serial ports and never reads your OpenCode or config. It takes port 47474, or the first free one from 47475 when something already runs there.
+
+`run` logs board, cockpit and widget events, prints the studio link, and stops cleanly on Ctrl-C or SIGTERM. `--virtual N` makes sure at least N virtual boards exist (they are saved, so the next run has them anyway). The control API writes its address and token to `~/.config/glance/control.json`, where `glancectl` and `glanced studio` find them, so with `glanced run` going every `glancectl` command works against its boards:
 
 ```sh
 glanced run --virtual 2 --cockpit sample --animate &

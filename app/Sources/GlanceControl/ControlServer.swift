@@ -94,6 +94,11 @@ public final class ControlServer {
         public var configPath: URL? = ControlConfig.defaultPath
         /// Called for every request (method, path, status), for logs.
         public var log: ((String) -> Void)?
+        /// Extra routes, tried before the API. Called with whether the
+        /// request carries the right bearer token (strictly: `/v1/health`
+        /// is not exempt here). Return nil to fall through to the API and
+        /// its own authorisation. Used by the engine for the web studio.
+        public var routes: (@Sendable (HTTPRequest, Bool) -> HTTPResponse?)?
 
         public init() {}
     }
@@ -117,7 +122,12 @@ public final class ControlServer {
         let token = self.token
         let center = self.center
         let log = options.log
+        let routes = options.routes
         let server = HTTPServer(host: options.host, port: options.port) { request in
+            if let routes, let response = routes(request, ControlServer.hasToken(request, token: token)) {
+                log?("\(request.remote) \(request.method) \(request.path) -> \(response.status)")
+                return response
+            }
             let response = ControlServer.authorize(request, token: token) ?? center.handle(request)
             log?("\(request.remote) \(request.method) \(request.path) -> \(response.status)")
             return response
@@ -145,7 +155,17 @@ public final class ControlServer {
         return response
     }
 
-    static func constantTimeEqual(_ a: String, _ b: String) -> Bool {
+    /// True when the request's `Authorization: Bearer` header carries `token`.
+    public static func hasToken(_ request: HTTPRequest, token: String) -> Bool {
+        let header = request.headers["authorization"] ?? ""
+        guard header.lowercased().hasPrefix("bearer ") else { return false }
+        let given = String(header.dropFirst(7)).trimmingCharacters(in: .whitespaces)
+        return !given.isEmpty && constantTimeEqual(given, token)
+    }
+
+    /// Compares without an early exit, so timing does not leak how much of
+    /// a guessed token was right.
+    public static func constantTimeEqual(_ a: String, _ b: String) -> Bool {
         let x = Array(a.utf8), y = Array(b.utf8)
         guard x.count == y.count else { return false }
         var diff: UInt8 = 0

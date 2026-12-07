@@ -1,18 +1,98 @@
 # Glance
 
-Glance turns the ESP32-2432S024, a 2.4" touchscreen from the "Cheap Yellow Display" family, into a desk-side screen for your Mac and your AI coding agents.
+**A desk cockpit for people who run AI coding agents, on a 2.4" touchscreen that costs a few euros.**
 
-A macOS menu bar app talks to one or more boards over USB-C. The boards show what your [OpenCode](https://opencode.ai) agents are doing and let you answer them by touch.
+Glance turns the ESP32-2432S024, a board from the "Cheap Yellow Display" family, into a small screen beside your keyboard. It shows every OpenCode agent you have running, on any machine. When one needs permission or asks a question, you answer by touch. Between those moments it is a clock, a spend meter, a radar of your agents, or a screen your agents and scripts can draw on.
 
-> **Status: walking skeleton (0.0.1).** The app starts, finds serial devices and connects to a local OpenCode 2 server. There is no firmware yet, so the boards still show their factory demo. Everything under [Roadmap](#roadmap) is planned, not built.
+<p align="center">
+  <img src="docs/img/readme/hero.gif" width="880" alt="A yellow ESP32 board on a dark desk cycling through Glance pages: agent cockpit, permission prompt, agent radar, pulse monitor, a question from an agent, digital rain, orbital clock, Game of Life">
+</p>
 
-## What works today
+<p align="center">
+  <a href="https://unxsist.github.io/glance/">Website</a> ·
+  <a href="https://unxsist.github.io/glance/flash/">Flash a board from your browser</a> ·
+  <a href="#get-started">Get started</a> ·
+  <a href="docs/README.md">Documentation</a>
+</p>
 
-- A menu bar item that shows how many OpenCode sessions are running.
-- A studio window that lists serial devices (flagging likely boards) and your OpenCode sessions with cost and token use.
-- `Glance --doctor`, which prints the same information as text for bug reports.
+Your Mac (or any Linux box, headless) draws every page in full colour and streams it to the board over USB-C. The board is a thin client: it shows pixels and sends touches back. So everything on the screen is ordinary Swift, scripts or JSON on your computer, and the firmware never needs updating to get a new page.
 
-## Install
+## Status: first release, not yet run on a real board
+
+Be clear about what you are getting. This release was built in a day, entirely on Linux, with no board on the desk and no Mac at hand.
+
+- **Simulated and tested:** the renderer and every page; the wire protocol (the firmware's C decoder is checked against the Swift encoder); the OpenCode integration, against a real OpenCode 2.4.5 server; the agent control API, CLI and MCP server; the engine and daemon with virtual boards, which run the firmware's protocol model in memory.
+- **Not yet run on real hardware:** the firmware on an actual board (pin map, display driver, touch), the serial link at full speed, and the flasher against a real chip. The firmware builds; the pin map comes from community configs.
+<!-- MAC APP STATUS (owner to fill in, one line): - **macOS app:** ... -->
+
+If you have a board and try it, please open an issue with what you see, even if it works. The [flasher page](https://unxsist.github.io/glance/flash/) and [docs/serial.md](docs/serial.md#trying-it-on-a-real-board) list what to check first.
+
+## What it does
+
+### Agent cockpit
+
+<img src="docs/img/readme/cockpit.png" alt="Cockpit page listing agent sessions, and a permission prompt asking to run git push" width="880">
+
+Every OpenCode 2 session on this machine and on paired machines, most urgent first: who needs you, who is running, what each is doing right now, what it costs. Tap a session for its live output. When an agent asks for permission, **ALLOW**, **ALWAYS** and **DENY** are big enough for a thumb; questions from agents become tiles you tap. Quick replies ("run the tests", "commit it"), stop a run, and launch agents from presets are on the board too. A marker in the corner of every page counts what is waiting for you. [docs/cockpit.md](docs/cockpit.md), [docs/opencode.md](docs/opencode.md)
+
+### A screen your agents can use
+
+<img src="docs/img/readme/agents.png" alt="An agent asking 'Deploy api to production?' with four answer buttons, and a deploy pipeline drawn by an agent" width="880">
+
+Any agent or script can put notifications, progress bars, metrics, images and drawings on the board, and ask you a question that you answer by touch while the agent waits. Three ways in: an MCP server for OpenCode, Claude Code, Codex and other clients; the `glancectl` CLI for scripts, git hooks and CI; and a small HTTP API. [docs/agent-api.md](docs/agent-api.md)
+
+### Desk pages
+
+<img src="docs/img/readme/desk.png" alt="Six boards: digital clock, orbital clock, agent radar, pulse monitor, burn rate, system vitals" width="880">
+
+Four clock faces (digital, orbital, binary, a dim night face). **Burn**: what your agents cost per hour, with the last hour and the top spenders. **Vitals**: CPU per core, memory, network, battery. **Radar**: every agent as a blip, distance is how long since it last did something. **Pulse**: a patient monitor whose heartbeat is your agents' token throughput, flatlining when they stop. Also digital rain, Conway's Game of Life, a focus timer and a photo and GIF slideshow. [docs/screens.md](docs/screens.md)
+
+### Widgets: any script is a page
+
+<img src="docs/img/readme/widgets.png" alt="Two widget pages: a CPU load gauge from a 15-line Python script, and git status of this repository" width="880">
+
+Drop a script in `~/.config/glance/widgets/` and it becomes a page on every board, reloaded when you save it. TypeScript, JavaScript, Python, shell or anything executable: it prints JSON draw commands, gets taps on stdin, and inherits the HUD look. The left one above is the complete example [below](#write-a-widget). [docs/widgets.md](docs/widgets.md)
+
+### Three themes, one painted look
+
+<img src="docs/img/readme/themes.png" alt="The same cockpit page in the Neon, Amber and Matrix themes" width="880">
+
+The chrome is painted art (machined frames, glyph icons, holographic agent portraits), stored in greyscale and re-coloured per theme at draw time. Neon, Amber and Matrix, per board. [docs/hud-kit.md](docs/hud-kit.md)
+
+<details>
+<summary>The whole range</summary>
+
+<img src="docs/img/readme/wall.png" alt="Twelve boards showing cockpit, radar, pulse, clock, burn, a drawn deploy pipeline, digital rain, vitals, launcher, progress card, focus timer and orbital clock" width="880">
+
+</details>
+
+## Get started
+
+### 1. Get a board
+
+Search for **ESP32-2432S024** (AliExpress, Amazon and the usual electronics shops; the silkscreen says `ESP32-024`). It is a 2.4" 320x240 touchscreen with an ESP32-WROOM-32 and USB-C. It comes in three variants, all running the same firmware image:
+
+| Variant | Touch | |
+|---|---|---|
+| ESP32-2432S024**C** | capacitive (CST820) | the nicer one to tap |
+| ESP32-2432S024**R** | resistive (XPT2046) | works with a fingernail or stylus |
+| ESP32-2432S024**N** | none | display only: cockpit and pages, no answering by touch |
+
+Display panels vary by batch (ILI9341 or ST7789); the firmware detects which at boot. Other Cheap Yellow Display models (the 2.8" ESP32-2432S028, the 3.5" ones) use different pins and are not supported yet. You also need a USB-C cable that carries data, not only power.
+
+### 2. Flash it
+
+Easiest: open **[the browser flasher](https://unxsist.github.io/glance/flash/)** in desktop Chrome or Edge, plug the board in and click Install. The page also covers the "port does not show up" and "screen is garbled" cases.
+
+From a terminal, with the daemon built (see [Run headless](#or-run-headless-on-linux-or-macos)):
+
+```sh
+glanced flash /dev/ttyUSB0 docs/flash/glance-esp32-2432s024.bin     # Linux; on a Mac: /dev/cu.usbserial-*
+```
+
+With no computer attached, a flashed board shows its own idle clock.
+
+### 3. Install the Mac app
 
 You need an Apple Silicon Mac on macOS 26 or later.
 
@@ -20,51 +100,152 @@ You need an Apple Silicon Mac on macOS 26 or later.
 curl -fsSL https://raw.githubusercontent.com/unxsist/glance/main/install.sh | bash
 ```
 
-The script downloads the latest release into `~/Applications`, signs it locally (ad hoc), prints a doctor report and starts the app. Glance is not notarized, which is why the script signs it on your machine.
-
-To see what the app can see at any time:
+The script downloads the latest release into `~/Applications`, signs it locally (ad hoc, Glance is not notarized), prints a doctor report and starts the app. Plug in the board; it is found by its USB serial bridge (CH340) and starts showing pages. If OpenCode runs on the Mac, the cockpit picks it up by itself. To see what the app sees:
 
 ```sh
 ~/Applications/Glance.app/Contents/MacOS/Glance --doctor
 ```
 
-## Roadmap
+### Or run headless, on Linux or macOS
 
-Planned, in this order:
+`glanced` is the same engine without a UI. It drives boards on serial ports, and virtual boards when you have none. It needs a [Swift 6 toolchain](https://www.swift.org/install/).
 
-1. **Foundation.** Firmware for the board (LVGL, resistive and capacitive touch detected at boot), a USB serial protocol, flashing from the app, and a live mirror of each board in the studio window.
-2. **OpenCode cockpit.** Sessions from this Mac and from other machines on your network, an on-screen marker when an agent needs you, approve or deny permission requests by touch, quick replies, interrupt, and launching agents from presets.
-3. **Agent-drivable screen.** An MCP server and a CLI so any agent can draw on a board, show progress or ask you a question on it.
-4. **Scriptable widgets.** Your own screens in TypeScript, running on the Mac and hot-reloading onto the board.
-5. **Live canvas.** Images, GIFs and pixel art, mirroring a region of the Mac's screen, and a drag-and-drop face designer.
+```sh
+git clone https://github.com/unxsist/glance && cd glance/app
+swift build -c release
+.build/release/glanced run --virtual 1 --cockpit sample      # sample agents, one virtual board
+```
 
-Design decisions so far:
+In a second terminal, look at the virtual board and talk to it:
 
-- Boards connect by USB-C only. Each board can show any screen; you swipe between pages.
-- The board UI has a cyberpunk HUD look. With no Mac attached, a board falls back to an idle clock face.
-- Agent alerts are an on-screen indicator only: no sound, no LED, no screen takeover.
+```sh
+.build/release/glancectl boards
+.build/release/glancectl notify "Hello" "from the terminal" --tone ok
+.build/release/glancectl screenshot --out board.png --scale 2
+```
 
-## Hardware
+Drop `--cockpit sample` to watch your real OpenCode server, and plug in a board: on Linux it shows up as `/dev/ttyUSB0` (your user needs to be in the `dialout` or `uucp` group). `glanced shot --standalone --pages all --out shots/` renders every page to PNG without running anything. Settings live in `~/.config/glance/config.json`: pages per board, theme, brightness, night dimming. [docs/runtime.md](docs/runtime.md)
+
+### Other machines' agents
+
+The cockpit reads the local OpenCode server by itself. To watch agents on other machines, pair them once (`glance-watch pair`, see [docs/opencode.md](docs/opencode.md#pairing-another-machine)). Presets for one-touch launches go in `~/.config/glance/presets.json`, quick replies in `replies.json`.
+
+## Give your agents the screen
+
+`glancectl mcp` is an MCP server over stdio. For **OpenCode**, in `opencode.json` or `~/.config/opencode/opencode.json`:
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "glance": {
+        "type": "local",
+        "command": ["glancectl", "mcp"],
+        "timeout": { "execution": 3600000 }
+      }
+    }
+  }
+}
+```
+
+The long `execution` timeout lets `glance_ask` wait for you. For Claude Code: `claude mcp add --transport stdio --scope user glance -- glancectl mcp`. For Codex: `codex mcp add glance -- glancectl mcp`. Agents get `glance_notify`, `glance_progress`, `glance_metric`, `glance_ask`, `glance_draw`, `glance_image`, `glance_screenshot` and a few more. To reach the screen from another machine, set `GLANCE_HOST` and `GLANCE_TOKEN` ([docs/agent-api.md](docs/agent-api.md#connecting)).
+
+From scripts:
+
+```sh
+glancectl progress deploy 0 --title "Deploy api" --detail "building image"
+glancectl progress deploy 45% --detail "pushing"
+glancectl progress deploy --done
+make test || glancectl notify "Tests failed" "$(tail -1 test.log)" --tone danger
+
+answer=$(glancectl ask "Run migrations on prod?" Yes No --timeout 300) && [ "$answer" = Yes ] && ./migrate
+```
+
+`ask` prints the option you tapped; it exits 2 on timeout and 3 if you dismissed the question. `glancectl draw` takes a list of [draw commands](docs/agent-api.md#draw-commands) (shapes, text, gauges, sparklines, images, pixel art) for the canvas page.
+
+`glancectl` is not in the app bundle yet: build it with `swift build -c release --product glancectl` in `app/` and put `.build/release/glancectl` on your `PATH`.
+<!-- OWNER: update the line above if the Mac app ships glancectl. -->
+
+## Write a widget
+
+Save this as `~/.config/glance/widgets/load.py`. It becomes a page called `widget:load` on every board as soon as it is saved, and runs again every 5 seconds:
+
+```python
+# glance: interval=5 title="Load"
+import json, os
+
+load1, load5, load15 = os.getloadavg()
+cores = os.cpu_count()
+busy = min(load1 / cores, 1.0)
+tone = "danger" if busy > 0.9 else "warn" if busy > 0.6 else "ok"
+
+print(json.dumps([
+    {"op": "background"},
+    {"op": "header", "title": "LOAD", "trailing": f"{cores} CORES"},
+    {"op": "gauge", "center": [86, 130], "r": 62, "value": busy, "tone": tone, "label": f"{busy:.0%}"},
+    {"op": "stat", "x": 184, "y": 44, "label": "1 MIN", "value": f"{load1:.2f}", "tone": tone},
+    {"op": "stat", "x": 184, "y": 104, "label": "5 MIN", "value": f"{load5:.2f}"},
+    {"op": "stat", "x": 184, "y": 164, "label": "15 MIN", "value": f"{load15:.2f}"},
+]))
+```
+
+That is the whole contract: print one JSON list of draw commands per line. Colours are theme roles (`ok`, `warn`, `accent`), so the page follows each board's theme. A script that keeps running can animate by printing new lines, and taps arrive as JSON on stdin. Try it without a board: `glanced shot --standalone --widgets ~/.config/glance/widgets --pages widget:load --out /tmp/shots`. More examples, including GitHub Actions and git status in TypeScript, are in [`widgets/examples/`](widgets/examples). [docs/widgets.md](docs/widgets.md)
+
+## How it works
+
+```
+ your computer (Mac app or glanced)                              ESP32-2432S024
+┌───────────────────────────────────────────────────────┐       ┌─────────────────┐
+│ OpenCode servers ─┐                                   │       │                 │
+│ glancectl / MCP ──┼─► engine ─► page ─► 320x240 frame │ USB-C │  thin client:   │
+│ widget scripts ───┤      ▲          diff + RLE565 ════╪══════►│  blit to panel  │
+│ system stats ─────┘      └──────────── touches ◄══════╪═══════│  report touches │
+└───────────────────────────────────────────────────────┘ 921600│  idle clock     │
+                                                           baud └─────────────────┘
+```
+
+Every page is drawn on the computer into a 320x240 bitmap by pure-Swift code with no platform graphics libraries, so the same renderer runs on macOS and Linux. Each frame is diffed against the last one, run-length coded as RGB565 and sent in CRC-checked packets; the board acknowledges each frame before the next one goes out. The link carries about 90 KB/s, which is why the pages are built from flat colour and painted chrome that compress well, and animate small things rather than the whole screen. The firmware draws only its own idle clock and setup screens. [docs/protocol.md](docs/protocol.md)
+
+## Documentation
 
 | | |
 |---|---|
-| Board | ESP32-2432S024 (silkscreen `ESP32-024`), variants R (resistive touch), C (capacitive) and N (no touch) |
-| MCU | ESP32-WROOM-32, 4 MB flash, no PSRAM |
-| Display | 2.4" 240x320, ILI9341 or ST7789 depending on the batch |
-| USB | USB-C through a CH340 serial bridge |
-| Extras | microSD slot, RGB LED, light sensor, speaker output |
+| [Cockpit](docs/cockpit.md) | The agent pages: sessions, detail, permissions, questions, replies, launcher |
+| [OpenCode engine](docs/opencode.md) | How Glance follows OpenCode servers; `hosts.json`, `presets.json`, `replies.json`; `glance-watch` |
+| [Agent API](docs/agent-api.md) | MCP tools, `glancectl`, the HTTP API and the draw commands |
+| [Widgets](docs/widgets.md) | Script pages: the contract, header, touches, the TypeScript helper |
+| [Desk pages](docs/screens.md) | Clocks, burn, vitals, radar, pulse, matrix, life, focus, media |
+| [Runtime](docs/runtime.md) | The engine, `glanced`, virtual boards, the configuration file |
+| [HUD kit](docs/hud-kit.md) | Building pages with the painted widget kit; the art pipeline |
+| [Protocol](docs/protocol.md) | The bytes on the USB link, for firmware and host |
+| [Serial and flashing](docs/serial.md) | Ports, auto-reset, the pure-Swift ESP32 flasher, hardware checks |
+
+All of it, with the docs being written for the Mac app and the browser studio, is indexed in [docs/README.md](docs/README.md).
 
 ## Build from source
 
-The app is a Swift package in `app/`. `GlanceCore` holds the platform-neutral logic and is unit-tested on Linux and macOS.
-
 ```sh
-cd app && swift test        # unit tests
-./scripts/build-app.sh      # dist/Glance.app and dist/Glance.app.tar.gz
+cd app
+swift build && swift test                 # Linux or macOS: every library, tool and test
+.build/debug/glance-sim render cockpit --scale 3 --out /tmp/shots    # any page to PNG
+cd ..
+scripts/build-app.sh                      # dist/Glance.app (cross-compiles on Linux)
+scripts/build-firmware.sh                 # firmware, with PlatformIO; refreshes docs/flash/
+scripts/make-demo-media.sh                # the pictures in this README, from the real renderer
 ```
 
-On a Mac, `build-app.sh` uses the installed Swift toolchain. On Linux it cross-compiles with a Darwin Swift SDK (the one [xtool](https://github.com/xtool-org/xtool) installs works) and signs with [rcodesign](https://github.com/indygreg/apple-platform-rs). Release builds are made on Linux this way.
+The app is a Swift package (Swift 6, no third-party packages): platform-neutral libraries for graphics, protocol, cockpit, control API and serial, a macOS app on top, and command-line tools. `CLAUDE.md` has the working notes for contributors and agents. Release builds are made on Linux with a Darwin Swift SDK; see `scripts/build-app.sh`.
+
+## Roadmap
+
+1. **Real hardware.** Bring the firmware up on all three board variants: pin map, display detection, touch calibration, the link at 921600 baud, flashing from the app and the browser.
+2. **More boards.** Other Cheap Yellow Display sizes.
+3. **A face designer.** Arrange your own pages by drag and drop instead of writing a widget.
+4. **Packaged tools.** Prebuilt `glanced` and `glancectl` for Linux, and a notarized Mac app.
+
+Design rules that stay: boards connect by USB only; alerts are an on-screen marker, never a sound or a screen takeover; with no computer attached a board shows its own clock.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The fonts in `art/fonts-src/` (Orbitron, Chakra Petch, Share Tech Mono, Spleen) keep their own open licences, included next to them.
