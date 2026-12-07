@@ -1,0 +1,18 @@
+GLANCE STYLE BIBLE (apply to every image in this job, identical across the whole set, as if one artist painted all of it on the same day):
+
+Product: Glance is a tiny 2.4 inch, 320x240 pixel desk screen that shows a developer's AI coding agents. Its UI is the HUD of a premium cyberpunk sci-fi game (the finish of Cyberpunk 2077's UI, Deus Ex: Human Revolution, Mass Effect's holo panels, Hard Reset, Ghost in the Shell interface plates). It must feel PAINTED and CRAFTED, like real game chrome, never flat vector, never SaaS dashboard, never clip-art.
+
+Material language: "machined holo-hardware". Dark anodised gunmetal plates with chamfered (45 degree cut) corners and crisp bevels, inset channels that carry a thin strip of emitted light, small engineered details (a notch, a short row of tick marks, a tiny screw head, a vent slot) concentrated at CORNERS and END CAPS only. Light lines glow: a bright near-white core with a soft short bloom.
+
+Light: key light from the TOP-LEFT on every bevel (bright top/left bevel edge, dark bottom/right bevel edge). Emissive strips glow on their own.
+
+Restraint (this art is shown TINY, on a 320x240 screen at 165 ppi, and streamed over a slow link):
+- Bold silhouettes, strong value contrast, few and large details. It must read when shrunk to a few dozen pixels.
+- Big surfaces stay calm and nearly flat. Detail lives only in frames, corners, plates, icons and accents.
+- NO film grain, NO noise, NO dithering, NO grunge, NO scratches, NO photo textures, NO full-surface gradients, NO lens flares, NO busy circuit-board patterns, NO hexagon wallpaper.
+- Head-on, perfectly flat front view: no perspective, no tilt, no rotation. Straight edges are perfectly straight and symmetric.
+- No text, letters or numbers unless an item explicitly asks for them.
+
+Colour for UI PARTS (frames, plates, icons, portraits, emblems): paint them as NEUTRAL GREYSCALE ONLY (pure greys from black to white, zero colour saturation), because the app re-colours them per theme at runtime: dark greys become the theme's dark panel colour, mid greys become the theme's neon colour, near-white becomes the hot glowing core. So: metal bodies in dark greys (about 10 to 30 percent brightness), bevel highlights in mid greys, emitted light strips and glows in light grey to pure white. Value (brightness) carries ALL the painting. Mockups and items that say FULL COLOUR are the only exceptions.
+
+Background: TRANSPARENT (true alpha) outside the shape, unless an item says otherwise. No cast shadow, no outer drop shadow, no scene behind the object.

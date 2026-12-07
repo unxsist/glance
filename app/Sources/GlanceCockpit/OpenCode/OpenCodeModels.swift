@@ -15,6 +15,18 @@ public struct TokenUsage: Codable, Equatable, Sendable {
     public struct Cache: Codable, Equatable, Sendable {
         public var read: Double
         public var write: Double
+
+        public init(read: Double = 0, write: Double = 0) {
+            self.read = read
+            self.write = write
+        }
+    }
+
+    public init(input: Double = 0, output: Double = 0, reasoning: Double = 0, cache: Cache? = nil) {
+        self.input = input
+        self.output = output
+        self.reasoning = reasoning
+        self.cache = cache
     }
 
     public var input: Double
@@ -29,16 +41,15 @@ public struct TokenUsage: Codable, Equatable, Sendable {
 }
 
 public struct SessionInfo: Codable, Equatable, Sendable, Identifiable {
-    public struct Model: Codable, Equatable, Sendable {
-        public var id: String
-        public var providerID: String
-        public var variant: String?
-    }
+    public typealias Model = ModelRef
 
     public struct Time: Codable, Equatable, Sendable {
         /// Milliseconds since the Unix epoch.
         public var created: Double
         public var updated: Double
+        /// When the current run started, while one is running.
+        public var busy: Double?
+        public var archived: Double?
     }
 
     public struct Location: Codable, Equatable, Sendable {
@@ -49,7 +60,7 @@ public struct SessionInfo: Codable, Equatable, Sendable, Identifiable {
     public var parentID: String?
     public var projectID: String?
     public var agent: String?
-    public var model: Model?
+    public var model: ModelRef?
     public var cost: Double?
     public var tokens: TokenUsage?
     /// `succeeded`, `failed` or `interrupted`; absent while a session has never finished a run.

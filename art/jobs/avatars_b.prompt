@@ -1,0 +1,14 @@
+Look at ref_mockup_c.jpg first: the round agent portraits on its left (helmeted cyber characters with glowing visors) are the target character style, and ref_mockup_b.jpg is the UI they live in. Paint AGENT PORTRAITS: each agent session on the Glance screen gets one as its face.
+
+PORTRAIT RULES (identical for every portrait):
+- GREYSCALE ONLY (pure greys, no colour; the app tints them per theme like a hologram comm feed). Eyes, visors and small emissive lights are near-white and glowing; armour plates and helmets in mid and dark greys with crisp painted bevels lit from the top-left.
+- Head and shoulders, facing the viewer (a slight three-quarter turn is fine), the head large: the face/visor fills the upper middle of the frame. Painted like a premium game character portrait (the finish of Overwatch or Apex Legends icons), NOT flat vector, NOT cartoon clip-art, NOT photo-real.
+- Each portrait sits inside a perfect CIRCLE: a flat, plain, dark 10 percent grey disc fills the circle behind the character, the character may overlap the bottom of the circle slightly but nothing extends beyond the circle; everything outside the circle is TRANSPARENT. No ring or frame around the circle (the app adds the bezel). The circle touches all four canvas edges.
+- Bold, simple shapes with strong value contrast so the character is recognisable at 48 px: a distinctive silhouette (helmet shape, crest, antenna, ears) and one distinctive face feature (visor shape, eye pattern, mouth grille). Each one has a clear personality.
+- No text, no logos, no background scene.
+
+Items (each 1024x1024):
+1. avatar_5.png: HEX, a hooded netrunner: a deep hood shadowing a smooth mask with a glowing triangular eye pattern (three small eyes), a high collar. Mysterious.
+2. avatar_6.png: BOLT, a boxy retro robot: a square tin-can head with rivets, two round glowing eyes, a grille mouth, bolt-shaped ears on the sides. Friendly and old-school.
+3. avatar_7.png: ECHO, an owl-like recon drone: a rounded head with two huge glowing lens eyes with iris rings, small ear tufts made of antenna fins. Curious and watchful.
+4. avatar_8.png: RONIN, a samurai cyborg: a kabuto-style armoured helmet with two swept horn crests, a faceplate with a glowing horizontal eye slit and a vented jaw guard. Stern and honourable.

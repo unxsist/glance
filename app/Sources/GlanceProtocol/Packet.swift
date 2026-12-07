@@ -1,0 +1,378 @@
+import Foundation
+import GlanceCore
+
+/// Message type bytes. 0x01-0x7F travel host to device, 0x80-0xFF back.
+public enum MessageType {
+    public static let hello: UInt8 = 0x01
+    public static let draw: UInt8 = 0x02
+    public static let frameEnd: UInt8 = 0x03
+    public static let backlight: UInt8 = 0x04
+    public static let led: UInt8 = 0x05
+    public static let time: UInt8 = 0x06
+    public static let rotate: UInt8 = 0x07
+    public static let touchCalibration: UInt8 = 0x08
+    public static let config: UInt8 = 0x09
+    public static let reboot: UInt8 = 0x0A
+    public static let bye: UInt8 = 0x0B
+
+    public static let info: UInt8 = 0x81
+    public static let ack: UInt8 = 0x82
+    public static let touch: UInt8 = 0x83
+    public static let button: UInt8 = 0x84
+    public static let light: UInt8 = 0x85
+    public static let log: UInt8 = 0x86
+}
+
+/// Pixel encoding of a DRAW packet.
+public struct PixelEncoding: RawRepresentable, Hashable, Sendable, CustomStringConvertible {
+    public var rawValue: UInt8
+    public init(rawValue: UInt8) { self.rawValue = rawValue }
+
+    public static let raw565 = PixelEncoding(rawValue: 0)
+    public static let rle565 = PixelEncoding(rawValue: 1)
+    /// Reserved; no end implements it in protocol version 1.
+    public static let jpeg = PixelEncoding(rawValue: 2)
+
+    public var description: String {
+        switch self {
+        case .raw565: return "RAW565"
+        case .rle565: return "RLE565"
+        case .jpeg: return "JPEG"
+        default: return "encoding \(rawValue)"
+        }
+    }
+}
+
+/// One rectangle of pixels. `data` holds exactly `w * h` pixels in `encoding`.
+public struct DrawCommand: Equatable, Sendable {
+    public var x: Int, y: Int, w: Int, h: Int
+    public var encoding: PixelEncoding
+    public var data: [UInt8]
+
+    public init(x: Int, y: Int, w: Int, h: Int, encoding: PixelEncoding, data: [UInt8]) {
+        self.x = x; self.y = y; self.w = w; self.h = h
+        self.encoding = encoding
+        self.data = data
+    }
+
+    public var rect: Rect { Rect(x, y, w, h) }
+}
+
+/// Panel controller reported by a board.
+public enum PanelKind: UInt8, Sendable {
+    case unknown = 0, ili9341 = 1, st7789 = 2, virtual = 255
+}
+
+/// Touch controller reported by a board.
+public enum TouchKind: UInt8, Sendable {
+    case none = 0, xpt2046 = 1, cst820 = 2, virtual = 255
+}
+
+/// What a board says about itself in INFO.
+public struct BoardInfo: Equatable, Sendable {
+    public struct Flags: OptionSet, Hashable, Sendable {
+        public let rawValue: UInt8
+        public init(rawValue: UInt8) { self.rawValue = rawValue }
+        /// The screen does not show host content: repaint fully.
+        public static let idle = Flags(rawValue: 1 << 0)
+        /// First INFO since the board reset.
+        public static let boot = Flags(rawValue: 1 << 1)
+        public static let timeSynced = Flags(rawValue: 1 << 2)
+        public static let touchCalibrated = Flags(rawValue: 1 << 3)
+        public static let flipped = Flags(rawValue: 1 << 4)
+    }
+
+    public var protocolVersion: UInt8 = Wire.protocolVersion
+    public var firmwareVersion: (UInt8, UInt8, UInt8) = (0, 0, 0)
+    public var width = Wire.width
+    public var height = Wire.height
+    /// Raw byte; see `panelKind`.
+    public var panel: UInt8 = 0
+    /// Raw byte; see `touchKind`.
+    public var touch: UInt8 = 0
+    /// Factory MAC address, stable per board.
+    public var uid: [UInt8] = [0, 0, 0, 0, 0, 0]
+    public var maxPayload = Wire.maxPayload
+    public var flags: Flags = []
+    /// Bit per supported `PixelEncoding` raw value.
+    public var encodings: UInt8 = 0b011
+    public var panelID: UInt32 = 0
+    public var resetReason: UInt8 = 0
+    public var uptimeMs: UInt32 = 0
+    public var freeHeap: UInt32 = 0
+
+    public init() {}
+
+    public var panelKind: PanelKind? { PanelKind(rawValue: panel) }
+    public var touchKind: TouchKind? { TouchKind(rawValue: touch) }
+    public var firmwareString: String { "\(firmwareVersion.0).\(firmwareVersion.1).\(firmwareVersion.2)" }
+    /// The uid as `aa:bb:cc:dd:ee:ff`; use it to recognise a board across ports.
+    public var uidString: String { uid.map { String(format: "%02x", $0) }.joined(separator: ":") }
+
+    public func supports(_ encoding: PixelEncoding) -> Bool {
+        encoding.rawValue < 8 && encodings & (1 << encoding.rawValue) != 0
+    }
+
+    public static func == (a: BoardInfo, b: BoardInfo) -> Bool {
+        a.payload == b.payload
+    }
+
+    var payload: [UInt8] {
+        var w = ByteWriter()
+        w.u8(protocolVersion)
+        w.u8(firmwareVersion.0); w.u8(firmwareVersion.1); w.u8(firmwareVersion.2)
+        w.u16(UInt16(width)); w.u16(UInt16(height))
+        w.u8(panel); w.u8(touch)
+        w.bytes += uid.count == 6 ? uid : Array((uid + [0, 0, 0, 0, 0, 0]).prefix(6))
+        w.u16(UInt16(maxPayload))
+        w.u8(flags.rawValue); w.u8(encodings)
+        w.u32(panelID)
+        w.u8(resetReason); w.u8(0)
+        w.u32(uptimeMs); w.u32(freeHeap)
+        return w.bytes
+    }
+
+    init?(payload: [UInt8]) {
+        var r = ByteReader(payload)
+        guard let version = r.u8(), let major = r.u8(), let minor = r.u8(), let patch = r.u8(),
+              let width = r.u16(), let height = r.u16(), let panel = r.u8(), let touch = r.u8(),
+              let uid = r.take(6), let maxPayload = r.u16(), let flags = r.u8(), let encodings = r.u8(),
+              let panelID = r.u32(), let reset = r.u8(), let _ = r.u8(), let uptime = r.u32(), let heap = r.u32()
+        else { return nil }
+        protocolVersion = version
+        firmwareVersion = (major, minor, patch)
+        self.width = Int(width); self.height = Int(height)
+        self.panel = panel; self.touch = touch
+        self.uid = uid
+        self.maxPayload = Int(maxPayload)
+        self.flags = Flags(rawValue: flags)
+        self.encodings = encodings
+        self.panelID = panelID
+        resetReason = reset
+        uptimeMs = uptime
+        freeHeap = heap
+    }
+}
+
+/// Resistive touch calibration: raw readings to unflipped logical pixels in
+/// 16.16 fixed point. `x = (ax*rawX + bx*rawY + cx) >> 16`, same for y.
+public struct TouchCalibration: Equatable, Sendable {
+    public var ax: Int32, bx: Int32, cx: Int32
+    public var ay: Int32, by: Int32, cy: Int32
+
+    public init(ax: Int32, bx: Int32, cx: Int32, ay: Int32, by: Int32, cy: Int32) {
+        self.ax = ax; self.bx = bx; self.cx = cx
+        self.ay = ay; self.by = by; self.cy = cy
+    }
+
+    /// All zero: tells the board to go back to its built-in default.
+    public static let reset = TouchCalibration(ax: 0, bx: 0, cx: 0, ay: 0, by: 0, cy: 0)
+
+    public func apply(rawX: Int, rawY: Int) -> Point {
+        let x = (Int64(ax) * Int64(rawX) + Int64(bx) * Int64(rawY) + Int64(cx)) >> 16
+        let y = (Int64(ay) * Int64(rawX) + Int64(by) * Int64(rawY) + Int64(cy)) >> 16
+        return Point(Int(x), Int(y))
+    }
+
+    /// Least-squares fit from three or more (raw, screen) pairs, e.g. taps on
+    /// targets shown by the host. Returns nil if the points are degenerate.
+    public static func fit(raw: [Point], screen: [Point]) -> TouchCalibration? {
+        guard raw.count == screen.count, raw.count >= 3 else { return nil }
+        // Normal equations for [rx ry 1] * [a b c]^T = target.
+        var m = [[Double]](repeating: [0, 0, 0], count: 3)
+        var vx = [0.0, 0.0, 0.0], vy = [0.0, 0.0, 0.0]
+        for (r, s) in zip(raw, screen) {
+            let row = [Double(r.x), Double(r.y), 1]
+            for i in 0..<3 {
+                for j in 0..<3 { m[i][j] += row[i] * row[j] }
+                vx[i] += row[i] * Double(s.x)
+                vy[i] += row[i] * Double(s.y)
+            }
+        }
+        guard let sx = solve3(m, vx), let sy = solve3(m, vy) else { return nil }
+        func fixed(_ v: Double) -> Int32 { Int32(clamping: Int64((v * 65536).rounded())) }
+        // +0.5 pixel in cx/cy so the >> 16 truncation rounds to nearest.
+        return TouchCalibration(ax: fixed(sx[0]), bx: fixed(sx[1]), cx: fixed(sx[2] + 0.5),
+                                ay: fixed(sy[0]), by: fixed(sy[1]), cy: fixed(sy[2] + 0.5))
+    }
+
+    private static func solve3(_ a: [[Double]], _ b: [Double]) -> [Double]? {
+        func det(_ m: [[Double]]) -> Double {
+            m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1])
+                - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0])
+                + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0])
+        }
+        let d = det(a)
+        guard abs(d) > 1e-9 else { return nil }
+        return (0..<3).map { col in
+            var m = a
+            for row in 0..<3 { m[row][col] = b[row] }
+            return det(m) / d
+        }
+    }
+}
+
+/// Keys for `Packet.config`. See docs/protocol.md section 7.
+public enum ConfigKey: UInt8, Sendable, CaseIterable {
+    case panelDriver = 1, touch = 2, panelInvert = 3, panelColorOrder = 4, ledPins = 5, spiMHz = 6, idleTimeout = 7
+}
+
+/// One message of the Glance wire protocol, either direction.
+public enum Packet: Equatable, Sendable {
+    // Host to device.
+    case hello(version: UInt8)
+    case draw(DrawCommand)
+    case frameEnd(seq: UInt16)
+    case backlight(UInt8)
+    case led(r: UInt8, g: UInt8, b: UInt8)
+    /// UTC seconds and the local offset in minutes east of UTC.
+    case time(unix: UInt32, tzMinutes: Int16)
+    case rotate(flipped: Bool)
+    case touchCalibration(TouchCalibration)
+    case config(key: UInt8, value: Int32)
+    case reboot
+    case bye
+    // Device to host.
+    case info(BoardInfo)
+    case ack(seq: UInt16, errors: UInt16)
+    case touch(phase: TouchEvent.Phase, x: Int, y: Int, rawX: Int, rawY: Int)
+    case button(id: UInt8, event: ButtonEvent)
+    case light(UInt16)
+    case log(level: UInt8, text: String)
+    /// A type this version does not know. Receivers ignore it.
+    case unknown(type: UInt8, payload: [UInt8])
+
+    public enum ButtonEvent: UInt8, Sendable {
+        case down = 0, up = 1, shortPress = 2, longPress = 3
+    }
+
+    public var type: UInt8 {
+        switch self {
+        case .hello: return MessageType.hello
+        case .draw: return MessageType.draw
+        case .frameEnd: return MessageType.frameEnd
+        case .backlight: return MessageType.backlight
+        case .led: return MessageType.led
+        case .time: return MessageType.time
+        case .rotate: return MessageType.rotate
+        case .touchCalibration: return MessageType.touchCalibration
+        case .config: return MessageType.config
+        case .reboot: return MessageType.reboot
+        case .bye: return MessageType.bye
+        case .info: return MessageType.info
+        case .ack: return MessageType.ack
+        case .touch: return MessageType.touch
+        case .button: return MessageType.button
+        case .light: return MessageType.light
+        case .log: return MessageType.log
+        case .unknown(let type, _): return type
+        }
+    }
+
+    public var payload: [UInt8] {
+        var w = ByteWriter()
+        switch self {
+        case .hello(let version): w.u8(version); w.u8(0)
+        case .draw(let d):
+            w.u16(UInt16(d.x)); w.u16(UInt16(d.y)); w.u16(UInt16(d.w)); w.u16(UInt16(d.h))
+            w.u8(d.encoding.rawValue)
+            w.bytes += d.data
+        case .frameEnd(let seq): w.u16(seq)
+        case .backlight(let level): w.u8(level)
+        case .led(let r, let g, let b): w.u8(r); w.u8(g); w.u8(b)
+        case .time(let unix, let tz): w.u32(unix); w.i16(tz)
+        case .rotate(let flipped): w.u8(flipped ? 1 : 0)
+        case .touchCalibration(let c):
+            for v in [c.ax, c.bx, c.cx, c.ay, c.by, c.cy] { w.i32(v) }
+        case .config(let key, let value): w.u8(key); w.i32(value)
+        case .reboot, .bye: break
+        case .info(let info): w.bytes = info.payload
+        case .ack(let seq, let errors): w.u16(seq); w.u16(errors)
+        case .touch(let phase, let x, let y, let rawX, let rawY):
+            w.u8(phase.rawValue)
+            for v in [x, y, rawX, rawY] { w.u16(UInt16(clamping: max(0, v))) }
+        case .button(let id, let event): w.u8(id); w.u8(event.rawValue)
+        case .light(let level): w.u16(level)
+        case .log(let level, let text): w.u8(level); w.bytes += Array(text.utf8)
+        case .unknown(_, let payload): w.bytes = payload
+        }
+        return w.bytes
+    }
+
+    /// The packet as it travels: COBS(type, payload, CRC) and a 0x00.
+    public func encoded() -> [UInt8] {
+        var out = [UInt8]()
+        encode(into: &out)
+        return out
+    }
+
+    /// Appends the framed packet to `out`.
+    public func encode(into out: inout [UInt8]) {
+        var raw = [type]
+        raw += payload
+        precondition(raw.count - 1 <= Wire.maxPayload, "payload over \(Wire.maxPayload) bytes")
+        let crc = CRC16.checksum(raw)
+        raw.append(UInt8(crc >> 8))
+        raw.append(UInt8(crc & 0xFF))
+        COBS.encode(raw, into: &out)
+        out.append(0)
+    }
+
+    /// Parses a payload. Returns nil when a known type is too short (an
+    /// error); unknown types come back as `.unknown`. Extra trailing bytes are
+    /// ignored so later versions can append fields.
+    public static func decode(type: UInt8, payload: [UInt8]) -> Packet? {
+        var r = ByteReader(payload)
+        switch type {
+        case MessageType.hello:
+            guard let v = r.u8() else { return nil }
+            return .hello(version: v)
+        case MessageType.draw:
+            guard let x = r.u16(), let y = r.u16(), let w = r.u16(), let h = r.u16(), let e = r.u8() else { return nil }
+            return .draw(DrawCommand(x: Int(x), y: Int(y), w: Int(w), h: Int(h), encoding: PixelEncoding(rawValue: e), data: r.remaining))
+        case MessageType.frameEnd:
+            guard let seq = r.u16() else { return nil }
+            return .frameEnd(seq: seq)
+        case MessageType.backlight:
+            guard let level = r.u8() else { return nil }
+            return .backlight(level)
+        case MessageType.led:
+            guard let red = r.u8(), let g = r.u8(), let b = r.u8() else { return nil }
+            return .led(r: red, g: g, b: b)
+        case MessageType.time:
+            guard let unix = r.u32(), let tz = r.i16() else { return nil }
+            return .time(unix: unix, tzMinutes: tz)
+        case MessageType.rotate:
+            guard let f = r.u8() else { return nil }
+            return .rotate(flipped: f != 0)
+        case MessageType.touchCalibration:
+            guard let ax = r.i32(), let bx = r.i32(), let cx = r.i32(), let ay = r.i32(), let by = r.i32(), let cy = r.i32() else { return nil }
+            return .touchCalibration(TouchCalibration(ax: ax, bx: bx, cx: cx, ay: ay, by: by, cy: cy))
+        case MessageType.config:
+            guard let key = r.u8(), let value = r.i32() else { return nil }
+            return .config(key: key, value: value)
+        case MessageType.reboot: return .reboot
+        case MessageType.bye: return .bye
+        case MessageType.info:
+            return BoardInfo(payload: payload).map { .info($0) }
+        case MessageType.ack:
+            guard let seq = r.u16(), let errors = r.u16() else { return nil }
+            return .ack(seq: seq, errors: errors)
+        case MessageType.touch:
+            guard let p = r.u8(), let phase = TouchEvent.Phase(rawValue: p),
+                  let x = r.u16(), let y = r.u16(), let rx = r.u16(), let ry = r.u16() else { return nil }
+            return .touch(phase: phase, x: Int(x), y: Int(y), rawX: Int(rx), rawY: Int(ry))
+        case MessageType.button:
+            guard let id = r.u8(), let e = r.u8(), let event = ButtonEvent(rawValue: e) else { return nil }
+            return .button(id: id, event: event)
+        case MessageType.light:
+            guard let level = r.u16() else { return nil }
+            return .light(level)
+        case MessageType.log:
+            guard let level = r.u8() else { return nil }
+            return .log(level: level, text: String(decoding: r.remaining, as: UTF8.self))
+        default:
+            return .unknown(type: type, payload: payload)
+        }
+    }
+}

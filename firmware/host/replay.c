@@ -1,0 +1,188 @@
+/*
+ * Host-side harness for the firmware's protocol decoder. Builds with gcc on
+ * any machine from the exact sources the firmware uses (lib/glance_proto).
+ *
+ *   replay STREAM OUT.fb     feed a host->device byte stream into a model
+ *                            device; write its 320x240 framebuffer as
+ *                            big-endian RGB565 and print counters
+ *   replay --selftest        CRC check value, COBS and packet round trips
+ *
+ * The device model here mirrors what firmware/src/link.cpp does with each
+ * packet type that affects the screen. scripts/test-protocol.sh compares the
+ * result with the Swift VirtualBoard and the source bitmaps byte for byte.
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "../lib/glance_proto/src/glance_proto.h"
+
+typedef struct {
+    uint8_t fb[GP_WIDTH * GP_HEIGHT * 2];
+    int x, y, w, h; /* current DRAW window */
+    long cursor;    /* pixel index inside the window */
+} device_t;
+
+static void put(device_t *d, uint8_t hi, uint8_t lo) {
+    int px = d->x + (int)(d->cursor % d->w);
+    int py = d->y + (int)(d->cursor / d->w);
+    size_t at = ((size_t)py * GP_WIDTH + px) * 2;
+    d->fb[at] = hi;
+    d->fb[at + 1] = lo;
+    d->cursor++;
+}
+
+static void sink_pixels(void *ctx, const uint8_t *be, size_t n) {
+    device_t *d = ctx;
+    for (size_t i = 0; i < n; i++) put(d, be[2 * i], be[2 * i + 1]);
+}
+
+static void sink_fill(void *ctx, uint16_t v, size_t n) {
+    device_t *d = ctx;
+    for (size_t i = 0; i < n; i++) put(d, (uint8_t)(v >> 8), (uint8_t)v);
+}
+
+static int replay(const char *in_path, const char *out_path) {
+    FILE *in = fopen(in_path, "rb");
+    if (!in) {
+        perror(in_path);
+        return 2;
+    }
+    static device_t dev;
+    static gp_framer_t framer;
+    gp_framer_init(&framer);
+    gp_sink_t sink = {&dev, sink_pixels, sink_fill};
+    unsigned long draws = 0, bad_draws = 0, frames = 0, hellos = 0, other = 0;
+    int c;
+    while ((c = fgetc(in)) != EOF) {
+        gp_packet_t p;
+        if (gp_framer_push(&framer, (uint8_t)c, &p) != GP_PACKET) continue;
+        switch (p.type) {
+        case GP_DRAW: {
+            gp_draw_t d;
+            if (!gp_parse_draw(p.payload, p.len, &d)) {
+                bad_draws++;
+                break;
+            }
+            dev.x = d.x;
+            dev.y = d.y;
+            dev.w = d.w;
+            dev.h = d.h;
+            dev.cursor = 0;
+            gp_decode_draw(&d, &sink);
+            draws++;
+            break;
+        }
+        case GP_FRAME_END:
+            if (p.len >= 2) frames++;
+            break;
+        case GP_HELLO:
+            if (p.len >= 1) hellos++;
+            break;
+        default:
+            other++;
+            break;
+        }
+    }
+    fclose(in);
+    FILE *out = fopen(out_path, "wb");
+    if (!out) {
+        perror(out_path);
+        return 2;
+    }
+    fwrite(dev.fb, 1, sizeof dev.fb, out);
+    fclose(out);
+    /* Same keys, same order as `glance-proto replay` prints. */
+    printf("packets=%lu errors=%lu draws=%lu bad_draws=%lu frames=%lu hellos=%lu other=%lu\n",
+           (unsigned long)framer.packets, (unsigned long)framer.errors, draws, bad_draws, frames, hellos, other);
+    return 0;
+}
+
+static int failures = 0;
+#define CHECK(cond)                                                     \
+    do {                                                                \
+        if (!(cond)) {                                                  \
+            fprintf(stderr, "selftest: %s:%d: %s\n", __FILE__, __LINE__, #cond); \
+            failures++;                                                 \
+        }                                                               \
+    } while (0)
+
+static int selftest(void) {
+    CHECK(gp_crc16((const uint8_t *)"123456789", 9, 0xFFFF) == 0x29B1);
+
+    static uint8_t payload[GP_MAX_PAYLOAD], wire[GP_MAX_ENCODED + 1];
+    srand(1234);
+    size_t sizes[] = {0, 1, 2, 250, 251, 252, 253, 254, 255, 508, 1000, 4095, GP_MAX_PAYLOAD};
+    for (int pattern = 0; pattern < 3; pattern++) {
+        for (size_t s = 0; s < sizeof sizes / sizeof sizes[0]; s++) {
+            size_t len = sizes[s];
+            for (size_t i = 0; i < len; i++)
+                payload[i] = pattern == 0 ? 0 : pattern == 1 ? (uint8_t)(1 + i % 255) : (uint8_t)rand();
+            size_t n = gp_encode_packet(0x42, payload, len, wire);
+            CHECK(n > 0 && n <= GP_MAX_ENCODED + 1);
+            CHECK(wire[n - 1] == 0);
+            for (size_t i = 0; i + 1 < n; i++) CHECK(wire[i] != 0);
+            gp_framer_t f;
+            gp_framer_init(&f);
+            gp_packet_t p;
+            int got = 0;
+            for (size_t i = 0; i < n; i++) {
+                gp_result_t r = gp_framer_push(&f, wire[i], &p);
+                if (r == GP_PACKET) {
+                    got = 1;
+                    CHECK(p.type == 0x42 && p.len == len && memcmp(p.payload, payload, len) == 0);
+                }
+                CHECK(r != GP_ERROR);
+            }
+            CHECK(got);
+        }
+    }
+    CHECK(gp_encode_packet(1, payload, GP_MAX_PAYLOAD + 1, wire) == 0);
+
+    /* Corruption is caught and the framer recovers on the next packet. */
+    {
+        uint8_t a[64], b[64];
+        size_t na = gp_encode_packet(GP_FRAME_END, (const uint8_t *)"\x01\x00", 2, a);
+        size_t nb = gp_encode_packet(GP_FRAME_END, (const uint8_t *)"\x02\x00", 2, b);
+        a[2] ^= 0x10;
+        gp_framer_t f;
+        gp_framer_init(&f);
+        gp_packet_t p;
+        int errors = 0, packets = 0;
+        for (size_t i = 0; i < na; i++) errors += gp_framer_push(&f, a[i], &p) == GP_ERROR;
+        for (size_t i = 0; i < nb; i++) packets += gp_framer_push(&f, b[i], &p) == GP_PACKET;
+        CHECK(errors == 1 && packets == 1 && p.payload[0] == 2);
+    }
+
+    /* DRAW validation. */
+    {
+        uint8_t d[16] = {0};
+        gp_draw_t dr;
+        gp_wr16(d, 0); gp_wr16(d + 2, 0); gp_wr16(d + 4, 2); gp_wr16(d + 6, 1);
+        d[8] = GP_ENC_RLE565;
+        d[9] = 0x80; d[10] = 0xF8; d[11] = 0x00; /* repeat red twice */
+        CHECK(gp_parse_draw(d, 12, &dr));
+        d[9] = 0x81; /* three pixels: too many */
+        CHECK(!gp_parse_draw(d, 12, &dr));
+        d[9] = 0x00; /* literal of one: too few */
+        CHECK(!gp_parse_draw(d, 12, &dr));
+        gp_wr16(d, 319); d[9] = 0x80; /* out of bounds */
+        CHECK(!gp_parse_draw(d, 12, &dr));
+        gp_wr16(d, 318); d[8] = GP_ENC_JPEG;
+        CHECK(!gp_parse_draw(d, 12, &dr));
+    }
+
+    if (failures) {
+        fprintf(stderr, "selftest: %d failures\n", failures);
+        return 1;
+    }
+    printf("selftest ok\n");
+    return 0;
+}
+
+int main(int argc, char **argv) {
+    if (argc == 2 && strcmp(argv[1], "--selftest") == 0) return selftest();
+    if (argc == 3) return replay(argv[1], argv[2]);
+    fprintf(stderr, "usage: replay STREAM OUT.fb | replay --selftest\n");
+    return 2;
+}

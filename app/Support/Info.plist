@@ -8,6 +8,8 @@
     <string>Glance</string>
     <key>CFBundleExecutable</key>
     <string>Glance</string>
+    <key>CFBundleIconFile</key>
+    <string>Glance</string>
     <key>CFBundleIdentifier</key>
     <string>io.github.unxsist.glance</string>
     <key>CFBundleInfoDictionaryVersion</key>

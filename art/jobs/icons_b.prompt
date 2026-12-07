@@ -1,0 +1,22 @@
+Look at ref_mockup_b.jpg first: it is the chosen UI direction. You are painting its ICON GLYPHS, GREYSCALE ONLY, on a TRANSPARENT background.
+
+ICON SHEET RULES:
+- Each image is a sheet of icons laid out in an exact, evenly spaced grid (columns x rows given per item), reading left to right, top to bottom in the order listed. Each icon is centred in its own grid cell and fills about 62 percent of the cell; generous empty space between icons; nothing crosses a cell boundary. Do NOT draw grid lines, cell borders, labels or numbers.
+- These icons are shown at 24 px and 16 px on a tiny screen, so each one is a BOLD, CHUNKY, instantly readable SILHOUETTE: one simple symbol, at most two or three large interior cut-outs, no thin lines (no stroke thinner than 1/10 of the icon size), no small text, no tiny details. Think of the best game HUD glyphs (Destiny, Cyberpunk 2077, Mass Effect) simplified further.
+- Finish, identical on every icon: a solid emissive glyph: a near-white (90 to 100 percent grey) bright core face, a thin darker mid-grey (45 percent) bevel rim around the silhouette lit from the top-left, and a very short soft glow hugging the shape. Flat front view, perfectly symmetric where the symbol is symmetric.
+- Every icon on every sheet must look like the same artist made it on the same day: same stroke weight, same bevel, same glow, same size in its cell.
+
+Items:
+1. icons_b.png (1536x1024): a 4 x 3 grid (4 columns, 3 rows) of TOOL and ACTION icons, in this order:
+   task (a clipboard with a check mark),
+   allow (a bold check mark inside a shield),
+   deny (a bold no-entry circle with a diagonal bar),
+   stop (a solid octagon with a square hole in the middle),
+   send (a paper plane pointing up-right),
+   launch (a small rocket pointing up-right),
+   back (a bold left-pointing chevron arrow),
+   more (three bold dots in a row),
+   agent (a robot head: rounded helmet with a visor slit and a short antenna),
+   settings (a chunky gear cog with six teeth),
+   lock (a padlock),
+   bell (a notification bell).

@@ -1,0 +1,164 @@
+/*
+ * Glance wire protocol, version 1: framing, CRC, packet parsing and pixel
+ * decoding. Portable C99 with no platform dependencies: the firmware and the
+ * host-side conformance test (firmware/host/replay.c) compile this same code.
+ *
+ * docs/protocol.md is the specification; keep this file in step with it.
+ */
+#ifndef GLANCE_PROTO_H
+#define GLANCE_PROTO_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define GP_PROTOCOL_VERSION 1
+#define GP_WIDTH 320
+#define GP_HEIGHT 240
+#define GP_MAX_PAYLOAD 4096
+/* type + payload + crc */
+#define GP_MAX_DECODED (1 + GP_MAX_PAYLOAD + 2)
+/* COBS adds one byte per started block of 254 bytes. */
+#define GP_MAX_ENCODED (GP_MAX_DECODED + (GP_MAX_DECODED + 253) / 254)
+
+/* Host to device. */
+enum {
+    GP_HELLO = 0x01,
+    GP_DRAW = 0x02,
+    GP_FRAME_END = 0x03,
+    GP_BACKLIGHT = 0x04,
+    GP_LED = 0x05,
+    GP_TIME = 0x06,
+    GP_ROTATE = 0x07,
+    GP_TOUCH_CAL = 0x08,
+    GP_CONFIG = 0x09,
+    GP_REBOOT = 0x0A,
+    GP_BYE = 0x0B,
+};
+
+/* Device to host. */
+enum {
+    GP_INFO = 0x81,
+    GP_ACK = 0x82,
+    GP_TOUCH = 0x83,
+    GP_BUTTON = 0x84,
+    GP_LIGHT = 0x85,
+    GP_LOG = 0x86,
+};
+
+enum { GP_ENC_RAW565 = 0, GP_ENC_RLE565 = 1, GP_ENC_JPEG = 2 };
+
+enum {
+    GP_INFO_IDLE = 1 << 0,
+    GP_INFO_BOOT = 1 << 1,
+    GP_INFO_TIME_SYNCED = 1 << 2,
+    GP_INFO_TOUCH_CALIBRATED = 1 << 3,
+    GP_INFO_FLIPPED = 1 << 4,
+};
+
+#define GP_INFO_SIZE 34
+
+/* ---- primitives ---------------------------------------------------------- */
+
+/* CRC-16/CCITT-FALSE. Pass 0xFFFF as crc to start. */
+uint16_t gp_crc16(const uint8_t *data, size_t len, uint16_t crc);
+
+/* Returns the encoded length (no delimiter). out must hold len + len/254 + 1. */
+size_t gp_cobs_encode(const uint8_t *in, size_t len, uint8_t *out);
+
+/* Decodes in place or into out (out may equal in). Returns the decoded
+ * length, or (size_t)-1 if the input is not valid COBS (contains 0x00 or a
+ * code byte that points past the end). */
+size_t gp_cobs_decode(const uint8_t *in, size_t len, uint8_t *out);
+
+static inline uint16_t gp_rd16(const uint8_t *p) { return (uint16_t)(p[0] | (p[1] << 8)); }
+static inline uint32_t gp_rd32(const uint8_t *p) {
+    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
+}
+static inline void gp_wr16(uint8_t *p, uint16_t v) { p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); }
+static inline void gp_wr32(uint8_t *p, uint32_t v) {
+    p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); p[2] = (uint8_t)(v >> 16); p[3] = (uint8_t)(v >> 24);
+}
+
+/* ---- receiving ------------------------------------------------------------ */
+
+typedef struct {
+    uint8_t type;
+    const uint8_t *payload; /* points into the framer's buffer */
+    size_t len;
+} gp_packet_t;
+
+typedef struct {
+    uint8_t buf[GP_MAX_ENCODED];
+    size_t len;
+    bool overflow;      /* current frame is too long; skip to the next 0x00 */
+    uint32_t packets;   /* valid packets */
+    uint32_t errors;    /* dropped frames */
+} gp_framer_t;
+
+void gp_framer_init(gp_framer_t *f);
+
+typedef enum { GP_NONE = 0, GP_PACKET = 1, GP_ERROR = -1 } gp_result_t;
+
+/* Feeds one byte. On GP_PACKET, *out is valid until the next call. */
+gp_result_t gp_framer_push(gp_framer_t *f, uint8_t byte, gp_packet_t *out);
+
+/* ---- DRAW --------------------------------------------------------------- */
+
+typedef struct {
+    uint16_t x, y, w, h;
+    uint8_t encoding;
+    const uint8_t *data;
+    size_t len;
+} gp_draw_t;
+
+/* Pixel sink. Pixels arrive in row-major order for the DRAW's rectangle.
+ * `pixels` receives n pixels as big-endian RGB565 bytes (2n bytes) that can
+ * go to the panel as they are; `fill` receives one pixel value (host order,
+ * 0xRRRRRGGGGGGBBBBB) repeated n times. */
+typedef struct {
+    void *ctx;
+    void (*pixels)(void *ctx, const uint8_t *be565, size_t n);
+    void (*fill)(void *ctx, uint16_t rgb565, size_t n);
+} gp_sink_t;
+
+/* Parses and fully validates a DRAW payload (bounds, encoding, exact pixel
+ * count). Returns false for anything that must not be drawn. */
+bool gp_parse_draw(const uint8_t *payload, size_t len, gp_draw_t *out);
+
+/* Streams a DRAW validated by gp_parse_draw into the sink. */
+void gp_decode_draw(const gp_draw_t *d, const gp_sink_t *sink);
+
+/* ---- sending -------------------------------------------------------------- */
+
+/* Frames a packet: COBS(type, payload, crc) followed by 0x00. out must hold
+ * GP_MAX_ENCODED + 1 bytes. Returns the number of bytes written, 0 if the
+ * payload is too long. */
+size_t gp_encode_packet(uint8_t type, const uint8_t *payload, size_t len, uint8_t *out);
+
+/* ---- small helpers for the device ---------------------------------------- */
+
+typedef struct {
+    uint8_t protocol, fw_major, fw_minor, fw_patch;
+    uint16_t width, height;
+    uint8_t panel, touch;
+    uint8_t uid[6];
+    uint16_t max_payload;
+    uint8_t flags, encodings;
+    uint32_t panel_id;
+    uint8_t reset_reason;
+    uint32_t uptime_ms, free_heap;
+} gp_info_t;
+
+/* Writes GP_INFO_SIZE bytes. */
+void gp_write_info(const gp_info_t *info, uint8_t *out);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif

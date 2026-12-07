@@ -2,5 +2,496 @@ import Foundation
 import GlanceCore
 import GlanceProtocol
 
-// Placeholder: this tool is not implemented yet.
-print("glance-proto: not implemented yet")
+#if canImport(Glibc)
+import Glibc
+#elseif canImport(Darwin)
+import Darwin
+#endif
+
+// Protocol tool: sizes, conformance streams, and talking to a real board.
+//
+//   glance-proto sizes [--frames N]                 encoded sizes of every gallery screen
+//   glance-proto conformance --out DIR              write test streams for scripts/test-protocol.sh
+//   glance-proto replay STREAM OUT.fb               feed a stream to a VirtualBoard, write its framebuffer
+//   glance-proto monitor PORT [--seconds N] [--screen ID]
+//                                                   handshake with a board, show a test screen,
+//                                                   print INFO, logs, touches and buttons
+//   glance-proto virtual PORT                       act as a board on a serial port (VirtualBoard),
+//                                                   e.g. one end of a socat pty pair or a USB-serial loop
+//   glance-proto send PORT <packet...>              one-off packets for bring-up:
+//       config KEY VALUE | reboot | rotate 0|1 | backlight N | led R G B | cal AX BX CX AY BY CY | bye
+
+var arguments = Array(CommandLine.arguments.dropFirst())
+
+func option(_ name: String) -> String? {
+    guard let i = arguments.firstIndex(of: name), i + 1 < arguments.count else { return nil }
+    let value = arguments[i + 1]
+    arguments.removeSubrange(i...i + 1)
+    return value
+}
+
+func fail(_ message: String) -> Never {
+    FileHandle.standardError.write(Data((message + "\n").utf8))
+    exit(1)
+}
+
+let fixedDate = Date(timeIntervalSince1970: 1_796_646_480)
+
+/// Renders `count` frames of a gallery screen through a Deck, as the app would.
+func render(_ entry: Gallery.Entry, frames count: Int, fps: Double) -> [Bitmap] {
+    let deck = Deck(screens: [entry.make()])
+    return (0..<count).map { i in
+        let t = 1 + Double(i) / fps
+        let canvas = Canvas(width: Display.width, height: Display.height)
+        deck.render(into: canvas, time: t, date: fixedDate.addingTimeInterval(t))
+        return canvas.bitmap
+    }
+}
+
+func kb(_ bytes: Int) -> String { String(format: "%.1f KB", Double(bytes) / 1000) }
+func ms(_ bytes: Int) -> String { String(format: "%.0f ms", Wire.transferTime(bytes: bytes) * 1000) }
+
+let command = arguments.isEmpty ? "help" : arguments.removeFirst()
+
+switch command {
+case "sizes":
+    let count = Int(option("--frames") ?? "30") ?? 30
+    print("screen\tfull frame\ttime\tdiff median\tdiff max\ttime (max)")
+    for entry in Gallery.all {
+        let fps = Double(max(1, entry.make().framesPerSecond))
+        let frames = render(entry, frames: count + 1, fps: fps)
+        let full = FrameEncoder.encodedSize(of: frames[0])
+        let encoder = FrameEncoder()
+        _ = encoder.encodeFrame(frames[0], seq: 0)
+        let diffs = frames.dropFirst().enumerated().map { encoder.encodeFrame($1, seq: UInt16($0 + 1))?.bytes.count ?? 0 }.sorted()
+        let median = diffs[diffs.count / 2], worst = diffs.last ?? 0
+        print("\(entry.id)\t\(kb(full))\t\(ms(full))\t\(kb(median))\t\(kb(worst))\t\(ms(worst))  (\(Int(fps)) fps)")
+    }
+    // A page swipe between the first two screens: every frame moves everything.
+    if Gallery.all.count >= 2 {
+        let deck = Deck(screens: [Gallery.all[0].make(), Gallery.all[1].make()])
+        let encoder = FrameEncoder()
+        var sizes: [Int] = []
+        for i in 0..<12 {
+            let t = 1 + Double(i) / 30
+            if i == 2 { deck.show(Gallery.all[1].id, at: t) }
+            let canvas = Canvas(width: Display.width, height: Display.height)
+            deck.render(into: canvas, time: t, date: fixedDate.addingTimeInterval(t))
+            if let f = encoder.encodeFrame(canvas.bitmap, seq: UInt16(i)), i > 0 { sizes.append(f.bytes.count) }
+        }
+        let total = sizes.reduce(0, +)
+        print("swipe \(Gallery.all[0].id)->\(Gallery.all[1].id)\t\(sizes.count) frames\t\(kb(total)) total\t\(ms(total))\tlargest \(kb(sizes.max() ?? 0))")
+    }
+    let raw = FrameEncoder.encodedSize(of: Conformance.noise(seed: 1))
+    print("noise (worst case)\t\(kb(raw))\t\(ms(raw))")
+    let flat = FrameEncoder.encodedSize(of: Bitmap(width: 320, height: 240, fill: .black))
+    print("flat colour\t\(kb(flat))\t\(ms(flat))")
+
+case "conformance":
+    guard let out = option("--out") else { fail("usage: glance-proto conformance --out DIR") }
+    try Conformance.write(to: URL(fileURLWithPath: out))
+
+case "replay":
+    guard arguments.count == 2 else { fail("usage: glance-proto replay STREAM OUT.fb") }
+    let stream = try Data(contentsOf: URL(fileURLWithPath: arguments[0]))
+    let board = VirtualBoard(uid: [0, 0, 0, 0, 0, 0])
+    board.receive(stream)
+    try Data(board.framebufferBytes).write(to: URL(fileURLWithPath: arguments[1]))
+    print(board.stats.line)
+
+case "monitor":
+    guard let path = arguments.first else { fail("usage: glance-proto monitor PORT [--seconds N] [--screen ID]") }
+    let seconds = Double(option("--seconds") ?? "0") ?? 0
+    let screenID = option("--screen")
+    Monitor.run(port: path, seconds: seconds, screenID: screenID)
+
+case "virtual":
+    guard let path = arguments.first else { fail("usage: glance-proto virtual PORT") }
+    Monitor.virtualBoard(port: path)
+
+case "send":
+    guard arguments.count >= 2 else { fail("usage: glance-proto send PORT config KEY VALUE | reboot | rotate 0|1 | ...") }
+    let path = arguments.removeFirst()
+    let packet = parsePacket(arguments)
+    Monitor.send(port: path, packet: packet)
+
+default:
+    print("""
+    usage:
+      glance-proto sizes [--frames N]
+      glance-proto conformance --out DIR
+      glance-proto replay STREAM OUT.fb
+      glance-proto monitor PORT [--seconds N] [--screen ID]
+      glance-proto virtual PORT
+      glance-proto send PORT config KEY VALUE | reboot | rotate 0|1 | backlight N | led R G B | cal AX BX CX AY BY CY | bye
+    config keys: \(ConfigKey.allCases.map { "\($0.rawValue)=\($0)" }.joined(separator: " "))
+    """)
+}
+
+func parsePacket(_ words: [String]) -> Packet {
+    let n = words.dropFirst().map { Int($0) }
+    func int(_ i: Int) -> Int {
+        guard i < n.count, let v = n[i] else { fail("missing or bad number in: \(words.joined(separator: " "))") }
+        return v
+    }
+    switch words[0] {
+    case "config": return .config(key: UInt8(int(0)), value: Int32(int(1)))
+    case "reboot": return .reboot
+    case "bye": return .bye
+    case "rotate": return .rotate(flipped: int(0) != 0)
+    case "backlight": return .backlight(UInt8(clamping: int(0)))
+    case "led": return .led(r: UInt8(clamping: int(0)), g: UInt8(clamping: int(1)), b: UInt8(clamping: int(2)))
+    case "cal":
+        return .touchCalibration(TouchCalibration(ax: Int32(int(0)), bx: Int32(int(1)), cx: Int32(int(2)),
+                                                  ay: Int32(int(3)), by: Int32(int(4)), cy: Int32(int(5))))
+    default: fail("unknown packet \(words[0])")
+    }
+}
+
+// MARK: - Conformance streams
+
+/// Byte streams for the conformance test. For each case NAME it writes
+/// NAME.stream (host to device bytes), NAME.virtual.fb and NAME.virtual.stats
+/// (what the Swift VirtualBoard makes of it) and, when the stream ends in a
+/// known picture, NAME.expected.fb (the source bitmap in RGB565). The C
+/// decoder must reproduce the .virtual files exactly and the .expected file.
+enum Conformance {
+    struct Case {
+        var name: String
+        var stream: [UInt8]
+        var expected: Bitmap?
+    }
+
+    static func noise(seed: UInt64) -> Bitmap {
+        var rng = SplitMix(seed)
+        let b = Bitmap(width: Display.width, height: Display.height)
+        for i in b.pixels.indices { b.pixels[i] = UInt32(truncatingIfNeeded: rng.next()) | 0xFF }
+        return b
+    }
+
+    static func frameStream(_ frames: [Bitmap], encoder: FrameEncoder = FrameEncoder(), seq: inout UInt16) -> [UInt8] {
+        var out = [UInt8]()
+        for f in frames {
+            seq &+= 1
+            if let e = encoder.encodeFrame(f, seq: seq) { out += e.bytes }
+        }
+        return out
+    }
+
+    static func cases() -> [Case] {
+        var cases: [Case] = []
+        var seq: UInt16 = 0
+        let hello = Packet.hello(version: 1).encoded()
+
+        for entry in Gallery.all {
+            let fps = Double(max(1, entry.make().framesPerSecond))
+            let frames = render(entry, frames: 30, fps: fps)
+            cases.append(Case(name: "full-\(entry.id)", stream: hello + frameStream([frames[0]], seq: &seq), expected: frames[0]))
+            cases.append(Case(name: "anim-\(entry.id)", stream: hello + frameStream(frames, seq: &seq), expected: frames.last))
+        }
+        let base = render(Gallery.all[0], frames: 20, fps: 10)
+
+        // Worst case for RLE: RAW bands everywhere.
+        let n = noise(seed: 7)
+        cases.append(Case(name: "noise", stream: frameStream([n], seq: &seq), expected: n))
+
+        // Many small changes all over, single pixels in the corners.
+        var rng = SplitMix(42)
+        var sparse = [Bitmap(width: 320, height: 240, fill: Color(0x0A0F14))]
+        for _ in 0..<25 {
+            let next = sparse.last!.copy()
+            for _ in 0..<Int(rng.next() % 30 + 1) {
+                let x = Int(rng.next() % 320), y = Int(rng.next() % 240)
+                let w = Int(rng.next() % 40 + 1), h = Int(rng.next() % 25 + 1)
+                let c = Color(UInt32(truncatingIfNeeded: rng.next()) & 0xFFFFFF)
+                for yy in y..<min(240, y + h) { for xx in x..<min(320, x + w) { next[xx, yy] = c } }
+            }
+            next[0, 0] = Color(UInt32(truncatingIfNeeded: rng.next()) & 0xFFFFFF)
+            next[319, 239] = Color(UInt32(truncatingIfNeeded: rng.next()) & 0xFFFFFF)
+            sparse.append(next)
+        }
+        cases.append(Case(name: "sparse", stream: frameStream(sparse, seq: &seq), expected: sparse.last))
+
+        // Port opened mid-boot: ROM garbage, the firmware's text log, then the link.
+        var boot: [UInt8] = (0..<300).map { _ in UInt8(truncatingIfNeeded: rng.next()) }
+        boot += Array("glance: boot 0.1.0\r\nglance: panel ST7789 id 858552\r\n".utf8)
+        boot += [0, 0, 0, 0] + hello + frameStream(base, seq: &seq)
+        cases.append(Case(name: "boot-noise", stream: boot, expected: base.last))
+
+        // Bit flips in the middle of packets. Without recovery the two
+        // decoders must still agree; with the host's full repaint after the
+        // ACK reported errors, the picture is right again.
+        let corrupt = damaged(frameStream(base, seq: &seq), every: 7, rng: &rng) { bytes, at, rng in
+            bytes[at] ^= UInt8(truncatingIfNeeded: rng.next() % 255 + 1)
+        }
+        cases.append(Case(name: "corrupt", stream: corrupt, expected: nil))
+        cases.append(Case(name: "corrupt-recovered", stream: corrupt + [0] + frameStream([base.last!], seq: &seq), expected: base.last))
+
+        // Truncated packets: bytes cut from inside packets, and a run of
+        // garbage longer than any packet.
+        var truncated = damaged(frameStream(base, seq: &seq), every: 5, rng: &rng) { bytes, at, rng in
+            let n = min(Int(rng.next() % 200 + 1), bytes.count - at - 1)
+            bytes.removeSubrange(at..<at + max(0, n))
+        }
+        truncated += [UInt8](repeating: 0x41, count: Wire.maxEncoded + 100)
+        cases.append(Case(name: "truncated", stream: truncated, expected: nil))
+        cases.append(Case(name: "truncated-recovered", stream: truncated + [0] + frameStream([base.last!], seq: &seq), expected: base.last))
+
+        // CRC-valid packets that must be refused or ignored.
+        let picture = base[0]
+        var bad = frameStream([picture], seq: &seq)
+        let rejects: [Packet] = [
+            .draw(DrawCommand(x: 319, y: 0, w: 2, h: 1, encoding: .raw565, data: [1, 2, 3, 4])),          // out of bounds
+            .draw(DrawCommand(x: 0, y: 0, w: 2, h: 1, encoding: .raw565, data: [1, 2])),                  // short
+            .draw(DrawCommand(x: 0, y: 0, w: 2, h: 1, encoding: .rle565, data: [0x81, 0xFF, 0xFF])),      // runs past w*h
+            .draw(DrawCommand(x: 0, y: 0, w: 2, h: 1, encoding: .rle565, data: [0x00, 0xFF, 0xFF])),      // too few
+            .draw(DrawCommand(x: 0, y: 0, w: 2, h: 2, encoding: .jpeg, data: [0xFF, 0xD8])),              // reserved
+            .draw(DrawCommand(x: 0, y: 0, w: 0, h: 1, encoding: .raw565, data: [])),                      // empty
+            .unknown(type: MessageType.draw, payload: [0, 0, 0]),                                          // too short
+            .unknown(type: 0x55, payload: [1, 2, 3]),                                                     // unknown type
+            .unknown(type: MessageType.frameEnd, payload: [1]),                                           // too short
+            .backlight(10), .led(r: 1, g: 2, b: 3), .time(unix: 1, tzMinutes: 0),
+        ]
+        for p in rejects { bad += p.encoded() }
+        bad += Packet.frameEnd(seq: 999).encoded()
+        cases.append(Case(name: "malformed", stream: bad, expected: picture))
+
+        return cases
+    }
+
+    /// Applies `damage` at a random spot inside every `every`th packet.
+    static func damaged(_ stream: [UInt8], every: Int, rng: inout SplitMix,
+                        _ damage: (inout [UInt8], Int, inout SplitMix) -> Void) -> [UInt8] {
+        var packets: [[UInt8]] = []
+        var current: [UInt8] = []
+        for b in stream {
+            current.append(b)
+            if b == 0 { packets.append(current); current = [] }
+        }
+        var out = [UInt8]()
+        for (i, var p) in packets.enumerated() {
+            if i % every == every - 1, p.count > 3 {
+                damage(&p, Int(rng.next() % UInt64(p.count - 2)) + 1, &rng)
+            }
+            out += p
+        }
+        return out + current
+    }
+
+    static func write(to dir: URL) throws {
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        var names: [String] = []
+        for c in cases() {
+            let board = VirtualBoard(uid: [0, 0, 0, 0, 0, 0])
+            board.receive(c.stream)
+            try Data(c.stream).write(to: dir.appendingPathComponent("\(c.name).stream"))
+            try Data(board.framebufferBytes).write(to: dir.appendingPathComponent("\(c.name).virtual.fb"))
+            try Data((board.stats.line + "\n").utf8).write(to: dir.appendingPathComponent("\(c.name).virtual.stats"))
+            if let e = c.expected {
+                try Data(Pixels.bigEndianBytes(Pixels.rgb565(e))).write(to: dir.appendingPathComponent("\(c.name).expected.fb"))
+            }
+            names.append(c.name)
+            print("\(c.name)\t\(c.stream.count) bytes\t\(board.stats.line)")
+        }
+        try Data((names.joined(separator: "\n") + "\n").utf8).write(to: dir.appendingPathComponent("cases.txt"))
+    }
+}
+
+/// Small deterministic RNG so conformance streams are identical on every run.
+struct SplitMix {
+    var state: UInt64
+    init(_ seed: UInt64) { state = seed }
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
+    }
+}
+
+// MARK: - Talking to a real board
+
+/// A minimal POSIX serial port at 921600 8N1, for bring-up without the app.
+final class SerialPort: ByteTransport {
+    var onReceive: ((Data) -> Void)?
+    var onClose: ((Error?) -> Void)?
+    let fd: Int32
+    private var source: DispatchSourceRead?
+
+    init(path: String, queue: DispatchQueue) throws {
+        fd = open(path, O_RDWR | O_NOCTTY | O_NONBLOCK)
+        guard fd >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        var t = termios()
+        tcgetattr(fd, &t)
+        cfmakeraw(&t)
+        t.c_cflag |= tcflag_t(CLOCAL | CREAD)
+        t.c_cflag &= ~tcflag_t(CSTOPB | PARENB)
+        #if canImport(Glibc)
+        cfsetispeed(&t, speed_t(B921600))
+        cfsetospeed(&t, speed_t(B921600))
+        tcsetattr(fd, TCSANOW, &t)
+        #else
+        tcsetattr(fd, TCSANOW, &t)
+        var speed = speed_t(Wire.baudRate)
+        _ = ioctl(fd, 0x8004_5402, &speed) // IOSSIOSPEED: non-standard rates on macOS
+        #endif
+        let fd = self.fd
+        let source = DispatchSource.makeReadSource(fileDescriptor: fd, queue: queue)
+        source.setEventHandler { [weak self] in
+            var buffer = [UInt8](repeating: 0, count: 16384)
+            let n = read(fd, &buffer, buffer.count)
+            if n > 0 { self?.onReceive?(Data(buffer[0..<n])) }
+            else if n == 0 { self?.close() }
+        }
+        source.resume()
+        self.source = source
+    }
+
+    func write(_ data: Data) {
+        // Blocking writes are fine for a CLI; the kernel buffer drains at line rate.
+        var offset = 0
+        let bytes = [UInt8](data)
+        while offset < bytes.count {
+            let n = bytes[offset...].withUnsafeBytes { Glance_write(fd, $0.baseAddress, $0.count) }
+            if n > 0 { offset += n } else if errno == EAGAIN { usleep(1000) } else { return }
+        }
+    }
+
+    func close() {
+        guard let source else { return }
+        self.source = nil
+        source.cancel()
+        Glance_close(fd)
+        onClose?(nil)
+    }
+}
+
+func Glance_write(_ fd: Int32, _ p: UnsafeRawPointer?, _ n: Int) -> Int { write(fd, p, n) }
+func Glance_close(_ fd: Int32) { _ = close(fd) }
+
+enum Monitor {
+    static func run(port: String, seconds: Double, screenID: String?) {
+        let queue = DispatchQueue(label: "glance-proto.monitor")
+        let serial: SerialPort
+        do { serial = try SerialPort(path: port, queue: queue) } catch { fail("cannot open \(port): \(error)") }
+        let start = ProcessInfo.processInfo.systemUptime
+        let clock = { ProcessInfo.processInfo.systemUptime - start }
+        let session = BoardSession(transport: serial, queue: queue, clock: clock)
+        let entry = screenID.flatMap(Gallery.entry)
+        let deck = entry.map { Deck(screens: [$0.make()]) }
+        var touches: [Point] = []
+        var dirty = true
+        session.nextFrame = { now in
+            if let deck {
+                guard deck.needsFrame(at: now) else { return nil }
+                let canvas = Canvas(width: 320, height: 240)
+                deck.render(into: canvas, time: now)
+                return canvas.bitmap
+            }
+            guard dirty else { return nil }
+            dirty = false
+            return TestPattern.draw(info: session.info, touches: touches)
+        }
+        session.onInfo = { info in
+            print("INFO protocol \(info.protocolVersion) firmware \(info.firmwareString) panel \(info.panelKind.map { "\($0)" } ?? "\(info.panel)") id \(String(format: "%06x", info.panelID)) touch \(info.touchKind.map { "\($0)" } ?? "\(info.touch)") uid \(info.uidString) flags \(String(info.flags.rawValue, radix: 2)) heap \(info.freeHeap) uptime \(info.uptimeMs) ms reset \(info.resetReason)")
+            dirty = true
+        }
+        session.onLog = { print("LOG \($0)") }
+        session.onStateChange = { print("STATE \($0)") }
+        session.onTouch = { e in
+            print("TOUCH \(e.phase) \(e.point.x),\(e.point.y)")
+            if let deck { deck.handle(e) } else {
+                touches.append(e.point)
+                if touches.count > 200 { touches.removeFirst(touches.count - 200) }
+                dirty = true
+            }
+        }
+        session.onButton = { id, event in print("BUTTON \(id) \(event)") }
+        session.onLight = { print("LIGHT \($0)") }
+        queue.async { session.start() }
+        if seconds > 0 {
+            queue.asyncAfter(deadline: .now() + seconds) {
+                let s = session.stats
+                print("STATS frames \(s.framesSent) acks \(s.acks) full \(s.fullFrames) bytes \(s.bytesSent) timeouts \(s.timeouts) rx errors \(s.rxErrors) board errors \(s.boardErrors)")
+                session.close()
+                exit(s.acks > 0 ? 0 : 1)
+            }
+        }
+        dispatchMain()
+    }
+
+    static func virtualBoard(port: String) {
+        let queue = DispatchQueue(label: "glance-proto.virtual")
+        let serial: SerialPort
+        do { serial = try SerialPort(path: port, queue: queue) } catch { fail("cannot open \(port): \(error)") }
+        let board = VirtualBoard()
+        board.onSend = { serial.write($0) }
+        serial.onReceive = { board.receive($0) }
+        var lastStats = board.stats
+        let timer = DispatchSource.makeTimerSource(queue: queue)
+        timer.schedule(deadline: .now(), repeating: 0.1)
+        timer.setEventHandler {
+            board.tick()
+            let s = board.stats
+            if s.frames != lastStats.frames || s.errors != lastStats.errors {
+                print("virtual board: \(s.line) idle \(board.isIdle)")
+                lastStats = s
+            }
+        }
+        timer.resume()
+        queue.async { board.boot() }
+        print("virtual board on \(port)")
+        withExtendedLifetime(timer) { dispatchMain() }
+    }
+
+    static func send(port: String, packet: Packet) {
+        let queue = DispatchQueue(label: "glance-proto.send")
+        let serial: SerialPort
+        do { serial = try SerialPort(path: port, queue: queue) } catch { fail("cannot open \(port): \(error)") }
+        var framer = PacketFramer()
+        serial.onReceive = { data in
+            for event in framer.push(data) {
+                switch event {
+                case .packet(.log(_, let text)): print("LOG \(text)")
+                case .packet(.info(let info)): print("INFO firmware \(info.firmwareString) uid \(info.uidString)")
+                case .text(let t): print(t)
+                default: break
+                }
+            }
+        }
+        // Wait out a possible reset caused by opening the port.
+        queue.asyncAfter(deadline: .now() + 2) {
+            serial.write(Data([0, 0, 0, 0] + packet.encoded()))
+            print("sent \(packet.type == MessageType.config ? "config" : String(format: "0x%02x", packet.type))")
+        }
+        queue.asyncAfter(deadline: .now() + 3) { serial.close(); exit(0) }
+        dispatchMain()
+    }
+}
+
+/// Bring-up screen: colour bars with labels (to check colour order and
+/// inversion), a border (to check offsets) and the touches so far.
+enum TestPattern {
+    static func draw(info: BoardInfo?, touches: [Point]) -> Bitmap {
+        let context = RenderContext()
+        let canvas = Canvas(width: 320, height: 240, fill: Color(0x05080C))
+        let fonts = context.fonts
+        let bars: [(String, Color)] = [("RED", Color(0xFF0000)), ("GREEN", Color(0x00FF00)), ("BLUE", Color(0x0000FF)),
+                                       ("WHITE", Color(0xFFFFFF)), ("CYAN", Color(0x00F0FF))]
+        for (i, bar) in bars.enumerated() {
+            let r = Rect(10 + i * 60, 10, 58, 50)
+            canvas.fill(r, bar.1)
+            _ = canvas.text(bar.0, at: Point(r.midX, 64), font: fonts.small, context.theme.text, align: .center)
+        }
+        canvas.stroke(Rect(0, 0, 320, 240), Color(0xFF00FF))
+        if let info {
+            _ = canvas.text("FW \(info.firmwareString)  \(info.panelKind.map { "\($0)" } ?? "?")  TOUCH \(info.touchKind.map { "\($0)" } ?? "?")".uppercased(),
+                            at: Point(10, 86), font: fonts.small, context.theme.accent)
+            _ = canvas.text(info.uidString, at: Point(10, 102), font: fonts.small, context.theme.textDim)
+        }
+        _ = canvas.text("TOUCH ANYWHERE", at: Point(160, 200), font: fonts.label, context.theme.textDim, align: .center)
+        for p in touches { canvas.fillCircle(center: p, radius: 2, context.theme.accent) }
+        return canvas.bitmap
+    }
+}

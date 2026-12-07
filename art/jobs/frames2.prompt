@@ -1,0 +1,11 @@
+FRAME_RULES
+Look at the references first. ref_sheet.png is the house frame style that was approved (machined gunmetal rim, chunky angular corner brackets with tiny screws, an inner bright light line, flat dark centre): match its finish exactly. ref_mockup_b.jpg is the UI these frames live in. GREYSCALE ONLY, TRANSPARENT background outside the shape.
+
+These frames are shown SMALL (a panel is about 150x90 screen pixels, a button about 150x46), so the shapes must be BOLD: the 45 degree corner chamfers are LARGE (each chamfer cuts about 1/6 of the canvas height off the corner, clearly visible), the rim is THICK (about 1/16 of the canvas height), and the corner brackets are chunky, high-contrast pieces that read at small size. Corner zone = a square of 1/4 of the canvas height in each corner; all bracket and screw detail stays inside it. Straight edges between corner zones are plain and uniform. Centre flat 8 percent grey.
+
+Items:
+1. panel.png (1536x1024): content panel. Top-left and bottom-right corners chamfered LARGE; top-right and bottom-left corners square with a small angular bracket and one screw. Rim: dark gunmetal (15 to 35 percent grey) with a bright top-left bevel edge; a thin inner light line at about 55 percent grey (dim) running all around just inside the rim, following the chamfers.
+2. panel_hi.png (1536x1024): the same panel SELECTED: inner light line pure white and twice as thick, with a short soft glow inward; the corner brackets also have a white lit edge.
+3. panel_alert.png (1536x1024): the same panel in ALERT: inner light line pure white, and the two square corners' brackets carry three bold diagonal hazard chevrons each (light grey on dark), clearly readable.
+4. button.png (1536x512): a thick touch KEY: all four corners chamfered LARGE, a heavy rim with strong top-left bevel, an inset face (flat 12 percent grey) surrounded by a medium-bright (60 percent) light line; a tiny screw in each corner zone.
+5. button_pressed.png (1536x512): the same key PRESSED: the inset face lit flat 80 percent grey across the whole face, its surrounding light line pure white, rim slightly darker.

@@ -1,0 +1,6 @@
+FRAME_RULES
+Look at ref_mockup_c.jpg first: its outer screen frame (heavy angular frame around the whole screen with hazard chevrons in the corners) is the reference for these full-screen backplates, painted in the machined gunmetal finish of ref_mockup_b.jpg. GREYSCALE ONLY. These are drawn behind every screen of a 320x240 device, so the whole middle is plain and empty.
+
+Items (corner zone = a square of 1/4 of the canvas height in each corner):
+1. backplate.png (1536x1024): a thin full-screen FRAME around the edge of the screen: a slim gunmetal border rail (about 1/40 of the canvas height thick) along all four edges, and in each corner zone a chunky angular corner bracket with three short diagonal hazard chevrons and a tiny screw. Everything inside the frame is TRANSPARENT (the screen shows through). Restrained: the corners carry the detail, the rails are plain.
+2. backplate_idle.png (1536x1024): the same frame as item 1, plus in each corner zone a small bright emitted lamp, and along the middle of the top and bottom rails nothing extra (they stay plain). Inside TRANSPARENT.

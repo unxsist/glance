@@ -1,0 +1,212 @@
+import Foundation
+import XCTest
+
+@testable import GlanceSerial
+
+/// The flasher end to end over a real `SerialPort` on a pseudo-terminal, with
+/// `SimulatedROM` playing the chip. This shows the flasher is consistent with
+/// the simulator's reading of the protocol, not that it works on silicon.
+final class FlasherTests: XCTestCase {
+    private var pty: PseudoTerminal!
+    private var rom: SimulatedROM!
+    private var port: SerialPort!
+
+    override func setUpWithError() throws {
+        pty = try PseudoTerminal()
+        rom = SimulatedROM(pty: pty)
+        port = try SerialPort(path: pty.slavePath, options: .init(baudRate: 115_200))
+    }
+
+    override func tearDown() {
+        port?.close()
+        rom?.stop()
+        Thread.sleep(forTimeInterval: 0.06)
+    }
+
+    private func options(_ change: (inout ESP32Flasher.Options) -> Void = { _ in }) -> ESP32Flasher.Options {
+        var o = ESP32Flasher.Options()
+        // A pty has no DTR/RTS; start as if BOOT had been held.
+        o.before = .noReset
+        o.after = .stayInBootloader
+        o.connectAttempts = 2
+        o.timeouts.command = 1
+        o.timeouts.sync = 0.1
+        o.compress = true
+        change(&o)
+        return o
+    }
+
+    private func assertFlashed(_ regions: [ESP32Flasher.Region], file: StaticString = #filePath, line: UInt = #line) {
+        for region in regions {
+            let got = rom.flashContents(at: Int(region.offset), count: region.data.count)
+            XCTAssertTrue(got == [UInt8](region.data), String(format: "region at 0x%x differs", region.offset), file: file, line: line)
+        }
+        XCTAssertEqual(rom.violations, [], file: file, line: line)
+    }
+
+    private static let threeImages: [ESP32Flasher.Region] = [
+        .init(offset: 0x1000, data: DeflateTests.firmwareLike(23_000, seed: 3)),
+        .init(offset: 0x8000, data: Data((0..<3072).map { UInt8(truncatingIfNeeded: $0 * 31) })),
+        .init(offset: 0x10000, data: DeflateTests.firmwareLike(180_000, seed: 4)),
+    ]
+
+    func testCompressedFlashOfBootloaderPartitionsAndApp() throws {
+        rom.start()
+        let flasher = ESP32Flasher(link: port, options: options())
+        let stages = Locked([FlashProgress]())
+        flasher.onProgress = { p in stages.mutate { $0.append(p) } }
+        let chip = try flasher.flash(Self.threeImages)
+        flasher.finish()
+
+        XCTAssertEqual(chip.description, "ESP32-D0WD-V3 (revision v3.1)")
+        XCTAssertEqual(chip.macString, "24:0a:c4:12:34:56")
+        assertFlashed(Self.threeImages)
+        // The ROM gets a rate scaled by its crystal misestimate and lands on 921600.
+        XCTAssertEqual(rom.requests.first { $0.command == .changeBaudRate }?.data.le32(at: 0), 910_080)
+        XCTAssertEqual(Double(rom.currentBaud), 921_600, accuracy: 921_600 * 0.001, "ROM ends up at the host's rate")
+        XCTAssertEqual(port.baudRate, 921_600, "host switched too")
+        XCTAssertTrue(rom.requests.contains { $0.command == .flashDeflData })
+        XCTAssertFalse(rom.requests.contains { $0.command == .flashData })
+        XCTAssertEqual(rom.requests.filter { $0.command == .spiFlashMD5 }.count, 3)
+
+        let progress = stages.current
+        XCTAssertEqual(progress.last?.stage, .done)
+        XCTAssertEqual(progress.last?.fraction, 1)
+        let written = progress.filter { $0.stage == .writing }.map(\.bytesWritten)
+        XCTAssertEqual(written, written.sorted(), "progress never goes backwards")
+        XCTAssertEqual(written.last, Self.threeImages.reduce(0) { $0 + $1.data.count })
+        XCTAssertGreaterThan(written.count, 20, "fine-grained enough for a progress bar")
+    }
+
+    func testUncompressedFlashPadsTheLastBlock() throws {
+        rom.start()
+        // 4 KB + 3 bytes: padded to 4 bytes for MD5, to 1 KB on the wire.
+        let region = ESP32Flasher.Region(offset: 0x20000, data: Data((0..<4099).map { UInt8(truncatingIfNeeded: $0 &* 7 &+ 1) }))
+        let flasher = ESP32Flasher(link: port, options: options { $0.compress = false; $0.transferBaudRate = nil })
+        try flasher.flash([region])
+        assertFlashed([region])
+        let blocks = rom.requests.filter { $0.command == .flashData }
+        XCTAssertEqual(blocks.count, 5)
+        XCTAssertTrue(blocks.allSatisfy { $0.data.count == 16 + 1024 })
+        XCTAssertEqual(rom.flashContents(at: 0x20000 + 4099, count: 1), [0xFF], "padding is erased-flash 0xFF")
+        XCTAssertEqual(rom.currentBaud, 115_200)
+    }
+
+    func testDroppedByteWithAnErrorReplyIsRetried() throws {
+        rom.faults = [.dropByteInDataPacket(index: 4, reply: true)]
+        rom.start()
+        let logs = Locked([String]())
+        let flasher = ESP32Flasher(link: port, options: options())
+        flasher.onLog = { line in logs.mutate { $0.append(line) } }
+        try flasher.flash(Self.threeImages)
+        assertFlashed(Self.threeImages)
+        XCTAssertTrue(logs.current.contains { $0.contains("retrying") })
+    }
+
+    func testDroppedByteWithNoReplyTimesOutAndIsRetried() throws {
+        rom.faults = [.dropByteInDataPacket(index: 2, reply: false)]
+        rom.start()
+        let flasher = ESP32Flasher(link: port, options: options { $0.compress = false })
+        let region = ESP32Flasher.Region(offset: 0x10000, data: DeflateTests.firmwareLike(8192))
+        let start = Date()
+        try flasher.flash([region])
+        assertFlashed([region])
+        XCTAssertGreaterThan(Date().timeIntervalSince(start), 0.9, "waited out one command timeout")
+    }
+
+    func testBadChecksumIsRetried() throws {
+        rom.faults = [.corruptDataPacket(index: 1)]
+        rom.start()
+        let flasher = ESP32Flasher(link: port, options: options())
+        try flasher.flash(Self.threeImages)
+        assertFlashed(Self.threeImages)
+    }
+
+    func testBoardGoingSilentEndsInATimeout() throws {
+        rom.faults = [.goSilentAfterDataPackets(3)]
+        rom.start()
+        let flasher = ESP32Flasher(link: port, options: options())
+        let start = Date()
+        XCTAssertThrowsError(try flasher.flash(Self.threeImages)) { error in
+            guard case .timeout(let command) = error as? FlashError else { return XCTFail("\(error)") }
+            XCTAssertEqual(command, "FLASH_DEFL_DATA")
+        }
+        // Three attempts at one block, each bounded by the command timeout.
+        XCTAssertLessThan(Date().timeIntervalSince(start), 8)
+    }
+
+    func testVerificationCatchesWrongFlashContents() throws {
+        rom.faults = [.wrongMD5]
+        rom.start()
+        let flasher = ESP32Flasher(link: port, options: options())
+        XCTAssertThrowsError(try flasher.flash([Self.threeImages[1]])) { error in
+            guard case .md5Mismatch(let offset, _, _) = error as? FlashError else { return XCTFail("\(error)") }
+            XCTAssertEqual(offset, 0x8000)
+        }
+    }
+
+    func testSyncSurvivesIgnoredAttempts() throws {
+        rom.faults = [.ignoreSyncs(3)]
+        rom.start()
+        let flasher = ESP32Flasher(link: port, options: options())
+        XCTAssertEqual(try flasher.connect().macString, "24:0a:c4:12:34:56")
+    }
+
+    func testNothingAnsweringFailsWithNoSync() throws {
+        // ROM not started: nobody answers.
+        let flasher = ESP32Flasher(link: port, options: options())
+        let logs = Locked([String]())
+        flasher.onLog = { line in logs.mutate { $0.append(line) } }
+        XCTAssertThrowsError(try flasher.connect()) { error in
+            guard case .noSync(let attempts, _) = error as? FlashError else { return XCTFail("\(error)") }
+            XCTAssertEqual(attempts, 2)
+        }
+    }
+
+    func testResetIntoBootloaderOnAPortWithoutModemLinesStillConnects() throws {
+        rom.start()
+        let flasher = ESP32Flasher(link: port, options: options { $0.before = .resetIntoBootloader; $0.after = .hardReset })
+        let logs = Locked([String]())
+        flasher.onLog = { line in logs.mutate { $0.append(line) } }
+        try flasher.flash([Self.threeImages[1]])
+        XCTAssertTrue(logs.current.contains { $0.contains("cannot drive DTR/RTS") })
+        XCTAssertTrue(logs.current.contains { $0.contains("press EN") })
+    }
+
+    func testRefusesBadImages() throws {
+        rom.start()
+        let flasher = ESP32Flasher(link: port, options: options())
+        _ = try flasher.connect()
+        let bad: [[ESP32Flasher.Region]] = [
+            [],
+            [.init(offset: 0x1001, data: Data([1]))],
+            [.init(offset: 0x1000, data: Data(count: 0x2000)), .init(offset: 0x2000, data: Data([1]))],
+            [.init(offset: 0x3FF000, data: Data(count: 0x2000))],
+        ]
+        for regions in bad {
+            XCTAssertThrowsError(try flasher.write(regions)) { error in
+                guard case .invalidImage = error as? FlashError else { return XCTFail("\(error)") }
+            }
+        }
+    }
+
+    func testDisconnectDuringFlashIsReported() throws {
+        rom.faults = [.goSilentAfterDataPackets(2)]
+        rom.start()
+        let flasher = ESP32Flasher(link: port, options: options { $0.timeouts.command = 5 })
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.8) { [pty] in pty?.closeMaster() }
+        XCTAssertThrowsError(try flasher.flash(Self.threeImages)) { error in
+            guard case .disconnected = error as? FlashError else { return XCTFail("\(error)") }
+        }
+    }
+
+    func testCancel() throws {
+        rom.responseDelay = 0.005
+        rom.start()
+        let flasher = ESP32Flasher(link: port, options: options())
+        flasher.onProgress = { p in if p.stage == .writing && p.bytesWritten > 50_000 { flasher.cancel() } }
+        XCTAssertThrowsError(try flasher.flash(Self.threeImages)) { error in
+            XCTAssertEqual(error as? FlashError, .cancelled)
+        }
+    }
+}

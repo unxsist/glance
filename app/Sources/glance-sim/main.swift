@@ -5,8 +5,9 @@ import GlanceCore
 //
 //   glance-sim list
 //   glance-sim render <id|all> [--out DIR] [--time SECONDS] [--theme NAME] [--scale N] [--attention N]
-//   glance-sim sheet [--out FILE] [--theme NAME] [--scale N]
+//   glance-sim sheet [--out FILE] [--theme NAME] [--scale N] [--prefix ID]   (contact sheet of screens whose id starts with ID)
 //   glance-sim frames <id> [--out DIR] [--fps N] [--seconds N] [--scale N]   (numbered PNGs for a GIF)
+//   glance-sim cost [id|all] [--theme NAME]   (full-frame size over the serial link, PackBits on RGB565)
 
 var arguments = Array(CommandLine.arguments.dropFirst())
 
@@ -80,7 +81,9 @@ case "frames":
 
 case "sheet":
     let out = URL(fileURLWithPath: option("--out") ?? "sim-out/sheet.png")
-    let entries = Gallery.all
+    let prefix = option("--prefix") ?? ""
+    let entries = Gallery.all.filter { $0.id.hasPrefix(prefix) }
+    if entries.isEmpty { fail("no screen id starts with \(prefix)") }
     let columns = min(3, max(1, entries.count))
     let rows = (entries.count + columns - 1) / columns
     let gap = 8
@@ -93,6 +96,44 @@ case "sheet":
     try PNG.write(sheet.bitmap, to: out)
     print(out.path)
 
+case "cost":
+    // A full repaint is sent as RGB565 pixels run-length coded with PackBits
+    // over 16-bit units; the link carries about 90 KB/s.
+    let target = arguments.first ?? "all"
+    let entries = target == "all" ? Gallery.all : Gallery.all.filter { $0.id == target }
+    if entries.isEmpty { fail("no screen named \(target); try `glance-sim list`") }
+    print("screen\tbytes\tKB\tms@90KB/s\t(theme \(theme.name), raw \(Display.width * Display.height * 2) bytes)")
+    for entry in entries {
+        let bytes = packBitsCost(render(entry, at: time))
+        let flag = bytes > 45_000 ? "\tOVER 45 KB" : ""
+        print("\(entry.id)\t\(bytes)\t\(String(format: "%.1f", Double(bytes) / 1000))\t\(Int(Double(bytes) / 90.0))\(flag)")
+    }
+
 default:
-    fail("unknown command \(command); use list, render, frames or sheet")
+    fail("unknown command \(command); use list, render, frames, sheet or cost")
+}
+
+/// Bytes to send `bitmap` as PackBits over RGB565 pixels: a run of 2...128
+/// equal pixels costs a header byte plus one pixel, a literal stretch of up to
+/// 128 pixels a header byte plus its pixels.
+func packBitsCost(_ bitmap: Bitmap) -> Int {
+    let pixels = bitmap.pixels.map { Color(packed: $0).rgb565 }
+    var bytes = 0
+    var i = 0
+    var literal = 0
+    while i < pixels.count {
+        var run = 1
+        while i + run < pixels.count, run < 128, pixels[i + run] == pixels[i] { run += 1 }
+        if run >= 2 {
+            if literal > 0 { bytes += 1 + literal * 2; literal = 0 }
+            bytes += 3
+            i += run
+        } else {
+            literal += 1
+            if literal == 128 { bytes += 1 + 256; literal = 0 }
+            i += 1
+        }
+    }
+    if literal > 0 { bytes += 1 + literal * 2 }
+    return bytes
 }

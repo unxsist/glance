@@ -24,10 +24,16 @@ public enum HUD {
 
     // MARK: Backgrounds and frames
 
-    /// Full-screen backdrop: dark fill with a faint grid.
+    /// Full-screen backdrop: flat dark fill (it compresses to almost
+    /// nothing on the wire) with the painted backplate's corner brackets.
+    /// Without art: a faint grid.
     public static func background(_ canvas: Canvas, _ context: RenderContext) {
         let theme = context.theme
         canvas.clear(theme.background)
+        if art(context, "backplate") != nil {
+            backplate(canvas, context, tone: .dim)
+            return
+        }
         var x = 0
         while x < canvas.width {
             canvas.fill(Rect(x, 0, 1, canvas.height), theme.edge.faded(0.22))
@@ -45,6 +51,13 @@ public enum HUD {
     public static func header(_ canvas: Canvas, _ context: RenderContext, title: String, trailing: String? = nil) -> Rect {
         let theme = context.theme
         let bar = Rect(0, 0, canvas.width, 22)
+        if let content = frame(canvas, context, "header", bar) {
+            canvas.text(title.uppercased(), at: Point(content.x, 4), font: context.fonts.title, theme.text, maxWidth: content.w - 60)
+            if let trailing {
+                canvas.text(trailing, at: Point(content.maxX, 5), font: context.fonts.small, theme.textDim, align: .right)
+            }
+            return Rect(0, bar.maxY, canvas.width, canvas.height - bar.maxY)
+        }
         canvas.gradient(bar, from: theme.accent.faded(0.22), to: theme.accent.faded(0.04))
         canvas.fill(Rect(0, bar.maxY - 1, canvas.width, 1), theme.accent.faded(0.8))
         canvas.fill(Rect(0, 0, 3, bar.h), theme.accent)
@@ -56,6 +69,8 @@ public enum HUD {
     }
 
     /// Raised panel with cut corners and an optional caption on its top edge.
+    /// `highlighted` lights the frame (selection); highlighted with tone
+    /// `.warn` or `.danger` uses the alert frame with hazard marks.
     /// Returns the content area inside the panel.
     @discardableResult
     public static func panel(
@@ -64,6 +79,14 @@ public enum HUD {
     ) -> Rect {
         let theme = context.theme
         let line = tone.color(theme)
+        let alert = highlighted && (tone == .warn || tone == .danger)
+        if var content = frame(canvas, context, alert ? "panel-alert" : (highlighted ? "panel-hi" : "panel"), rect, tone: tone) {
+            if let title {
+                canvas.text(title.uppercased(), at: Point(content.x + 8, content.y), font: context.fonts.tiny, line, maxWidth: content.w - 10)
+                _ = content.sliceTop(10)
+            }
+            return content
+        }
         if highlighted {
             canvas.glow(line, radius: 4, strength: 0.9) { $0.strokeChamfered(rect, cut: 6, .white, corners: [.topLeft, .bottomRight], width: 2) }
         }
@@ -88,6 +111,15 @@ public enum HUD {
     ) {
         let theme = context.theme
         let color = enabled ? tone.color(theme) : theme.textDim
+        let lit = pressed && enabled
+        if frame(canvas, context, lit ? "button-pressed" : "button", rect, tone: enabled ? tone : .dim) != nil {
+            let font = context.fonts.labelBold
+            canvas.text(
+                label.uppercased(), at: Point(rect.midX, rect.midY - font.lineHeight / 2), font: font,
+                lit ? theme.background : color, align: .center, maxWidth: rect.w - 16
+            )
+            return
+        }
         if pressed, enabled {
             canvas.glow(color, radius: 5, strength: 1) { $0.fillChamfered(rect, cut: 7, .white) }
         }
@@ -106,7 +138,9 @@ public enum HUD {
         let font = context.fonts.tiny
         let width = font.width(of: text.uppercased()) + 8
         let rect = Rect(point.x, point.y, width, font.lineHeight + 4)
-        canvas.fillChamfered(rect, cut: 3, tone.color(context.theme), corners: [.topLeft, .bottomRight])
+        if frame(canvas, context, "chip", rect, tone: tone) == nil {
+            canvas.fillChamfered(rect, cut: 3, tone.color(context.theme), corners: [.topLeft, .bottomRight])
+        }
         canvas.text(text.uppercased(), at: Point(rect.x + 4, rect.y + 2), font: font, context.theme.background)
         return width
     }
@@ -126,10 +160,18 @@ public enum HUD {
         let theme = context.theme
         let color = tone.color(theme)
         let gap = 1
-        let segmentWidth = max(1, (rect.w - gap * (segments - 1)) / segments)
+        var rect = rect
+        // A painted recessed track around the segments when the bar is tall enough
+        // (10 px or more); thinner bars stay plain segments.
+        if rect.h >= 10, let inner = frame(canvas, context, "track", rect, tone: .dim) {
+            rect = inner
+        }
         let lit = Int((max(0, min(1, value)) * Double(segments)).rounded())
         for i in 0..<segments {
-            let cell = Rect(rect.x + i * (segmentWidth + gap), rect.y, segmentWidth, rect.h)
+            // Spread the rounding remainder so the segments fill the bar exactly.
+            let x0 = rect.x + i * (rect.w + gap) / segments
+            let x1 = rect.x + (i + 1) * (rect.w + gap) / segments - gap
+            let cell = Rect(x0, rect.y, max(1, x1 - x0), rect.h)
             canvas.fill(cell, i < lit ? color : theme.edge.faded(0.6))
         }
     }
@@ -163,6 +205,11 @@ public enum HUD {
         let theme = context.theme
         let color = tone.color(theme)
         let start = 225.0, sweep = 270.0
+        // Painted bezel ring with tick marks, just outside the arc.
+        if let bezel = art(context, "gauge") {
+            let r = Int((radius + thickness / 2 + 4).rounded())
+            canvas.draw(bezel, in: Rect(center.x - r, center.y - r, 2 * r, 2 * r), ramp: ramp(.dim, theme))
+        }
         canvas.ring(center: center, radius: radius, thickness: thickness, startDegrees: start, endDegrees: start + sweep, theme.edge.faded(0.7))
         let lit = sweep * max(0, min(1, value))
         if lit > 0.5 {
@@ -187,7 +234,9 @@ public enum HUD {
         let rect = Rect(canvas.width - 36, 3, 32, 16)
         let level = 0.45 + 0.55 * context.pulse(period: 0.9)
         canvas.glow(theme.warn, radius: 5, strength: level) { $0.fillChamfered(rect, cut: 4, .white) }
-        canvas.fillChamfered(rect, cut: 4, theme.warn)
+        if frame(canvas, context, "chip", rect, tone: .warn) == nil {
+            canvas.fillChamfered(rect, cut: 4, theme.warn)
+        }
         canvas.text("!\(count)", at: Point(rect.midX, rect.y + 1), font: context.fonts.labelBold, theme.background, align: .center)
     }
 }

@@ -1,0 +1,524 @@
+{
+ "import": {
+  "icons/icons_a.png": "icons_a/icons_a.png",
+  "icons/icons_b.png": "icons_b/icons_b.png",
+  "icons/icons_c.png": "icons_c/icons_c.png",
+  "frames/panel.png": "frames2/panel.png",
+  "frames/panel_hi.png": "frames2/panel_hi.png",
+  "frames/panel_alert.png": "frames2/panel_alert.png",
+  "frames/button.png": "frames2/button.png",
+  "frames/button_pressed.png": "frames2/button_pressed.png",
+  "frames/header.png": "frames/header.png",
+  "plates/row.png": "plates/row.png",
+  "plates/chip.png": "plates/chip.png",
+  "plates/sheet.png": "plates/sheet.png",
+  "plates/toast.png": "plates/toast.png",
+  "plates/tab.png": "plates/tab.png",
+  "plates/tab_on.png": "plates/tab_on.png",
+  "plates/footer.png": "plates/footer.png",
+  "plates/track.png": "plates/track.png",
+  "avatars/avatar_1.png": "avatars_a/avatar_1.png",
+  "avatars/avatar_2.png": "avatars_a/avatar_2.png",
+  "avatars/avatar_3.png": "avatars_a/avatar_3.png",
+  "avatars/avatar_4.png": "avatars_a/avatar_4.png",
+  "avatars/avatar_5.png": "avatars_b/avatar_5.png",
+  "avatars/avatar_6.png": "avatars_b/avatar_6.png",
+  "avatars/avatar_7.png": "avatars_b/avatar_7.png",
+  "avatars/avatar_8.png": "avatars_b/avatar_8.png",
+  "brand/emblem.png": "brand/emblem.png",
+  "brand/port.png": "brand/port.png",
+  "brand/wordmark.png": "brand/wordmark.png",
+  "brand/gauge.png": "brand/gauge.png",
+  "app-icon/app_icon.png": "brand/app_icon.png",
+  "board/bezel.png": "board/bezel.png",
+  "board/hero.png": "board/hero.png",
+  "backplates/backplate.png": "backplates/backplate.png",
+  "backplates/backplate_idle.png": "backplates/backplate_idle.png"
+ },
+ "assets": [
+  {
+   "kind": "nine",
+   "src": "frames/panel.png",
+   "out": "panel",
+   "size": [
+    128,
+    85
+   ],
+   "inset": 20,
+   "pad": [
+    8,
+    7,
+    8,
+    7
+   ]
+  },
+  {
+   "kind": "nine",
+   "src": "frames/panel_hi.png",
+   "out": "panel-hi",
+   "size": [
+    128,
+    85
+   ],
+   "inset": 20,
+   "pad": [
+    8,
+    7,
+    8,
+    7
+   ]
+  },
+  {
+   "kind": "nine",
+   "src": "frames/panel_alert.png",
+   "out": "panel-alert",
+   "size": [
+    128,
+    85
+   ],
+   "inset": 20,
+   "pad": [
+    8,
+    7,
+    8,
+    7
+   ]
+  },
+  {
+   "kind": "nine",
+   "src": "frames/button.png",
+   "out": "button",
+   "size": [
+    180,
+    60
+   ],
+   "inset": 15,
+   "pad": [
+    9,
+    8,
+    9,
+    8
+   ]
+  },
+  {
+   "kind": "nine",
+   "src": "frames/button_pressed.png",
+   "out": "button-pressed",
+   "size": [
+    180,
+    60
+   ],
+   "inset": 15,
+   "pad": [
+    9,
+    8,
+    9,
+    8
+   ]
+  },
+  {
+   "kind": "nine",
+   "src": "frames/header.png",
+   "out": "header",
+   "size": [
+    452,
+    22
+   ],
+   "inset": 11,
+   "insetX": 14,
+   "pad": [
+    16,
+    0,
+    14,
+    2
+   ]
+  },
+  {
+   "kind": "nine",
+   "src": "plates/row.png",
+   "out": "row",
+   "size": [
+    176,
+    44
+   ],
+   "inset": 11,
+   "pad": [
+    12,
+    4,
+    8,
+    4
+   ]
+  },
+  {
+   "kind": "nine",
+   "src": "plates/chip.png",
+   "out": "chip",
+   "size": [
+    39,
+    13
+   ],
+   "inset": 4,
+   "pad": [
+    4,
+    2,
+    4,
+    2
+   ]
+  },
+  {
+   "kind": "nine",
+   "src": "plates/sheet.png",
+   "out": "sheet",
+   "size": [
+    240,
+    160
+   ],
+   "inset": 20,
+   "pad": [
+    18,
+    14,
+    18,
+    14
+   ]
+  },
+  {
+   "kind": "nine",
+   "src": "plates/toast.png",
+   "out": "toast",
+   "size": [
+    192,
+    36
+   ],
+   "inset": 18,
+   "insetX": 36,
+   "pad": [
+    40,
+    4,
+    10,
+    4
+   ]
+  },
+  {
+   "kind": "nine",
+   "src": "plates/tab.png",
+   "out": "tab",
+   "size": [
+    96,
+    36
+   ],
+   "inset": 10,
+   "pad": [
+    6,
+    4,
+    6,
+    6
+   ]
+  },
+  {
+   "kind": "nine",
+   "src": "plates/tab_on.png",
+   "out": "tab-on",
+   "size": [
+    96,
+    36
+   ],
+   "inset": 10,
+   "pad": [
+    6,
+    4,
+    6,
+    6
+   ]
+  },
+  {
+   "kind": "nine",
+   "src": "plates/footer.png",
+   "out": "footer",
+   "size": [
+    192,
+    16
+   ],
+   "inset": 8,
+   "insetX": 16,
+   "pad": [
+    12,
+    3,
+    12,
+    1
+   ]
+  },
+  {
+   "kind": "nine",
+   "src": "plates/track.png",
+   "out": "track",
+   "size": [
+    154,
+    16
+   ],
+   "inset": 8,
+   "insetX": 8,
+   "pad": [
+    2,
+    2,
+    2,
+    2
+   ]
+  },
+  {
+   "kind": "nine",
+   "src": "backplates/backplate.png",
+   "out": "backplate",
+   "size": [
+    320,
+    213
+   ],
+   "inset": 30,
+   "pad": [
+    6,
+    6,
+    6,
+    6
+   ]
+  },
+  {
+   "kind": "nine",
+   "src": "backplates/backplate_idle.png",
+   "out": "backplate-idle",
+   "size": [
+    320,
+    213
+   ],
+   "inset": 30,
+   "pad": [
+    6,
+    6,
+    6,
+    6
+   ]
+  },
+  {
+   "kind": "sheet",
+   "src": "icons/icons_a.png",
+   "prefix": "icon-",
+   "cols": 4,
+   "rows": 3,
+   "sizes": [
+    24,
+    16
+   ],
+   "names": [
+    "running",
+    "idle",
+    "needs-you",
+    "done",
+    "failed",
+    "retrying",
+    "shell",
+    "edit",
+    "read",
+    "search",
+    "web",
+    "think"
+   ]
+  },
+  {
+   "kind": "sheet",
+   "src": "icons/icons_b.png",
+   "prefix": "icon-",
+   "cols": 4,
+   "rows": 3,
+   "sizes": [
+    24,
+    16
+   ],
+   "names": [
+    "task",
+    "allow",
+    "deny",
+    "stop",
+    "send",
+    "launch",
+    "back",
+    "more",
+    "agent",
+    "settings",
+    "lock",
+    "bell"
+   ]
+  },
+  {
+   "kind": "sheet",
+   "src": "icons/icons_c.png",
+   "prefix": "icon-",
+   "cols": 4,
+   "rows": 3,
+   "sizes": [
+    24,
+    16
+   ],
+   "names": [
+    "cpu",
+    "memory",
+    "network",
+    "disk",
+    "clock",
+    "usb",
+    "bolt",
+    "cost",
+    "temperature",
+    "battery",
+    "link",
+    "sparkle"
+   ]
+  },
+  {
+   "kind": "image",
+   "src": "avatars/avatar_1.png",
+   "sizes": {
+    "avatar-1-48": 40,
+    "avatar-1-96": 80
+   },
+   "black": 30,
+   "trim": false,
+   "levels": 24
+  },
+  {
+   "kind": "image",
+   "src": "avatars/avatar_2.png",
+   "sizes": {
+    "avatar-2-48": 40,
+    "avatar-2-96": 80
+   },
+   "black": 30,
+   "trim": false,
+   "levels": 24
+  },
+  {
+   "kind": "image",
+   "src": "avatars/avatar_3.png",
+   "sizes": {
+    "avatar-3-48": 40,
+    "avatar-3-96": 80
+   },
+   "black": 30,
+   "trim": false,
+   "levels": 24
+  },
+  {
+   "kind": "image",
+   "src": "avatars/avatar_4.png",
+   "sizes": {
+    "avatar-4-48": 40,
+    "avatar-4-96": 80
+   },
+   "black": 30,
+   "trim": false,
+   "levels": 24
+  },
+  {
+   "kind": "image",
+   "src": "avatars/avatar_5.png",
+   "sizes": {
+    "avatar-5-48": 40,
+    "avatar-5-96": 80
+   },
+   "black": 30,
+   "trim": false,
+   "levels": 24
+  },
+  {
+   "kind": "image",
+   "src": "avatars/avatar_6.png",
+   "sizes": {
+    "avatar-6-48": 40,
+    "avatar-6-96": 80
+   },
+   "black": 30,
+   "trim": false,
+   "levels": 24
+  },
+  {
+   "kind": "image",
+   "src": "avatars/avatar_7.png",
+   "sizes": {
+    "avatar-7-48": 40,
+    "avatar-7-96": 80
+   },
+   "black": 30,
+   "trim": false,
+   "levels": 24
+  },
+  {
+   "kind": "image",
+   "src": "avatars/avatar_8.png",
+   "sizes": {
+    "avatar-8-48": 40,
+    "avatar-8-96": 80
+   },
+   "black": 30,
+   "trim": false,
+   "levels": 24
+  },
+  {
+   "kind": "image",
+   "src": "brand/emblem.png",
+   "sizes": {
+    "emblem-48": 48,
+    "emblem-96": 96
+   }
+  },
+  {
+   "kind": "image",
+   "src": "brand/port.png",
+   "sizes": {
+    "port-48": 48,
+    "port-96": 96
+   },
+   "trim": false
+  },
+  {
+   "kind": "image",
+   "src": "brand/wordmark.png",
+   "out": "wordmark",
+   "size": [
+    240,
+    60
+   ]
+  },
+  {
+   "kind": "image",
+   "src": "brand/gauge.png",
+   "out": "gauge",
+   "size": [
+    96,
+    96
+   ],
+   "trim": false
+  },
+  {
+   "kind": "icns",
+   "src": "app-icon/app_icon.png",
+   "dest": "app/Support/Glance.icns"
+  },
+  {
+   "kind": "bezel",
+   "src": "board/bezel.png",
+   "dest": "app/Support/bezel.png",
+   "screen": [
+    640,
+    480
+   ]
+  },
+  {
+   "kind": "hero",
+   "src": "board/hero.png",
+   "dest": "docs/img/hero.png",
+   "screen": "art/work/hero-screen.png",
+   "render": "app/.build/debug/glance-sim render kit-cockpit --scale 3 --attention 1 --out art/work && mv art/work/kit-cockpit.png art/work/hero-screen.png",
+   "size": [
+    1280,
+    853
+   ]
+  }
+ ]
+}

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glance Flasher</title>
+<meta name="description" content="Install the Glance firmware on an ESP32-2432S024 board from the browser.">
+<script type="module" src="https://unpkg.com/esp-web-tools@10.4.0/dist/web/install-button.js?module"></script>
+<style>
+  :root {
+    --bg: #05080c; --panel: #0b141c; --edge: #163040; --text: #d8f6ff; --dim: #6f8f9f;
+    --accent: #00f0ff; --accent2: #ff2bd6; --warn: #ffb020;
+    color-scheme: dark;
+  }
+  :root[data-theme="light"] {
+    --bg: #f3f7f9; --panel: #ffffff; --edge: #c8d8e0; --text: #0b1a22; --dim: #4f6672;
+    --accent: #0089a0; --accent2: #b0168f; --warn: #a66500;
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 680px; margin: 0 auto; padding: 40px 16px 64px; }
+  h1 { font-size: 30px; letter-spacing: .18em; margin: 0 0 4px; color: var(--accent); }
+  .sub { color: var(--dim); margin: 0 0 32px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--edge); padding: 20px; margin: 0 0 20px;
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+  }
+  h2 { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin: 0 0 12px; }
+  ol, ul { margin: 0; padding-left: 22px; }
+  li { margin: 4px 0; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; color: var(--accent); }
+  .install { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+  esp-web-install-button button[slot="activate"] {
+    font: 600 15px/1 inherit; letter-spacing: .1em; text-transform: uppercase; cursor: pointer;
+    background: transparent; color: var(--accent); border: 1px solid var(--accent); padding: 14px 22px;
+  }
+  esp-web-install-button button[slot="activate"]:hover { background: var(--accent); color: var(--bg); }
+  .note { color: var(--dim); font-size: 14px; }
+  .warn { color: var(--warn); }
+  #version { color: var(--dim); font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>GLANCE</h1>
+  <p class="sub">Firmware installer for ESP32-2432S024 boards (resistive, capacitive and no-touch variants share one image).</p>
+
+  <section class="card">
+    <h2>Install</h2>
+    <ol>
+      <li>Use Chrome or Edge on a desktop computer (Web Serial is needed).</li>
+      <li>Connect the board with a USB-C data cable.</li>
+      <li>Click Install, pick the serial port (a CH340 / "USB Serial" device) and confirm.</li>
+    </ol>
+    <p class="install" style="margin-top:16px">
+      <esp-web-install-button manifest="manifest.json">
+        <button slot="activate">Install Glance</button>
+        <span slot="unsupported" class="warn">This browser cannot talk to serial ports. Use desktop Chrome or Edge.</span>
+        <span slot="not-allowed" class="warn">Serial access needs an https page.</span>
+      </esp-web-install-button>
+      <span id="version"></span>
+    </p>
+    <p class="note">Installing erases the board's stored settings (display driver choice, rotation, touch calibration).</p>
+  </section>
+
+  <section class="card">
+    <h2>If the port does not show up or flashing fails</h2>
+    <ul>
+      <li>Try another cable: many USB-C cables carry power only.</li>
+      <li>Older macOS versions may need the CH340 driver from WCH.</li>
+      <li>Hold the BOOT button, tap RESET (EN), release BOOT, then click Install again. That forces the flashing mode.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>After installing</h2>
+    <ul>
+      <li>The splash shows the firmware version, the detected display (ILI9341 or ST7789) and touch, and red, green and blue bars.</li>
+      <li>Garbled or blank screen: press BOOT while the splash is up (the LED is blue for 2.5 s) to step the display driver: auto, ILI9341, ST7789. The LED shows the choice (white, red, green) and the board restarts with it.</li>
+      <li>Upside down: hold BOOT for 1.5 s.</li>
+      <li>Short BOOT presses step through the idle pages: clock, diagnostics, touch test, touch calibration.</li>
+      <li>Then open Glance on your Mac. Without it, the board shows its own clock after 5 seconds.</li>
+    </ul>
+  </section>
+</main>
+<script>
+  fetch("manifest.json").then(r => r.json()).then(m => {
+    document.getElementById("version").textContent = "firmware " + m.version;
+  }).catch(() => {});
+</script>
+</body>
+</html>

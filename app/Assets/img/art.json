@@ -1,0 +1,162 @@
+{
+ "backplate": {
+  "inset": 30,
+  "insetX": 30,
+  "pad": [
+   6,
+   6,
+   6,
+   6
+  ]
+ },
+ "backplate-idle": {
+  "inset": 30,
+  "insetX": 30,
+  "pad": [
+   6,
+   6,
+   6,
+   6
+  ]
+ },
+ "button": {
+  "inset": 15,
+  "insetX": 15,
+  "pad": [
+   9,
+   8,
+   9,
+   8
+  ]
+ },
+ "button-pressed": {
+  "inset": 15,
+  "insetX": 15,
+  "pad": [
+   9,
+   8,
+   9,
+   8
+  ]
+ },
+ "chip": {
+  "inset": 4,
+  "insetX": 4,
+  "pad": [
+   4,
+   2,
+   4,
+   2
+  ]
+ },
+ "footer": {
+  "inset": 8,
+  "insetX": 16,
+  "pad": [
+   12,
+   3,
+   12,
+   1
+  ]
+ },
+ "header": {
+  "inset": 11,
+  "insetX": 14,
+  "pad": [
+   16,
+   0,
+   14,
+   2
+  ]
+ },
+ "panel": {
+  "inset": 20,
+  "insetX": 20,
+  "pad": [
+   8,
+   7,
+   8,
+   7
+  ]
+ },
+ "panel-alert": {
+  "inset": 20,
+  "insetX": 20,
+  "pad": [
+   8,
+   7,
+   8,
+   7
+  ]
+ },
+ "panel-hi": {
+  "inset": 20,
+  "insetX": 20,
+  "pad": [
+   8,
+   7,
+   8,
+   7
+  ]
+ },
+ "row": {
+  "inset": 11,
+  "insetX": 11,
+  "pad": [
+   12,
+   4,
+   8,
+   4
+  ]
+ },
+ "sheet": {
+  "inset": 20,
+  "insetX": 20,
+  "pad": [
+   18,
+   14,
+   18,
+   14
+  ]
+ },
+ "tab": {
+  "inset": 10,
+  "insetX": 10,
+  "pad": [
+   6,
+   4,
+   6,
+   6
+  ]
+ },
+ "tab-on": {
+  "inset": 10,
+  "insetX": 10,
+  "pad": [
+   6,
+   4,
+   6,
+   6
+  ]
+ },
+ "toast": {
+  "inset": 18,
+  "insetX": 36,
+  "pad": [
+   40,
+   4,
+   10,
+   4
+  ]
+ },
+ "track": {
+  "inset": 8,
+  "insetX": 8,
+  "pad": [
+   2,
+   2,
+   2,
+   2
+  ]
+ }
+}

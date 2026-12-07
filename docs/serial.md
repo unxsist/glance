@@ -1,0 +1,308 @@
+# Serial ports and flashing
+
+`GlanceSerial` is how the Mac app reaches the boards: it opens and configures
+USB serial ports, finds boards and notices them coming and going, and flashes
+the ESP32 without esptool. Code: `app/Sources/GlanceSerial/`. Tests:
+`app/Tests/GlanceSerialTests/`.
+
+What has and has not been checked is spelled out in [Status](#status). In
+short: everything runs and is tested on Linux against pseudo-terminals and a
+simulated bootloader; the macOS-only parts are compiled, never run; nothing has
+touched a real board yet.
+
+## The link
+
+- USB-C to a WCH **CH340** bridge (USB `1a86:7523`). macOS names it
+  `/dev/cu.usbserial-<location>` with Apple's driver, `/dev/cu.wchusbserial<location>`
+  with WCH's; Linux names it `/dev/ttyUSB<n>`.
+- **921600 baud, 8N1, no flow control** for the Glance protocol
+  ([protocol.md](protocol.md)); 115200 for the ROM bootloader until the
+  flasher switches up.
+
+## `SerialPort`
+
+`SerialPort(path:options:)` is the `ByteTransport` the board protocol uses.
+
+- Opens with `O_RDWR | O_NOCTTY | O_NONBLOCK`: never becomes the controlling
+  terminal, never waits for carrier. `TIOCEXCL` then refuses any second open,
+  so esptool or a terminal cannot grab a port the app is using (and vice
+  versa: close the app's connection before flashing with something else).
+- Raw mode: `cfmakeraw`, `CS8`, no parity, one stop bit, `CLOCAL | CREAD`, no
+  RTS/CTS or XON/XOFF, and **`HUPCL` cleared** so closing does not drop DTR/RTS
+  (see below).
+- One I/O thread per port polls the descriptor and a wake-up pipe. `write`
+  appends to a queue and returns; the thread writes as much as the driver takes
+  and handles short writes and `EAGAIN`. `close()` gives queued bytes up to
+  0.5 s to drain.
+- Received bytes go to `onReceive` in order on the port's `callbackQueue`.
+  Bytes that arrive before `onReceive` is set are kept and delivered once it is.
+- Unplugging shows up as `read` returning 0 or failing with `ENXIO`/`EIO`
+  (or `POLLHUP` with nothing to read). The port then closes itself and calls
+  `onClose(SerialPortError.disconnected)`. A `close()` from our side ends with
+  `onClose(nil)`. `onClose` fires exactly once, even if set late.
+- The port stays open until `close()` or an unplug; dropping the last
+  reference does not close it (the I/O thread holds one).
+
+### Baud rates
+
+Any rate, standard or not (115200, 921600, 2000000, 250000 all work):
+
+- **macOS:** `tcsetattr` with a placeholder speed, then the `IOSSIOSPEED`
+  ioctl with the real one. Any later `tcsetattr` would reset the speed, so
+  nothing calls it afterwards. Also sets `IOSSDATALAT` to 1 ms so the driver
+  hands over received bytes promptly instead of batching them.
+- **Linux:** `termios2` with `BOTHER` (`TCGETS2`/`TCSETS2`) for every rate, so
+  nothing depends on which `Bxxx` constants or which glibc `speed_t` encoding
+  the system has.
+
+`setBaudRate` can be called on an open port (the flasher does). `driverBaudRate()`
+reads back what the driver reports.
+
+## Auto-reset
+
+The ESP32-2432S024, like most ESP32 dev boards, wires the bridge's DTR and RTS
+to the chip's EN (reset) and GPIO0 (boot mode) through two cross-coupled
+transistors. "Asserted" below means the bridge drives the pin low, which is
+what `true` means in `ModemLines`.
+
+| DTR      | RTS      | EN          | GPIO0 | Effect                    |
+|----------|----------|-------------|-------|---------------------------|
+| released | released | high        | high  | runs                      |
+| asserted | asserted | high        | high  | runs                      |
+| released | asserted | **low**     | high  | held in reset             |
+| asserted | released | high        | **low** | boot pin pulled low     |
+
+The chip only resets while RTS alone is asserted, and only boots the ROM
+loader if GPIO0 is low at the moment EN rises.
+
+**Opening without a reset.** POSIX has no way to open a tty without the driver
+touching the modem lines: on open, Linux and macOS assert DTR and RTS together.
+With the circuit above, both asserted is harmless, so a driver that sets both
+in one USB request (the Linux `ch341` driver does) does not reset the board.
+Right after opening, `SerialPort` sets both lines to released in a single
+`TIOCMSET` (`Options.modemLinesAfterOpen = .idle`; `nil` leaves them alone),
+and `HUPCL` is cleared so closing leaves them as they are. What remains out of
+our hands is whether Apple's CH34x driver changes DTR and RTS in one request on
+open; if it does not, the board may see a brief reset pulse. The EN line's RC
+filter usually swallows such a glitch. `HardwareTests.testOpeningDoesNotReset`
+checks exactly this on a real board. The protocol layer must tolerate a reset
+on open regardless ([protocol.md](protocol.md), section 1).
+
+**Deliberate resets** are `ResetSequence`s. Each step writes both lines in one
+ioctl, so no step passes through an unintended combination (esptool's
+"UnixTight" reset):
+
+- `ResetSequence.runFirmware` (esptool `--after hard-reset`): RTS alone for
+  100 ms (EN low, GPIO0 high), then both released. The firmware restarts.
+  `SerialPort.resetToFirmware()`.
+- `ResetSequence.bootloader()` (esptool `--before default-reset`): released,
+  both asserted, RTS alone (in reset) for 100 ms, DTR alone (EN rises with
+  GPIO0 low) for 50 ms, released. The chip starts the ROM serial bootloader.
+  `bootloaderSlow` holds GPIO0 for 550 ms for boards with a slow EN capacitor;
+  the flasher alternates the two, as esptool does.
+  `SerialPort.resetToBootloader()`.
+
+A port without modem lines (pseudo-terminals, some network bridges) throws
+`SerialPortError.modemControl` with `ENOTTY`/`EINVAL`;
+`isModemControlUnsupported` tells callers to fall back to "hold BOOT, press
+EN".
+
+## Discovery and hot-plug
+
+`SerialDiscovery.list()` returns `SerialDevice`s, likely boards first. Each has
+the node path, a `USBIdentity` (vendor and product id, serial number,
+manufacturer, product, location) when the port is USB, the `SerialBridge`
+family, and a `BoardLikelihood`:
+
+| Bridge | USB ids | Likelihood |
+|---|---|---|
+| CH340/CH341 | `1a86:7523`, `7522`, `5523` (any other `1a86` too) | `glanceBoard` |
+| CH9102/CH343/CH342 | `1a86:55d2`-`55d5`, `55d8` | `esp32Board` |
+| CP210x | `10c4:ea60`, `ea61`, `ea63`, `ea70`, `ea71` | `esp32Board` |
+| Espressif USB-Serial/JTAG | `303a:1001` | `esp32Board` |
+| Espressif native USB (TinyUSB) | `303a:*` | `esp32Board` |
+| FTDI | `0403:6001`, `6010`, `6011`, `6014`, `6015` | `possible` |
+| PL2303 | `067b:2303`, `23a3`, `23c3`, `23d3` | `possible` |
+| anything else USB | | `unlikely` |
+
+Without USB details only the node name is left; `wchusbserial*`,
+`SLAB_USBtoUART*`, `usbserial-*` and the like then rate `possible` at most.
+`stableKey` identifies a board across replugs: the USB serial number if there
+is one, else the USB location (CH340s have no serial number, so two identical
+boards are told apart by which socket they are in).
+
+- **macOS:** IOKit. Matches `IOSerialBSDClient` services, takes
+  `IOCalloutDevice` (the `/dev/cu.*` node; `tty.*` nodes wait for carrier and
+  are skipped), and searches parent entries for `idVendor`, `idProduct`,
+  `USB Serial Number`, `USB Vendor Name`, `USB Product Name` and `locationID`.
+- **Linux:** `/sys/class/tty/*/device`, resolved and walked up to the first
+  directory with `idVendor`. Only USB ttys are listed. The location is the
+  sysfs bus path (`1-3.4`). The roots are parameters, which is how the tests
+  run it against a fixture tree.
+
+`PortWatcher` rescans once a second and reports `PortChanges` (added,
+removed) on its queue; the initial scan reports everything present as added.
+On macOS it also subscribes to IOKit publish/terminate notifications for serial
+services and rescans 0.2 s after each, so a plugged-in board shows up at once;
+the timer stays as a safety net.
+
+## Flasher
+
+`ESP32Flasher` speaks Espressif's ROM serial bootloader protocol directly, so
+the app can flash a board without esptool or Python. Sources: Espressif's
+"Serial Protocol" page and esptool 5.7.0's `loader.py`, `cmds.py`,
+`targets/esp32.py` and `esp_pylib/serial_reset.py`.
+
+```swift
+let chip = try ESP32Flasher.flash(
+    portPath: "/dev/cu.usbserial-1420",
+    regions: [.init(offset: 0x1000, data: bootloader),
+              .init(offset: 0x8000, data: partitions),
+              .init(offset: 0x10000, data: app)],
+    progress: { p in /* p.stage, p.fraction */ },
+    log: { line in print(line) })
+```
+
+Blocking; run it off the main thread. Close the app's own connection to the
+board first (the port is exclusive). For finer control create
+`ESP32Flasher(link:options:)` on an open `SerialPort` and call `connect()`,
+`write(_:)`, `resetAfter()`, and `cancel()` from another thread.
+
+What it does, in esptool's terms (`--chip esp32 --no-stub write-flash`):
+
+1. Sets 115200 baud, resets into the bootloader (DTR/RTS, alternating the
+   50 ms and 550 ms variants), and sends SYNC (`07 07 12 20` + 32 × `55`) up to
+   5 times per reset, 7 resets. The ROM answers a SYNC eight times; the extras
+   are drained. Text the ROM prints at boot is kept: `boot:0x13` without
+   "waiting for download" means GPIO0 was not low, and the error says so.
+2. Reads `0x40001000` and requires the ESP32 magic `0x00F01D83`. Reads eFuse
+   words 1, 2, 3, 5 and `APB_CTL_DATE` for the MAC and a description such as
+   `ESP32-D0WD-V3 (revision v3.1)`.
+3. Optional baud change (`transferBaudRate`, default 921600). The ESP32 ROM
+   sets its UART divider from a crystal frequency it estimated against its
+   drifting 8 MHz clock, so the rate sent is scaled by that error (reads
+   `RTC_CNTL` calibration `0x3FF5F06C` and eFuse word 4; esptool
+   `ESP32ROM.change_baud`). Second word 0 (ROM form). Host switches after the
+   reply, waits 50 ms, discards input.
+4. `SPI_ATTACH` (pins from eFuse, 0 on a WROOM-32, plus the ROM-only legacy
+   word) and `SPI_SET_PARAMS` (4 MB, 64 KB block, 4 KB sector, 256 B page,
+   mask `0xFFFF`).
+5. Per region (4 KB aligned, non-overlapping, inside the flash, padded to 4
+   bytes with `FF`):
+   - uncompressed: `FLASH_BEGIN(size, blocks, 0x400, offset)` (the ROM erases
+     now; timeout 40 s/MB), then `FLASH_DATA` 1 KB blocks, last one padded
+     with `FF`, each `size, seq, 0, 0, data` with checksum `0xEF ^ data…`;
+   - compressed (`options.compress`): the image deflated by the built-in
+     zlib-format compressor (`Deflate`, no dependency), `FLASH_DEFL_BEGIN`
+     with the uncompressed size rounded up to 1 KB, then `FLASH_DEFL_DATA` 1 KB
+     blocks; each block's timeout follows from how much flash it inflates to.
+   - Each block is retried up to 3 times on a timeout, a ROM error or a garbled
+     reply.
+   - No `FLASH_END`/`FLASH_DEFL_END`: on the ROM that exits the loader (esptool
+     skips it too).
+   - `SPI_FLASH_MD5(offset, size)`; the ROM answers with 32 hex characters,
+     compared against the local MD5.
+6. `ResetSequence.runFirmware` (`after = .hardReset`).
+
+Progress (`FlashProgress`) reports a stage (`connecting`, `changingBaud`,
+`erasing`, `writing`, `verifying`, `resetting`, `done`), uncompressed bytes
+written over all regions, and `fraction`; it updates once per 1 KB packet.
+Errors are `FlashError` with plain messages (`noSync` with a boot-mode hint,
+`wrongChip`, `timeout(command:)`, `rom(ESPROMError)`, `md5Mismatch`,
+`disconnected`, `cancelled`, …).
+
+**Compression is off by default.** esptool only compresses by default when its
+stub runs; on the bare ROM path it is opt-in (`--compress`). The Glance
+flasher follows that until compressed ROM flashing has been tried on a board;
+then flip the default (it roughly halves transfer time for typical firmware).
+
+**No stub.** esptool normally uploads a small "stub" program into RAM first,
+which is faster and erases as it goes. Glance does not, to avoid shipping that
+binary. Expect ROM-speed flashing: the ROM erases the whole region before it
+acknowledges `FLASH_BEGIN` (seconds for a large app; the timeout allows 40 s
+per MB, as esptool does), and uncompressed data cannot go faster than the
+link's ~90 KB/s. Actual speed on a board is not measured yet.
+
+### The simulated bootloader
+
+`Tests/GlanceSerialTests/Support/SimulatedROM.swift` plays the ROM on the
+master side of a pseudo-terminal while the flasher drives a real `SerialPort`
+on the slave. It is stricter than a chip: it rejects commands before SYNC,
+flash commands before `SPI_ATTACH`, the stub's 20-byte BEGIN or 4-byte
+`SPI_ATTACH`, wrong block sizes, unpadded blocks, out-of-order sequence
+numbers, bad checksums, a `DEFL_BEGIN` size not rounded to 1 KB, a compressed
+stream a strict inflater refuses, MD5 requests in mid-download, `FLASH_END`;
+flash is modelled as NOR (erase to `FF`, programming only clears bits). It
+injects faults on request: a byte lost from a data packet (with or without an
+error reply), a corrupted checksum, a board that goes silent, a wrong MD5,
+ignored SYNCs.
+
+**Cross-checked against esptool.** When esptool is installed
+(`uv tool install esptool`), `EsptoolCrossCheckTests` runs
+`esptool --chip esp32 --no-stub --before no-reset write-flash` against the
+simulator, then the Glance flasher against a fresh one:
+
+- the image esptool sends arrives intact and esptool trips no simulator check;
+- uncompressed: the SYNC, `SPI_ATTACH`, `SPI_SET_PARAMS`, `FLASH_BEGIN`, every
+  `FLASH_DATA` and `SPI_FLASH_MD5` frame from Glance is **byte-identical** to
+  esptool's (including SLIP escapes);
+- compressed: the same `FLASH_DEFL_BEGIN` erase size, block size and offset,
+  identical `CHANGE_BAUDRATE` (this check is what found the ESP32 baud-scaling
+  quirk above), the same MD5 request, and the built-in compressor's stream is
+  accepted by zlib (and comes out slightly smaller than `zlib.compress(…, 9)`
+  on the test data).
+
+esptool additionally sends `GET_SECURITY_INFO` (to detect the chip; the ESP32
+ROM rejects it) and SPI register writes (to read the flash id). Glance needs
+neither.
+
+This proves the flasher agrees with esptool's bytes and with the simulator's
+reading of the protocol. It does not prove a chip accepts them: timing,
+reset behaviour, the real ROM's replies and its decompressor are untested.
+
+## Status
+
+| Part | Linux (dev box) | macOS |
+|---|---|---|
+| `SerialPort` I/O, close, unplug, exclusivity, baud rates | run, tested on ptys | compiled only |
+| DTR/RTS control, reset sequences | sequences tested on a fake link; ioctls unsupported on ptys | compiled only |
+| Discovery | sysfs run on fixture trees and the real `/sys` | IOKit compiled only |
+| Hot-plug | polling tested with a fake lister | IOKit notifications compiled only |
+| Flasher | run against the simulator and cross-checked with esptool | compiled only |
+| Real ESP32-2432S024 | not tried | not tried |
+
+## Trying it on a real board
+
+On a Mac with a board plugged in (no other program holding the port):
+
+```sh
+cd app
+# Which port? Lists every port with bridge, ids and likelihood.
+GLANCE_SERIAL_PORT=/dev/cu.usbserial-1420 swift test --filter HardwareTests/testDiscoveryFindsTheBoard
+# Does opening the port reset the board? (Expect no "rst:0x" banner.)
+GLANCE_SERIAL_PORT=/dev/cu.usbserial-1420 swift test --filter HardwareTests/testOpeningDoesNotReset
+# Enter the bootloader, read chip and MAC, switch to 921600, reset back. Writes nothing.
+GLANCE_SERIAL_PORT=/dev/cu.usbserial-1420 GLANCE_TRACE=1 swift test --filter HardwareTests/testConnectReadsChipAndResetsBack
+# Flash (destructive). Offsets in hex, as esptool takes them.
+GLANCE_SERIAL_PORT=/dev/cu.usbserial-1420 \
+GLANCE_FLASH=0x1000=bootloader.bin,0x8000=partitions.bin,0x10000=firmware.bin \
+  swift test --filter HardwareTests/testFlash
+# The same with compression.
+GLANCE_FLASH_COMPRESS=1 GLANCE_SERIAL_PORT=… GLANCE_FLASH=… swift test --filter HardwareTests/testFlash
+```
+
+Compare with esptool on the same board (`pip install esptool` or
+`uv tool install esptool`):
+
+```sh
+esptool --chip esp32 --port /dev/cu.usbserial-1420 --no-stub read-mac          # same MAC?
+esptool --chip esp32 --port /dev/cu.usbserial-1420 --no-stub --trace read-mac   # reset + sync on the wire
+esptool --chip esp32 --port /dev/cu.usbserial-1420 read-flash 0x10000 0x1000 back.bin   # what landed
+```
+
+First things to check, in order: the reset into the bootloader works (else
+try the slow variant, or BOOT+EN by hand with `before = .noReset`); the
+baud switch to 921600 holds (else `transferBaudRate = 460_800` or `nil`);
+uncompressed flashing verifies; compressed flashing verifies; the firmware
+starts after the hard reset; opening the port for the Glance protocol does not
+reset the board.
