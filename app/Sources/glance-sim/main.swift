@@ -1,5 +1,7 @@
 import Foundation
+import GlanceControl
 import GlanceCore
+import GlanceScreens
 
 // Board simulator: renders screens to PNG without a Mac or a board.
 //
@@ -8,6 +10,9 @@ import GlanceCore
 //   glance-sim sheet [--out FILE] [--theme NAME] [--scale N] [--prefix ID]   (contact sheet of screens whose id starts with ID)
 //   glance-sim frames <id> [--out DIR] [--fps N] [--seconds N] [--scale N]   (numbered PNGs for a GIF)
 //   glance-sim cost [id|all] [--theme NAME]   (full-frame size over the serial link, PackBits on RGB565)
+
+/// Every screen from every library, with sample data.
+let galleryEntries: [Gallery.Entry] = Gallery.all + ScreensGallery.all + ControlGallery.galleryEntries
 
 var arguments = Array(CommandLine.arguments.dropFirst())
 
@@ -50,12 +55,12 @@ func upscaled(_ bitmap: Bitmap) -> Bitmap {
 
 switch command {
 case "list":
-    for entry in Gallery.all { print("\(entry.id)\t\(entry.summary)") }
+    for entry in galleryEntries { print("\(entry.id)\t\(entry.summary)") }
 
 case "render":
     guard let target = arguments.first else { fail("usage: glance-sim render <id|all> [--out DIR]") }
     let out = URL(fileURLWithPath: option("--out") ?? "sim-out")
-    let entries = target == "all" ? Gallery.all : Gallery.all.filter { $0.id == target }
+    let entries = target == "all" ? galleryEntries : galleryEntries.filter { $0.id == target }
     if entries.isEmpty { fail("no screen named \(target); try `glance-sim list`") }
     for entry in entries {
         let url = out.appendingPathComponent("\(entry.id).png")
@@ -64,7 +69,7 @@ case "render":
     }
 
 case "frames":
-    guard let target = arguments.first, let entry = Gallery.entry(target) else { fail("usage: glance-sim frames <id> [--out DIR]") }
+    guard let target = arguments.first, let entry = galleryEntries.first(where: { $0.id == target }) else { fail("usage: glance-sim frames <id> [--out DIR]") }
     let out = URL(fileURLWithPath: option("--out") ?? "sim-out/\(target)-frames")
     let fps = Double(option("--fps") ?? "10") ?? 10
     let seconds = Double(option("--seconds") ?? "3") ?? 3
@@ -82,7 +87,7 @@ case "frames":
 case "sheet":
     let out = URL(fileURLWithPath: option("--out") ?? "sim-out/sheet.png")
     let prefix = option("--prefix") ?? ""
-    let entries = Gallery.all.filter { $0.id.hasPrefix(prefix) }
+    let entries = galleryEntries.filter { $0.id.hasPrefix(prefix) }
     if entries.isEmpty { fail("no screen id starts with \(prefix)") }
     let columns = min(3, max(1, entries.count))
     let rows = (entries.count + columns - 1) / columns
@@ -100,7 +105,7 @@ case "cost":
     // A full repaint is sent as RGB565 pixels run-length coded with PackBits
     // over 16-bit units; the link carries about 90 KB/s.
     let target = arguments.first ?? "all"
-    let entries = target == "all" ? Gallery.all : Gallery.all.filter { $0.id == target }
+    let entries = target == "all" ? galleryEntries : galleryEntries.filter { $0.id == target }
     if entries.isEmpty { fail("no screen named \(target); try `glance-sim list`") }
     print("screen\tbytes\tKB\tms@90KB/s\t(theme \(theme.name), raw \(Display.width * Display.height * 2) bytes)")
     for entry in entries {

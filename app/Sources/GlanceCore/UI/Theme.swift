@@ -112,14 +112,19 @@ public struct RenderContext {
     public var date: Date
     public var theme: Theme
     public var assets: Assets
+    /// Number of agents waiting for the user. When above zero the deck draws
+    /// its "needs you" marker over the top-right corner of every page, so
+    /// headers keep that corner clear.
+    public var attention: Int
 
     public var fonts: Fonts { Fonts(assets: assets) }
 
-    public init(time: Double = 0, date: Date = Date(), theme: Theme = .neon, assets: Assets = .shared) {
+    public init(time: Double = 0, date: Date = Date(), theme: Theme = .neon, assets: Assets = .shared, attention: Int = 0) {
         self.time = time
         self.date = date
         self.theme = theme
         self.assets = assets
+        self.attention = attention
     }
 
     /// 0...1 triangle wave with the given period, for pulsing indicators.

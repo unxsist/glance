@@ -53,8 +53,10 @@ public enum HUD {
         let bar = Rect(0, 0, canvas.width, 22)
         if let content = frame(canvas, context, "header", bar) {
             canvas.text(title.uppercased(), at: Point(content.x, 4), font: context.fonts.title, theme.text, maxWidth: content.w - 60)
-            if let trailing {
-                canvas.text(trailing, at: Point(content.maxX, 5), font: context.fonts.small, theme.textDim, align: .right)
+            // The deck's "needs you" marker owns the top-right corner while it
+            // is showing, and the header art has an ornament there otherwise.
+            if let trailing, context.attention == 0 {
+                canvas.text(trailing, at: Point(content.maxX - 14, 5), font: context.fonts.small, theme.textDim, align: .right)
             }
             return Rect(0, bar.maxY, canvas.width, canvas.height - bar.maxY)
         }
@@ -62,7 +64,7 @@ public enum HUD {
         canvas.fill(Rect(0, bar.maxY - 1, canvas.width, 1), theme.accent.faded(0.8))
         canvas.fill(Rect(0, 0, 3, bar.h), theme.accent)
         canvas.text(title.uppercased(), at: Point(9, 3), font: context.fonts.title, theme.text)
-        if let trailing {
+        if let trailing, context.attention == 0 {
             canvas.text(trailing, at: Point(canvas.width - 6, 5), font: context.fonts.small, theme.textDim, align: .right)
         }
         return Rect(0, bar.maxY, canvas.width, canvas.height - bar.maxY)

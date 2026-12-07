@@ -186,7 +186,7 @@ public final class Deck {
     }
 
     private func dispatch(_ gesture: Gesture, time: Double) -> Bool {
-        let context = RenderContext(time: time, theme: theme, assets: assets)
+        let context = RenderContext(time: time, theme: theme, assets: assets, attention: attention)
         switch gesture {
         case .swipe(.left, _) where index < screens.count - 1:
             go(to: index + 1, direction: .left, time: time)
@@ -212,7 +212,7 @@ public final class Deck {
     /// Draws the current page (or a transition between two) plus overlays.
     public func render(into canvas: Canvas, time: Double, date: Date = Date()) {
         if let gesture = recognizer.tick(now: time) { _ = dispatch(gesture, time: time) }
-        let context = RenderContext(time: time, date: date, theme: theme, assets: assets)
+        let context = RenderContext(time: time, date: date, theme: theme, assets: assets, attention: attention)
 
         if let t = transition, time - t.start < Deck.transitionTime, screens.indices.contains(t.from) {
             // Ease-out slide: the old page leaves as the new one follows it in.

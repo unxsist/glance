@@ -35,9 +35,15 @@ let package = Package(
         + library("GlanceControl")
         // Serial ports: open, configure, read and write, watch for hot-plug.
         + library("GlanceSerial")
+        // Every page a board can show: cockpit, clock, vitals and the rest.
+        + library("GlanceScreens", ["GlanceCore", "GlanceCockpit", "GlanceControl"])
+        // The engine: boards, sessions, decks, config, widgets. Headless and
+        // platform-neutral, so the whole product runs (and is tested) on Linux.
+        + library("GlanceRuntime", ["GlanceCore", "GlanceProtocol", "GlanceCockpit", "GlanceControl", "GlanceSerial", "GlanceScreens"])
         + [
-            tool("Glance", ["GlanceCore", "GlanceProtocol", "GlanceCockpit", "GlanceControl", "GlanceSerial"]),
-            tool("glance-sim", ["GlanceCore"]),
+            tool("Glance", ["GlanceCore", "GlanceProtocol", "GlanceCockpit", "GlanceControl", "GlanceSerial", "GlanceScreens", "GlanceRuntime"]),
+            tool("glanced", ["GlanceCore", "GlanceProtocol", "GlanceCockpit", "GlanceControl", "GlanceSerial", "GlanceScreens", "GlanceRuntime"]),
+            tool("glance-sim", ["GlanceCore", "GlanceCockpit", "GlanceControl", "GlanceScreens"]),
             tool("glance-proto", ["GlanceCore", "GlanceProtocol"]),
             tool("glance-watch", ["GlanceCore", "GlanceCockpit"]),
             tool("glancectl", ["GlanceCore", "GlanceControl"]),
