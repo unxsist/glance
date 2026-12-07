@@ -1,0 +1,102 @@
+# Screens
+
+The pages a board shows besides the agent cockpit. Each is a `Screen` in `app/Sources/GlanceScreens/Extras/`, registered in `ExtraScreens.swift` with gallery entries, so `glance-sim render <id>` draws it with sample data.
+
+![All extra pages, Neon](img/screens/sheet-neon.png)
+
+<details><summary>Amber and Matrix</summary>
+
+![Amber](img/screens/sheet-amber.png)
+![Matrix](img/screens/sheet-matrix.png)
+
+</details>
+
+Costs below are from `glance-sim cost` (a full repaint, Neon; the other themes are within 1 KB) and `glance-sim linkcost --seconds 20` (steady animation). The link carries about 90 KB/s; the budget is 45 KB a repaint and 30 KB/s of animation.
+
+| Page | id | Gestures | Repaint | Animation |
+|---|---|---|---|---|
+| Clock | `clock` | tap: next face (remembered) | 27 KB | 1.8 KB/s at 1 fps (orbital 0.9 KB/s at 4 fps, night 0) |
+| Burn | `burn` | none | 39 KB | only when the numbers change |
+| Vitals | `vitals` | none | 36 KB | 4.7 KB/s at 1 fps |
+| Matrix | `matrix` | tap: a burst of rain | 10 KB | 24.6 KB/s at 10 fps |
+| Life | `life` | tap: reseed | 8 KB | 27 KB/s at 6 fps |
+| Focus | `focus` | tap: start, pause, resume, log; hold: reset; swipe up/down: length | 21 KB | 0.7 KB/s running, 7.6 KB/s while the done ring flashes |
+| Media | `media` | tap or swipe up: next; swipe down: back; hold: fit, fill, holo | photo 71 KB, holo 8 to 15 KB | GIFs paced to at most 30 KB/s |
+| Radar | `radar` | tap a blip: read it out; tap elsewhere: next contact | 35 KB | 21 KB/s at 8 fps |
+| Pulse | `pulse` | none | 20 KB | 5.2 KB/s at 12 fps |
+
+## Clock
+
+![Digital](img/screens/clock.png) ![Orbital](img/screens/clock-orbital.png)
+
+Four faces, cycled by tap and remembered in `PageSettings`:
+
+- **Digital**: the time in the 80 px numerals (digits sit in fixed slots, so nothing shifts as they tick), a breathing colon, a sixty-cell seconds rail, zone, day of the year, Unix time, and a one-line agent summary from the cockpit store (`2 NEED YOU · 6 RUNNING · $12.3/H`).
+- **Orbital**: hours, minutes and seconds as concentric orbits with a satellite at each tip, sweeping smoothly at 4 fps.
+- **Binary**: BCD columns for hours, minutes and seconds.
+- **Night**: dim time and date only, drifting a few pixels once a minute.
+
+## Burn
+
+![Burn](img/screens/burn.png)
+
+Burn rate now (`costPerHourNow`) on a gauge whose full scale rounds up to 1, 2, 2.5 or 5 times a power of ten; tokens per second with two minutes of history; the last hour's spend and the day's pace at the current rate; the last 60 minutes as bars with the peak; the top three spenders with subagent costs folded into their parent session. The maths is `BurnSummary`.
+
+## Vitals
+
+![Vitals](img/screens/vitals.png)
+
+Hostname and uptime in the header; CPU overall, load and a segmented bar per core (machines with more than 32 cores average neighbours); download and upload on one shared scale with a minute of history; memory with its history; battery and charging, or mains; load per core. Samples once a second from a `SystemStatsSource`.
+
+## Matrix
+
+![Matrix](img/screens/matrix.png)
+
+Mirrored glyph rain. Each cell has four brightness levels and changes only when a drop's head enters or leaves it or its trail ends, so a tick touches about three cells per drop, not whole trails. The middle row hides a message (the time and what the agents are doing); drops passing over it decode its letters, which stay lit for 14 seconds.
+
+## Life
+
+![Life](img/screens/life.png)
+
+Conway's Game of Life on a torus, 64 by 48 cells. Newborns are hot, young cells `accent2`, settled ones `accent`, old structures dim; ages fall into four bands so a cell changes colour only a few times. Mostly random soups, one seed in four a classic (R-pentomino, acorn, diehard, Gosper gun). When the board dies out, freezes, cycles (any period up to 48) or keeps a flat population for 150 generations (lonely gliders), it says so and reseeds three seconds later.
+
+## Focus
+
+![Running](img/screens/focus-running.png) ![Done](img/screens/focus-done.png)
+
+A pomodoro timer. The ring empties clockwise; minute ticks around it. Ready, running, paused (digits blink) and done (the ring flashes, overtime counts up) each have their own colour. Lengths step through 5 to 90 minutes and are remembered, as are today's finished sessions (shown as pips). A tap that comes after the time ran out logs the session instead of pausing it.
+
+## Media
+
+![Holo](img/screens/media-holo.png) ![Empty](img/screens/media-empty.png)
+
+A slideshow of the PNG, QOI and GIF files in the environment's media folder (`~/Pictures/Glance` when none is set), in natural order, rescanned every ten seconds. New pictures scan in from the top over the old one. Stills stay 15 s; animations play whole loops for at least 10 s.
+
+- **Fit** letterboxes inside the painted frame, **fill** crops to the screen.
+- **Holo** posterises into five theme colours cut at luminance quantiles (so dark photos still use the whole ramp), median-filtered, with a light scanline. A photo that costs 71 to 127 KB in colour costs 8 to 15 KB in holo, and it looks like the rest of the HUD.
+- Animated GIFs are decoded by `GIFDecoder` (pure Swift: LZW, interlacing, local tables, transparency, all disposal methods; tested frame by frame against ImageMagick's `-coalesce`). When preparing a GIF the page estimates what each frame change costs on the link and slows playback just enough to stay under 30 KB/s; the caption says so (`1.9X SLOWER FOR LINK`).
+
+Sample media for the simulator is in `img/screens/sample-media/`.
+
+## Radar (invented)
+
+![Radar](img/screens/radar.png)
+
+Every top-level agent session is a blip. Bearing is fixed per session (a hash), distance is how long ago it last did something on a log scale (rings at 1 minute, 10 minutes and an hour), colour is its state; running and waiting sessions sit in the inner zone, and waiting ones carry a blinking ring. A sweep circles every four seconds and lights blips as it passes. The side card reads out the selected contact: portrait, state, cost including subagents, title, current activity, host.
+
+Why: with a handful of agents on several machines, the question on a glance is "who is busy, who is waiting, who went quiet", and a radar answers all three at once in a shape a geek wants on the desk.
+
+## Pulse (invented)
+
+![Pulse](img/screens/pulse.png)
+
+A bedside patient monitor for the agents. The ECG trace is their heartbeat: with any agent running the rate starts at 48 BPM and rises with token throughput; with none it goes flat (`FLATLINE`). Below it, host CPU and download rate. Waiting agents raise a flashing alarm. Traces are written by a sweeping cursor with an erase bar ahead of it, exactly as real monitors draw, which is also why it costs only 5 KB/s at 12 fps.
+
+Why: it turns "are my agents alive and working hard" into something you read from across the room, and it is the animation that suits this link best.
+
+## For the engine
+
+- `makePlatformSystemStats()` returns the vitals source for this machine: `MacSystemStats` (Mach, sysctl, IOKit power sources) on macOS, `LinuxSystemStats` (`/proc`, `/sys`) on Linux. Pass it as `ScreenEnvironment.system`.
+- `ExtrasServices.settings` (`PageSettings`) is where the clock face, timer length and count, and media look are remembered. It defaults to `UserDefaults` (`glance.page.*`); replace it before building pages to store them elsewhere.
+- `ExtrasServices.defaultMediaDirectory` is used when `ScreenEnvironment.mediaDirectory` is nil.
+- `extraDefaultPages`: clock, radar, burn, vitals, pulse.

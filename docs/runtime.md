@@ -1,0 +1,151 @@
+# Runtime
+
+`GlanceRuntime` is the headless core of Glance. It ties the pieces together: boards on serial ports and virtual boards, one deck of pages per board, the OpenCode cockpit, the control API for agents (`glancectl`, MCP), [widgets](widgets.md), backlight and the configuration file. The Mac app is a UI on top of it; `glanced` runs it without a UI, on macOS and Linux.
+
+```
+ serial ports ──PortWatcher──► BoardSession ─┐
+ VirtualBoard ───────────────────────────────┤
+                                             ▼
+ CockpitStore ─┐                  ┌─ BoardController ─ Deck (pages) ─► frames
+ SystemStats ──┼─► GlanceEngine ──┼─ BoardController ─ Deck ...
+ ControlCenter ┤   (one queue)    └─ ...
+ WidgetManager ┘          ▲
+                          └── UI / glanced: boards, frames, touches, settings, observe()
+```
+
+## Using the engine
+
+```swift
+import GlanceRuntime
+
+let engine = GlanceEngine()                 // live cockpit, ~/.config/glance/config.json
+engine.start()
+let id = engine.addVirtualBoard(name: "Desk")
+let token = engine.observe { changes in     // on .main, coalesced
+    if changes.contains(.frame(id)) { image = engine.frame(of: id) }
+    if changes.contains(.boards) { list = engine.boards }
+}
+engine.tap(id, at: Point(160, 120))
+engine.setPages(id, ["cockpit", "clock", "widget:git-status"])
+```
+
+### Threading
+
+One private serial queue owns every board, deck, screen and protocol session. Every public method is safe from any thread: reads hop onto the queue (inline when already on it) and changes are applied asynchronously. Observers get batches of `EngineChange` on the queue they ask for, merged over `coalesceInterval` (1/30 s), and stay registered while the returned `EngineObservation` is alive (or until `cancel()`).
+
+### API
+
+| Area | Members |
+|---|---|
+| Lifetime | `init(options:)`, `start()`, `stop()` (closes sessions, stops widgets, the control server and a live cockpit, saves) |
+| Boards | `boards: [BoardSnapshot]`, `board(id)`, `frame(of:) -> Bitmap?`, `serialPorts`, `addVirtualBoard(name:) -> String`, `removeVirtualBoard(_:)` |
+| Input | `touch(id, phase, at:)`, `tap(id, at:)`, `swipe(id, direction)`, `pressButton(id, long:)` (BOOT: short = next page), `showPage(id, page:) -> Bool` |
+| Settings | `rename`, `setPages`, `resetPages`, `setTheme`, `setBrightness`, `setFlipped`, `setAutoDim`, `setNightDim`, `updateBoard(id) { $0... }`, `updateConfiguration { $0... }`, `configuration`, `saveNow()` |
+| Pages | `availablePages: [PageInfo]` (catalog, agent and widget pages) |
+| Other state | `cockpitSummary`, `widgets: [WidgetSnapshot]`, `controlServerStatus` (url, token, error), `flashStatus`, `cockpit`, `system`, `control` (`ControlCenter`), `widgetManager` |
+| Observing | `observe(on:_:) -> EngineObservation`; changes `.boards`, `.frame(id)`, `.cockpit`, `.widgets`, `.settings`, `.flash`, `.control` |
+| Flashing | `flash(port:image:offset:options:callbackQueue:progress:log:completion:) -> FlashJob` |
+
+`BoardSnapshot` carries id, name, kind (`.serial(path:)` or `.virtual`), status (`connecting`, `live`, `unplugged`, `flashing(progress)`, `failed(reason)`), firmware (version, protocol, chip, panel, flash size), link statistics (frames/s, bytes/s, ACK round trip, retries, drops), the current page and page list, settings, theme, backlight, last light reading and the attention count.
+
+`Options` choose what runs: `configURL`, `saveConfig`, an injected `cockpit` (else `CockpitStore.live()`, which the engine starts and stops), `system`, `serial` and `portLister` (fakes for tests), `controlServer`, `controlPort` (0 picks a free one), `controlConfigURL` (where `glancectl` finds host and token), `controlToken`, `widgetFolder`, `widgets`, `openURL`, `log`, `logRequests`, `clock`, `date`, `renderInterval` (1/50 s).
+
+### Boards
+
+- **Serial boards** are found by the port watcher (every second; likely boards first, the CH340 `1a86:7523` of the CYD) and identified by the `INFO` reply. Settings are kept by the board's unique id (its MAC as 12 hex digits), so a board keeps its name, pages and current page when unplugged and replugged, in any socket. An unplugged board stays listed as `unplugged`; a port that fails is retried every 5 seconds.
+- **Virtual boards** run the real firmware model (`VirtualBoard`) over an in-memory link, so they behave like hardware down to the protocol. Their ids start `02676c` (a locally administered MAC) and are kept in the config, so they come back at the next start.
+
+Each board has a `Deck`: the configured catalog pages (`ScreenCatalog`), then the agent feed and canvas (unless placed in the list), then widget pages not listed or hidden. A frame is rendered only when the deck says it needs one (animation, transitions, a change) and the board has acknowledged the previous one; `frame(of:)` returns the last rendered frame.
+
+### Attention
+
+`Deck.attention` is the cockpit's "needs you" count plus questions agents are waiting on through the control API. The deck draws the marker in the top-right corner. Tapping it shows the `cockpit` page and opens the oldest request (`CockpitScreen.showNextAttention()`); with nothing pending in the cockpit it opens the agent feed.
+
+### Backlight
+
+`brightness` (0...1, 0 is off) is multiplied by two optional factors:
+
+- **autoDim**: the board's light sensor, smoothed, mapped through `lightSensor` from raw reading to 0 (dark) ... 1 (bright), then to `minimum` ... 1.
+- **nightDim**: `night.level` between `night.start` and `night.end` (local time; the window may wrap midnight).
+
+The level is sent only when it moves by more than a few steps, so the screen does not flicker.
+
+## Configuration
+
+One JSON file, by default `~/.config/glance/config.json` (`$GLANCE_CONFIG`, or `$XDG_CONFIG_HOME/glance/config.json`). The engine writes it atomically whenever a setting changes, with sorted keys and two-space indents so it stays easy to edit by hand. Edit it while nothing runs, or the next change overwrites your edit.
+
+```json
+{
+  "version": 1,
+  "theme": "neon",
+  "defaultPages": ["cockpit", "launch", "clock"],
+  "boards": {
+    "240ac4123456": {
+      "name": "Left",
+      "pages": ["cockpit", "clock", "widget:github-actions"],
+      "hiddenPages": ["widget:disks"],
+      "theme": "amber",
+      "brightness": 0.8,
+      "flipped": false,
+      "autoDim": true,
+      "nightDim": true
+    }
+  },
+  "virtualBoards": ["02676c8a41f0"],
+  "control": { "enabled": true, "port": 47474, "lan": false },
+  "widgetFolder": "~/.config/glance/widgets",
+  "mediaFolder": "~/Pictures/Glance",
+  "widgetRuntime": "bun",
+  "night": { "start": "22:00", "end": "07:00", "level": 0.25 },
+  "lightSensor": { "dark": 1500, "bright": 50, "minimum": 0.15 }
+}
+```
+
+| Key | Meaning | Default |
+|---|---|---|
+| `theme` | Global theme: `neon`, `amber`, `matrix`. | `neon` |
+| `defaultPages` | Pages for boards without their own `pages`. | the catalog's defaults (`glanced pages`) |
+| `boards.<id>.name` | Name in UIs and for `glancectl --board`. | `Board`/`Virtual` + last 4 hex digits |
+| `boards.<id>.pages` | Page ids in order. Missing: follow `defaultPages`. The agent feed and canvas are added at the end unless listed. | |
+| `boards.<id>.hiddenPages` | Widget pages not to add to this board. New widgets appear on every board unless hidden. | `[]` |
+| `boards.<id>.theme` | This board's theme. | global |
+| `boards.<id>.brightness` | 0...1. | 1 |
+| `boards.<id>.flipped` | Picture turned 180°. Missing: leave the board's own setting. | |
+| `boards.<id>.autoDim`, `nightDim` | See Backlight. | false |
+| `virtualBoards` | Virtual board ids to recreate (strings, or `{"id", "name"}`). | `[]` |
+| `control` | The control API: on/off, port, listen on the LAN (token still required). | on, 47474, local |
+| `widgetFolder` | Where widget scripts live. | `~/.config/glance/widgets` |
+| `mediaFolder` | Images for the media page. | |
+| `widgetRuntime` | `bun`, `deno` or `node` for `.ts`/`.js` widgets. | first installed |
+| `night` | Night window (`"HH:MM"`) and brightness factor. | 22:00-07:00, 0.25 |
+| `lightSensor` | Raw readings (0-4095) in the dark and in bright light, and the lowest auto-dim factor. The defaults are a guess until measured on a board. | 1500, 50, 0.15 |
+
+Reading is tolerant: a missing file or missing keys give defaults, values of the wrong type are ignored, and unknown keys (top level and per board) are kept and written back. A file that is not JSON at all is left alone at start (the engine runs on defaults and logs it); on the first save it is moved to `config.json.bad` first, so nothing is lost.
+
+## glanced
+
+```
+glanced run [--virtual N] [--cockpit live|sample|none] [--opencode URL --password P] [--animate]
+            [--no-serial] [--port P] [--no-control] [--lan] [--config PATH]
+            [--control-config PATH] [--widgets DIR] [--theme NAME] [--no-save] [--quiet|--verbose]
+glanced shot [--board B] [--out FILE] [--scale N]          # from a running engine, via the control API
+glanced shot --standalone [--pages all|deck|ID,ID] [--out DIR] [--scale N] [--cockpit sample|none]
+             [--widgets DIR] [--wait S] [--theme NAME]     # one throwaway virtual board, a PNG per page
+glanced flash PORT IMAGE [--offset 0x0] [--compress] [--baud N]
+glanced pages | glanced ports
+```
+
+`run` logs board, cockpit and widget events and stops cleanly on Ctrl-C or SIGTERM. `--virtual N` makes sure at least N virtual boards exist (they are saved, so the next run has them anyway). The control API writes its address and token to `~/.config/glance/control.json`, where `glancectl` finds them, so with `glanced run` going every `glancectl` command works against its boards:
+
+```sh
+glanced run --virtual 2 --cockpit sample --animate &
+glancectl boards
+glancectl ask "Deploy now?" Yes Later
+glancectl screenshot --out board.png
+```
+
+`shot --standalone` is the quickest way to look at pages and widgets: `glanced shot --standalone --pages all --widgets widgets/examples --out /tmp/shots` renders every page there is.
+
+## Flashing
+
+`glanced flash /dev/ttyUSB0 docs/flash/glance-esp32-2432s024.bin` writes the merged image (bootloader, partitions and app) at offset 0. When an engine is running, use its `flash(port:image:...)` instead of a second process: it closes that board's session, shows `flashing(progress)` in the board's status, and reconnects when the job ends. `FlashJob.cancel()` stops between packets; the board then stays in its bootloader until flashed again or reset.

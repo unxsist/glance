@@ -1,0 +1,130 @@
+import Foundation
+import GlanceCockpit
+import GlanceCore
+
+/// An agent asks to do something: who, exactly what, and three big answers.
+/// After answering, the next pending request (if any) takes its place.
+final class PermissionPane: CockpitPane {
+    let permission: PendingPermission
+    private(set) var hits: [String: Rect] = [:]
+    /// Set once a reply is sent, so a second tap cannot answer twice.
+    private(set) var sent: PermissionDecision?
+
+    init(nav: CockpitNavigator, permission: PendingPermission) {
+        self.permission = permission
+        super.init(nav: nav)
+    }
+
+    override func framesPerSecond(_ state: CockpitState) -> Int { 4 }
+
+    override func refresh(_ state: CockpitState) {
+        // Answered elsewhere (another board, the terminal) or its run ended.
+        guard sent == nil, !nav.actions.isBusy else { return }
+        let stillPending = state.session(permission.session)?.permissions.contains { $0.id == permission.id } ?? false
+        if !stillPending { nav.advance(from: self, answered: permission.id) }
+    }
+
+    override func draw(_ canvas: Canvas, _ context: RenderContext, _ state: CockpitState) {
+        let theme = context.theme
+        let fonts = context.fonts
+        HUD.background(canvas, context)
+        let queue = state.attention
+        let position = (queue.firstIndex { $0.id == permission.id } ?? 0) + 1
+        HUD.header(canvas, context, title: "Permission", trailing: queue.count > 1 ? "\(position) of \(queue.count)" : nil)
+
+        // Who is asking.
+        let session = state.session(permission.session)
+        let who = Rect(4, 25, 312, 46)
+        HUD.avatar(canvas, context, id: CockpitStyle.faceID(permission.session), Rect(who.x + 2, who.y + 1, 44, 44))
+        let text = Rect(who.x + 52, who.y + 2, who.w - 52, who.h)
+        let waited = CockpitStyle.clock(state.now.timeIntervalSince(permission.askedAt))
+        let waitedW = fonts.small.width(of: waited)
+        canvas.text(waited, at: Point(text.maxX, text.y + 2), font: fonts.small, theme.warn, align: .right)
+        canvas.text(session?.displayTitle ?? permission.session.id, at: Point(text.x, text.y), font: fonts.labelBold, theme.text, maxWidth: text.w - waitedW - 8)
+        let place = [session?.projectName, CockpitStyle.hostName(state, permission.session.host).lowercased(), session?.agent]
+            .compactMap { $0 }.joined(separator: " · ")
+        canvas.text(place, at: Point(text.x, text.y + 18), font: fonts.small, theme.textDim, maxWidth: text.w)
+        canvas.text("WANTS TO", at: Point(text.x, text.y + 32), font: fonts.tiny, theme.warn)
+
+        // Exactly what.
+        let ask = Rect(4, 73, 312, 113)
+        var body = HUD.panel(canvas, context, ask, title: permission.title, tone: .warn, highlighted: true)
+        body = body.inset(dx: 2, dy: 0)
+        let iconBox = Rect(body.x, body.y + 2, 24, 24)
+        HUD.icon(canvas, context, CockpitStyle.permissionIcon(permission.action), at: iconBox.origin, size: 24, tone: .warn)
+        let badgeW = CockpitStyle.chip(canvas, context, at: Point(iconBox.maxX + 6, body.y + 8), text: permission.action, tone: .accent2)
+        _ = badgeW
+        let detailFont = fonts.body
+        let detailRect = Rect(body.x, body.y + 30, body.w, body.h - 30)
+        let saveLine = permission.savePatterns.isEmpty ? nil : "ALWAYS ALLOWS: " + permission.savePatterns.joined(separator: ", ")
+        let maxLines = max(1, (detailRect.h - (saveLine == nil ? 0 : 12)) / detailFont.lineHeight)
+        let lines = CockpitStyle.wrap(permission.detail, font: detailFont, width: detailRect.w, maxLines: maxLines)
+        for (i, line) in lines.enumerated() {
+            canvas.text(line, at: Point(detailRect.x, detailRect.y + i * detailFont.lineHeight), font: detailFont, theme.text)
+        }
+        if let saveLine {
+            canvas.text(saveLine, at: Point(detailRect.x, ask.maxY - 18), font: fonts.tiny, theme.textDim, maxWidth: detailRect.w)
+        }
+
+        // Answers: wide, tall and well apart; deny at the far end.
+        let busy = sent != nil
+        hits = CockpitStyle.actionBar(canvas, context, CockpitStyle.barRect, [
+            .init(id: "back", label: "Back", icon: "back", width: 46),
+            .init(id: "once", label: sent == .once ? "Allowing" : "Allow", tone: .ok, enabled: !busy),
+            .init(id: "always", label: "Always", tone: .accent, enabled: !busy),
+            .init(id: "reject", label: "Deny", tone: .danger, enabled: !busy),
+        ], pressed: nav.pressed)
+    }
+
+    override func handle(_ gesture: Gesture, _ context: RenderContext) -> Bool {
+        switch gesture {
+        case .tap(let point):
+            guard let id = hits.first(where: { $0.value.contains(point) })?.key else { return false }
+            switch id {
+            case "back": nav.pop()
+            case "once": reply(.once)
+            case "always": reply(.always)
+            case "reject": reply(.reject)
+            default: return false
+            }
+            return true
+        case .swipe(.down, _):
+            nav.pop()
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// Sends `decision` for this request; on success the next pending
+    /// request replaces this pane.
+    func reply(_ decision: PermissionDecision) {
+        guard sent == nil else { return }
+        sent = decision
+        let store = nav.store
+        let permission = self.permission
+        let done: String
+        switch decision {
+        case .once: done = "Allowed"
+        case .always: done = "Always allowed"
+        case .reject: done = "Denied"
+        }
+        nav.actions.run(busy: "Sending", done: done, {
+            try await store.reply(to: permission, decision)
+        }, onSuccess: { [weak self] in
+            guard let self else { return }
+            self.nav.advance(from: self, answered: permission.id)
+        }, onFailure: { [weak self] error in
+            guard let self else { return }
+            if error.meansSettled {
+                self.nav.advance(from: self, answered: permission.id)
+            } else {
+                self.sent = nil  // let the user try again
+            }
+        })
+    }
+}
+
+extension Rect {
+    var origin: Point { Point(x, y) }
+}
