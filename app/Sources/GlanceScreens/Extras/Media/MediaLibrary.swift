@@ -22,7 +22,10 @@ public final class MediaLibrary {
     public static func list(_ directory: URL) -> [URL] {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
         return names
-            .filter { !$0.hasPrefix(".") && extensions.contains(($0 as NSString).pathExtension.lowercased()) }
+            .filter { name in
+                let ext = (name as NSString).pathExtension.lowercased()
+                return !name.hasPrefix(".") && (extensions.contains(ext) || MediaLoader.extraDecoders[ext] != nil)
+            }
             .sorted { a, b in
                 let order = a.compare(b, options: [.caseInsensitive, .numeric])
                 return order == .orderedSame ? a < b : order == .orderedAscending
@@ -99,6 +102,11 @@ public enum MediaError: Error, Equatable {
 
 /// Loading, scaling and posterising.
 public enum MediaLoader {
+    /// Decoders for more formats, by lowercase file extension, added by the
+    /// host before the engine starts (the Mac app adds JPEG and HEIC through
+    /// ImageIO). The built-in PNG, QOI and GIF decoders do not need it.
+    public nonisolated(unsafe) static var extraDecoders: [String: (Data) throws -> (frames: [Bitmap], delays: [TimeInterval])] = [:]
+
     /// Decodes a PNG, QOI or GIF file into frames with delays.
     public static func decode(_ url: URL) throws -> (frames: [Bitmap], delays: [TimeInterval]) {
         guard let data = try? Data(contentsOf: url, options: .mappedIfSafe) else { throw MediaError.unreadable }
@@ -112,7 +120,9 @@ public enum MediaLoader {
         case "gif":
             let gif = try GIFDecoder.decode(data)
             return (gif.frames.map(\.bitmap), gif.frames.map(\.delay))
-        default: throw MediaError.unsupported(ext)
+        default:
+            if let decode = extraDecoders[ext] { return try decode(data) }
+            throw MediaError.unsupported(ext)
         }
     }
 

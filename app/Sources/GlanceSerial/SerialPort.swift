@@ -249,7 +249,9 @@ public final class SerialPort: ByteTransport, ESPLink {
         loop: while true {
             let (isClosing, hasOutput) = lock.withLock { (closing, outbox.count > outboxOffset) }
             if isClosing {
-                if !hasOutput { break }
+                // Also wait for the driver's own queue: macOS discards what
+                // is still queued when the last descriptor closes.
+                if !hasOutput && (SerialPlatform.outputQueued(fd: fd) ?? 0) == 0 { break }
                 if drainDeadline == nil { drainDeadline = Date().addingTimeInterval(0.5) }
                 if Date() > drainDeadline! { break }
             }

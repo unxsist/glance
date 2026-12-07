@@ -111,11 +111,18 @@ final class EsptoolCrossCheckTests: XCTestCase {
         try image.write(to: file)
         defer { try? FileManager.default.removeItem(at: file) }
 
-        let theirs = try runEsptool(esptool, image: file, offset: 0x10000, compress: true, baud: 921_600)
+        // pyserial sets rates above 230400 on macOS with IOSSIOSPEED, which
+        // pseudo-terminals refuse, so there the faster rate is a standard one.
+        #if canImport(Darwin)
+        let fast = 230_400
+        #else
+        let fast = 921_600
+        #endif
+        let theirs = try runEsptool(esptool, image: file, offset: 0x10000, compress: true, baud: fast)
         XCTAssertEqual(theirs.violations, [], theirs.output)
         XCTAssertTrue(theirs.flash == [UInt8](image), "esptool's compressed image did not arrive intact")
 
-        let ours = try runGlance(image: image, offset: 0x10000, compress: true, baud: 921_600)
+        let ours = try runGlance(image: image, offset: 0x10000, compress: true, baud: fast)
         XCTAssertEqual(ours.violations, [])
         XCTAssertTrue(ours.flash == [UInt8](image))
 

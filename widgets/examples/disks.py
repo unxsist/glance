@@ -15,7 +15,8 @@ def disks():
     seen, rows = set(), []
     for line in out.splitlines()[1:]:
         parts = line.split()
-        if len(parts) < 6:
+        # "map auto_home" (macOS autofs) is two words, so test the whole line.
+        if line.startswith(SKIP) or len(parts) < 6:
             continue
         source, total, used, avail, mount = parts[0], int(parts[1]), int(parts[2]), int(parts[3]), parts[5]
         if source.startswith(SKIP) or total < 1024 * 1024 or mount.startswith(("/boot", "/snap", "/dev", "/run", "/sys", "/proc", "/System/Volumes/VM", "/private/var/vm")):
