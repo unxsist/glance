@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Firmware 0.4.0 is the stable image.** It runs on a real board from the Mac app at 2 Mbaud, so the flasher's stable channel moves from 0.1.1 to 0.4.0. Now Playing with Spotify on macOS is confirmed too. Still not run on a real board: Wi-Fi, JPEG pictures and video.
+
 ## 0.4.1
 
 - **Agent hooks panel:** the OpenCode row is gone again. OpenCode 2 is found

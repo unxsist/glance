@@ -24,7 +24,7 @@ What you will not find elsewhere for these boards:
 - **Several boards as one screen.** Pages, clocks and video run across two to four boards, lined up across the bezels.
 - **Pages made from a sentence.** Your own coding agent writes the page, Glance runs it in a sandbox and checks what it draws, and you approve the code.
 
-> **Status, briefly:** one real board has run the stable firmware (0.1.1) over USB. Firmware 0.3.2 has also run on that board, from a Mac over USB at 2 Mbaud. The 0.4.0 firmware (full screens in a third of the bytes) has not run on a real board yet, nor have Wi-Fi and video, and the wall has only run on virtual boards. Everything on this page can be tried without hardware. [Details](#status).
+> **Status, briefly:** one real board runs the stable firmware (0.4.0) from a Mac over USB at 2 Mbaud, with the Mac app. Wi-Fi and video have not run on a real board yet, and the wall has only run on virtual boards. Everything on this page can be tried without hardware. [Details](#status).
 
 ## What it does
 
@@ -109,11 +109,11 @@ export GLANCE_CONTROL_CONFIG=~/.cache/glance/demo/control.json
 
 ### Flash a board
 
-Search for **ESP32-2432S024** (silkscreen `ESP32-024`; the C, R and N variants all take the same image) and use a USB-C cable that carries data. Open **[the browser flasher](https://unxsist.github.io/glance/flash/)** in desktop Chrome or Edge and click Install. It offers the stable firmware (0.1.1) and the 0.3.2 preview with video and Wi-Fi. **On a Mac, take the preview:** Apple's driver for the board's CH340 does not carry the 921600 baud the stable firmware needs, and the preview finds a speed that works. Other Cheap Yellow Display sizes use other pins and are not supported yet.
+Search for **ESP32-2432S024** (silkscreen `ESP32-024`; the C, R and N variants all take the same image) and use a USB-C cable that carries data. Open **[the browser flasher](https://unxsist.github.io/glance/flash/)** in desktop Chrome or Edge and click Install. It offers the stable firmware (0.4.0), which finds a serial speed your computer can do by itself, and a preview channel for the newest build. Other Cheap Yellow Display sizes use other pins and are not supported yet.
 
 ### On a Mac
 
-An Apple Silicon Mac on macOS 26 or later can run the menu bar app: it finds boards on USB, mirrors every board in a studio window where clicking is touch, flashes boards, and links `glancectl` and `glanced` onto your PATH. Install it with the one line in [docs/mac-app.md](docs/mac-app.md#install). It is built, tested and screenshotted on a macOS runner in CI, and has not yet been used on a person's Mac with a real board.
+An Apple Silicon Mac on macOS 26 or later can run the menu bar app: it finds boards on USB, mirrors every board in a studio window where clicking is touch, flashes boards, and links `glancectl` and `glanced` onto your PATH. Install it with the one line in [docs/mac-app.md](docs/mac-app.md#install). It is built, tested and screenshotted on a macOS runner in CI, and one person uses it on a Mac with a real board.
 
 ### Headless, on Linux or macOS
 
@@ -129,13 +129,13 @@ Agents and scripts can also use the screen directly: notifications, progress, qu
 
 What has run on real hardware, and what has not:
 
-- **Real board:** one ESP32-2432S024R with an ST7789 panel ran the stable firmware 0.1.1 over USB at 921600 baud: display, touch, hundreds of frames without an error. That is all the real hardware so far. [What the first board taught us](docs/serial.md#first-run-on-a-real-board-2026-12-08).
+- **Real board:** one ESP32-2432S024R with an ST7789 panel. It first ran firmware 0.1.1 over USB at 921600 baud: display, touch, hundreds of frames without an error. That is all the real hardware so far. [What the first board taught us](docs/serial.md#first-run-on-a-real-board-2026-12-08).
 - **Firmware 0.3.2** (JPEG, faster line, Wi-Fi, a search for a serial speed the host can do) ran on the real board from a Mac: that Mac's driver cannot do 921600 baud, the board was found at 460800 and the line then ran at 2 Mbaud without a fallback. Its JPEG, Wi-Fi and video paths have not been used on the board.
-- **Firmware 0.4.0** adds DEFLATE565 frames. It builds, and its decoder runs on the desktop against the real engine (conformance tests, fuzzing against zlib). **It has not run on a real board yet**; the web flasher offers it as the preview next to the stable image.
+- **Firmware 0.4.0** adds DEFLATE565 frames. It runs on the real board from the Mac app at 2 Mbaud, with pages changing clearly faster than on 0.3.2, and is the stable image since 2026-12-08. How long the board takes to unpack a frame has not been measured yet. Its JPEG, Wi-Fi and video paths have still not been used on the board.
 - **The wall** has only run on virtual boards.
 - **The Wi-Fi cryptography** is implemented in this project (C on the board, Swift on the host), tested against the RFC vectors and OpenSSL, and **not audited**. [Threat model](docs/wireless.md#threat-model).
 - **Run for real on Linux:** the engine, virtual boards, the browser studio, the agent hooks against the real Claude Code and Codex CLIs and the real OpenCode (with a stub model), the deck, and making pages with both CLIs.
-- **The Mac app** is built, tested and screenshotted in macOS CI; it has not been used on a person's Mac with a real board.
+- **The Mac app** is built, tested and screenshotted in macOS CI, and one person uses it on a Mac with the real board: finding the board, flashing, the agents page, and Now Playing with Spotify. Nothing else in it has been confirmed on a Mac.
 - Not yet tried on hardware at all: a capacitive (C) board, an ILI9341 panel, the Swift flasher against a real chip.
 
 If you have a board, please try it and open an issue with what you see, even if it works. [docs/serial.md](docs/serial.md#trying-it-on-a-real-board) lists what to check first; [docs/wireless.md](docs/wireless.md#first-real-board-checklist) has the checklist for Wi-Fi.

@@ -70,7 +70,7 @@ Drop a picture (PNG, JPEG, HEIC, GIF, ...) or a video (MP4, MOV) on a mirror to 
 
 ![Editing a deck key](img/mac/studio-deck-edit.png)
 
-**Flash.** Puts the Glance firmware on a new board. Pick the serial port (the CYD's CH340 shows up as `/dev/cu.usbserial-…` or `/dev/cu.wchusbserial…`), choose the firmware and press **Flash**. **Stable** is what most boards run; **Preview** adds full-colour photos and video, a faster line and Wi-Fi, and passes the test suites but has not run on a real board yet (flash Stable again if it misbehaves). Both are bundled with the app. The tab shows progress and the full flasher log. If the board does not connect, hold BOOT, tap RST, release BOOT and try again.
+**Flash.** Puts the Glance firmware on a new board. Pick the serial port (the CYD's CH340 shows up as `/dev/cu.usbserial-…` or `/dev/cu.wchusbserial…`), choose the firmware and press **Flash**. **Stable** has run on a real board; **Preview** is the newest build, which passes the test suites but may not have run on a real board yet (flash Stable again if it misbehaves). Both are bundled with the app. The tab shows progress and the full flasher log. If the board does not connect, hold BOOT, tap RST, release BOOT and try again.
 
 ![Flash, preview firmware chosen](img/mac/studio-flash-preview.png)
 
