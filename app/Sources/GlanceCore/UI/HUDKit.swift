@@ -20,6 +20,10 @@ extension HUD {
         "cpu", "memory", "network", "disk", "clock", "usb", "bolt", "cost",
         // Extras
         "agent", "settings", "lock", "bell", "temperature", "battery", "link", "sparkle",
+        // Deck and media (icons_d, icons_e, icons_f)
+        "play", "pause", "next", "previous", "volume", "mute", "mic", "mic-off", "camera", "camera-off", "music", "shuffle",
+        "lamp", "power", "home", "browser", "git", "deploy", "timer", "folder", "code", "keyboard", "monitor", "brightness",
+        "repeat", "record", "bug", "coffee", "chat", "mail", "calendar", "fan", "plug", "bulb", "headphones", "test",
     ]
 
     /// Draws icon `name` with its top-left at `point`. `size` is 24 (default)

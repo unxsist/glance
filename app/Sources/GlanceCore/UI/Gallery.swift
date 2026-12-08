@@ -231,7 +231,8 @@ final class KitIconsScreen: Screen {
         let area = HUD.header(canvas, context, title: "Icons", trailing: "24 / 16 px")
         let columns = 6
         let cellW = area.w / columns, cellH = 34
-        for (i, name) in HUD.iconNames.enumerated() {
+        // The first 36 (agent, tool, action, system); the deck's are on `kit-icons-deck`.
+        for (i, name) in HUD.iconNames.prefix(36).enumerated() {
             let x = area.x + (i % columns) * cellW + 4, y = area.y + 3 + (i / columns) * cellH
             let tone: HUD.Tone = i < 6 ? [.accent, .dim, .warn, .ok, .danger, .accent2][i] : (i < 13 ? .accent : (i < 20 ? .accent2 : .ok))
             HUD.icon(canvas, context, name, at: Point(x, y), size: 24, tone: tone)
