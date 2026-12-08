@@ -23,6 +23,13 @@ final class SimulatedROM {
         case wrongMD5
         /// Ignore SYNC this many times before answering.
         case ignoreSyncs(Int)
+        /// Hear nothing while the UART runs faster than this, like a chip
+        /// behind a USB bridge that cannot do the rate. Only `reset()` (the
+        /// EN pin) brings it back.
+        case deafAbove(Int)
+        /// Lose every data packet while the UART runs faster than this: a
+        /// link that carries short commands but not a long transfer.
+        case dataLostAbove(Int)
     }
 
     struct Registers {
@@ -64,6 +71,8 @@ final class SimulatedROM {
     private var silent = false
     private var baud = 115_200
     private var stopRequested = false
+    private var resetRequested = false
+    private var resets = 0
     private var thread: Thread?
 
     private struct Download {
@@ -97,6 +106,15 @@ final class SimulatedROM {
     func stop() {
         lock.withLock { stopRequested = true }
     }
+
+    /// The EN pin: back to 115200 baud, unsynced, flash detached. Flash
+    /// contents stay. Takes effect before the next packet is handled.
+    func reset() {
+        lock.withLock { resetRequested = true; resets += 1 }
+    }
+
+    /// How many times `reset()` was called.
+    var resetCount: Int { lock.withLock { resets } }
 
     func flashContents(at offset: Int, count: Int) -> [UInt8] {
         lock.withLock { Array(flash[offset..<offset + count]) }
@@ -165,9 +183,19 @@ final class SimulatedROM {
     // MARK: Protocol
 
     private func handlePacket(_ original: [UInt8]) {
+        if lock.withLock({ let r = resetRequested; resetRequested = false; return r }) {
+            lock.withLock { baud = 115_200 }
+            synced = false
+            attached = false
+            silent = false
+            download = nil
+        }
+        let rate = lock.withLock { baud }
+        for case let .deafAbove(limit) in faults where rate > limit { return }
         var packet = original
         let isData = packet.count > 1 && (packet[1] == ESPCommand.flashData.rawValue || packet[1] == ESPCommand.flashDeflData.rawValue)
         if isData {
+            for case let .dataLostAbove(limit) in faults where rate > limit { return }
             let index = dataPackets
             dataPackets += 1
             for fault in faults {

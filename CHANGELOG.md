@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1
+
+### Fixed
+
+- **Flashing from the Mac app failed with "The board stopped answering (SPI_ATTACH timed out)".** The flasher switched to 921600 baud without checking that the board could still be reached there; on a CH340 under macOS it could not. It now checks every speed it switches to and steps down by itself (460800, 230400, then 115200), also when a transfer fails halfway at a fast speed. The log shows which speed was used. Nothing was written in the failed attempts: press RST or replug and the board runs what it had.
+
 ## 0.3.0
 
 The biggest release so far: Glance now follows every coding agent you run, plays video, runs boards over Wi-Fi, joins boards into one screen, and makes pages from a sentence. Please read [what has and has not run on real hardware](#what-has-run-on-real-hardware) before you flash.

@@ -220,7 +220,14 @@ What it does, in esptool's terms (`--chip esp32 --no-stub write-flash`):
    drifting 8 MHz clock, so the rate sent is scaled by that error (reads
    `RTC_CNTL` calibration `0x3FF5F06C` and eFuse word 4; esptool
    `ESP32ROM.change_baud`). Second word 0 (ROM form). Host switches after the
-   reply, waits 50 ms, discards input.
+   reply, waits 50 ms, discards input. Then it reads the chip magic again at
+   the new rate (three tries, 0.3 s each). No answer means this bridge, driver
+   or cable cannot carry the rate: the flasher resets into the bootloader and
+   takes the next rate down (`fallbackBaudRates`: 460800, 230400, then the
+   connect rate). A transfer that fails later at a fast rate (timeout, ROM
+   error, wrong MD5) is started again one rate lower in the same way. Without
+   a reset line (BOOT held by hand) a lost chip cannot be fetched back, and
+   the error says to enter the bootloader again and use a lower speed.
 4. `SPI_ATTACH` (pins from eFuse, 0 on a WROOM-32, plus the ROM-only legacy
    word) and `SPI_SET_PARAMS` (4 MB, 64 KB block, 4 KB sector, 256 B page,
    mask `0xFFFF`).
@@ -306,7 +313,20 @@ reset behaviour, the real ROM's replies and its decompressor are untested.
 | Discovery | sysfs run on fixture trees and the real `/sys` | IOKit compiled only |
 | Hot-plug | polling tested with a fake lister | IOKit notifications compiled only |
 | Flasher | run against the simulator and cross-checked with esptool | compiled only |
-| Real ESP32-2432S024 | link run through a bridge (below); flasher not tried | not tried |
+| Real ESP32-2432S024 | link run through a bridge (below); flasher not tried | flasher: connect and chip read work, 921600 did not (below); link not tried |
+
+### First flash attempt from a Mac (2026-12-08)
+
+The Mac app's Flash tab on `/dev/cu.usbserial-2110` (the CH340 under Apple's
+own driver): reset into the bootloader, sync, chip and MAC read all worked at
+115200. After the switch to 921600 the board never answered (`SPI_ATTACH`
+timed out); nothing was written. The same board carried 921600 on Windows, so
+the rate itself is within the CH340's reach; whether the Mac driver, the
+flasher's rate switch on macOS or the cable is at fault is not known yet. From
+0.3.1 the flasher checks each rate and steps down by itself (step 3 above),
+and its log shows which rate held. If 921600 turns out to be unusable on this
+driver, the Glance protocol's fixed 921600 start rate has the same problem and
+needs a slower fallback in the firmware.
 
 ### First run on a real board (2026-12-08)
 
@@ -382,7 +402,7 @@ esptool --chip esp32 --port /dev/cu.usbserial-1420 read-flash 0x10000 0x1000 bac
 
 First things to check, in order: the reset into the bootloader works (else
 try the slow variant, or BOOT+EN by hand with `before = .noReset`); the
-baud switch to 921600 holds (else `transferBaudRate = 460_800` or `nil`);
+baud switch to 921600 holds (the log says which rate was used);
 uncompressed flashing verifies; compressed flashing verifies; the firmware
 starts after the hard reset; opening the port for the Glance protocol does not
 reset the board.

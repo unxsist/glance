@@ -102,6 +102,12 @@ public final class ESP32Flasher {
         public var connectBaudRate = ESPROM.romBaudRate
         /// Rate to switch to for the transfer; nil stays at `connectBaudRate`.
         public var transferBaudRate: Int? = 921_600
+        /// Slower rates to step down to, in order, when the board does not
+        /// answer at `transferBaudRate` or the transfer fails there. After
+        /// these comes `connectBaudRate`. Some USB bridges, drivers and
+        /// cables cannot carry the fastest rates (seen on a CH340 under
+        /// macOS: fine at 115200, silent at 921600).
+        public var fallbackBaudRates = [460_800, 230_400]
         /// Send the image deflated (FLASH_DEFL_*), roughly halving transfer
         /// time. Off by default because esptool, too, only compresses by
         /// default with its stub: on the bare ROM path compression is opt-in
@@ -123,6 +129,8 @@ public final class ESP32Flasher {
     public struct Timeouts: Sendable {
         public var command: TimeInterval = 3
         public var sync: TimeInterval = 0.1
+        /// How long the chip gets to answer the check after a rate switch.
+        public var rateCheck: TimeInterval = 0.3
         public var eraseSecondsPerMB: TimeInterval = 40
         public var writeSecondsPerMB: TimeInterval = 40
         public var md5SecondsPerMB: TimeInterval = 8
@@ -157,6 +165,8 @@ public final class ESP32Flasher {
     private let link: ESPLink
     private let client: ESPROMClient
     private var connected = false
+    /// Only transfer rates below this are tried; lowered each time one fails.
+    private var rateCeiling = Int.max
     private var progress = FlashProgress(stage: .connecting, bytesWritten: 0, totalBytes: 0, region: 0, regionCount: 0)
 
     /// Uses an already-open link. The flasher takes over its `onReceive` and
@@ -195,12 +205,49 @@ public final class ESP32Flasher {
     public func finish() { client.detach() }
 
     /// Connects, writes every region, verifies and resets: the whole job.
+    /// A transfer that fails at a fast rate is started again at the next
+    /// slower one (when the board can be reset from here).
     @discardableResult
     public func flash(_ regions: [Region]) throws -> ChipInfo {
-        let chip = try connect()
-        try write(regions)
-        try resetAfter()
-        return chip
+        var earlier: FlashError?
+        while true {
+            let chip: ChipInfo
+            do {
+                chip = try connect()
+            } catch let error as FlashError {
+                // The reason the job was restarted says more than "no answer".
+                if case .noSync = error, let earlier { throw earlier }
+                throw error
+            }
+            do {
+                try write(regions)
+                try resetAfter()
+                return chip
+            } catch let error as FlashError where canStepDown(after: error) {
+                log("The transfer failed at \(link.baudRate) baud: \(error) Starting again at a lower speed.")
+                earlier = error
+                rateCeiling = link.baudRate
+                connected = false
+            }
+        }
+    }
+
+    /// True when a failed transfer is worth repeating more slowly: the link
+    /// runs above the connect rate and the chip can be put back in the
+    /// bootloader.
+    private func canStepDown(after error: FlashError) -> Bool {
+        guard options.before == .resetIntoBootloader, link.baudRate > options.connectBaudRate else { return false }
+        switch error {
+        case .timeout, .badResponse, .rom, .md5Mismatch: return true
+        default: return false
+        }
+    }
+
+    /// The transfer rates still to try, fastest first.
+    private var transferRates: [Int] {
+        guard let first = options.transferBaudRate else { return [] }
+        let slower = options.fallbackBaudRates.filter { $0 < first && $0 > options.connectBaudRate }
+        return ([first] + slower).filter { $0 < rateCeiling && $0 != options.connectBaudRate }
     }
 
     // MARK: Connect
@@ -209,35 +256,7 @@ public final class ESP32Flasher {
     /// chip is an ESP32, reads its MAC, switches baud rate and attaches flash.
     public func connect() throws -> ChipInfo {
         report(.connecting)
-        do { try link.setBaudRate(options.connectBaudRate) } catch { throw FlashError.serial("\(error)") }
-
-        var lastHint: String?
-        var synced = false
-        for attempt in 0..<options.connectAttempts {
-            if options.before == .resetIntoBootloader {
-                // esptool alternates a 50 ms and a 550 ms GPIO0 hold.
-                let sequence = attempt % 2 == 0 ? ResetSequence.bootloader() : ResetSequence.bootloaderSlow
-                do {
-                    try sequence.run(on: link)
-                } catch let error as SerialPortError where error.isModemControlUnsupported {
-                    if attempt == 0 { log("This port cannot drive DTR/RTS, so the board was not reset. Hold BOOT and press EN to enter the bootloader.") }
-                } catch {
-                    throw FlashError.serial("\(error)")
-                }
-                // Give the ROM time to print its boot message.
-                Thread.sleep(forTimeInterval: 0.05)
-            }
-            let bootLog = client.noise
-            if let hint = Self.bootModeHint(bootLog) { lastHint = hint }
-            for _ in 0..<5 {
-                client.flushInput()
-                if try sync() { synced = true; break }
-                Thread.sleep(forTimeInterval: 0.05)
-            }
-            if synced { break }
-            log("No answer yet (attempt \(attempt + 1) of \(options.connectAttempts))")
-        }
-        guard synced else { throw FlashError.noSync(attempts: options.connectAttempts, hint: lastHint) }
+        try enterBootloader(afterFailedRate: nil)
         log("Connected to the ROM bootloader")
 
         let t = options.timeouts.command
@@ -253,22 +272,13 @@ public final class ESP32Flasher {
                             mac: Array(macBytes[2..<8]))
         log("Chip: \(chip.description), MAC \(chip.macString)")
 
-        if let rate = options.transferBaudRate, rate != link.baudRate {
+        for rate in transferRates {
             report(.changingBaud)
-            // The ESP32 ROM sets its UART divider from a crystal frequency it
-            // estimated against the drifting internal 8 MHz clock, so the rate
-            // asked for is scaled by the same error (esptool ESP32ROM.change_baud).
-            let calibration = try client.readRegister(ESPROM.rtcCalibration, timeout: t)
-            let word4 = try efuse(4)
-            let romRate = ESP32Chip.romBaudRate(for: rate, calibration: calibration, efuseWord4: word4)
-            if romRate == rate { log("Crystal calibration unreadable; asking for \(rate) baud unscaled") }
-            // ROM form: new rate, then 0 (the stub wants the old rate there).
-            _ = try client.command(ESPRequest(.changeBaudRate, data: ESPROM.words(UInt32(romRate), 0)), timeout: t)
-            do { try link.setBaudRate(rate) } catch { throw FlashError.serial("\(error)") }
-            // Let anything sent during the switch arrive, then drop it.
-            Thread.sleep(forTimeInterval: 0.05)
-            client.flushInput()
-            log("Switched to \(rate) baud")
+            if try switchRate(to: rate) { break }
+            // The ROM is now at a rate this link cannot reach it at; only a
+            // reset brings it back.
+            rateCeiling = rate
+            try enterBootloader(afterFailedRate: rate)
         }
 
         // The ESP32 ROM does not attach flash by itself. Pins come from eFuse
@@ -278,6 +288,90 @@ public final class ESP32Flasher {
         try client.check(ESPRequest(.spiSetParams, data: ESPROM.words(0, UInt32(options.flashSize), 64 * 1024, 4 * 1024, 256, 0xFFFF)), timeout: t)
         connected = true
         return chip
+    }
+
+    /// Puts the link at the connect rate, resets the chip into the bootloader
+    /// (per `options.before`) and syncs. `afterFailedRate` is the transfer
+    /// rate the chip just failed to answer at, for the error message.
+    private func enterBootloader(afterFailedRate failedRate: Int?) throws {
+        do { try link.setBaudRate(options.connectBaudRate) } catch { throw FlashError.serial("\(error)") }
+
+        var lastHint: String?
+        var synced = false
+        var couldReset = options.before == .resetIntoBootloader
+        for attempt in 0..<options.connectAttempts {
+            if options.before == .resetIntoBootloader {
+                // esptool alternates a 50 ms and a 550 ms GPIO0 hold.
+                let sequence = attempt % 2 == 0 ? ResetSequence.bootloader() : ResetSequence.bootloaderSlow
+                do {
+                    try sequence.run(on: link)
+                } catch let error as SerialPortError where error.isModemControlUnsupported {
+                    couldReset = false
+                    if attempt == 0 && failedRate == nil {
+                        log("This port cannot drive DTR/RTS, so the board was not reset. Hold BOOT and press EN to enter the bootloader.")
+                    }
+                } catch {
+                    throw FlashError.serial("\(error)")
+                }
+                // Give the ROM time to print its boot message.
+                Thread.sleep(forTimeInterval: 0.05)
+            }
+            let bootLog = client.noise
+            if let hint = Self.bootModeHint(bootLog) { lastHint = hint }
+            for _ in 0..<5 {
+                client.flushInput()
+                if try sync() { synced = true; break }
+                Thread.sleep(forTimeInterval: 0.05)
+            }
+            if synced { break }
+            // Without a reset the chip stays at the rate it cannot be reached at.
+            if failedRate != nil && !couldReset { break }
+            log("No answer yet (attempt \(attempt + 1) of \(options.connectAttempts))")
+        }
+        guard synced else {
+            if let failedRate, !couldReset {
+                throw FlashError.noSync(attempts: 1, hint: "The board went silent after the switch to \(failedRate) baud and this port cannot reset it. Put it in the bootloader again (hold BOOT, press EN) and flash at a lower speed.")
+            }
+            throw FlashError.noSync(attempts: options.connectAttempts, hint: lastHint)
+        }
+    }
+
+    /// Moves the ROM and the link to `rate`, then checks the chip answers
+    /// there. False when it does not: the ROM is then out of reach until it
+    /// is reset.
+    private func switchRate(to rate: Int) throws -> Bool {
+        let t = options.timeouts.command
+        // The ESP32 ROM sets its UART divider from a crystal frequency it
+        // estimated against the drifting internal 8 MHz clock, so the rate
+        // asked for is scaled by the same error (esptool ESP32ROM.change_baud).
+        let calibration = try client.readRegister(ESPROM.rtcCalibration, timeout: t)
+        let word4 = try client.readRegister(ESPROM.efuseBase + 16, timeout: t)
+        let romRate = ESP32Chip.romBaudRate(for: rate, calibration: calibration, efuseWord4: word4)
+        if romRate == rate { log("Crystal calibration unreadable; asking for \(rate) baud unscaled") }
+        // ROM form: new rate, then 0 (the stub wants the old rate there).
+        _ = try client.command(ESPRequest(.changeBaudRate, data: ESPROM.words(UInt32(romRate), 0)), timeout: t)
+        do { try link.setBaudRate(rate) } catch { throw FlashError.serial("\(error)") }
+        // Let anything sent during the switch arrive, then drop it.
+        Thread.sleep(forTimeInterval: 0.05)
+        client.flushInput()
+
+        // Both directions must work before megabytes depend on it: read a
+        // register whose value is known.
+        for _ in 0..<3 {
+            do {
+                if try client.readRegister(ESPROM.chipDetectMagicRegister, timeout: options.timeouts.rateCheck) == ESPROM.esp32Magic {
+                    log("Switched to \(rate) baud")
+                    return true
+                }
+            } catch let error as FlashError where error.isRetryable {
+                // No answer, or a garbled one: try again on a clean line.
+            }
+            Thread.sleep(forTimeInterval: 0.02)
+            client.flushInput()
+        }
+        let next = transferRates.first { $0 < rate } ?? options.connectBaudRate
+        log("No answer at \(rate) baud (the chip was asked for \(romRate)); going back to the bootloader to use \(next)")
+        return false
     }
 
     /// One SYNC exchange. The ROM answers a SYNC with eight responses; the

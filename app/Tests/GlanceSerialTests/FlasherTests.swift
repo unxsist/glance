@@ -209,4 +209,119 @@ final class FlasherTests: XCTestCase {
             XCTAssertEqual(error as? FlashError, .cancelled)
         }
     }
+
+    // MARK: Rates the link cannot carry
+
+    /// The port with its reset line wired to the simulated chip (a
+    /// pseudo-terminal has no DTR/RTS of its own).
+    private final class ResetWiredLink: ESPLink {
+        let port: SerialPort
+        let reset: () -> Void
+        init(port: SerialPort, reset: @escaping () -> Void) {
+            self.port = port
+            self.reset = reset
+        }
+
+        var onReceive: ((Data) -> Void)? {
+            get { port.onReceive }
+            set { port.onReceive = newValue }
+        }
+        var onClose: ((Error?) -> Void)? {
+            get { port.onClose }
+            set { port.onClose = newValue }
+        }
+        var baudRate: Int { port.baudRate }
+        func write(_ data: Data) { port.write(data) }
+        func close() { port.close() }
+        func setBaudRate(_ rate: Int) throws { try port.setBaudRate(rate) }
+        // EN is low only while RTS alone is asserted.
+        func setModemLines(dtr: Bool, rts: Bool) throws { if rts && !dtr { reset() } }
+        func discardInput() { port.discardInput() }
+    }
+
+    private func resettableFlasher(_ change: (inout ESP32Flasher.Options) -> Void = { _ in }) -> (ESP32Flasher, Locked<[String]>) {
+        let link = ResetWiredLink(port: port) { [rom] in rom?.reset() }
+        let flasher = ESP32Flasher(link: link, options: options {
+            $0.before = .resetIntoBootloader
+            $0.timeouts.rateCheck = 0.1
+            change(&$0)
+        })
+        let logs = Locked([String]())
+        flasher.onLog = { line in logs.mutate { $0.append(line) } }
+        return (flasher, logs)
+    }
+
+    private var baudChanges: [Int] {
+        rom.requests.filter { $0.command == .changeBaudRate }.map { Int($0.data.le32(at: 0)) }
+    }
+
+    /// What a CH340 under macOS did on 2026-12-08: fine at 115200, silent
+    /// after the switch to 921600. The flasher notices before writing
+    /// anything and uses the next rate down.
+    func testARateTheBoardDoesNotAnswerAtIsSteppedDownFrom() throws {
+        rom.faults = [.deafAbove(500_000)]
+        rom.start()
+        let (flasher, logs) = resettableFlasher()
+        try flasher.flash(Self.threeImages)
+        flasher.finish()
+
+        assertFlashed(Self.threeImages)
+        XCTAssertEqual(port.baudRate, 460_800)
+        XCTAssertEqual(Double(rom.currentBaud), 460_800, accuracy: 460_800 * 0.001)
+        XCTAssertEqual(baudChanges.count, 2, "921600, then 460800")
+        XCTAssertEqual(rom.resetCount, 2, "once to connect, once to get the chip back")
+        XCTAssertTrue(logs.current.contains { $0.contains("No answer at 921600 baud") && $0.contains("460800") }, "\(logs.current)")
+        XCTAssertTrue(logs.current.contains("Switched to 460800 baud"))
+        XCTAssertFalse(logs.current.contains("Switched to 921600 baud"))
+    }
+
+    func testWhenNoFasterRateWorksTheConnectRateIsUsed() throws {
+        rom.faults = [.deafAbove(115_200)]
+        rom.start()
+        let (flasher, logs) = resettableFlasher()
+        try flasher.flash([Self.threeImages[1]])
+        flasher.finish()
+
+        assertFlashed([Self.threeImages[1]])
+        XCTAssertEqual(port.baudRate, 115_200)
+        XCTAssertEqual(rom.currentBaud, 115_200)
+        XCTAssertEqual(baudChanges.count, 3, "921600, 460800 and 230400 were each tried once")
+        XCTAssertTrue(logs.current.contains { $0.contains("No answer at 230400 baud") && $0.contains("to use 115200") }, "\(logs.current)")
+    }
+
+    /// The rate passes the check but a long transfer does not survive it:
+    /// the whole job starts again one rate lower.
+    func testATransferThatFailsAtAFastRateIsRepeatedSlower() throws {
+        rom.faults = [.dataLostAbove(500_000)]
+        rom.start()
+        let (flasher, logs) = resettableFlasher { $0.timeouts.command = 0.2; $0.blockAttempts = 2 }
+        try flasher.flash([Self.threeImages[0], Self.threeImages[1]])
+        flasher.finish()
+
+        assertFlashed([Self.threeImages[0], Self.threeImages[1]])
+        XCTAssertEqual(port.baudRate, 460_800)
+        XCTAssertTrue(logs.current.contains { $0.contains("failed at 921600 baud") }, "\(logs.current)")
+        XCTAssertEqual(logs.current.filter { $0 == "Connected to the ROM bootloader" }.count, 2)
+    }
+
+    /// With no reset line (BOOT held by hand) a chip lost at a fast rate
+    /// cannot be fetched back; the error says what to do.
+    func testADeadRateWithoutAResetLineIsExplained() throws {
+        rom.faults = [.deafAbove(500_000)]
+        rom.start()
+        let flasher = ESP32Flasher(link: port, options: options { $0.timeouts.rateCheck = 0.1 })
+        XCTAssertThrowsError(try flasher.flash([Self.threeImages[1]])) { error in
+            guard case .noSync(_, let hint) = error as? FlashError else { return XCTFail("\(error)") }
+            XCTAssertTrue(hint?.contains("921600") == true && hint?.contains("lower speed") == true, "\(hint ?? "nil")")
+        }
+        XCTAssertEqual(rom.flashContents(at: 0x8000, count: 16), [UInt8](repeating: 0xFF, count: 16), "nothing was written")
+    }
+
+    func testASlowerFirstRateSkipsTheFasterFallbacks() throws {
+        rom.start()
+        let (flasher, _) = resettableFlasher { $0.transferBaudRate = 230_400 }
+        try flasher.flash([Self.threeImages[1]])
+        XCTAssertEqual(port.baudRate, 230_400)
+        XCTAssertEqual(baudChanges.count, 1)
+    }
 }
