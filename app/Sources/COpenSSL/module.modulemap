@@ -1,0 +1,10 @@
+// The system's OpenSSL (libssl, libcrypto), for TLS to printers on Linux:
+// their status comes over MQTT with TLS, and Foundation there has no TLS
+// socket. It needs the OpenSSL headers (libssl-dev). macOS does not use
+// this module; it has Network.framework.
+module COpenSSL [system] {
+    header "shim.h"
+    link "ssl"
+    link "crypto"
+    export *
+}

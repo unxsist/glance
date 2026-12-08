@@ -40,6 +40,11 @@ let package = Package(
         + library("GlanceSerial")
         // Every page a board can show: cockpit, clock, vitals and the rest.
         + library("GlanceScreens", ["GlanceCore", "GlanceCockpit", "GlanceControl"])
+        // 3D printers on the local network, for the printer page: a small MQTT
+        // client over TLS. TLS is the system's: Network.framework on macOS,
+        // OpenSSL through `COpenSSL` on Linux.
+        + [.systemLibrary(name: "COpenSSL")]
+        + library("GlancePrinters", ["GlanceCore", "GlanceControl", "GlanceScreens", .target(name: "COpenSSL", condition: .when(platforms: [.linux]))])
         // The engine: boards, sessions, decks, config, widgets. Headless and
         // platform-neutral, so the whole product runs (and is tested) on Linux.
         + library("GlanceRuntime", ["GlanceCore", "GlanceProtocol", "GlanceCockpit", "GlanceControl", "GlanceSerial", "GlanceScreens"])
