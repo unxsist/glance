@@ -2,6 +2,41 @@
 
 ## Unreleased
 
+- **Page slides scrolled by the panel (firmware 0.5.0, preview channel).** A
+  sideways page change used to be a row of full screens, and at 2 Mbaud the
+  line carries two or three of them in the time a slide lasts. Both panel
+  controllers can show their picture shifted sideways for the price of one
+  small command, so a board with firmware 0.5 now gets the new page a strip
+  of columns at a time with the scroll offset right behind it (a new
+  `SCROLL` packet, protocol.md section 5.1). On the modelled link
+  (`glance-proto timeline`, 2 Mbaud): **4 positions in 413 ms before, 40
+  positions in 238 ms now**, and the longest moment the picture stands still
+  falls from 112 ms to 20 ms. The mirror in the app and the simulator show
+  the slide as the panel does. Boards with older firmware, vertical slides
+  and walls keep the slide the computer renders; `"link": { "slide": false }`
+  turns it off. **Not yet seen on a real panel:** if the slide runs the wrong
+  way on yours (the new page arrives in pieces at the wrong edge; the
+  picture is right again afterwards), `glance-proto send PORT config 8 1`
+  (`config 8 2` for a board that is turned 180 degrees) reverses it.
+- **Firmware 0.5.0 draws DEFLATE565 in one pass.** Measured on a real board
+  with 0.4.0, a full screen cost 8.4 ms to check, 13.4 ms to inflate and
+  31.9 ms to push to the panel. The check pass is gone (the link's CRC
+  already keeps damaged packets away from the decoder; a wrong stream is
+  now drawn up to its fault, reported, and repainted by the computer), and
+  the decoder no longer rebuilds DEFLATE's fixed tables for every small
+  rectangle, which was most of the 0.75 ms each one cost. The computer now
+  also counts the board's decode time when it chooses between DEFLATE565
+  and run-length coding for a rectangle.
+- **Less waiting between frames.** The engine renders a frame when the line
+  is free instead of 50 times a second, and sends it at once after a touch:
+  a small change reaches the panel about 16 ms sooner (6.6 ms instead of
+  22.4 ms on the modelled link). A slide the computer still renders is
+  drawn for the moment each frame lands and ends about 100 ms sooner.
+- **`glancectl panel-clock 80`**, an experiment: the panel's SPI clock is
+  the largest cost on the board (0.415 us a pixel at 40 MHz). Firmware 0.5
+  applies a new clock at once; `glancectl panel-clock default` goes back,
+  also when the picture is unreadable. The default stays 40 MHz. See
+  serial.md, "A faster panel clock".
 - **Firmware 0.4.0 is the stable image.** It runs on a real board from the Mac app at 2 Mbaud, so the flasher's stable channel moves from 0.1.1 to 0.4.0. Now Playing with Spotify on macOS is confirmed too. Still not run on a real board: Wi-Fi, JPEG pictures and video.
 
 ## 0.4.1

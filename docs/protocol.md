@@ -80,6 +80,7 @@ COBS( type:u8 | payload:0..4096 bytes | crc:u16 big-endian ) 0x00
 | 0x0D | `NET_JOIN` | Firmware 0.3+, **USB only**: network name, password, pairing key, host port and address hints; answered with `NET_STATUS`. See [wireless.md](wireless.md#messages). |
 | 0x0E | `NET_FORGET` | Firmware 0.3+: forget the network and pairing key, Wi-Fi off; answered with an all-zero `NET_STATUS`. |
 | 0x0F | `NET_QUERY` | Firmware 0.3+: answered with `NET_STATUS`. |
+| 0x10 | `SCROLL` | `offset:u16`, 0 to 319. Firmware 0.5+ (`features` bit 0): the panel shows its frame memory shifted sideways, see 5.1. |
 
 ### Device to host
 
@@ -110,7 +111,7 @@ trailing fields as zero):
 | 19 | `encodings:u8` | bit per supported encoding id (bit 0 RAW565, bit 1 RLE565, bit 2 JPEG, bit 3 DEFLATE565). A host sends a board only encodings it lists. |
 | 20 | `panelId:u32` | raw ID read from the panel (diagnostics) |
 | 24 | `resetReason:u8` | `esp_reset_reason()` |
-| 25 | `reserved:u8` | 0 |
+| 25 | `features:u8` | bit 0 `scroll`: the device takes `SCROLL` (firmware 0.5+). Other bits 0. Was reserved and 0 before 0.5. |
 | 26 | `uptimeMs:u32` | |
 | 30 | `freeHeap:u32` | |
 | 34 | `maxBaud:u32` | fastest rate `SPEED` may ask for; absent or 0: none (stay at 921600) |
@@ -261,24 +262,44 @@ RAW565 sends them, row by row, two bytes a pixel, high byte first.
   into bands of whole rows, each compressed on its own so that each fits.
   Starting afresh for every band costs 1 to 3 % against one long stream
   (measured on the gallery).
-- As with every encoding, a bad `DRAW` draws nothing and is counted in the
-  next `ACK`. The device first runs the whole stream through its decoder
-  without output (every check above, no copying) and only then inflates it
-  to the panel.
+- A bad `DRAW` is counted in the next `ACK`, as with every encoding, and
+  the host then repaints the whole screen (section 5). **What it leaves on
+  the panel depends on the firmware.** Firmware 0.4 ran the whole stream
+  through its decoder without output first and drew nothing of a bad one.
+  Firmware 0.5 draws while it inflates, in one pass: a stream that goes
+  wrong has put every full 4096-byte window (2048 pixels) before the fault
+  on the panel, in row order from the top of its rectangle, and nothing
+  after it. A stream that fails before its first window is full, which
+  includes every stream for 2048 pixels or fewer, still draws nothing.
+  A stream with bytes left over after its last block, or one that ends
+  exactly a window short of its rectangle, has drawn everything it held.
+  The check pass cost a third of the decode time (see 10) to protect
+  against something the link's CRC already catches: a damaged packet never
+  reaches the decoder. What is left is a host that sends a wrong stream,
+  and that costs one repaint.
 
 **On the board** (`firmware/lib/glance_proto/src/glance_inflate.c`, written
-for Glance, no ROM or library code): 7.7 KB of static memory and no heap.
+for Glance, no ROM or library code): 11 KB of static memory and no heap.
 4 KB of that is the history ring, which is also the output buffer: pixels go
-to the panel 2048 at a time, each time the ring is full. The rest is the
-Huffman tables (a 10-bit lookup for literals and lengths, 8-bit for
-distances, canonical tables behind them for longer codes).
+to the panel 2048 at a time, each time the ring is full. The rest is two
+sets of Huffman tables (a 10-bit lookup for literals and lengths, 8-bit for
+distances, canonical tables behind them for longer codes): one for the
+block being read, and since firmware 0.5 one for DEFLATE's fixed code,
+built once and kept. Up to 0.4 (7.7 KB) the fixed tables were built again
+for every stream that used them, and small rectangles nearly all do: that
+was most of the 0.35 to 0.4 ms a `DRAW` cost whatever its size.
 
 **On the host** (`Deflater` in `GlanceProtocol`): the system's zlib,
 `deflateInit2` with level 9, `windowBits` -12 and `memLevel` 8. For each
 rectangle the frame encoder compresses band by band (it tries a number of
 rows, corrects it by how full the packet came out and tries again, usually
 once or twice and at most five times per band) and sends every band in
-whichever form is smaller on the wire, DEFLATE565 or RLE565/RAW565. A diff of a few pixels stays
+whichever form gets it onto the panel sooner: DEFLATE565 when it is smaller
+than RLE565/RAW565 by more bytes than the line carries in the time the
+board needs to inflate it (`DeflateCost`: 0.749 ms and 0.284 us a pixel for
+firmware 0.4, both passes, measured; 0.06 ms and 0.175 us a pixel for 0.5,
+the fixed part an estimate). At 2 Mbaud that is 150 bytes for a small
+rectangle on 0.4 and 12 on 0.5. A diff of a few pixels stays
 RLE565; noise stays RAW565. `"link": { "deflate": false }` in the config
 turns DEFLATE565 off for every board.
 
@@ -290,8 +311,8 @@ in `GlanceProtocol` is `glance_inflate.c` in Swift, function for function.
 hand-made ones (a distance of exactly 4096 and of 4097, an end-of-block-only
 code, each malformed header); the `deflate-*` conformance streams (every
 gallery screen full and animated, stored, fixed and dynamic blocks, large
-`DRAW`s that go round the ring up to 37 times, refused `DRAW`s, 400 damaged
-ones) must give the same pixels and counters in C and in Swift; the C
+`DRAW`s that go round the ring up to 37 times, bad `DRAW`s that draw
+nothing and ones that leave windows on the panel, 400 damaged ones) must give the same pixels and counters in C and in Swift; the C
 decoder is fuzzed under AddressSanitizer and UndefinedBehaviorSanitizer with
 zlib as the reference (whatever it accepts, zlib must inflate to the same
 bytes), and libFuzzer covers DEFLATE565 `DRAW`s too.
@@ -325,7 +346,8 @@ The host:
 - has at most one frame in flight: it sends the next frame only after the
   `ACK` for the previous one. Frames rendered meanwhile are simply never sent;
   the next frame is diffed against what was last sent, so nothing is lost;
-- repaints fully when `errors > 0`, after every handshake, and after an `INFO`
+- repaints fully when `errors > 0` (a `DRAW` the device dropped, or since
+  firmware 0.5 drew only the start of), after every handshake, and after an `INFO`
   with the `idle` or `boot` flag (an `idle` `INFO` that arrives while a full
   frame is in flight needs nothing more: that frame repaints everything);
 - treats a missing `ACK` as a lost link: after `1 s + (frame bytes / 92160) s`
@@ -333,6 +355,116 @@ The host:
   65535.
 
 A frame with no changes is not sent at all.
+
+### 5.1 Page slides by scrolling the panel
+
+A page change that slides sideways used to be a row of full screens: at
+2 Mbaud the line carries two or three of them in the 0.22 s the slide
+lasts, so that is all the eye gets. Both panel controllers (ILI9341 and
+ST7789) can instead show their frame memory shifted along the long side,
+which costs one command of a few bytes. `SCROLL` (firmware 0.5+, announced
+by `features` bit 0) exposes that:
+
+    display column x shows frame-memory column (x + offset) mod 320
+
+for `offset` 0 to 319. Nothing in memory moves, `DRAW` keeps addressing
+frame memory whatever the offset, and the offset is not persisted.
+
+**A slide to the left** (the new page comes in from the right) writes the
+new page's columns into frame memory from left to right, a strip at a time,
+and moves the offset to the end of what has been written. Step by step, for
+strips of `w` columns starting at column `c`:
+
+    DRAW  x=c y=0 w=w h=240   (one or more: a strip is cut into bands like any rectangle)
+    SCROLL offset=(c + w) mod 320
+    FRAME_END seq             -> ACK
+
+With the offset at `c + w` the panel shows memory columns `c + w` to 319
+(what is left of the old page) on its left and columns 0 to `c + w - 1`
+(the new page so far) on its right. After the last strip the offset is 320,
+sent as 0, and frame memory holds the new page. **A slide to the right** is
+the mirror image: strips from right to left (`x = 320 - c - w`), the offset
+counting down (`320 - c - w`).
+
+Each step is an ordinary frame with an ordinary `ACK`, so flow control, the
+error count and timeouts need nothing new.
+
+**`DRAW` comes before `SCROLL`** inside a step, in both directions. Either
+order shows something wrong for a moment, because the strip being replaced
+is still on the panel when it is rewritten: `DRAW` first shows the new
+strip at the edge where the old page is leaving, for as long as the board
+needs to push the strip to the panel and read the 8-byte `SCROLL` behind it
+(1 to 3 ms for a strip). `SCROLL` first would show the stale strip at the
+edge where the new page comes in for the strip's whole time on the line as
+well (another 1 to 15 ms). The shorter one wins. If a panel turns out to take a new
+scroll offset only at the start of its next refresh, the wrong strip stays
+up to a refresh (about 16 ms) either way and the order matters less; it can
+be changed on the host alone.
+
+**The offset goes back to 0** on `HELLO`, on `BYE`, whenever the device
+shows a screen of its own (idle, boot, settings: `SCROLL` is ignored while
+`idle`), and when the picture is turned (`ROTATE`, the BOOT button). A
+`SCROLL` with an offset above 319 or a payload shorter than two bytes
+changes nothing and is counted as an error in the next `ACK`. A device
+without the feature ignores `SCROLL` like any unknown type.
+
+**The host** (`BoardSession.slide(to:direction:)`) runs the slide when a
+deck starts a sideways page change on a board with the feature; the deck
+then draws no transition of its own for that board. The page that slides
+in is the new page as rendered when the slide starts; frames rendered
+meanwhile are held back and the first one after the slide is diffed
+against that page. Boards without the feature, vertical slides and walls of
+boards keep the transition the host renders. Every way out ends with the
+offset at 0:
+
+- an `ACK` with `errors > 0` during a slide: the slide is given up, and the
+  next frame is `SCROLL 0` followed by a full repaint of the new page;
+- a second page change during a slide: the rest of the first slide goes as
+  one step, then the next slide starts from its page;
+- a lost link or a board that reset: the handshake's `HELLO` resets the
+  board and the full repaint after it shows the new page;
+- a turned picture: the `INFO` with `idle` leads to the same repaint.
+
+**Pacing.** A slide lasts about 0.24 s and the line is busy for all of it,
+so its length is the page's own bytes and pixels plus a fixed cost for
+every step. The host learns both from the `ACK`s (a first guess of 4 ms a
+step and 45 bytes a column until then), fits as many steps as the time
+allows, and makes the strips narrow evenly from wide to 4 columns, which is
+an ease-out the link can carry. (A curve that starts at twice its average
+speed asks for more columns a second than 2 Mbaud delivers.) A line too
+slow for 12 steps in 0.24 s gets 12 steps and a longer slide.
+
+What the panel shows, on the modelled link (`glance-proto timeline`: a real
+session and virtual board, the measured board costs of section 10, 1 ms
+assumed each way for the USB bridge; pages `kit-rows` to `kit-cockpit`):
+
+| | Positions shown | Slide takes | Longest stand-still |
+|---|---|---|---|
+| 2 Mbaud, firmware 0.4, host up to 0.4.1 | 4 | 413 ms (401 to 426) | 112 ms |
+| 2 Mbaud, firmware 0.4, this host (see 10) | 3 | 320 ms | 115 ms |
+| 2 Mbaud, firmware 0.5, `link.slide` off | 3 | 301 ms | 106 ms |
+| **2 Mbaud, firmware 0.5, panel scrolls** | **40** | **238 ms** | **20 ms** |
+| 921600 baud, firmware 0.4, host up to 0.4.1 | 3 | 633 ms | 227 ms |
+| 921600 baud, firmware 0.5, panel scrolls | 11 | 263 ms | 76 ms |
+| Wi-Fi (354 KB/s, 3 ms each way assumed), host renders | 4 | 249 ms | 66 ms |
+| Wi-Fi, panel scrolls | 23 | 237 ms | 17 ms |
+
+"Positions" are the pictures between the old page and the whole new one,
+the last included. Other page pairs give 22 to 47 positions at 2 Mbaud. A
+step averages 550 bytes: 3.7 ms on the line, 0.5 ms to inflate and 0.8 ms
+on the panel. It is used over Wi-Fi as well: a step waits for its `ACK`
+like any frame, so a slow moment makes the next strips wider instead of
+piling frames up.
+
+**This has not run on a real panel yet.** The mapping from `offset` to the
+controllers' scroll registers is derived from the two datasheets and
+LovyanGFX's source (`firmware/src/display.cpp`, "Hardware scrolling") for
+both rotations. If it is wrong for a panel, the picture is right after the
+slide and wrong during it: the new page appears in pieces at the wrong edge
+while the old one leaves the wrong way. `CONFIG` key 8 reverses it without
+reflashing, and `"link": { "slide": false }` turns the feature off. The
+firmware logs every slide: `slide: N steps in N ms (longest N ms), N px,
+decode N us, panel N us`.
 
 ## 6. Touch
 
@@ -368,8 +500,9 @@ flash (NVS); `-1` erases a key back to its default. The device answers with a
 | 3 | panel colour inversion | 0 off, 1 on | reboot |
 | 4 | panel colour order | 0 RGB, 1 BGR | reboot |
 | 5 | RGB LED pins | 0 R4 G16 B17, 1 R4 G17 B16 | reboot |
-| 6 | SPI write clock | MHz, 10 to 80 | reboot |
+| 6 | SPI write clock | MHz, 10 to 80 (default 40; the bus makes it 80 / n, so 41 to 79 run at 40) | now (firmware 0.5; reboot before). An experiment: see serial.md, "A faster panel clock" |
 | 7 | idle timeout | seconds, 2 to 600 | now |
+| 8 | scroll direction (firmware 0.5) | bit 0: reverse `SCROLL` in the normal rotation; bit 1: when turned 180 degrees. Default 0 | now |
 
 ## 8. State machines and timing
 
@@ -560,26 +693,76 @@ Other frames (`glance-proto sizes`):
 Small animations were cheap already and gain a quarter. What used to be
 slow is anything that repaints most of the screen (a page change, a swipe,
 a tap that redraws a page): at 2 Mbaud such a frame spent 0.15 to 0.3 s on
-the link as RLE565 and spends 0.02 to 0.14 s as DEFLATE565. A swipe is
-still a full frame per step and is still paced by the `ACK`s, at about
-twice the frame rate it had.
+the link as RLE565 and spends 0.02 to 0.14 s as DEFLATE565. A swipe the
+host renders is still a full frame per step and is still paced by the
+`ACK`s, at about twice the frame rate it had; firmware 0.5 scrolls sideways
+swipes on the panel instead (section 5.1).
 
-**What decoding costs the board** is an estimate: none of this has run on
-hardware yet. The C decoder, built for the development machine (x86-64,
-`gcc -O2`; `scripts/test-protocol.sh` prints the figure), checks and
-inflates the gallery's full frames at about 420 MB of pixels a second (the
-check alone 980, the inflate alone 730; 330 together at `-Os`, which the
-firmware is built with). An ESP32 at 240 MHz is somewhere between 50 and
-100 times slower on code like this. That puts a full frame (154 KB of
-pixels) at very roughly **20 to 50 ms** for check and inflate together,
-next to about 31 ms to clock the same pixels into the panel at its 40 MHz
-SPI rate and 60 ms on the link at 2 Mbaud for a 12 KB frame. So decoding
-should cost less than the bytes it saves (an RLE565 frame of 40 KB is
-200 ms on the same link), but it is not free, and the board decodes while
-later packets queue in its 16 KB receive buffer. The firmware measures the
-real thing: every 100 DEFLATE565 `DRAW`s it sends a `LOG` line
-`deflate: 100 draws, N px, check N us, inflate N us, panel N us`
-(`glance-proto monitor` shows it).
+**What decoding costs the board** was measured on a real one (firmware
+0.4.0, ESP32-D0WD-V3, ST7789 at 40 MHz SPI, 2 Mbaud): an hour of the
+firmware's `deflate:` log lines, 767 samples of 100 `DRAW`s each, fitted by
+least squares over the pixels in each sample.
+
+| Step | Per `DRAW` | Per pixel | Full screen (76,800 px) |
+|---|---|---|---|
+| Check pass (firmware 0.4 only) | 349 us | 0.109 us | 8.4 ms |
+| Inflate | 400 us | 0.175 us | 13.4 ms |
+| Panel push (SPI, 40 MHz) | about 0 | 0.415 us | 31.9 ms |
+
+So a full screen costs a 0.4 board 54 ms, against about 61 ms for its 12 KB
+on the line at 2 Mbaud, and the board works while later packets arrive.
+The panel is the largest part, not the decoder. In steady state that
+board saw about 33 small `DRAW`s a second averaging 85 pixels each, where
+the fixed 0.75 ms a `DRAW` is nearly everything.
+
+Firmware 0.5 drops the check pass (see 4.2) and no longer rebuilds the
+fixed Huffman tables for every stream, which was most of both fixed costs
+(on the development machine a four-pixel stream went from 3.2 us to 0.05
+us for each pass). Expected, **not yet measured on a board**: 8.4 ms off
+a full screen's 54 (the check pass), and a small `DRAW` at well under
+0.1 ms instead of 0.75. The firmware keeps measuring: every 100
+DEFLATE565 `DRAW`s it sends a `LOG` line
+`deflate: 100 draws, N px, inflate N us, panel N us`
+(firmware 0.4 also had `check N us`; `glance-proto monitor` shows it), and
+after every page slide the `slide:` line of section 5.1.
+
+**Where the time between two frames goes** (`glance-proto timeline`, the
+modelled link of 5.1, 2 Mbaud):
+
+- A full-screen frame of a slide the host renders is 18 to 20 KB: 93 to
+  100 ms on the line. The board's 67 ms (0.4) or 38 ms (0.5) of decoding
+  and panel time almost all overlap with that; 5 ms (0.4) or 2 ms (0.5) are
+  left after the last byte. The `ACK` is back 1 ms later. The line is the
+  cost, which is why a slide is better served by sending less (5.1) than
+  by decoding faster.
+- The host used to add its own waits: a frame was rendered by a 50 Hz timer
+  and picked up by the session's 10 ms tick, so a change reached the line
+  up to 30 ms late, and a frame of a transition showed where the slide was
+  when the frame was rendered, a whole frame time before it was seen. Now
+  the engine renders when the session can send, hands a frame over at once
+  after a touch or a timer render, and draws a transition for the moment
+  its frame will land (the measured time of the last large frame, at most
+  0.13 s). A small change (17 x 5 pixels, 33 a second) reaches the panel in
+  6.6 ms at the median instead of 22.4 ms; a slide the host renders ends
+  after 301 to 320 ms instead of 413.
+
+Not done, with what they would bring:
+
+- *Encoding the next frame while one is in flight.* The host's encode time
+  (18 ms for the median full screen in a debug build, see below) sits
+  between an `ACK` and the next write. It is not in the model above. Worth
+  measuring on a Mac in a release build first.
+- *zlib level 6 instead of 9.* Less host time per band for a few percent
+  more bytes; only matters if the encode time above turns out to.
+- *Two frames in flight.* Would hide the 1 ms `ACK` turnaround and the
+  bridge's latency: 2 ms of a 5 ms slide step, nothing for a full screen.
+  It needs a rule for which frame an error belongs to, so not without a
+  board to test on.
+- *The decoder's inner loops in IRAM.* The per-pixel inflate cost (0.175
+  us) is flash-cached code; unmeasured, and a tenth of the panel's share.
+- *A faster panel clock.* The panel is 0.415 us a pixel at 40 MHz, the
+  largest cost on the board. 80 MHz would halve it if the panel and its
+  wiring take it: an experiment, serial.md, "A faster panel clock".
 
 **On the host** every band is a stream of its own, so its size is only
 known by compressing it, and a full frame costs more than one pass of zlib

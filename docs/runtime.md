@@ -99,7 +99,7 @@ One JSON file, by default `~/.config/glance/config.json` (`$GLANCE_CONFIG`, or `
   "widgetRuntime": "bun",
   "night": { "start": "22:00", "end": "07:00", "level": 0.25 },
   "lightSensor": { "dark": 1500, "bright": 50, "minimum": 0.15 },
-  "link": { "jpeg": true, "deflate": true, "fasterLine": true }
+  "link": { "jpeg": true, "deflate": true, "fasterLine": true, "slide": true }
 }
 ```
 
@@ -123,6 +123,7 @@ One JSON file, by default `~/.config/glance/config.json` (`$GLANCE_CONFIG`, or `
 | `link.jpeg` | Send photos and video as JPEG to boards that decode it (firmware 0.2+); flat UI is always exact. Written only when not the default. Applies on the next connection. | `true` |
 | `link.deflate` | Send exact pixels as DEFLATE565 to boards that decode it (firmware 0.4+), wherever that is smaller than RLE565: about a third of the bytes for a full screen (protocol.md, section 4.2). `false` keeps every board on RLE565. Written only when not the default. Applies on the next connection. | `true` |
 | `link.fasterLine` | Try 2 Mbaud, then 1.5 Mbaud after the handshake, falling back to the base rate by itself (serial.md, "A faster line"). On by default since 0.3.3; a rate that never carried anything on a port is not tried there again while the program runs. `false` keeps every board at its base rate. |
+| `link.slide` | Let boards with firmware 0.5+ scroll a sideways page change on the panel itself: some 40 positions in a quarter of a second at 2 Mbaud instead of the three or four whole screens the line carries (protocol.md, section 5.1). `false` keeps the slide the host renders. Written only when not the default. Applies on the next connection. | `true` |
 | `lightSensor` | Raw readings (0-4095) in the dark and in bright light, and the lowest auto-dim factor. The defaults are a guess until measured on a board. | 1500, 50, 0.15 |
 
 Reading is tolerant: a missing file or missing keys give defaults, values of the wrong type are ignored, and unknown keys (top level and per board) are kept and written back. A file that is not JSON at all is left alone at start (the engine runs on defaults and logs it); on the first save it is moved to `config.json.bad` first, so nothing is lost.

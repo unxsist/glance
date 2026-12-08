@@ -101,6 +101,40 @@ virtual board, whose transport garbles bytes whenever the two ends disagree
 on the rate, and `scripts/test-protocol.sh` checks the firmware's timers. To
 switch it off again, remove the key or set it to `false`.
 
+### A faster panel clock (an experiment)
+
+Pushing pixels to the panel is the largest thing a board does with a frame:
+0.415 us a pixel at the default SPI clock of 40 MHz, 32 ms for a full
+screen (protocol.md, section 10). The ESP32 can clock the bus at 80 MHz
+(the bus divides 80 MHz by a whole number, so there is nothing between 40
+and 80). Whether a panel and its wiring take that is not something a
+datasheet settles: these panels are routinely run faster than the write
+cycle their sheets guarantee, and how far depends on the panel, the board's
+traces and the temperature. Only trying shows.
+**The default stays 40.** To try 80 on a board with firmware 0.5:
+
+    glancectl panel-clock 80              # --board NAME for one of several
+    glancectl panel-clock default         # back to 40
+
+or `POST /v1/boards/<board>/panel-clock` with `{"mhz": 80}` (`null` for the
+default), or `glance-proto send PORT config 6 80` (`config 6 -1`) without
+the app. The board applies it to the next thing it draws, answers with a
+`LOG` line (`config 6=80 saved`), and **keeps it across restarts**; the
+host repaints the screen.
+
+A clock that is too fast shows as wrong pixels, not as a dead board:
+sparkles or coloured specks, colours that are off in whole rectangles,
+rectangles drawn a few pixels or a whole row out of place, or a picture
+that is right when the board is cold and breaks up after a few minutes.
+The idle screen, drawn by the board itself, goes wrong in the same way.
+Nothing on the link depends on the panel (the panel is write-only for the
+board once it is running), so the way back always works, also with an
+unreadable picture: `glancectl panel-clock default`. If it holds, compare
+the `panel N us` figure of the firmware's `deflate:` and `slide:` log lines
+before and after: at 80 MHz it should be about half.
+
+This has not been tried on a real board.
+
 ## Auto-reset
 
 The ESP32-2432S024, like most ESP32 dev boards, wires the bridge's DTR and RTS
