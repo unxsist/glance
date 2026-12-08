@@ -55,7 +55,7 @@ public struct ScreenFactory {
 /// Every page a board can be configured to show. Each feature area keeps its
 /// own list in its own file; they are joined here.
 public enum ScreenCatalog {
-    public static var all: [ScreenFactory] { cockpitScreens + extraScreens + deskScreens }
+    public static var all: [ScreenFactory] { cockpitScreens + extraScreens + deskScreens + printerScreens }
 
     public static func factory(_ id: String) -> ScreenFactory? {
         all.first { $0.id == id }
@@ -67,5 +67,5 @@ public enum ScreenCatalog {
 
 /// Gallery entries (screens with sample data) for the simulator.
 public enum ScreensGallery {
-    public static var all: [Gallery.Entry] { cockpitGallery + extrasGallery + deskGallery }
+    public static var all: [Gallery.Entry] { cockpitGallery + extrasGallery + deskGallery + printerGallery }
 }
