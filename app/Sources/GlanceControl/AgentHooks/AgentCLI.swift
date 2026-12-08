@@ -12,14 +12,17 @@ import Darwin
 /// hook entry point, the installer and the generic reporting commands.
 public enum AgentCLI {
     public static let usage = """
-        Agent sessions (Claude Code, Codex, anything else) in the cockpit:
+        Agent sessions (Claude Code, Codex, OpenCode, anything else) in the cockpit:
 
-          hooks install claude|codex [--dry-run] [--yes] [--settings FILE] [--codex-home DIR]
-                                     [--command PATH] [--no-trust]
-                                     add Glance's hooks to the agent's config (shows the change first)
-          hooks uninstall claude|codex [--dry-run] [--yes] [--settings FILE] [--codex-home DIR]
-          hooks status [--settings F] [--codex-home D]   where hooks are installed
-          hook claude|codex          the hook itself: the agent runs it with the event on stdin
+          hooks install claude|codex|opencode [--dry-run] [--yes] [--settings FILE] [--codex-home DIR]
+                                     [--opencode-config DIR] [--command PATH] [--no-trust]
+                                     add Glance's hooks to the agent's config (shows the change first);
+                                     for OpenCode: one plugin file in its plugins folder
+          hooks uninstall claude|codex|opencode [--dry-run] [--yes] [--settings FILE] [--codex-home DIR]
+                                     [--opencode-config DIR]
+          hooks status [--settings F] [--codex-home D] [--opencode-config D]   where hooks are installed
+          hook claude|codex|opencode the hook itself: the agent (for OpenCode, Glance's plugin) runs it
+                                     with the event on stdin
 
           agent report --agent NAME --session ID [--event E] [--title T] [--directory D] [--model M]
                        [--activity TEXT] [--message TEXT] [--prompt TEXT] [--error TEXT] [--cost USD]
@@ -63,13 +66,20 @@ public enum AgentCLI {
         let env = ProcessInfo.processInfo.environment
         if env["GLANCE_HOOK_DISABLE"] == "1" { return 0 }
         let adapter: HookAdapter
+        let longest: Double
         switch kind {
-        case "claude": adapter = ClaudeHook()
-        case "codex": adapter = CodexHook()
+        case "claude":
+            adapter = ClaudeHook()
+            longest = ClaudeHook().waitSeconds(env)
+        case "codex":
+            adapter = CodexHook()
+            longest = CodexHook().waitSeconds(env)
+        case "opencode":
+            adapter = OpenCodeHook()
+            longest = OpenCodeHook().waitSeconds(env)
         default: return 0
         }
         // Hard stop: whatever happens, give the agent its process back.
-        let longest = adapter is ClaudeHook ? ClaudeHook().waitSeconds(env) : CodexHook().waitSeconds(env)
         DispatchQueue.global().asyncAfter(deadline: .now() + longest + 15) { exit(0) }
 
         let runner = HookRunner(adapter: adapter, environment: env, connect: connect)
@@ -133,15 +143,16 @@ public enum AgentCLI {
             let noTrust = take(&args, flag: "--no-trust")
             let settings = take(&args, option: "--settings")
             let codexHome = take(&args, option: "--codex-home")
+            let openCodeConfig = take(&args, option: "--opencode-config")
             let command = take(&args, option: "--command")
             guard let name = args.first, let agent = HookInstaller.Agent(rawValue: name.lowercased()) else {
-                return fail("say which agent: hooks \(sub) claude|codex")
+                return fail("say which agent: hooks \(sub) claude|codex|opencode")
             }
             args.removeFirst()
             if let extra = args.first { return fail("unknown argument \(extra)") }
             let exe = command ?? currentExecutable()
             if sub == "install", !exe.hasPrefix("/") { return fail("cannot tell where glancectl is; pass --command /absolute/path/to/glancectl") }
-            var installer = HookInstaller(agent: agent, executable: exe, target: agent == .claude ? settings : codexHome)
+            var installer = HookInstaller(agent: agent, executable: exe, target: target(agent, settings: settings, codexHome: codexHome, openCodeConfig: openCodeConfig))
             installer.trust = !noTrust
             let changes: [HookInstaller.Change]
             do {
@@ -156,7 +167,7 @@ public enum AgentCLI {
             }
             print(sub == "install" ? "Installing Glance's hooks for \(agent.displayName) changes:" : "Removing Glance's hooks for \(agent.displayName) changes:")
             for change in pending {
-                print("\n--- \(change.path)\(change.before == nil ? " (new file)" : "")")
+                print("\n--- \(change.path)\(change.before == nil ? " (new file)" : change.delete ? " (removed)" : "")")
                 print(HookInstaller.diff(change.before, change.after))
             }
             print("")
@@ -178,28 +189,39 @@ public enum AgentCLI {
             } catch {
                 return fail("\(error)")
             }
-            print("Done. A copy of each file that existed is next to it as .glance-backup.")
+            print(agent == .opencode ? "Done." : "Done. A copy of each file that existed is next to it as .glance-backup.")
             if sub == "install" {
                 switch agent {
                 case .claude:
                     print("Running Claude Code sessions pick the hooks up when they reload settings; new sessions have them at once.")
                 case .codex:
                     print(noTrust ? "Codex will ask you to review the new hooks at its next start (or use /hooks)." : "New Codex sessions run the hooks; running ones keep their old hooks until restarted.")
+                case .opencode:
+                    print("OpenCode loads the plugin by itself, also into a server that is already running. If sessions do not show up, run: opencode service restart")
                 }
             }
             return 0
         case "status":
             let settings = take(&args, option: "--settings")
             let codexHome = take(&args, option: "--codex-home")
+            let openCodeConfig = take(&args, option: "--opencode-config")
             for agent in HookInstaller.Agent.allCases {
-                let installer = HookInstaller(agent: agent, executable: currentExecutable(), target: agent == .claude ? settings : codexHome)
-                let place = agent == .claude ? installer.target : (installer.target as NSString).appendingPathComponent("hooks.json")
-                print("\(agent.displayName): \(installer.isInstalled() ? "installed" : "not installed") (\(place))")
+                let installer = HookInstaller(agent: agent, executable: currentExecutable(), target: target(agent, settings: settings, codexHome: codexHome, openCodeConfig: openCodeConfig))
+                print("\(agent.displayName): \(installer.isInstalled() ? "installed" : "not installed") (\(installer.place))")
             }
             return 0
         default:
             print(usage)
             return sub == "help" ? 0 : 1
+        }
+    }
+
+    /// The option that names where `agent` keeps its configuration.
+    private static func target(_ agent: HookInstaller.Agent, settings: String?, codexHome: String?, openCodeConfig: String?) -> String? {
+        switch agent {
+        case .claude: return settings
+        case .codex: return codexHome
+        case .opencode: return openCodeConfig
         }
     }
 

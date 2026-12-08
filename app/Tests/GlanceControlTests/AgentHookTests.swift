@@ -3,8 +3,9 @@ import XCTest
 
 @testable import GlanceControl
 
-/// Hook payloads captured from real Claude Code and Codex runs, turned into
-/// reports, and the board's decisions turned back into what each agent reads.
+/// Hook payloads captured from real Claude Code, Codex and OpenCode runs,
+/// turned into reports, and the board's decisions turned back into what each
+/// agent reads.
 final class AgentHookTests: XCTestCase {
     let attended = ["CLAUDE_CODE_SESSION_ATTENDED": "1", "CLAUDE_CODE_ENTRYPOINT": "cli"]
 
@@ -181,6 +182,207 @@ final class AgentHookTests: XCTestCase {
         XCTAssertNil(codex.render(.answered(["q": ["a"]]), payload: ask))
     }
 
+    // MARK: OpenCode
+
+    func testOpenCodeEventsBecomeReports() throws {
+        let opencode = OpenCodeHook()
+        let session = "ses_da8c672ccffeaioXCt7du1v6p4"
+        let start = try XCTUnwrap(try plan(opencode, AgentFixtures.openCodeSessionCreated))
+        XCTAssertEqual(start.report["agent"]?.string, "opencode")
+        XCTAssertEqual(start.report["event"]?.string, "start")
+        XCTAssertEqual(start.report["session"]?.string, session)
+        XCTAssertEqual(start.report["directory"]?.string, "/home/dev/proj")
+        XCTAssertEqual(start.report["pid"]?.double, 4242, "the OpenCode server: its end ends the session")
+        XCTAssertEqual(start.report["at"]?.double, 1796759719.222, "OpenCode's own clock, in seconds")
+        XCTAssertNil(start.report["title"], "'New session' is no title")
+        XCTAssertEqual(start.wait, 0)
+
+        let prompt = try XCTUnwrap(try plan(opencode, AgentFixtures.openCodeInboxEnqueued))
+        XCTAssertEqual(prompt.report["event"]?.string, "prompt")
+        XCTAssertEqual(prompt.report["prompt"]?.string, "Please RUN the fifth thing")
+        XCTAssertEqual(try plan(opencode, AgentFixtures.openCodeExecutionStarted)?.report["event"]?.string, "prompt")
+
+        let step = try XCTUnwrap(try plan(opencode, AgentFixtures.openCodeStepStarted))
+        XCTAssertEqual(step.report["event"]?.string, "thinking")
+        XCTAssertEqual(step.report["model"]?.string, "stub/stub-1")
+        XCTAssertEqual(step.report["mode"]?.string, "build")
+
+        let tool = try XCTUnwrap(try plan(opencode, AgentFixtures.openCodeToolCalled))
+        XCTAssertEqual(tool.report["event"]?.string, "tool")
+        XCTAssertEqual(tool.report["tool"]?["name"]?.string, "shell", "the plugin adds the name: OpenCode gives it only once")
+        XCTAssertEqual(tool.report["tool"]?["id"]?.string, "call_stub_1")
+        XCTAssertEqual(tool.report["tool"]?["input"]?["command"]?.string, "echo glance-e2e")
+        XCTAssertEqual(tool.wait, 0, "only permission requests and questions wait")
+
+        let done = try XCTUnwrap(try plan(opencode, AgentFixtures.openCodeToolSuccess))
+        XCTAssertEqual(done.report["event"]?.string, "toolDone")
+        XCTAssertEqual(done.report["tool"]?["id"]?.string, "call_stub_1")
+
+        let text = try XCTUnwrap(try plan(opencode, AgentFixtures.openCodeTextEnded))
+        XCTAssertEqual(text.report["event"]?.string, "writing")
+        XCTAssertEqual(text.report["message"]?.string, "All done. ")
+
+        // Dollars and tokens are OpenCode's running totals for the session.
+        let usage = try XCTUnwrap(try plan(opencode, AgentFixtures.openCodeUsageUpdated))
+        XCTAssertEqual(usage.report["event"]?.string, "update")
+        XCTAssertEqual(usage.report["cost"]?.double, 0.00855)
+        XCTAssertEqual(usage.report["tokens"]?["input"]?.double, 2400)
+        XCTAssertEqual(usage.report["tokens"]?["output"]?.double, 90)
+        XCTAssertEqual(usage.report["tokens"]?["cumulative"]?.bool, true)
+
+        XCTAssertEqual(try plan(opencode, AgentFixtures.openCodeExecutionSucceeded)?.report["event"]?.string, "done")
+        let failed = try XCTUnwrap(try plan(opencode, AgentFixtures.openCodeExecutionFailed))
+        XCTAssertEqual(failed.report["event"]?.string, "failed")
+        XCTAssertEqual(failed.report["error"]?.string, "stub provider says no")
+
+        // A session that was running before the plugin loaded.
+        let seen = try XCTUnwrap(try plan(opencode, AgentFixtures.openCodeSessionSeen))
+        XCTAssertEqual(seen.report["event"]?.string, "start")
+        XCTAssertEqual(seen.report["session"]?.string, "ses_da8cf6c7affeBOkklowgad9EQx")
+        XCTAssertEqual(seen.report["title"]?.string, "Run it")
+        XCTAssertEqual(seen.report["directory"]?.string, "/home/dev/proj")
+        XCTAssertEqual(seen.report["cost"]?.double, 0.00855)
+        XCTAssertEqual(seen.report["tokens"]?["cumulative"]?.bool, true)
+    }
+
+    func testOpenCodeEventsWithoutAFixture() throws {
+        let opencode = OpenCodeHook()
+        func event(_ type: String, _ data: JSONValue) -> JSONValue {
+            ["hook_event_name": .string(type), "event": ["id": "evt_1", "created": 1796759719222, "type": .string(type), "data": data]]
+        }
+        func report(_ type: String, _ data: JSONValue) -> JSONValue? { opencode.plan(event(type, data), environment: [:])?.report }
+
+        XCTAssertEqual(report("session.renamed", ["sessionID": "s", "title": "Fix the build"])?["title"]?.string, "Fix the build")
+        XCTAssertEqual(report("session.created", ["sessionID": "s", "parentID": "p", "title": "Sub"])?["parent"]?.string, "p")
+        XCTAssertEqual(report("session.execution.interrupted", ["sessionID": "s"])?["event"]?.string, "interrupted")
+        XCTAssertEqual(report("session.compaction.started", ["sessionID": "s"])?["event"]?.string, "compacting")
+        XCTAssertEqual(report("session.deleted", ["sessionID": "s"])?["event"]?.string, "end")
+        XCTAssertEqual(report("session.archived", ["sessionID": "s"])?["event"]?.string, "end")
+        XCTAssertEqual(report("session.retry.scheduled", ["sessionID": "s", "attempt": 2, "error": ["message": "overloaded"]])?["activity"]?.string, "retry #2: overloaded")
+        let failed = report("session.tool.failed", ["sessionID": "s", "id": "c1", "error": ["message": "exit 1"]])
+        XCTAssertEqual(failed?["event"]?.string, "toolFailed")
+        XCTAssertEqual(failed?["tool"]?["error"]?.string, "exit 1")
+        XCTAssertEqual(failed?["tool"]?["name"]?.string, "tool", "a call whose start the plugin never saw")
+
+        // Nothing to say: another kind of inbox item, empty text.
+        XCTAssertNil(report("session.inbox.enqueued", ["sessionID": "s", "item": ["type": "synthetic"]]))
+        XCTAssertNil(report("session.text.ended", ["sessionID": "s", "text": " \n"]))
+        // Long text keeps its end, long prompts their start.
+        XCTAssertEqual(report("session.text.ended", ["sessionID": "s", "text": .string(String(repeating: "a", count: 3000) + "END")])?["message"]?.string?.count, 1200)
+        XCTAssertEqual(report("session.inbox.enqueued", ["sessionID": "s", "item": ["type": "user", "payload": ["text": .string(String(repeating: "b", count: 900))]]])?["prompt"]?.string?.count, 400)
+    }
+
+    func testOpenCodePermissionWaitsAndRendersAReply() throws {
+        let opencode = OpenCodeHook()
+        let ask = try XCTUnwrap(try plan(opencode, AgentFixtures.openCodePermissionAsked))
+        XCTAssertEqual(ask.report["event"]?.string, "permission")
+        XCTAssertEqual(ask.report["permission"]?["action"]?.string, "shell")
+        XCTAssertEqual(ask.report["permission"]?["detail"]?.string, "echo glance-e2e")
+        XCTAssertEqual(ask.report["permission"]?["always"]?.array?.compactMap(\.string), ["echo *"])
+        XCTAssertEqual(ask.report["permission"]?["key"]?.string, "call_stub_1", "the tool call: its end takes the request off the board")
+        XCTAssertEqual(ask.wait, 600, "OpenCode's own dialog stays up meanwhile")
+        XCTAssertNil(ask.report["wait"])
+
+        let off = try XCTUnwrap(try plan(opencode, AgentFixtures.openCodePermissionAsked, env: ["GLANCE_HOOK_WAIT": "0"]))
+        XCTAssertEqual(off.wait, 0)
+        XCTAssertEqual(off.report["wait"]?.bool, false)
+        XCTAssertEqual(try plan(opencode, AgentFixtures.openCodePermissionAsked, env: ["GLANCE_HOOK_WAIT": "45"])?.wait, 45)
+
+        let payload = try payload(AgentFixtures.openCodePermissionAsked)
+        func reply(_ decision: HookDecision) throws -> JSONValue? { try opencode.render(decision, payload: payload).map { try JSONValue.parse($0) } }
+        let once = try XCTUnwrap(try reply(.allow))
+        XCTAssertEqual(once["op"]?.string, "permission.reply")
+        XCTAssertEqual(once["sessionID"]?.string, "ses_da8c672ccffeaioXCt7du1v6p4")
+        XCTAssertEqual(once["requestID"]?.string, "per_257398d6d001gnCjwk1oh0nMyb")
+        XCTAssertEqual(once["decision"]?.string, "once")
+        XCTAssertEqual(try reply(.always)?["decision"]?.string, "always")
+        XCTAssertEqual(try reply(.deny("Not now"))?["decision"]?.string, "reject")
+        XCTAssertNil(try reply(.answered(["q": ["a"]])))
+    }
+
+    func testOpenCodePermissionWithoutPatternsOrTooLongForABoard() throws {
+        let opencode = OpenCodeHook()
+        func asked(_ data: [String: JSONValue]) -> JSONValue {
+            ["hook_event_name": "permission.asked", "event": ["id": "evt_1", "type": "permission.asked", "data": .object(data.merging(["id": "per_1", "sessionID": "s"]) { a, _ in a })]]
+        }
+        // Nothing to save: no "Always" on the board, and none taken either.
+        let plain = asked(["action": "edit", "resources": ["src/a.swift", "src/b.swift"]])
+        let ask = try XCTUnwrap(opencode.plan(plain, environment: [:]))
+        XCTAssertEqual(ask.report["permission"]?["detail"]?.string, "src/a.swift\nsrc/b.swift")
+        XCTAssertNil(ask.report["permission"]?["always"])
+        XCTAssertEqual(ask.report["permission"]?["key"]?.string, "per_1")
+        XCTAssertNil(opencode.render(.always, payload: plain))
+        XCTAssertNotNil(opencode.render(.allow, payload: plain))
+
+        let bare = try XCTUnwrap(opencode.plan(asked(["action": "webfetch"]), environment: [:]))
+        XCTAssertEqual(bare.report["permission"]?["detail"]?.string, "webfetch")
+
+        // More than a board can show: reported, answered in the terminal.
+        let long = try XCTUnwrap(opencode.plan(asked(["action": "shell", "resources": [.string(String(repeating: "x", count: 2500))]]), environment: [:]))
+        XCTAssertEqual(long.wait, 0)
+        XCTAssertEqual(long.report["wait"]?.bool, false)
+        XCTAssertEqual(long.report["permission"]?["detail"]?.string?.count, 2000)
+
+        XCTAssertNil(opencode.plan(asked(["id": ""]), environment: [:]), "no request to answer")
+    }
+
+    func testOpenCodeQuestionBecomesABoardQuestionAndItsAnswerAFormReply() throws {
+        let opencode = OpenCodeHook()
+        let ask = try XCTUnwrap(try plan(opencode, AgentFixtures.openCodeFormCreated))
+        XCTAssertEqual(ask.report["event"]?.string, "question")
+        XCTAssertEqual(ask.report["session"]?.string, "ses_da8c95aa1ffezl5WKU4iCXveM2")
+        XCTAssertEqual(ask.report["question"]?["key"]?.string, "call_stub_q")
+        let q = try XCTUnwrap(ask.report["question"]?["questions"]?.array?.first)
+        XCTAssertEqual(q["question"]?.string, "Which test runner should the project use?")
+        XCTAssertEqual(q["header"]?.string, "Runner")
+        XCTAssertEqual(q["options"]?.array?.compactMap { $0["label"]?.string }, ["vitest", "jest"])
+        XCTAssertEqual(ask.wait, 600)
+
+        let payload = try payload(AgentFixtures.openCodeFormCreated)
+        let reply = try JSONValue.parse(XCTUnwrap(opencode.render(.answered(["Which test runner should the project use?": ["jest"]]), payload: payload)))
+        XCTAssertEqual(reply["op"]?.string, "form.reply")
+        XCTAssertEqual(reply["sessionID"]?.string, "ses_da8c95aa1ffezl5WKU4iCXveM2")
+        XCTAssertEqual(reply["formID"]?.string, "frm_25736a587001Xj6zdMuiDPNHE7")
+        XCTAssertEqual(reply["answer"]?["q0"]?.string, "jest")
+
+        let skip = try JSONValue.parse(XCTUnwrap(opencode.render(.deny("skipped"), payload: payload)))
+        XCTAssertEqual(skip["op"]?.string, "form.cancel")
+        XCTAssertEqual(skip["formID"]?.string, "frm_25736a587001Xj6zdMuiDPNHE7")
+        XCTAssertNil(opencode.render(.allow, payload: payload))
+        XCTAssertNil(opencode.render(.answered(["Some other question": ["x"]]), payload: payload), "never an empty answer")
+    }
+
+    func testOpenCodeFormsWithValuesSeveralChoicesOrTyping() throws {
+        let opencode = OpenCodeHook()
+        func created(_ fields: JSONValue) -> JSONValue {
+            ["hook_event_name": "form.created", "event": ["id": "evt_1", "type": "form.created", "data": ["form": ["id": "frm_1", "sessionID": "s", "title": "Setup", "fields": fields]]]]
+        }
+        // Labels on the board, values back to OpenCode; several for a multiselect.
+        let form = created([
+            ["key": "db", "title": "Database", "type": "string", "options": [["value": "pg", "label": "PostgreSQL"], ["value": "lite", "label": "SQLite"]]],
+            ["key": "extras", "title": "Extras", "type": "multiselect", "options": [["value": "ci", "label": "CI"], ["value": "docs", "label": "Docs"]]],
+            ["key": "db2", "title": "Database", "type": "string", "options": [["value": "a", "label": "A"]]],
+        ])
+        let ask = try XCTUnwrap(opencode.plan(form, environment: [:]))
+        let questions = try XCTUnwrap(ask.report["question"]?["questions"]?.array)
+        XCTAssertEqual(questions.compactMap { $0["question"]?.string }, ["Database", "Extras", "Database (db2)"], "same text twice would share an answer")
+        XCTAssertEqual(questions[1]["multiSelect"]?.bool, true)
+        XCTAssertNil(questions[0]["multiSelect"])
+        XCTAssertEqual(ask.report["question"]?["key"]?.string, "frm_1")
+        let reply = try JSONValue.parse(XCTUnwrap(opencode.render(.answered(["Database": ["PostgreSQL"], "Extras": ["CI", "Docs"], "Database (db2)": ["A"]]), payload: form)))
+        XCTAssertEqual(reply["answer"]?["db"]?.string, "pg")
+        XCTAssertEqual(reply["answer"]?["extras"]?.array?.compactMap(\.string), ["ci", "docs"])
+        XCTAssertEqual(reply["answer"]?["db2"]?.string, "a")
+
+        // A field to type into: shown as waiting, answered in the terminal.
+        let typed = try XCTUnwrap(opencode.plan(created([["key": "name", "title": "Project name", "type": "string"]]), environment: [:]))
+        XCTAssertEqual(typed.report["event"]?.string, "question")
+        XCTAssertEqual(typed.wait, 0)
+        XCTAssertEqual(typed.report["wait"]?.bool, false)
+
+        XCTAssertNil(opencode.plan(created([]), environment: [:]), "nothing to ask")
+    }
+
     func testJunkPayloadsPlanNothing() throws {
         for adapter in [ClaudeHook() as HookAdapter, CodexHook()] {
             XCTAssertNil(adapter.plan(.object([:]), environment: attended))
@@ -189,6 +391,16 @@ final class AgentHookTests: XCTestCase {
             XCTAssertNil(adapter.plan(["session_id": "x", "hook_event_name": "SomethingNew"], environment: attended))
             XCTAssertNil(adapter.plan(.array([]), environment: attended))
         }
+        let opencode = OpenCodeHook()
+        XCTAssertNil(opencode.plan(.object([:]), environment: [:]))
+        XCTAssertNil(opencode.plan(.array([]), environment: [:]))
+        XCTAssertNil(opencode.plan(["hook_event_name": "session.created"], environment: [:]), "no session")
+        XCTAssertNil(opencode.plan(["event": ["data": ["sessionID": "s"]]], environment: [:]), "no event name")
+        XCTAssertNil(opencode.plan(["hook_event_name": "session.created", "event": ["data": ["sessionID": ""]]], environment: [:]))
+        XCTAssertNil(opencode.plan(["hook_event_name": "session.something.new", "event": ["data": ["sessionID": "s"]]], environment: [:]))
+        XCTAssertNil(opencode.plan(["hook_event_name": "session.created", "event": "text", "session": 3], environment: [:]))
+        XCTAssertNil(opencode.render(.allow, payload: ["hook_event_name": "session.created"]))
+        XCTAssertNil(opencode.render(.allow, payload: ["hook_event_name": "permission.asked", "event": ["data": ["id": 4]]]))
     }
 
     func testDecisionsParseFromTheEngineReply() {

@@ -13,12 +13,19 @@ import Darwin
 /// It only ever touches entries that run `glancectl hook <agent>`: every
 /// other key, hook and comment stays as it was (JSON keeps its key order and
 /// number text; TOML is only appended to or has our own tables removed).
-/// Installing twice changes nothing the second time.
+/// For OpenCode it is one plugin file of our own (`OpenCodePlugin`); nothing
+/// of OpenCode's is edited. Installing twice changes nothing the second time.
 public struct HookInstaller {
     public enum Agent: String, CaseIterable, Sendable {
-        case claude, codex
+        case claude, codex, opencode
 
-        public var displayName: String { self == .claude ? "Claude Code" : "Codex" }
+        public var displayName: String {
+            switch self {
+            case .claude: return "Claude Code"
+            case .codex: return "Codex"
+            case .opencode: return "OpenCode"
+            }
+        }
     }
 
     /// One file and what it would become.
@@ -28,7 +35,23 @@ public struct HookInstaller {
         public var before: String?
         /// Nil when the file should be left alone (no change).
         public var after: String
-        public var changed: Bool { before != after && !(before == nil && after.isEmpty) }
+        /// The file is wholly ours and goes away (instead of becoming `after`).
+        public var delete = false
+        /// Keep a copy of the previous version next to it. Off for a file
+        /// that is wholly ours, where a copy would only be litter.
+        public var backup = true
+        public var changed: Bool {
+            if delete { return before != nil }
+            return before != after && !(before == nil && after.isEmpty)
+        }
+
+        public init(path: String, before: String?, after: String, delete: Bool = false, backup: Bool = true) {
+            self.path = path
+            self.before = before
+            self.after = after
+            self.delete = delete
+            self.backup = backup
+        }
     }
 
     public enum Failure: Error, CustomStringConvertible {
@@ -48,7 +71,8 @@ public struct HookInstaller {
     public var agent: Agent
     /// The executable the hooks run (absolute path to `glancectl`).
     public var executable: String
-    /// Claude Code: the settings file. Codex: its home folder.
+    /// Claude Code: the settings file. Codex: its home folder. OpenCode: its
+    /// config folder.
     public var target: String
     /// Codex: also record trust for our hooks in config.toml, so they run
     /// without Codex's "hooks need review" prompt.
@@ -65,7 +89,7 @@ public struct HookInstaller {
     }
 
     /// `~/.claude/settings.json` (or under `$CLAUDE_CONFIG_DIR`); Codex:
-    /// `$CODEX_HOME` or `~/.codex`.
+    /// `$CODEX_HOME` or `~/.codex`; OpenCode: `OpenCodePlugin.configDirectory`.
     public static func defaultTarget(_ agent: Agent, environment: [String: String]) -> String {
         let home = environment["HOME"] ?? NSHomeDirectory()
         switch agent {
@@ -75,6 +99,17 @@ public struct HookInstaller {
         case .codex:
             let dir = environment["CODEX_HOME"].flatMap { $0.isEmpty ? nil : $0 } ?? home + "/.codex"
             return (dir as NSString).expandingTildeInPath
+        case .opencode:
+            return OpenCodePlugin.configDirectory(environment: environment)
+        }
+    }
+
+    /// The file `hooks status` and the app name for this agent.
+    public var place: String {
+        switch agent {
+        case .claude: return target
+        case .codex: return codexHooksPath
+        case .opencode: return openCodePluginPath
         }
     }
 
@@ -85,6 +120,7 @@ public struct HookInstaller {
         switch agent {
         case .claude: return [try claudeChange(remove: remove)]
         case .codex: return try codexChanges(remove: remove)
+        case .opencode: return [try openCodeChange(remove: remove)]
         }
     }
 
@@ -97,6 +133,9 @@ public struct HookInstaller {
         case .codex:
             guard let text = try? String(contentsOfFile: codexHooksPath, encoding: .utf8), let json = try? OrderedJSON.parse(text) else { return false }
             return HookInstaller.count(json, isOurs: isOursCodex) > 0
+        case .opencode:
+            guard let text = try? String(contentsOfFile: openCodePluginPath, encoding: .utf8) else { return false }
+            return OpenCodePlugin.isOurs(text)
         }
     }
 
@@ -269,18 +308,42 @@ public struct HookInstaller {
         return "sha256:" + SHA256.hex(identity.canonical())
     }
 
+    // MARK: OpenCode
+
+    var openCodePluginPath: String { OpenCodePlugin.path(in: target) }
+
+    /// One file of our own in OpenCode's `plugins` folder. A file of that
+    /// name that we did not write is never replaced or removed.
+    private func openCodeChange(remove: Bool) throws -> Change {
+        let path = openCodePluginPath
+        let before = try HookInstaller.read(path)
+        if let before, !OpenCodePlugin.isOurs(before) {
+            if remove { return Change(path: path, before: before, after: before) }
+            throw Failure.conflict("\(path) exists and was not written by Glance; not touching it")
+        }
+        if remove { return Change(path: path, before: before, after: "", delete: true, backup: false) }
+        return Change(path: path, before: before, after: OpenCodePlugin.source(executable: executable), backup: false)
+    }
+
     // MARK: Applying
 
     /// Writes every change atomically, keeping each file's permissions.
-    /// A copy of a file that existed is kept next to it as `.glance-backup`.
+    /// A copy of a file that existed is kept next to it as `.glance-backup`
+    /// (not for a file that is wholly ours).
     public static func apply(_ changes: [Change]) throws {
         for change in changes where change.changed {
             let url = URL(fileURLWithPath: change.path)
             let fm = FileManager.default
+            if change.delete {
+                guard unlink(change.path) == 0 || errno == ENOENT else {
+                    throw Failure.conflict("cannot remove \(change.path): \(String(cString: strerror(errno)))")
+                }
+                continue
+            }
             try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            var mode: Int = 0o600
+            var mode: Int = change.backup ? 0o600 : 0o644
             if let attrs = try? fm.attributesOfItem(atPath: change.path), let m = attrs[.posixPermissions] as? NSNumber { mode = m.intValue }
-            if let before = change.before {
+            if let before = change.before, change.backup {
                 try? Data(before.utf8).write(to: URL(fileURLWithPath: change.path + ".glance-backup"), options: .atomic)
                 _ = chmod(change.path + ".glance-backup", mode_t(mode))
             }

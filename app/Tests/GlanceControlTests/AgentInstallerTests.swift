@@ -244,6 +244,102 @@ final class AgentInstallerTests: XCTestCase {
                        "sha256:" + SHA256.hex(#"{"event_name":"session_end","hooks":[{"async":false,"command":"x","timeout":1,"type":"command"}]}"#))
     }
 
+    // MARK: OpenCode
+
+    func testOpenCodeInstallWritesOnePluginFileAndRemoveDeletesIt() throws {
+        let config = dir.appendingPathComponent("opencode").path
+        let plugins = config + "/plugins"
+        try FileManager.default.createDirectory(atPath: plugins, withIntermediateDirectories: true)
+        // The user's own configuration and plugin: never read into, never changed.
+        let settings = "{\n  // mine\n  \"model\": \"anthropic/claude-sonnet\",\n  \"plugin\": [\"some-plugin\"]\n}\n"
+        let theirs = "export default { id: \"mine\", setup() {} }\n"
+        try settings.write(toFile: config + "/opencode.jsonc", atomically: true, encoding: .utf8)
+        try theirs.write(toFile: plugins + "/mine.js", atomically: true, encoding: .utf8)
+        let installer = HookInstaller(agent: .opencode, executable: exe, target: config)
+        XCTAssertEqual(installer.place, plugins + "/glance.js")
+        XCTAssertFalse(installer.isInstalled())
+
+        let changes = try run(installer)
+        XCTAssertEqual(changes.map(\.path), [plugins + "/glance.js"])
+        XCTAssertNil(changes[0].before)
+        XCTAssertTrue(installer.isInstalled())
+        let source = try XCTUnwrap(read(plugins + "/glance.js"))
+        XCTAssertEqual(source, OpenCodePlugin.source(executable: exe))
+        XCTAssertTrue(source.hasPrefix("// Glance for OpenCode"), "says what it is, flush left")
+        XCTAssertTrue(source.contains("const GLANCECTL = \"\(exe)\"\n"), "the absolute path, started without a shell")
+        XCTAssertTrue(source.contains("export default {"))
+        XCTAssertFalse(source.contains("__"), "every placeholder filled in")
+        for event in ["session.created", "permission.asked", "form.created", "session.usage.updated"] {
+            XCTAssertTrue(source.contains("\"\(event)\""), event)
+        }
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: plugins).sorted(), ["glance.js", "mine.js"], "no backup of a file that is only ours")
+        XCTAssertEqual(read(config + "/opencode.jsonc"), settings)
+        XCTAssertEqual(read(plugins + "/mine.js"), theirs)
+
+        XCTAssertTrue(try run(installer).isEmpty, "idempotent")
+
+        // The app moved: the next install points the plugin at the new place.
+        let moved = HookInstaller(agent: .opencode, executable: "/opt/Glance \"beta\"/glancectl", target: config)
+        XCTAssertTrue(moved.isInstalled(), "still ours")
+        XCTAssertEqual(try run(moved).count, 1)
+        XCTAssertTrue(try XCTUnwrap(read(plugins + "/glance.js")).contains(#"const GLANCECTL = "/opt/Glance \"beta\"/glancectl""#), "quoted as a JS string")
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: plugins).sorted(), ["glance.js", "mine.js"])
+
+        let removal = try run(installer, remove: true)
+        XCTAssertEqual(removal.map(\.path), [plugins + "/glance.js"])
+        XCTAssertTrue(removal[0].delete)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: plugins + "/glance.js"))
+        XCTAssertFalse(installer.isInstalled())
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: plugins), ["mine.js"])
+        XCTAssertEqual(read(config + "/opencode.jsonc"), settings)
+        XCTAssertTrue(try run(installer, remove: true).isEmpty, "nothing left to remove")
+    }
+
+    func testOpenCodeInstallCreatesTheFolderAndPlansNothingBeforeApply() throws {
+        let config = dir.appendingPathComponent("fresh/opencode").path
+        let installer = HookInstaller(agent: .opencode, executable: exe, target: config)
+        let changes = try installer.plan()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: config), "planning writes nothing")
+        XCTAssertTrue(try installer.plan(remove: true).filter(\.changed).isEmpty)
+
+        try HookInstaller.apply(changes)
+        XCTAssertTrue(installer.isInstalled())
+        let mode = try XCTUnwrap(FileManager.default.attributesOfItem(atPath: config + "/plugins/glance.js")[.posixPermissions] as? NSNumber)
+        XCTAssertEqual(mode.intValue & 0o777, 0o644, "a plugin anyone may read, like the ones next to it")
+    }
+
+    func testOpenCodeNeverTouchesAGlanceJSItDidNotWrite() throws {
+        let config = dir.appendingPathComponent("opencode").path
+        let path = config + "/plugins/glance.js"
+        try FileManager.default.createDirectory(atPath: config + "/plugins", withIntermediateDirectories: true)
+        let theirs = "// my own plugin that happens to be called glance\nexport default { id: \"glance\", setup() {} }\n"
+        try theirs.write(toFile: path, atomically: true, encoding: .utf8)
+        let installer = HookInstaller(agent: .opencode, executable: exe, target: config)
+
+        XCTAssertFalse(installer.isInstalled())
+        XCTAssertThrowsError(try installer.plan()) { error in
+            XCTAssertTrue("\(error)".contains("not written by Glance"), "\(error)")
+        }
+        XCTAssertTrue(try run(installer, remove: true).isEmpty)
+        XCTAssertEqual(read(path), theirs)
+
+        // The marker counts only in the comment block at the top.
+        XCTAssertFalse(OpenCodePlugin.isOurs("const s = \"glancectl hooks install opencode\"\n"))
+        XCTAssertFalse(OpenCodePlugin.isOurs(String(repeating: "\n", count: 20) + "// glancectl hooks install opencode\n"))
+        XCTAssertTrue(OpenCodePlugin.isOurs(OpenCodePlugin.source(executable: "/x/glancectl")))
+    }
+
+    func testOpenCodeConfigFolderFollowsOpenCodesOwnRules() {
+        let home = ["HOME": "/home/dev"]
+        XCTAssertEqual(HookInstaller.defaultTarget(.opencode, environment: home), "/home/dev/.config/opencode")
+        XCTAssertEqual(HookInstaller.defaultTarget(.opencode, environment: home.merging(["XDG_CONFIG_HOME": "/cfg"]) { $1 }), "/cfg/opencode")
+        XCTAssertEqual(HookInstaller.defaultTarget(.opencode, environment: home.merging(["XDG_CONFIG_HOME": "/cfg", "OPENCODE_CONFIG_DIR": "/oc"]) { $1 }), "/oc")
+        XCTAssertEqual(HookInstaller.defaultTarget(.opencode, environment: home.merging(["XDG_CONFIG_HOME": "", "OPENCODE_CONFIG_DIR": ""]) { $1 }), "/home/dev/.config/opencode")
+        XCTAssertEqual(HookInstaller(agent: .opencode, executable: exe, environment: home).place, "/home/dev/.config/opencode/plugins/glance.js")
+        XCTAssertEqual(HookInstaller.Agent.opencode.displayName, "OpenCode")
+        XCTAssertEqual(HookInstaller.Agent.allCases, [.claude, .codex, .opencode])
+    }
+
     func testSHA256KnownAnswers() {
         XCTAssertEqual(SHA256.hex(""), "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
         XCTAssertEqual(SHA256.hex("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
