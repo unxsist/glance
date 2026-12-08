@@ -54,6 +54,49 @@ final class CaptureRun {
             await step("studio-boards-2", window: window)
         }
 
+        // A photo dropped on a board, in full colour.
+        if let photo = AppPaths.demoPhoto, let board = model.liveBoards.first(where: { $0.name == "Shelf" }) ?? model.liveBoards.dropFirst().first {
+            model.tab = .boards
+            model.selectedBoard = board.id
+            MediaSender.send(photo, to: board, look: .colour, model: model)
+            await sleep(3)
+            await step("studio-boards-picture", window: window)
+            MediaSender.stop(board.id, model: model)
+        }
+
+        // The wall spanning a page, then arranging by tapping.
+        model.tab = .wall
+        model.engine.showWallPage("wall-pulse")
+        await sleep(3)
+        await step("studio-wall-span", window: window)
+        if let wall = model.wall {
+            model.engine.arrangeWall(boards: wall.boards.map(\.id))
+            await sleep(2.5)
+            await step("studio-wall-arrange", window: window)
+            model.engine.cancelArranging()
+        }
+        model.engine.showWallPage("split")
+
+        // A page made by an agent, waiting for approval.
+        model.tab = .make
+        for _ in 0..<60 where !model.makeJobs.contains(where: { $0.status == .ready }) { await sleep(0.5) }
+        await sleep(2.5)
+        await step("studio-make-ready", window: window)
+
+        // Editing a key of the deck.
+        model.tab = .deck
+        model.deck.page = 0
+        model.deck.slot = 5
+        await sleep(2.2)
+        await step("studio-deck-edit", window: window)
+
+        // The preview firmware chosen, with what that means.
+        model.tab = .flash
+        model.flashChannel = .preview
+        await sleep(1.5)
+        await step("studio-flash-preview", window: window)
+        model.flashChannel = .stable
+
         // Theme follows the global setting.
         model.setTheme("amber")
         model.tab = .agents

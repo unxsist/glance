@@ -31,6 +31,7 @@ struct AgentsTab: View {
             .scrollIndicators(.hidden)
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    HooksPanel()
                     HostsPanel()
                     PairPanel()
                 }
@@ -81,7 +82,10 @@ private struct AttentionRow: View {
                     Spacer()
                     Text(waited).font(HUDFont.mono(11)).foregroundStyle(palette.warn)
                 }
-                Text("\(session?.projectName ?? "?") @ \(hostName(item.session.host))").font(HUDFont.label(11)).foregroundStyle(palette.dim)
+                HStack(spacing: 6) {
+                    if let kind = session?.kind { Chip(text: kind.tag, tone: .accent2) }
+                    Text("\(session?.projectName ?? "?") @ \(hostName(item.session.host))").font(HUDFont.label(11)).foregroundStyle(palette.dim)
+                }
                 switch item {
                 case .permission(let p):
                     HStack(spacing: 6) {
@@ -105,11 +109,14 @@ private struct AttentionRow: View {
                         Text(options.map(\.label).joined(separator: " · ")).font(HUDFont.label(11)).foregroundStyle(palette.dim)
                     }
                     HStack(spacing: 8) {
-                        Button("Open in OpenCode") {
-                            if let url = URL(string: "opencode://session/\(q.session.id)") { NSWorkspace.shared.open(url) }
+                        if (session?.kind ?? .openCode) == .openCode {
+                            Button("Open in OpenCode") {
+                                if let url = URL(string: "opencode://session/\(q.session.id)") { NSWorkspace.shared.open(url) }
+                            }
+                            .buttonStyle(HUDButtonStyle(compact: true))
                         }
-                        .buttonStyle(HUDButtonStyle(compact: true))
-                        Text("or answer it on a board").font(HUDFont.label(11)).foregroundStyle(palette.dim)
+                        Text(session?.kind == .openCode || session == nil ? "or answer it on a board" : "answer it on a board or in \(session!.kind.displayName)")
+                            .font(HUDFont.label(11)).foregroundStyle(palette.dim)
                     }
                 }
                 if let error { Text(error).font(HUDFont.label(11)).foregroundStyle(palette.danger) }
@@ -145,8 +152,8 @@ private struct SessionsPanel: View {
         HUDPanel(title: "Sessions", trailing: "\(model.cockpit.sessions.count) total") {
             if sessions.isEmpty {
                 Text(model.summary.hosts.contains(where: \.isLive)
-                     ? "No sessions yet. Start one in OpenCode and it shows up here and on the boards."
-                     : "No OpenCode server connected. Glance finds the local one through OpenCode's background service; other machines are paired on the right.")
+                     ? "No sessions yet. Start one in OpenCode, Claude Code or Codex and it shows up here and on the boards."
+                     : "No agents yet. OpenCode is found through its background service; Claude Code and Codex report once their hooks are in (on the right); other machines are paired on the right.")
                     .font(HUDFont.label(12)).foregroundStyle(palette.dim)
             }
             ForEach(sessions) { s in
@@ -175,6 +182,7 @@ private struct SessionRow: View {
                 }
                 HStack(spacing: 6) {
                     Chip(text: session.status.label, tone: tone)
+                    Chip(text: session.kind.tag, tone: .accent2)
                     Text("\(session.projectName) @ \(host)").font(HUDFont.label(11)).foregroundStyle(palette.dim).lineLimit(1)
                 }
                 Text(session.activityLine).font(HUDFont.mono(11)).foregroundStyle(palette.tone(tone).opacity(0.9)).lineLimit(1)
@@ -265,9 +273,9 @@ private struct PairPanel: View {
                 CodeBlock(text: "glance-watch pair-code")
                 step(3, "Here: its address (port 49374 unless changed) and the code.")
             }
-            field("Address", "http://beast.local:49374", $url)
+            field("Address", "http://studio.local:49374", $url)
             field("Code", "pairing code", $code)
-            field("Name", "optional, e.g. Beast", $name)
+            field("Name", "optional, e.g. Studio", $name)
             HStack {
                 Button(busy ? "Pairing…" : "Pair") { pair() }
                     .buttonStyle(HUDButtonStyle(tone: .accent))

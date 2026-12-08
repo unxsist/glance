@@ -29,6 +29,10 @@ final class SelfTest {
 
     private(set) var counts: [Level: Int] = [:]
     let outDir: URL
+    /// `--doctor-live`: also run the checks that change something on this
+    /// Mac for a moment (volume, mute, opening an app, a key press, a
+    /// listener on every interface). CI passes it; people need not.
+    var live = false
     /// Pages the app adds to the engine (the screen mirror), so the smoke
     /// test runs the same catalog the app does.
     var extraPages: [ScreenFactory] = []
@@ -37,7 +41,7 @@ final class SelfTest {
         self.outDir = outDir ?? AppPaths.logs
     }
 
-    private func line(_ level: Level, _ area: String, _ text: String) {
+    func line(_ level: Level, _ area: String, _ text: String) {
         counts[level, default: 0] += 1
         let pad = { (s: String, n: Int) in s.count >= n ? s + " " : s + String(repeating: " ", count: n - s.count) }
         let body = text.replacingOccurrences(of: "\n", with: "\n" + String(repeating: " ", count: 17))
@@ -61,6 +65,12 @@ final class SelfTest {
         checkControl()
         checkWidgets()
         checkMac()
+        checkSandbox()
+        checkCLIs()
+        checkHookInstaller()
+        checkPictures()
+        checkDesk()
+        checkNowPlaying()
         smokeTest()
         checkLog()
         print("")
@@ -113,13 +123,17 @@ final class SelfTest {
     }
 
     private func checkFirmware() {
-        guard let url = AppPaths.firmware, let data = try? Data(contentsOf: url) else {
-            line(.fail, "firmware", "bundled image glance-esp32-2432s024.bin not found")
-            return
+        for channel in AppPaths.FirmwareChannel.allCases {
+            guard let url = AppPaths.firmware(channel), let data = try? Data(contentsOf: url) else {
+                line(channel == .stable ? .fail : .warn, "firmware", "\(channel.rawValue): bundled image glance-esp32-2432s024.bin not found")
+                continue
+            }
+            // A merged ESP32 image has the bootloader at 0x1000, starting with 0xE9.
+            let magic = data.count > 0x1000 && data[data.startIndex + 0x1000] == 0xE9
+            let version = AppPaths.firmwareVersion(channel)
+            line(magic && version != nil ? .ok : .fail, "firmware",
+                 "\(channel.rawValue) \(version ?? "(no manifest)"): \(url.lastPathComponent), \(data.count / 1024) KB\(magic ? "" : ", no ESP32 image header at 0x1000")")
         }
-        // A merged ESP32 image has the bootloader at 0x1000, starting with 0xE9.
-        let magic = data.count > 0x1000 && data[data.startIndex + 0x1000] == 0xE9
-        line(magic ? .ok : .fail, "firmware", "\(url.lastPathComponent), \(data.count / 1024) KB\(magic ? "" : ", no ESP32 image header at 0x1000")")
     }
 
     private func checkTools() {
@@ -282,6 +296,7 @@ final class SelfTest {
         o.extraPages = extraPages
         let log = LockedLines()
         o.log = { log.append($0) }
+        let standIns = prepareWireless(config: o.configURL!, dir: temp, log: log)
         let engine = GlanceEngine(options: o)
         var t = Date()
         engine.start()
@@ -332,6 +347,10 @@ final class SelfTest {
         } else {
             line(.fail, "engine", "control API did not start: \(status.error ?? "unknown")")
         }
+        let control = status.url.flatMap { URL(string: $0)?.port }.map { UInt16($0) }
+        checkAgentHooks(engine, port: control, dir: temp)
+        checkMedia(engine, board: id, dir: temp)
+        checkWireless(engine, standIns: standIns, log: log)
 
         // The page the board starts on, as the user would see it.
         engine.showPage(id, page: engine.board(id)?.pages.first?.id ?? "cockpit")
@@ -356,19 +375,19 @@ final class SelfTest {
         line(.info, "log", "last lines of \(file.path):\n" + lines.joined(separator: "\n"))
     }
 
-    private func dumpLog(_ log: LockedLines) {
+    func dumpLog(_ log: LockedLines) {
         let lines = log.all.suffix(15)
         if !lines.isEmpty { line(.info, "engine", "engine log:\n" + lines.joined(separator: "\n")) }
     }
 
     // MARK: Helpers
 
-    private func ms(since date: Date) -> String {
+    func ms(since date: Date) -> String {
         let s = Date().timeIntervalSince(date)
         return s < 1 ? "\(Int(s * 1000)) ms" : String(format: "%.1f s", s)
     }
 
-    private func waitUntil(_ seconds: Double, _ condition: () -> Bool) -> Bool {
+    func waitUntil(_ seconds: Double, _ condition: () -> Bool) -> Bool {
         let end = Date().addingTimeInterval(seconds)
         while Date() < end {
             if condition() { return true }
@@ -387,14 +406,21 @@ final class SelfTest {
         return nil
     }
 
-    private func run(_ tool: String, _ args: [String]) -> (status: Int32, output: String) {
+    func run(_ tool: String, _ args: [String], environment: [String: String]? = nil, input: Data? = nil) -> (status: Int32, output: String) {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: tool)
         p.arguments = args
+        if let environment { p.environment = ProcessInfo.processInfo.environment.merging(environment) { $1 } }
+        let stdin = Pipe()
+        p.standardInput = input == nil ? FileHandle.nullDevice : stdin
         let pipe = Pipe()
         p.standardOutput = pipe
         p.standardError = pipe
         do { try p.run() } catch { return (-1, "\(error)") }
+        if let input {
+            stdin.fileHandleForWriting.write(input)
+            try? stdin.fileHandleForWriting.close()
+        }
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
         p.waitUntilExit()
         return (p.terminationStatus, String(decoding: data, as: UTF8.self))

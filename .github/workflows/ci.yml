@@ -100,7 +100,9 @@ jobs:
         if: ${{ !cancelled() && steps.bundle.outcome == 'success' }}
         run: |
           mkdir -p out
-          dist/Glance.app/Contents/MacOS/Glance --doctor --doctor-out out 2>&1 | tee out/doctor.txt
+          # --doctor-live: also volume, mute, opening an app, a key press and
+          # Wi-Fi discovery by broadcast (each put back afterwards).
+          dist/Glance.app/Contents/MacOS/Glance --doctor --doctor-live --doctor-out out 2>&1 | tee out/doctor.txt
         shell: bash -o pipefail {0}
       - name: Launch the app and take screenshots
         if: ${{ !cancelled() && steps.bundle.outcome == 'success' }}

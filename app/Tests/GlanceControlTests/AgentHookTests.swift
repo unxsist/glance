@@ -240,7 +240,7 @@ final class AgentHookTests: XCTestCase {
         addr.sin_port = 0
         var len = socklen_t(MemoryLayout<sockaddr_in>.size)
         let bound = withUnsafeMutablePointer(to: &addr) { p in
-            p.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(fd, $0, len) == 0 && getsockname(fd, $0, &len) == 0 }
+            p.withMemoryRebound(to: sockaddr.self, capacity: 1) { socketBind(fd, $0, len) == 0 && getsockname(fd, $0, &len) == 0 }
         }
         return bound ? UInt16(bigEndian: addr.sin_port) : nil
     }
@@ -251,3 +251,12 @@ import Glibc
 #elseif canImport(Darwin)
 import Darwin
 #endif
+
+/// The C `bind`, which XCTestCase's own `bind` would otherwise shadow.
+private func socketBind(_ fd: Int32, _ addr: UnsafePointer<sockaddr>, _ len: socklen_t) -> Int32 {
+    #if canImport(Glibc)
+    return Glibc.bind(fd, addr, len)
+    #else
+    return Darwin.bind(fd, addr, len)
+    #endif
+}

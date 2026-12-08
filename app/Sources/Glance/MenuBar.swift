@@ -13,8 +13,9 @@ struct MenuBarLabel: View {
     var body: some View {
         let s = model.summary
         let need = s.attention + s.agentQuestions
+        let making = model.makeJobs.contains { $0.status == .working || $0.status == .ready }
         HStack(spacing: 3) {
-            Image(systemName: need > 0 ? "bell.badge.fill" : "rectangle.inset.filled")
+            Image(systemName: need > 0 ? "bell.badge.fill" : making ? "wand.and.stars" : "rectangle.inset.filled")
             if need > 0 {
                 Text("\(need)").monospacedDigit()
             } else if s.running > 0 {
@@ -78,9 +79,20 @@ struct MenuPanel: View {
                                 Text(session?.displayTitle ?? "Session").font(HUDFont.label(12, bold: true)).lineLimit(1)
                                 Text(session?.activityLine ?? "").font(HUDFont.label(11)).foregroundStyle(palette.warn).lineLimit(1)
                             }
+                            Spacer(minLength: 4)
+                            if let kind = session?.kind { Chip(text: kind.tag, tone: .accent2) }
+                        }
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            model.tab = .agents
+                            openStudio(openWindow)
                         }
                     }
                 }
+            }
+
+            ForEach(model.makeJobs.filter { $0.status == .working || $0.status == .ready }.prefix(2)) { job in
+                MakeMenuRow(job: job)
             }
 
             if s.hosts.contains(where: { !$0.isLive }) {
@@ -121,6 +133,43 @@ struct MenuPanel: View {
         .background(palette.background)
         .foregroundStyle(palette.text)
         .preferredColorScheme(.dark)
+    }
+}
+
+/// A page being made, or one that waits for approval.
+private struct MakeMenuRow: View {
+    let job: MakeJobSnapshot
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.palette) private var palette
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        let ready = job.status == .ready
+        Button {
+            model.tab = .make
+            openStudio(openWindow)
+        } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 8) {
+                    HUDIcon(name: "sparkle", tone: ready ? .warn : .accent, size: 16)
+                    Text(ready ? "READY TO INSTALL" : "MAKING A PAGE").font(HUDFont.display(11, .heavy)).tracking(1.2)
+                        .foregroundStyle(ready ? palette.warn : palette.accent)
+                    Spacer()
+                    if let cost = job.costUSD { Text(String(format: "$%.2f", cost)).font(HUDFont.mono(11)).foregroundStyle(palette.dim) }
+                }
+                Text(job.title ?? job.prompt).font(HUDFont.label(12, bold: true)).foregroundStyle(palette.text).lineLimit(1)
+                if ready {
+                    Text("Look at it and its code in the studio before it runs.").font(HUDFont.label(11)).foregroundStyle(palette.dim)
+                } else {
+                    ProgressView(value: job.progress).tint(palette.accent).controlSize(.small)
+                    Text(job.stageLabel).font(HUDFont.label(11)).foregroundStyle(palette.dim).lineLimit(1)
+                }
+            }
+            .padding(10)
+            .background(PaintedFrame(name: ready ? "panel-alert" : "row", tone: ready ? .warn : .accent))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }
 

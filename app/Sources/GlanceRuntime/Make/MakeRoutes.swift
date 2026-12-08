@@ -174,8 +174,11 @@ extension GlanceEngine {
     /// `$XDG_STATE_HOME/glance/make`, settings in `make.json` beside the config.
     func makePageMaker() -> PageMaker {
         let env = ProcessInfo.processInfo.environment
-        let state = env["GLANCE_MAKE_DIR"].flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0) } ?? PageMaker.defaultStateDirectory
-        let options = PageMaker.Options(stateDirectory: state, settingsURL: configURL.deletingLastPathComponent().appendingPathComponent("make.json"))
+        let state = self.options.makeStateDirectory
+            ?? env["GLANCE_MAKE_DIR"].flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0) } ?? PageMaker.defaultStateDirectory
+        var options = PageMaker.Options(stateDirectory: state, settingsURL: configURL.deletingLastPathComponent().appendingPathComponent("make.json"))
+        if let driver = self.options.makeDriver { options.driver = driver }
+        if let agents = self.options.makeAgents { options.agents = agents }
         var host = PageMaker.Host(widgetFolder: { [weak self] in self?.widgetManager.folder ?? URL(fileURLWithPath: "/nonexistent") })
         host.pagesChanged = { [weak self] in
             guard let self else { return }

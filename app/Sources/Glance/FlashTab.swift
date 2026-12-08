@@ -77,9 +77,10 @@ struct FlashTab: View {
     @ObservedObject private var session = FlashSession.shared
     @State private var selected: String?
     @State private var confirming = false
+    private var channel: AppPaths.FirmwareChannel { model.flashChannel }
 
     var body: some View {
-        let image = AppPaths.firmware
+        let image = AppPaths.firmware(channel)
         HStack(alignment: .top, spacing: 18) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
@@ -92,8 +93,11 @@ struct FlashTab: View {
                             PortRow(port: port, selected: selected == port.path, board: boardName(port.path)) { selected = port.path }
                         }
                     }
-                    HUDPanel(title: "2 · Flash") {
+                    ChannelPanel(channel: $model.flashChannel)
+                    HUDPanel(title: "3 · Flash", tone: channel == .preview ? .warn : .accent) {
                         if let image {
+                            Fact(key: "Firmware", value: "\(channel == .stable ? "Stable" : "Preview") \(AppPaths.firmwareVersion(channel) ?? "")",
+                                 tone: channel == .preview ? .warn : nil)
                             Fact(key: "Image", value: image.lastPathComponent, mono: true)
                             Fact(key: "Size", value: fileSize(image))
                             Fact(key: "Offset", value: "0x0 (bootloader, partitions and app)", mono: true)
@@ -101,7 +105,7 @@ struct FlashTab: View {
                             Text("The firmware image is missing from this build.").foregroundStyle(palette.danger)
                         }
                         HStack(spacing: 10) {
-                            Button("Flash Glance firmware") { confirming = true }
+                            Button(channel == .stable ? "Flash Glance firmware" : "Flash preview firmware") { confirming = true }
                                 .buttonStyle(HUDButtonStyle(tone: .warn))
                                 .disabled(selected == nil || image == nil || session.phase == .running)
                             if session.phase == .running {
@@ -113,7 +117,7 @@ struct FlashTab: View {
                                 if let selected, let image { session.start(engine: model.engine, port: selected, image: image) }
                             }
                         } message: {
-                            Text("Everything on the board is replaced by the Glance firmware. This takes about a minute; do not unplug it.")
+                            Text("Everything on the board is replaced by the Glance \(channel == .stable ? "" : "preview ")firmware \(AppPaths.firmwareVersion(channel) ?? ""). This takes about a minute; do not unplug it.")
                         }
                         Text("If it cannot connect: hold BOOT on the board, tap RST, release BOOT, and try again.")
                             .font(HUDFont.label(11)).foregroundStyle(palette.dim)
@@ -140,6 +144,47 @@ struct FlashTab: View {
     private func fileSize(_ url: URL) -> String {
         let bytes = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) ?? 0
         return String(format: "%.0f KB", Double(bytes) / 1024)
+    }
+}
+
+/// Stable or preview, with what the difference means.
+private struct ChannelPanel: View {
+    @Binding var channel: AppPaths.FirmwareChannel
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        HUDPanel(title: "2 · Choose the firmware") {
+            HStack(alignment: .top, spacing: 12) {
+                option(.stable, title: "Stable", text: "What most boards run. Pages, touch, agents and the deck, over USB.")
+                option(.preview, title: "Preview", text: "Adds full-colour photos and video (JPEG), a faster line and Wi-Fi. Passes the test suites, but has not run on a real board yet.")
+            }
+            if channel == .preview {
+                Text("If the preview misbehaves, flash Stable again: a board cannot be bricked this way. Wi-Fi and photos as JPEG need the preview.")
+                    .font(HUDFont.label(11)).foregroundStyle(palette.warn)
+            }
+        }
+    }
+
+    private func option(_ c: AppPaths.FirmwareChannel, title: String, text: String) -> some View {
+        let on = channel == c
+        let available = AppPaths.firmware(c) != nil
+        return Button { channel = c } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Image(systemName: on ? "largecircle.fill.circle" : "circle").foregroundStyle(on ? palette.accent : palette.dim)
+                    Text(title.uppercased()).font(HUDFont.display(13, .heavy)).tracking(1.2).foregroundStyle(on ? palette.accent : palette.text)
+                    Spacer()
+                    Text(available ? (AppPaths.firmwareVersion(c) ?? "") : "missing").font(HUDFont.mono(11)).foregroundStyle(palette.dim)
+                }
+                Text(text).font(HUDFont.label(11)).foregroundStyle(palette.dim).fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .background(PaintedFrame(name: on ? "panel-hi" : "row", tone: on ? (c == .preview ? .warn : .accent) : .dim))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!available)
     }
 }
 

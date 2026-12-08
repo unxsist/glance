@@ -20,6 +20,8 @@ public struct WirelessHostStatus: Equatable, Sendable {
     /// Boards with a pairing key on this host.
     public var pairedBoards: [String] = []
     public var stats = WirelessHost.Stats()
+
+    public init() {}
 }
 
 /// One board's wireless side, for UIs (`GlanceEngine.wirelessInfo`).

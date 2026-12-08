@@ -1,5 +1,6 @@
 #if canImport(AppKit) && canImport(SwiftUI)
 import AppKit
+import Combine
 import GlanceCockpit
 import GlanceControl
 import GlanceCore
@@ -25,6 +26,15 @@ final class AppModel: ObservableObject {
     @Published private(set) var ports: [SerialDevice] = []
     @Published private(set) var config: GlanceConfig
     @Published private(set) var pages: [PageInfo] = []
+    @Published private(set) var wall: WallSnapshot?
+    @Published private(set) var wireless: [BoardWirelessInfo] = []
+    @Published private(set) var wirelessHost = WirelessHostStatus()
+    @Published private(set) var makeJobs: [MakeJobSnapshot] = []
+    @Published private(set) var madePages: [MadePage] = []
+    /// What each board was last sent by dropping a file on it.
+    @Published var sent: [String: SentMedia] = [:]
+    /// The Flash tab's firmware choice; stable unless someone picks preview.
+    @Published var flashChannel = AppPaths.FirmwareChannel.stable
     @Published var selectedBoard: String?
     @Published var tab: StudioTab = .boards
 
@@ -33,6 +43,13 @@ final class AppModel: ObservableObject {
     private var feeds: [String: MirrorFeed] = [:]
     private var observation: EngineObservation?
     private var cockpitRefreshPending = false
+    /// deck.json and its approvals, for the Deck tab.
+    private(set) var deck: DeckModel!
+    private var deckSink: AnyCancellable?
+    var deckPendingApprovals: Int { deck?.pending.count ?? 0 }
+    private var makeRefreshPending = false
+    private var makeObserver: UUID?
+    private var wirelessTimer: Timer?
 
     init(launch: LaunchOptions) {
         self.launch = launch
@@ -43,6 +60,7 @@ final class AppModel: ObservableObject {
             o.cockpit = CockpitStore.sample()
             o.controlPort = 0
             o.serial = !launch.capture
+            Demo.configure(&o, launch: launch)
         }
         o.widgetFolder = launch.widgetFolder
         o.extraPages = [ScreenMirror.factory]
@@ -58,11 +76,23 @@ final class AppModel: ObservableObject {
         observation = engine.observe(on: .main) { [weak self] changes in
             MainActor.assumeIsolated { self?.apply(changes) }
         }
+        makeObserver = engine.maker.observe { [weak self] in
+            DispatchQueue.main.async { MainActor.assumeIsolated { self?.scheduleMakeRefresh() } }
+        }
+        // Signal and link state change without an engine event of their own.
+        wirelessTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.refreshWireless() }
+        }
+        deck = DeckModel(engine: engine)
+        deckSink = deck.objectWillChange.sink { [weak self] _ in self?.objectWillChange.send() }
         refreshAll()
+        refreshMake()
         selectedBoard = boards.first(where: \.identified)?.id
     }
 
     func stop() {
+        wirelessTimer?.invalidate()
+        if let makeObserver { engine.maker.removeObserver(makeObserver) }
         observation?.cancel()
         engine.stop()
     }
@@ -79,7 +109,33 @@ final class AppModel: ObservableObject {
         ports = SerialDevice.sortedForDisplay(engine.serialPorts)
         config = engine.configuration
         pages = engine.availablePages
+        wall = engine.wall
+        refreshWireless()
         for b in boards { feed(b.id).update(engine.frame(of: b.id)) }
+    }
+
+    func refreshWireless() {
+        let w = engine.wirelessBoards
+        if w != wireless { wireless = w }
+        let h = engine.wirelessHostStatus
+        if h != wirelessHost { wirelessHost = h }
+    }
+
+    /// Jobs report every step of the agent; the window follows at 4 Hz.
+    private func scheduleMakeRefresh() {
+        guard !makeRefreshPending else { return }
+        makeRefreshPending = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+            self?.makeRefreshPending = false
+            self?.refreshMake()
+        }
+    }
+
+    func refreshMake() {
+        let jobs = engine.maker.snapshots()
+        if jobs != makeJobs { makeJobs = jobs }
+        let made = engine.maker.madeWidgets().map(MadePage.init)
+        if made != madePages { madePages = made }
     }
 
     private func apply(_ changes: Set<EngineChange>) {
@@ -95,11 +151,15 @@ final class AppModel: ObservableObject {
                 if selectedBoard == nil || !boards.contains(where: { $0.id == selectedBoard }) {
                     selectedBoard = boards.first(where: \.identified)?.id
                 }
+                let w = engine.wall
+                if w != wall { wall = w }
+                refreshWireless()
             case .cockpit:
                 scheduleCockpitRefresh()
             case .widgets:
                 widgets = engine.widgets
                 pages = engine.availablePages
+                refreshMake()
             case .settings:
                 config = engine.configuration
             case .flash:

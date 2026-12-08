@@ -58,6 +58,9 @@ if [ -f "$ROOT/docs/flash/preview/manifest.json" ]; then
 fi
 find "$ROOT/widgets/examples" -maxdepth 1 -type f -exec cp {} "$RES/Widgets/examples/" \;
 cp "$ROOT/widgets/glance.ts" "$RES/Widgets/glance.ts"
+# The photo `--demo` drops on a board.
+mkdir -p "$RES/Demo"
+cp "$ROOT/docs/img/screens/sample-media/01-hero.png" "$RES/Demo/photo.png"
 
 # Ad-hoc signature: Apple Silicon refuses to run unsigned code. The tools in
 # Contents/MacOS are signed first, then the bundle seals them.

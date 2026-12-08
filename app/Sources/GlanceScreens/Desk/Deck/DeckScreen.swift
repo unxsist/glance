@@ -104,6 +104,11 @@ public final class DeckScreen: Screen {
 
     public func setPressed(_ point: Point?) { pressed = point }
 
+    /// The deck file was just written (by an editor in this process): every
+    /// deck re-reads it the next time it draws, instead of within two
+    /// seconds. Pair it with a redraw of the boards showing the deck.
+    public static func fileChanged() { DeckSource.generation &+= 1 }
+
     // MARK: Keys
 
     static func keyID(page: Int, slot: Int, _ key: DeckKey) -> String { "\(page).\(slot)|\(key.fingerprint)" }

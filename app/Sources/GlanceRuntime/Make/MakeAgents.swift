@@ -308,6 +308,12 @@ public struct MakeAgentInfo: Equatable, Sendable {
     public var version: String?
     public var installed: Bool { path != nil }
 
+    public init(kind: MakeAgentKind, path: String? = nil, version: String? = nil) {
+        self.kind = kind
+        self.path = path
+        self.version = version
+    }
+
     /// Looks for `claude` and `codex` where widgets look for tools (so a GUI
     /// app finds them too) and asks each for its version.
     public static func detect(finder: InterpreterFinder = InterpreterFinder()) -> [MakeAgentInfo] {
