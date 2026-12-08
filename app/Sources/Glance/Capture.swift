@@ -55,10 +55,9 @@ final class CaptureRun {
         }
 
         // A photo dropped on a board, in full colour.
-        if let photo = AppPaths.demoPhoto, let board = model.liveBoards.first(where: { $0.name == "Shelf" }) ?? model.liveBoards.first {
+        if let photo = AppPaths.demoPhoto, let board = model.liveBoards.first {
             model.tab = .boards
-            // No inspector: two boards side by side, the photo on the second.
-            model.selectedBoard = nil
+            model.selectedBoard = board.id
             MediaSender.send(photo, to: board, look: .colour, model: model)
             await sleep(3)
             await step("studio-boards-picture", window: window)

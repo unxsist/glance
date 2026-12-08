@@ -132,14 +132,26 @@ extension SelfTest {
         let session = "doctor-\(getpid())"
         let start = #"{"hook_event_name": "SessionStart", "session_id": "\#(session)", "cwd": "/tmp/doctor-project", "source": "startup"}"#
         let prompt = #"{"hook_event_name": "UserPromptSubmit", "session_id": "\#(session)", "cwd": "/tmp/doctor-project", "prompt": "check the self-test"}"#
+        // The plain report first (no stdin), then the hook as Claude Code runs it.
+        let direct = runSpinning(tool, ["agent", "report", "--agent", "codex", "--session", session + "-direct", "--event", "prompt",
+                                        "--prompt", "self-test", "--directory", "/tmp/doctor-project"], environment: env)
+        var hookEnv = env
+        let hookLog = dir.appendingPathComponent("hook.log")
+        hookEnv["GLANCE_HOOK_LOG"] = hookLog.path
         let t = Date()
-        let a = runSpinning(tool, ["hook", "claude"], environment: env, input: Data(start.utf8))
-        let b = runSpinning(tool, ["hook", "claude"], environment: env, input: Data(prompt.utf8))
+        let a = runSpinning(tool, ["hook", "claude"], environment: hookEnv, input: Data(start.utf8))
+        let b = runSpinning(tool, ["hook", "claude"], environment: hookEnv, input: Data(prompt.utf8))
+        let took = ms(since: t)
         let list = runSpinning(tool, ["agent", "list"], environment: env)
-        let row = list.output.split(separator: "\n").first { $0.contains(session) }.map(String.init)
+        let rows = list.output.split(separator: "\n").map(String.init)
+        let row = rows.first { $0.contains(session) && !$0.contains("-direct") }
+        let directRow = rows.first { $0.contains(session + "-direct") }
+        line(direct.status == 0 && directRow != nil ? .ok : .fail, "hooks",
+             "glancectl agent report reached the engine: " + (directRow.map { $0.replacingOccurrences(of: "\t", with: " | ") } ?? "NOT listed (exit \(direct.status) \(direct.output.prefix(200)))"))
+        let logged = ((try? String(contentsOf: hookLog, encoding: .utf8)) ?? "").split(separator: "\n").map { String($0.split(separator: " ").dropFirst().joined(separator: " ")) }
         line(a.status == 0 && b.status == 0 && row != nil ? .ok : .fail, "hooks",
-             "glancectl hook claude (SessionStart, UserPromptSubmit) reached the engine in \(ms(since: t)): "
-             + (row.map { $0.replacingOccurrences(of: "\t", with: " | ") } ?? "session NOT listed (\(list.output.prefix(200)))"))
+             "glancectl hook claude (SessionStart, UserPromptSubmit) in \(took): "
+             + (row.map { $0.replacingOccurrences(of: "\t", with: " | ") } ?? "session NOT listed; exit \(a.status)/\(b.status), output \(a.output.prefix(120))\(b.output.prefix(120)), hook log: \(logged.joined(separator: "; "))"))
         let remove = runSpinning(tool, ["hooks", "uninstall", "claude", "--settings", settings.path, "--yes"], environment: env)
         let after = (try? String(contentsOf: settings, encoding: .utf8)) ?? ""
         let left = after.contains("\"\(tool)\"")

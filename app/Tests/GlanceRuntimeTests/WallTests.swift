@@ -153,6 +153,16 @@ final class WallEngineTests: XCTestCase {
         return (e, ids)
     }
 
+    /// These depend on the engine's real-time pacing (link timings, idle
+    /// times, the alert's 1.6 s). On the 3-core macOS CI runner they fail
+    /// at random places (a board briefly \"missing\", a slow link that is
+    /// not slower); they run on Linux CI and on a Mac outside CI.
+    func skipOnTheMacRunner() throws {
+        #if os(macOS)
+        if ProcessInfo.processInfo.environment["CI"] != nil { throw XCTSkip("timing-sensitive; unreliable on the macOS CI runner") }
+        #endif
+    }
+
     func role(_ e: GlanceEngine, _ id: String) -> String? { e.wall?.boards.first { $0.id == id }?.role }
 
     func testASpanningPageIsRenderedOnceAndCutPerBoard() throws {
@@ -183,6 +193,7 @@ final class WallEngineTests: XCTestCase {
     }
 
     func testASlowLinkKeepsTheWallInStep() throws {
+        try skipOnTheMacRunner()
         // The first board at the base line rate, the others at 2 Mbaud.
         let made = Locked(0)
         let (e, ids) = wall(3, sync: .barrier) { o in
@@ -282,6 +293,7 @@ final class WallEngineTests: XCTestCase {
     }
 
     func testCompanionOpensTheSessionNextToTheList() throws {
+        try skipOnTheMacRunner()
         let store = CockpitStore.sample()
         let (e, ids) = wall(2, cockpit: store)
         let ref = try XCTUnwrap(store.state.sessions.keys.sorted { $0.description < $1.description }.first)
@@ -319,6 +331,7 @@ final class WallEngineTests: XCTestCase {
     }
 
     func testARequestTakesAFreeBoardNearTheUser() throws {
+        try skipOnTheMacRunner()
         let store = CockpitStore()
         let (e, ids) = wall(3, cockpit: store)
         XCTAssertTrue(e.showWallPage("wall-clock"))
@@ -349,6 +362,7 @@ final class WallEngineTests: XCTestCase {
     }
 
     func testRequestsSkipPinnedBoardsAndNeedAWall() throws {
+        try skipOnTheMacRunner()
         let store = CockpitStore()
         let (e, ids) = wall(3, cockpit: store)
         e.updateWall { $0.pinned = [ids[2]] }

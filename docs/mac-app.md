@@ -16,9 +16,10 @@ The script downloads the latest release to `~/Applications`, signs it on your Ma
 
 ## Menu bar
 
-The icon shows how many agents are running. When an agent is waiting on you (a permission or a question), it changes to a bell with that count. Click the icon to open the panel:
+The icon shows how many agents are running. When an agent is waiting on you (a permission or a question), it changes to a bell with that count; while a page is being made it shows a wand. Click the icon to open the panel:
 
-- running agents, agents that need you, and what each one is waiting for;
+- running agents, agents that need you (with which agent: OpenCode, Claude Code or Codex), and what each one is waiting for;
+- a page being made, with its progress, or **Ready to install** when it waits for you;
 - hosts that are not reachable;
 - every board with its page (pick one to jump to it) and its brightness;
 - **Studio**, **+ Virtual board** and **Quit**.
@@ -27,7 +28,7 @@ The icon shows how many agents are running. When an agent is waiting on you (a p
 
 ## The studio
 
-Open it from the menu bar. It has six tabs.
+Open it from the menu bar. Its tabs:
 
 **Boards.** Each board is a live mirror inside the board's bezel. Click a mirror to touch the board, and drag across it to swipe. Prev, Next and the page menu change pages, and Boot restarts the board. Select a board to open its inspector, where you can:
 
@@ -37,15 +38,41 @@ Open it from the menu bar. It has six tabs.
 - turn it upside down;
 - turn on auto-dim from the light sensor.
 
+Drop a picture (PNG, JPEG, HEIC, GIF, ...) or a video (MP4, MOV) on a mirror to show it on that board's canvas page. **Colour** sends it as it is (as JPEG to boards with firmware 0.2 or later, about 10 KB a picture); **Holo** posterises it into the board's theme colours, which is cheaper still and matches the other pages. Videos are decoded by macOS and paced to what the board's link carries; **Stop** or a swipe on the board ends them.
+
 **+ Virtual board** adds an on-screen board that behaves like a real one, which is handy for trying pages and widgets.
 
-**Agents.** Shows the OpenCode hosts (this Mac and any paired machines), every session, and a **Needs you** list. From that list you can allow, always allow or deny a permission, or open a question in OpenCode. To pair another machine, start OpenCode there with `opencode service set hostname 0.0.0.0`, get a code with `glance-watch pair-code`, and enter the address and code here.
+| | |
+|---|---|
+| ![Boards](img/mac/studio-boards.png) | ![A photo dropped on a board](img/mac/studio-boards-picture.png) |
+
+**Wall.** Boards hung next to each other act as one screen ([wall.md](wall.md)). The tab shows the wall as the boards draw it, each in its bezel and the right way up. Move the spacing slider while the **Test card** is up until its lines run straight across the bezels. **Arrange by tapping** makes every board show TAP: tap them left to right, top row first. **Identify** shows each board's name and place. Pick the wall page (each board its own, panoramic clock, wall pulse, wall rain, wall media), turn boards over, pin a board so it keeps its own pages, and choose what happens when an agent needs you. Without a wall, the tab offers to make one from the boards you pick.
+
+| | |
+|---|---|
+| ![A wall of three showing the wall pulse](img/mac/studio-wall-span.png) | ![Arranging by tapping](img/mac/studio-wall-arrange.png) |
+
+**Wi-Fi.** Boards with the preview firmware can run from any charger ([wireless.md](wireless.md)). Plug one in, type the network name and password, and press **Send to board**: the password goes over the USB cable to the board and nowhere else (the app does not keep, log or save it, and the field empties as soon as it is sent). The tab lists the boards on Wi-Fi with their signal, state, network, address and pairing, and lets you **Forget network** (the board turns Wi-Fi off) or **Unpair** a lost board (this Mac stops accepting it).
+
+![Wi-Fi](img/mac/studio-wifi.png)
+
+**Agents.** Shows every session from OpenCode, Claude Code and Codex (each marked with its agent), the hosts, and a **Needs you** list. From that list you can allow, always allow or deny a permission, or open a question in OpenCode. **Agent hooks** shows whether the `claude` and `codex` CLIs are installed and whether Glance's hooks are in their settings; **Install…** and **Remove…** show the exact change to `~/.claude/settings.json` or `~/.codex` as a diff before writing it, keep the rest of your settings and leave a backup next to each file. To pair another machine, start OpenCode there with `opencode service set hostname 0.0.0.0`, get a code with `glance-watch pair-code`, and enter the address and code here.
 
 | | |
 |---|---|
 | ![Agents](img/mac/studio-agents.png) | ![Agents, amber theme](img/mac/studio-agents-amber.png) |
 
-**Flash.** Puts the Glance firmware on a new board. Pick the serial port (the CYD's CH340 shows up as `/dev/cu.usbserial-…` or `/dev/cu.wchusbserial…`) and press **Flash Glance firmware**. The firmware is bundled with the app. The tab shows progress and the full flasher log. If the board does not connect, hold BOOT, tap RST, release BOOT and try again.
+**Make a page.** Describe a page and your own coding agent (Claude Code or Codex, with your own sign-in) writes it as a widget ([make.md](make.md)). The cost limit and what it will cost at most are shown before you start. While it works you see its steps and drafts; when it is done you see the page in all three themes, what the code does (the programs it runs, the hosts it talks to, what it writes) and the code itself. Nothing runs as a page until you press **Install**, which approves exactly that code (by its hash); code that needs care asks you to tick that you read it. **Change** on a made page starts a refinement.
+
+![A made page waiting for approval](img/mac/studio-make-ready.png)
+
+**Deck.** The keys of the deck page as they look on the board, with a live mirror of a board that shows it. Select a key to change its label, icon, colour and what it does (a page, a URL, an app, a key chord, typed text, a media key, a command), move it, or add pages; changes are written to `deck.json` and show on the boards at once. Keys that run something on your Mac wait for approval: the **Waiting for your approval** list shows exactly what each one runs, and **Allow** approves it (approvals are kept outside the config folder). **Open the file** opens `deck.json` in your editor.
+
+![Editing a deck key](img/mac/studio-deck-edit.png)
+
+**Flash.** Puts the Glance firmware on a new board. Pick the serial port (the CYD's CH340 shows up as `/dev/cu.usbserial-…` or `/dev/cu.wchusbserial…`), choose the firmware and press **Flash**. **Stable** is what most boards run; **Preview** adds full-colour photos and video, a faster line and Wi-Fi, and passes the test suites but has not run on a real board yet (flash Stable again if it misbehaves). Both are bundled with the app. The tab shows progress and the full flasher log. If the board does not connect, hold BOOT, tap RST, release BOOT and try again.
+
+![Flash, preview firmware chosen](img/mac/studio-flash-preview.png)
 
 **Agent access.** Covers three things:
 
@@ -89,27 +116,36 @@ Capture only runs while a board is showing the page, and it stops a few seconds 
 ## Self-test
 
 ```sh
-~/Applications/Glance.app/Contents/MacOS/Glance --doctor [--doctor-out DIR]
+~/Applications/Glance.app/Contents/MacOS/Glance --doctor [--doctor-out DIR] [--doctor-live]
 ```
 
 Each check prints one line, marked `ok`, `info`, `warn` or `FAIL`. It checks:
 
 - the app's version, commit and signature, and the system;
-- the bundled assets, fonts, firmware and widget examples;
-- whether `glancectl` and `glanced` are on your PATH;
+- the bundled assets, fonts, both firmware images (stable and preview, with their versions) and widget examples;
+- whether `glancectl` and `glanced` are on your PATH, and that the bundled copies run;
 - the config;
 - serial devices;
 - the local OpenCode server and each paired host (each probed with a timeout);
 - the control API;
 - the widgets and their runtimes;
-- the Screen Recording permission and the login item.
+- the Screen Recording permission and the login item;
+- the widget sandbox (`sandbox-exec`): a confined script may write its own folder, may not write elsewhere and can read; then `glanced widget-check` on a bundled example;
+- the hook installer on throwaway copies of Claude Code and Codex settings: install, detect, idempotent, your own settings kept, backup, remove;
+- pictures through ImageIO (a JPEG and a HEIC it writes and reads back, colours checked);
+- the desk actions' AppleScript (text and key names reach `osascript` as one argument) and the volume probe the deck's volume key reads;
+- the now-playing poll, and that it did not start Music or Spotify.
 
-It then runs the engine for real: a virtual board must go live, send frames and change page on a swipe, and the control API must accept a card and return a screenshot. The board's frame is saved as `doctor-board.png` (in DIR, or the temp folder). The command exits with status 1 if anything failed. The app's log is `~/Library/Logs/Glance/glance.log`.
+It then runs the engine for real: a virtual board must go live, send frames and change page on a swipe, and the control API must accept a card and return a screenshot. With that engine it also checks the bundled `glancectl` as an agent runs it (`hooks install` into a throwaway settings file, `hook claude` with a session start and a prompt, the session listed, `hooks uninstall`), a photo dropped on the board (in colour it must arrive as JPEG; in holo), a short video it writes with AVFoundation and plays back, and a board on Wi-Fi: a stand-in (the firmware's model on the real wireless code) finds the listener, passes the pairing handshake and receives encrypted frames. The board's frame is saved as `doctor-board.png` (in DIR, or the log folder). The command exits with status 1 if anything failed. Nothing touches your agent settings, your config or your players.
+
+`--doctor-live` adds the checks that change something for a moment and put it back: the volume key (down, then restored), the mute key (twice), opening an app and a file (both quit again), a key press through System Events (needs the Accessibility permission), and Wi-Fi discovery by broadcast with the listener on every interface. CI runs it on every push.
+
+The app's log is `~/Library/Logs/Glance/glance.log`.
 
 Other flags:
 
-- `--demo` runs on sample agents with two virtual boards and a throwaway config.
-- `--studio TAB` opens the studio at launch.
+- `--demo` runs on sample agents with virtual boards (three as a wall, one on Wi-Fi), a sample deck, a page being made by a scripted agent, and a throwaway config.
+- `--studio TAB` opens the studio at launch (boards, wall, wifi, agents, make, deck, widgets, flash, access, settings).
 - `--version` prints the version.
 
 ## Building
@@ -121,12 +157,12 @@ scripts/build-app.sh        # dist/Glance.app and dist/Glance.app.tar.gz
 On a Mac this uses the local toolchain. On Linux it cross-compiles with a Darwin Swift SDK and signs with `rcodesign`. The bundle holds:
 
 - `Contents/MacOS`: `Glance`, `glancectl` and `glanced`;
-- `Contents/Resources`: the runtime assets, the studio's fonts and bezel, the firmware (`Firmware/`) and the example widgets (`Widgets/`).
+- `Contents/Resources`: the runtime assets, the studio's fonts and bezel, the firmware (`Firmware/` stable, `Firmware/preview/` preview), the example widgets (`Widgets/`) and the demo's photo (`Demo/`).
 
 CI (`.github/workflows/ci.yml`) runs on every push:
 
 - Linux: builds, runs the tests and the protocol conformance test.
-- macOS (the newest runner image): builds and tests natively, builds the bundle, verifies its signature, runs `--doctor`, then launches the app with `--demo --capture` to screenshot every studio tab and the menu bar panel. The screenshots (`macos-screens`) and the bundle (`Glance.app`) are uploaded as artifacts.
+- macOS (the newest runner image): builds and tests natively, builds the bundle, verifies its signature, runs `--doctor --doctor-live`, then launches the app with `--demo --capture` to screenshot every studio tab, the states above (a wall spanning a page and being arranged, a page waiting for approval, a deck key being edited, a dropped photo, the preview firmware) and the menu bar panel. The screenshots (`macos-screens`) and the bundle (`Glance.app`) are uploaded as artifacts.
 
 ## Releasing
 
@@ -147,4 +183,4 @@ gh release create v0.2.0 Glance.app.tar.gz
 
 ## Screenshots
 
-The images on this page come from CI. The macOS job launches the bundle with `--demo --capture DIR`, which uses sample agents, two virtual boards (Desk and Shelf) and a throwaway config. At each step the app saves AppKit's own rendering of the window, and `.github/scripts/capture.sh` takes a real `screencapture` of the runner's 1024x768 display next to it. A status item click sent from inside the app does not open the menu bar panel on the runner, so `menubar.png` is the same panel drawn in an offscreen window.
+The images on this page come from CI. The macOS job launches the bundle with `--demo --capture DIR`, which uses sample agents, three virtual boards hung as a wall (Desk, Shelf, Side), a board on Wi-Fi (Kitchen, a stand-in on the real wireless code over loopback), a sample deck, pages made by a scripted agent through the real check and approval, and a throwaway config. At each step the app saves AppKit's own rendering of the window, and `.github/scripts/capture.sh` takes a real `screencapture` of the runner's 1024x768 display next to it. A status item click sent from inside the app does not open the menu bar panel on the runner, so `menubar.png` is the same panel drawn in an offscreen window.
