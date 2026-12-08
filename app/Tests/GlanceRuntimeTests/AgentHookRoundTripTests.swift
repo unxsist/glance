@@ -64,6 +64,25 @@ final class AgentHookRoundTripTests: XCTestCase {
         return Data(ControlJSON.object(p).serialized().utf8)
     }
 
+    /// What Glance's OpenCode plugin hands to `glancectl hook opencode`
+    /// (OpenCode 2.4.5 events, trimmed).
+    func opencode(_ type: String, session: String = "ses_oc1", _ data: [String: ControlJSON] = [:]) -> Data {
+        var d = data
+        d["sessionID"] = .string(session)
+        let p: ControlJSON = [
+            "hook_event_name": .string(type), "server": ["pid": 4242, "version": "2.4.5"],
+            "event": ["id": .string("evt_\(UUID().uuidString)"), "type": .string(type), "location": ["directory": "/home/dev/oproj"], "data": .object(d)],
+        ]
+        return Data(p.serialized().utf8)
+    }
+
+    func shellPermission(_ command: String, save: [ControlJSON] = ["echo *"]) -> Data {
+        opencode("permission.asked", [
+            "id": "per_1", "action": "shell", "resources": [.string(command)], "save": .array(save),
+            "source": ["type": "tool", "messageID": "msg_1", "id": "call_1"],
+        ])
+    }
+
     func runner(_ adapter: HookAdapter, env: [String: String]? = nil) -> HookRunner {
         let client = self.client!
         return HookRunner(adapter: adapter, environment: env ?? attended, connect: { client })
@@ -146,6 +165,70 @@ final class AgentHookRoundTripTests: XCTestCase {
         let out = try XCTUnwrap(result.current)
         XCTAssertEqual(out.outcome, "decided: deny")
         XCTAssertEqual(try ControlJSON.parse(out.stdout)["hookSpecificOutput"]?["decision"]?["behavior"]?.string, "deny")
+    }
+
+    func testOpenCodeAllowByTappingTheBoard() throws {
+        XCTAssertEqual(runner(OpenCodeHook(), env: [:]).run(input: opencode("session.inbox.enqueued", ["item": ["type": "user", "payload": ["text": "tidy up"]]])).outcome, "reported")
+        let (done, result) = start(runner(OpenCodeHook(), env: [:]), shellPermission("echo tidy"))
+        XCTAssertTrue(eventually { self.pendingPermission("opencode") != nil }, "the request reached the board")
+        XCTAssertEqual(pendingPermission("opencode")?.options, [.once, .always, .reject], "OpenCode offered a pattern to remember")
+        XCTAssertEqual(pendingPermission("opencode")?.detail, "echo tidy")
+        XCTAssertTrue(eventually { self.engine.board(self.board)?.attention == 1 })
+
+        openRequest()
+        tapUntilAnswered(Point(118, 212), result)
+        wait(for: [done], timeout: 20)
+        let out = try XCTUnwrap(result.current)
+        XCTAssertEqual(out.outcome, "decided: allow")
+        // The plugin does exactly this, through OpenCode's own API.
+        let op = try ControlJSON.parse(out.stdout)
+        XCTAssertEqual(op["op"]?.string, "permission.reply")
+        XCTAssertEqual(op["sessionID"]?.string, "ses_oc1")
+        XCTAssertEqual(op["requestID"]?.string, "per_1")
+        XCTAssertEqual(op["decision"]?.string, "once")
+        XCTAssertNil(pendingPermission("opencode"))
+        let session = try XCTUnwrap(store.state.session(SessionRef(host: "opencode", id: "ses_oc1")))
+        XCTAssertEqual(session.kind, .openCode)
+        XCTAssertEqual(session.projectName, "oproj")
+    }
+
+    func testOpenCodeAlwaysAndAnswerFromTheBoard() async throws {
+        let (allowed, permission) = start(runner(OpenCodeHook(), env: [:]), shellPermission("echo tidy"))
+        XCTAssertTrue(eventually { self.pendingPermission("opencode") != nil })
+        try await store.reply(to: XCTUnwrap(pendingPermission("opencode")), .always)
+        await fulfillment(of: [allowed], timeout: 10)
+        XCTAssertEqual(try ControlJSON.parse(XCTUnwrap(permission.current).stdout)["decision"]?.string, "always")
+
+        let form: ControlJSON = [
+            "id": "frm_1", "sessionID": "ses_oc1", "title": "Questions", "metadata": ["kind": "question", "tool": ["id": "call_q"]],
+            "fields": [["key": "q0", "title": "Runner", "description": "Which test runner?", "type": "string", "options": [["value": "vitest", "label": "vitest"], ["value": "jest", "label": "jest"]]]],
+        ]
+        let (answered, question) = start(runner(OpenCodeHook(), env: [:]), opencode("form.created", ["form": form]))
+        XCTAssertTrue(eventually { self.store.state.attention.count == 1 })
+        guard case .question(let asked)? = store.state.attention.first else { return XCTFail("no question") }
+        try await store.answer(asked, choosing: ["jest"])
+        await fulfillment(of: [answered], timeout: 10)
+        let op = try ControlJSON.parse(XCTUnwrap(question.current).stdout)
+        XCTAssertEqual(op["op"]?.string, "form.reply")
+        XCTAssertEqual(op["formID"]?.string, "frm_1")
+        XCTAssertEqual(op["answer"]?["q0"]?.string, "jest")
+    }
+
+    func testOpenCodeSessionItsServerAlreadyShowsIsLeftToThatCopy() throws {
+        // The cockpit follows this OpenCode server over its API and has the session.
+        let followed = SessionRef(host: "local", id: "ses_oc1")
+        store.update {
+            var host = HostState(id: "local", name: "This Mac", isLocal: true)
+            host.connection = .live
+            $0.hosts.append(host)
+            $0.sessions[followed] = CockpitSession(ref: followed, createdAt: Date())
+        }
+        let started = Date()
+        let out = runner(OpenCodeHook(), env: [:]).run(input: shellPermission("echo tidy"))
+        XCTAssertEqual(out.stdout, "", "the plugin does nothing: the server copy has the request")
+        XCTAssertEqual(out.outcome, "no board: elsewhere")
+        XCTAssertLessThan(Date().timeIntervalSince(started), 2, "and does not wait")
+        XCTAssertNil(store.state.session(SessionRef(host: "opencode", id: "ses_oc1")), "one tile, not two")
     }
 
     func testQuestionAnsweredOnTheBoard() async throws {
