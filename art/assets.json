@@ -43,7 +43,13 @@
   "keys/key_pressed.png": "keys/key_pressed.png",
   "keys/art_bezel.png": "keys/art_bezel.png",
   "keys/lcd.png": "keys/lcd.png",
-  "keys/knob.png": "keys/knob.png"
+  "keys/knob.png": "keys/knob.png",
+  "pet/pet_ref.png": "pet/pet_ref.png",
+  "pet/pet_a.png": "pet/pet_a.png",
+  "pet/pet_b.png": "pet/pet_b.png",
+  "pet/pet_c.png": "pet/pet_c.png",
+  "pet/pet_fx.png": "pet/pet_fx.png",
+  "pet/pet_z.png": "pet_z/pet_z.png"
  },
  "assets": [
   {
@@ -736,6 +742,149 @@
     48
    ],
    "trim": false
+  },
+  {
+   "kind": "sprites",
+   "src": "pet/pet_a.png",
+   "prefix": "pet-",
+   "sheets": {
+    "a": "pet/pet_a.png",
+    "b": "pet/pet_b.png",
+    "c": "pet/pet_c.png"
+   },
+   "cols": 4,
+   "rows": 2,
+   "size": [
+    116,
+    120
+   ],
+   "anchor": [
+    58,
+    118
+   ],
+   "body": 96,
+   "standing": [
+    "a0",
+    "a1",
+    "a2",
+    "a4",
+    "a5",
+    "b0",
+    "b1",
+    "b2",
+    "b3",
+    "b7",
+    "c4",
+    "c5"
+   ],
+   "frames": {
+    "idle": {
+     "cell": "a0"
+    },
+    "blink": {
+     "dim": "idle"
+    },
+    "look-left": {
+     "cell": "a1",
+     "like": "idle"
+    },
+    "look-right": {
+     "cell": "a2",
+     "like": "idle"
+    },
+    "work-1": {
+     "cell": "a4"
+    },
+    "work-2": {
+     "cell": "a5",
+     "like": "work-1"
+    },
+    "multi-1": {
+     "cell": "a6"
+    },
+    "multi-2": {
+     "cell": "a7",
+     "like": "multi-1"
+    },
+    "stare": {
+     "cell": "b0"
+    },
+    "tap-1": {
+     "cell": "b1"
+    },
+    "tap-2": {
+     "cell": "b2",
+     "like": "tap-1"
+    },
+    "knock-1": {
+     "cell": "b3"
+    },
+    "knock-2": {
+     "cell": "b4",
+     "like": "knock-1"
+    },
+    "wave-1": {
+     "cell": "b5"
+    },
+    "wave-2": {
+     "cell": "b6"
+    },
+    "point": {
+     "cell": "b7"
+    },
+    "crouch": {
+     "cell": "c0"
+    },
+    "jump": {
+     "cell": "c1"
+    },
+    "dizzy-1": {
+     "cell": "c2"
+    },
+    "dizzy-2": {
+     "cell": "c3"
+    },
+    "facepalm": {
+     "cell": "c4"
+    },
+    "salute": {
+     "cell": "c5"
+    },
+    "sleep-1": {
+     "cell": "c6"
+    },
+    "sleep-2": {
+     "cell": "c7"
+    }
+   },
+   "adjust": {
+    "a": 1.04
+   }
+  },
+  {
+   "kind": "sheet",
+   "src": "pet/pet_fx.png",
+   "prefix": "pet-fx-",
+   "cols": 2,
+   "rows": 2,
+   "sizes": [
+    16
+   ],
+   "names": [
+    "heart",
+    "",
+    "burst",
+    "spiral"
+   ]
+  },
+  {
+   "kind": "image",
+   "src": "pet/pet_z.png",
+   "out": "pet-fx-snore-16",
+   "size": [
+    16,
+    16
+   ]
   }
  ]
 }

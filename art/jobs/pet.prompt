@@ -1,0 +1,59 @@
+Look at ref_avatar_1.png, ref_avatar_4.png and ref_avatar_8.png first: they are three of the EXISTING approved agent portraits (painted helmets, faceted armour plates, glowing visors, greyscale). ref_mockup_b.jpg is the UI they live in. Paint THE GLANCE COMPANION: one small full-body character that stands on the desk screen and shows, by its pose alone, what the user's coding agents are doing. It belongs to the same family as the portraits and is painted with the same finish.
+
+THE CHARACTER (identical in every image and every pose of this job):
+- A compact armoured field unit, about two and a half heads tall: an OVERSIZED helmet on a short sturdy body. Proportions of a tough little mechanic, not of a baby and not of a toy.
+- Helmet: angular and faceted, built from flat machined plates with chamfered (45 degree cut) edges, like the helmets in the reference portraits. ONE wide horizontal VISOR BAND wraps the front of the helmet and is its only face: a dark glass band with a single glowing near-white light bar inside it. No eyes, no pupils, no mouth, no nose, no smile. All expression comes from the pose and from the light bar (bright and steady, narrowed, dark, broken into flickering segments).
+- One short swept-back antenna fin on the character's own right side of the helmet (the viewer's left), with a small glowing tip. It is the only asymmetry and never changes side.
+- Body: a small chest plate with one small rectangular status light, a wide armoured collar, chunky shoulder plates, short arms that end in big three-finger gauntlets, short thick legs in heavy boots with flat soles. Joints are dark flexible segments. No cape, no weapon, no tail, no wings, no ears, no wheels.
+- Attitude: dry, capable, a little impatient. It has charm, but it is NOT cute: no round cheeks, no big head-to-body baby proportions beyond what is described, no blushing, no sparkles in the eyes, no plush or vinyl-toy softness. Think of a veteran drone mechanic the size of a coffee mug.
+- It is an ORIGINAL design. It must not resemble any existing mascot, logo character, game character, film character or toy (in particular: no bean-shaped body with a visor, no round white robot with a black face screen and oval eyes, no arm cannon, no round ear discs).
+
+PAINTING RULES (identical for every pose):
+- GREYSCALE ONLY (pure greys, zero colour; the app tints it per theme). The character is shown on a NEAR-BLACK panel, so it must read against black: armour plates in MID greys (40 to 65 percent brightness) with crisp painted bevels lit from the top-left, a thin lighter rim light along the top and left outer edges of the silhouette, the darkest crevices no darker than 18 percent grey. The visor glass is dark (15 percent); the light bar in it, the antenna tip and the chest light are near-white and glowing with a short soft bloom.
+- Painted like a premium game character (the finish of the reference portraits), NOT flat vector, NOT cartoon clip-art, NOT pixel art, NOT photo-real, NOT a 3D render with studio reflections.
+- It is shown only 96 pixels tall: BOLD simple shapes, strong value contrast, few and large details, thick limbs, big hands. No thin lines, no small rivets, no panel-line clutter.
+- The character faces the viewer (the style bible's "no perspective" rule applies to UI parts; a character may turn its head and move its limbs naturally, but there is no camera tilt and no dramatic foreshortening unless a pose asks for it).
+- TRANSPARENT background everywhere outside the character and its props. No ground, no floor line, no cast shadow, no backdrop, no frame, no vignette.
+- No text, letters, numbers or symbols anywhere, also not on screens or panels the character holds (their faces are plain glowing rectangles with two or three plain darker bars at most).
+
+POSE SHEET RULES (items 2, 3 and 4):
+- Each sheet is 1536x1024 and holds 8 poses in an exact, evenly spaced 4 x 2 grid (4 columns, 2 rows; each cell is 384 wide and 512 tall), reading left to right, top to bottom in the order listed. Do NOT draw grid lines, cell borders, labels or numbers.
+- In EVERY cell the character is drawn at EXACTLY THE SAME SCALE (the helmet is the same size in every cell of every sheet: about 190 pixels wide) and its boot soles rest on the same invisible ground line 60 pixels above the bottom edge of the cell, unless the pose says it is airborne or sitting. The character is centred horizontally in its cell. Nothing crosses a cell boundary; leave at least 20 pixels of empty transparent space on every side of every cell.
+- Frames that are described as "the same as the previous cell except ..." are animation frames: redraw the previous cell as exactly as possible and change only what is named.
+
+Make item 1 first and look at it. Then use pet_ref.png as the reference image for items 2, 3 and 4 (pass it to the image tool as an input image if the tool accepts one), so that all of them show the same character: the same helmet, the same visor band, the same antenna fin on the same side, the same plates and proportions.
+
+Items:
+1. pet_ref.png (1024x1024): the character alone, standing square to the viewer in a relaxed, self-assured stance with its arms hanging loose and its weight even on both boots, the light bar bright and steady. Full body, centred, about 800 pixels tall. This is the model sheet for everything else.
+2. pet_a.png (1536x1024): a 4 x 2 pose sheet, CALM AND WORKING, in this order:
+   idle (standing, arms crossed over the chest, weight on one leg, helmet facing the viewer, light bar steady),
+   idle looking left (the same as the previous cell except the helmet is turned towards the viewer's left and the light bar sits at that end of the visor),
+   idle looking right (the same as the first cell except the helmet is turned towards the viewer's right and the light bar sits at that end of the visor),
+   idle blink (the same as the first cell except the light bar is dark: the visor is unlit),
+   working one (standing, holding a small glowing rectangular data slate in one gauntlet at chest height and tapping it with one finger of the other gauntlet; helmet tilted down at the slate; the tapping finger is raised),
+   working two (the same as the previous cell except the tapping finger is pressed down on the slate),
+   working flat out one (standing with three small glowing rectangular panels floating in the air around it, one in front and one at each side at helmet height; it reaches up with its left gauntlet to tap the left panel, helmet turned to that panel),
+   working flat out two (the same three floating panels in the same places; it reaches up with its right gauntlet to tap the right panel, helmet turned to that panel).
+3. pet_b.png (1536x1024): a 4 x 2 pose sheet, IT NEEDS THE USER, in this order:
+   staring (standing square to the viewer, both gauntlets on its hips, leaning slightly towards the viewer, light bar at full brightness, antenna tip bright),
+   wrist tap one (the same stance; it holds one forearm up in front of its chest and taps the wrist with a finger of the other gauntlet, the tapping finger raised: the "I am waiting" gesture),
+   wrist tap two (the same as the previous cell except the tapping finger is down on the wrist),
+   knock one (standing right at the glass of the screen, one fist drawn back beside its helmet, ready to knock on the glass towards the viewer),
+   knock two (the same as the previous cell except the fist is thrust forward and pressed flat against the glass towards the viewer, drawn larger because it is closer; no impact lines),
+   wave one (both arms stretched high above the helmet, gauntlets open, arms leaning to the viewer's left),
+   wave two (the same as the previous cell except both arms lean to the viewer's right),
+   pointing down (standing, both arms pointing straight down with both index fingers at the ground in front of its boots, helmet facing the viewer: "look here").
+4. pet_c.png (1536x1024): a 4 x 2 pose sheet, REACTIONS AND SLEEP, in this order:
+   crouch (knees deeply bent, fists clenched at its sides, helmet up: winding up for a jump; boot soles on the ground line),
+   jump (airborne, about 60 pixels above the ground line, one fist punched straight up, the other at its side, knees tucked),
+   dizzy left (staggering, the whole body tilted towards the viewer's left, arms out for balance, the light bar broken into three uneven flickering segments),
+   dizzy right (the same as the previous cell except the whole body is tilted towards the viewer's right),
+   facepalm (standing with shoulders dropped, one gauntlet laid flat over the visor, the other arm hanging, light bar dim),
+   salute (standing square, a casual two-finger salute from the brow of the helmet with one gauntlet, the other gauntlet on its hip, light bar steady),
+   asleep one (sitting on the ground line with knees drawn up, arms folded on its knees and the helmet bowed down resting on its arms, the visor dark, the antenna tip dim),
+   asleep two (the same as the previous cell except the shoulders and helmet have sunk about 10 pixels lower: breathing out).
+5. pet_fx.png (1024x1024): a 2 x 2 grid of four small EFFECT GLYPHS on a transparent background, each centred in its cell and filling about 55 percent of it, in the finish of solid emissive HUD icons (a near-white bright face, a thin mid-grey bevel rim lit from the top-left, a very short soft glow; flat front view; bold and chunky, no thin lines), in this order:
+   heart (a faceted, angular heart cut like a machined gem, not soft or bubbly),
+   snore mark (one bold slanted zigzag stroke, three segments, like a lightning bolt lying on its side: the comic mark for sleep, not a letter),
+   knock burst (eight short thick rays around an empty centre: the mark of a knock on glass),
+   dizzy spiral (one bold three-turn spiral stroke).
