@@ -15,6 +15,15 @@ committed) and how each source becomes runtime assets (the "assets" list):
   kind "sheet"  a grid of `cols` x `rows` items, cut into cells, each trimmed
                 and fitted into a square per entry in `sizes`; output names are
                 "<prefix><name>-<size>".
+  kind "sprites" animation frames of one character, cut from pose sheets
+                (`sheets`, each `cols` x `rows` cells). Every frame is scaled
+                by its sheet's factor (so the `standing` cells are `body`
+                pixels from the ground to the top of the head), then placed
+                on a `size` canvas with the middle of its feet on `anchor`:
+                frames never jump against each other. A frame with `like`
+                keeps the pixels of that frame wherever the two hardly
+                differ, so only what really moves changes; `dim` makes a
+                copy with the visor's light out (a blink).
   kind "png"    full-colour PNG written to `dest` (bezel, hero), optional `size`.
   kind "icns"   macOS icon from a 1024 master, written to `dest`.
   kind "bezel"  board picture with a pure-green screen: cropped, scaled so the
@@ -274,6 +283,128 @@ def build_sheet(e, meta):
             save_qoi(out, f"{e.get('prefix', '')}{name}-{size}")
 
 
+def opaque_runs(alpha: Image.Image, level=128):
+    """Per row: the widest unbroken run of opaque pixels."""
+    px = alpha.load()
+    rows = []
+    for y in range(alpha.height):
+        best = run = 0
+        for x in range(alpha.width):
+            run = run + 1 if px[x, y] > level else 0
+            best = max(best, run)
+        rows.append(best)
+    return rows
+
+
+def settle(img: Image.Image, base: Image.Image, tol=12) -> Image.Image:
+    """`img` with `base`'s pixels wherever the two hardly differ. Two painted
+    frames of "the same pose" never match to the pixel; without this the
+    whole figure shimmers when only a finger moves."""
+    from PIL import ImageChops
+    dl = ImageChops.difference(img.convert("L"), base.convert("L")).point(lambda v: 255 if v > tol else 0)
+    da = ImageChops.difference(img.getchannel("A"), base.getchannel("A")).point(lambda v: 255 if v > 2 * tol else 0)
+    mask = ImageChops.lighter(dl, da)
+    # Drop single-pixel specks, then take a margin round what really changed.
+    mask = mask.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MaxFilter(5))
+    return Image.composite(img, base, mask)
+
+
+def dimmed(img: Image.Image, to: int) -> Image.Image:
+    """A copy with the visor's light bar out: the brightest wide run of
+    pixels in the upper half and what glows round it go down to `to`."""
+    w, h = img.size
+    px = img.convert("L").load()
+    best = (0, 0, 0)
+    for y in range(h // 2):
+        run = 0
+        for x in range(w):
+            run = run + 1 if px[x, y] >= 200 else 0
+            if run > best[0]:
+                best = (run, x - run + 1, y)
+    if best[0] == 0:
+        return img.copy()
+    seen, stack = set(), [(best[1], best[2])]
+    while stack:
+        x, y = stack.pop()
+        # The bar and its bloom; the glass round it is dark and stops the fill.
+        if (x, y) in seen or not (0 <= x < w and 0 <= y < h) or px[x, y] < 120:
+            continue
+        seen.add((x, y))
+        stack += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
+    out = img.copy()
+    opx = out.load()
+    for x, y in seen:
+        r, g, b, a = opx[x, y]
+        opx[x, y] = (to, to, to, a)
+    return out
+
+
+def build_sprites(e, meta):
+    from PIL import ImageChops
+    cols, rows = e["cols"], e["rows"]
+    width, height = e["size"]
+    ax, ay = e["anchor"]
+    sheets = {key: load(SRC / path) for key, path in e["sheets"].items()}
+
+    def cell(tag):
+        img, i = sheets[tag[0]], int(tag[1:])
+        cw, ch = img.width / cols, img.height / rows
+        c, r = i % cols, i // cols
+        out = img.crop((round(c * cw), round(r * ch), round((c + 1) * cw), round((r + 1) * ch)))
+        # One source pixel off the edge: the cut-out's fringe never reaches the sprite.
+        out.putalpha(out.getchannel("A").filter(ImageFilter.MinFilter(3)))
+        return out
+
+    def body(img):
+        """Ground to the top of the head (the antenna is thinner than `head`)."""
+        runs = opaque_runs(img.getchannel("A"))
+        head = img.width * e.get("head", 0.23)
+        top = next(y for y, run in enumerate(runs) if run >= head)
+        ground = max(y for y, run in enumerate(runs) if run > 0)
+        return ground - top
+
+    scale = {}
+    for key in sheets:
+        heights = sorted(body(cell(tag)) for tag in e["standing"] if tag[0] == key)
+        # `adjust` evens out sheets whose figure was painted with a slightly
+        # larger or smaller head for the same height.
+        scale[key] = e["body"] / heights[len(heights) // 2] * e.get("adjust", {}).get(key, 1)
+
+    def place(tag, shift=(0, 0), nudge=(0, 0)):
+        src = cell(tag)
+        s = scale[tag[0]]
+        box = src.getchannel("A").point(lambda a: 255 if a > 40 else 0).getbbox()
+        feet = src.getchannel("A").point(lambda a: 255 if a > 40 else 0).crop(
+            (0, box[3] - max(3, (box[3] - box[1]) // 10), src.width, box[3])).getbbox()
+        small = resize(src, (round(src.width * s), round(src.height * s)))
+        x = round(ax - (feet[0] + feet[2]) / 2 * s) + shift[0] + nudge[0]
+        y = round(ay - box[3] * s) + shift[1] + nudge[1]
+        canvas = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+        canvas.paste(small, (x, y))
+        cut = [side for side, over in (("left", x + box[0] * s < 0), ("top", y + box[1] * s < 0),
+                                       ("right", x + box[2] * s > width), ("bottom", y + box[3] * s > height)) if over]
+        if cut:
+            print(f"  WARNING {tag}: cut off at the {', '.join(cut)}")
+        return clean(canvas, True, black=e.get("black", 22), levels=e.get("levels", 64))
+
+    built = {}
+    for name, f in e["frames"].items():
+        if "dim" in f:
+            built[name] = dimmed(built[f["dim"]], f.get("to", 40))
+        else:
+            shift = tuple(f.get("shift", (0, 0)))
+            out = place(f["cell"], shift)
+            if "like" in f:
+                base = built[f["like"]]
+                # Rounding can leave the pair a pixel apart: take the best fit.
+                def distance(img):
+                    return sum(ImageChops.difference(img.convert("LA"), base.convert("LA")).convert("L").histogram()[24:])
+                fits = [(distance(img), img) for img in (place(f["cell"], shift, (dx, dy)) for dx in (-1, 0, 1) for dy in (-1, 0, 1))]
+                out = settle(min(fits, key=lambda fit: fit[0])[1], base, e.get("tolerance", 12))
+            built[name] = out
+        save_qoi(built[name], f"{e['prefix']}{name}")
+
+
 def build_png(e, meta):
     img = crop_box(load(SRC / e["src"], e.get("key")), e.get("crop"))
     if "size" in e:
@@ -350,7 +481,7 @@ def build_hero(e, meta):
     print(f"  {e['dest']} {img.width}x{img.height}")
 
 
-KINDS = {"bezel": build_bezel, "hero": build_hero, "nine": build_nine, "image": build_image, "sheet": build_sheet, "png": build_png, "icns": build_icns}
+KINDS = {"bezel": build_bezel, "hero": build_hero, "nine": build_nine, "image": build_image, "sheet": build_sheet, "sprites": build_sprites, "png": build_png, "icns": build_icns}
 
 
 def main():
