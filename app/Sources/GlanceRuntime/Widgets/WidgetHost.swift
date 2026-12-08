@@ -52,6 +52,11 @@ public final class WidgetHost: @unchecked Sendable {
     public var onUpdate: (() -> Void)?
     /// Log lines for the engine's log.
     public var log: ((String) -> Void)?
+    /// Rewrites the command line before launch, e.g. to run the script in a
+    /// sandbox (the page maker's checker does). Set before `start()`.
+    public var commandWrapper: ((URL, [String]) -> (URL, [String]))?
+    /// `$GLANCE_STATE_DIR` for this widget instead of the shared folder. Set before `start()`.
+    public var stateDirectoryOverride: URL?
 
     private let queue: DispatchQueue
     private let finder: InterpreterFinder
@@ -85,6 +90,7 @@ public final class WidgetHost: @unchecked Sendable {
     private var _frames = 0
     private var _runs = 0
     private var _title: String
+    private var _lastError: WidgetError?
     private var pendingLine: [UInt8]?
     private var parseScheduled = false
     private var rateWindowStart = Date()
@@ -112,6 +118,8 @@ public final class WidgetHost: @unchecked Sendable {
     public var state: WidgetSnapshot.State { locked { _state } }
     public var title: String { locked { _title } }
     public var stderrTail: [String] { locked { _stderr } }
+    /// The most recent failure (a crash, a timeout, a reported error), kept after recovery.
+    public var lastError: WidgetError? { locked { _lastError } }
 
     public var snapshot: WidgetSnapshot {
         locked {
@@ -187,7 +195,7 @@ public final class WidgetHost: @unchecked Sendable {
         let executable = FileManager.default.isExecutableFile(atPath: url.path)
         let command: (URL, [String])
         switch finder.command(for: url, runtime: spec.runtime ?? runtime(), isExecutable: executable) {
-        case .success(let c): command = c
+        case .success(let c): command = commandWrapper?(c.0, c.1) ?? c
         case .failure(let error):
             fail(error)
             return
@@ -220,7 +228,7 @@ public final class WidgetHost: @unchecked Sendable {
         env["GLANCE_RUN"] = String(locked { _runs })
         env["GLANCE_INTERVAL"] = String(Int(spec.effectiveInterval))
         if let touch { env["GLANCE_TOUCH"] = touch.serialized() }
-        env["GLANCE_STATE_DIR"] = WidgetHost.stateDirectory.path
+        env["GLANCE_STATE_DIR"] = (stateDirectoryOverride ?? WidgetHost.stateDirectory).path
         // Python buffers stdout when it is not a terminal; frames are lines.
         env["PYTHONUNBUFFERED"] = "1"
         env["NO_COLOR"] = "1"
@@ -341,6 +349,7 @@ public final class WidgetHost: @unchecked Sendable {
         failures += 1
         let delay = min(limits.maxRetry, limits.firstRetry * pow(2, Double(max(0, failures - 1))))
         log?("widget \(name): \(error)")
+        locked { _lastError = error }
         schedule(after: delay, state: .failed(message: error.description, retry: Date().addingTimeInterval(delay)))
     }
 
@@ -484,6 +493,7 @@ public final class WidgetHost: @unchecked Sendable {
     private func setError(_ error: WidgetError) {
         if case .badOutput = error { lineError = error }
         log?("widget \(name): \(error)")
+        locked { _lastError = error }
         let retry = Date().addingTimeInterval(process == nil ? limits.firstRetry : 0)
         locked { _state = .failed(message: error.description, retry: retry) }
         notify()

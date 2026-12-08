@@ -11,6 +11,7 @@ Glance turns ESP32-2432S024 touch boards (320x240, USB serial) into desk-side sc
   - `GlanceCockpit`: OpenCode 2 client, live event stream, cockpit state store; `Agents/` holds hook-reported sessions (Claude Code, Codex, others).
   - `GlanceControl`: what agents use to drive a board (cards, draw commands, HTTP API, MCP); `AgentHooks/` is `glancectl hook`/`hooks` (see `docs/agents.md`). Never test hooks against the real `~/.claude` or `~/.codex`: use `--settings`, `--codex-home` and `CLAUDE_CONFIG_DIR`/`CODEX_HOME` scratch copies.
   - `GlanceSerial`: serial ports.
+- `app/Sources/GlanceRuntime/Make/`: making a page by describing it (`docs/make.md`): the brief (`docs/widget-brief.md`, embedded by `scripts/embed-make.py`; rerun it after changing the brief, `docs/widgets.md`, `widgets/glance.ts` or the examples), the Claude Code and Codex runners, the widget check (`glanced widget-check`), jobs, storage and `/v1/make`. Test it with a fake `MakeAgentDriver`; real agent runs cost money.
 - `app/Sources/Glance`: the macOS app (SwiftUI). Wrapped in `#if canImport(AppKit)`; on Linux it compiles to a stub.
 - Several boards as one wall: `docs/wall.md`; code in `*/Wall/` folders, `glance-sim wall ...` renders it.
 - Tools: `glance-sim` (renders screens to PNG on any OS), `glance-proto`, `glance-watch`, `glancectl`.

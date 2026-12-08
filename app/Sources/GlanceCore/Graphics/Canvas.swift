@@ -416,7 +416,7 @@ public final class Canvas {
         var lines = font.wrap(string, width: rect.w)
         if lines.count > limit {
             lines = Array(lines.prefix(limit))
-            lines[limit - 1] = font.truncated(lines[limit - 1] + "…", toWidth: rect.w)
+            lines[limit - 1] = font.truncated(lines[limit - 1] + (font.has("…") ? "…" : "..."), toWidth: rect.w)
         }
         let anchor: Int
         switch align {

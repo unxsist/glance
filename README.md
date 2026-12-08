@@ -54,6 +54,8 @@ Four clock faces (digital, orbital, binary, a dim night face). **Burn**: what yo
 
 Drop a script in `~/.config/glance/widgets/` and it becomes a page on every board, reloaded when you save it. TypeScript, JavaScript, Python, shell or anything executable: it prints JSON draw commands, gets taps on stdin, and inherits the HUD look. The left one above is the complete example [below](#write-a-widget). [docs/widgets.md](docs/widgets.md)
 
+Or describe it: `glancectl make "my open pull requests and whether their checks pass"` (or **Make a page** in the studio) has your own Claude Code or Codex write the widget, checks that it runs and draws something sensible, shows it on the board while it works, and installs it when you say so. [docs/make.md](docs/make.md)
+
 ### Three themes, one painted look
 
 <img src="docs/img/readme/themes.png" alt="The same cockpit page in the Neon, Amber and Matrix themes" width="880">

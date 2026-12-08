@@ -2,6 +2,8 @@
 
 A widget is a page you write yourself, as a script. Every file in the widget folder becomes a page called `widget:<name>` on every board, and is reloaded when you save it. Widgets can be written in TypeScript, JavaScript, Python, shell, or anything executable, by you or by an agent.
 
+Rather not write it yourself? [Describe the page](make.md) and your coding agent writes it, Glance checks it, and you install it. The [widget brief](widget-brief.md) is the short version of this page that the agent works from.
+
 The folder is `~/.config/glance/widgets/` unless `widgetFolder` in the [config](runtime.md#configuration) says otherwise (`glanced run --widgets DIR` overrides both). Examples ship in [`widgets/examples/`](../widgets/examples):
 
 | | |
@@ -12,6 +14,13 @@ The folder is `~/.config/glance/widgets/` unless `widgetFolder` in the [config](
 | `world-clock.ts`: local time and three cities; tap one to focus it. Long-running, one frame a second. | `load-radar.ts`: an animated radar sweep over the CPU cores (8 fps). Tap to switch to load averages. |
 
 `disks.py` shows free disk space in plain Python, without the helper.
+
+Three were [made by describing them](make.md) and kept unedited; each says at the top what it was made from:
+
+| | | |
+|---|---|---|
+| ![Weather](../widgets/examples/shots/made-weather.png) | ![Cube](../widgets/examples/shots/made-cube-clock.png) | ![Pomodoro](../widgets/examples/shots/made-pomodoro.png) |
+| `made-weather.ts` (Codex): Amsterdam's weather from Open-Meteo, no key. | `made-cube-clock.ts` (Claude Code): a rotating wireframe cube over the time, 4 fps. | `made-pomodoro.ts` (Claude Code): tap to start or pause, hold to reset. |
 
 Try them: `glanced run --virtual 1 --cockpit sample --widgets widgets/examples`, or render them to PNG with `glanced shot --standalone --widgets widgets/examples --pages widget:git-status --out /tmp/shots`.
 

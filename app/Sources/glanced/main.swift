@@ -535,8 +535,15 @@ case "ports":
         print("\(d.path)\t\(d.bridge.displayName)\t\(d.usb?.vidPid ?? "-")\t\(d.isLikelyBoard ? "likely board" : "\(d.likelihood)")")
     }
 
+case "widget-check":
+    widgetCheckCommand()
+
+case "sandbox-run":
+    sandboxRunCommand()
+
 case "help", "--help", "-h", "help-all":
     print(usage)
+    print(makeUsage)
 
 default:
     fail("unknown command \(command)\n\n\(usage)")

@@ -19,6 +19,8 @@ enum StudioWeb {
 <link rel="icon" type="image/png" href="asset/emblem-48.png?tone=accent">
 <link rel="stylesheet" href="app.css">
 <script src="app.js" defer></script>
+<link rel="stylesheet" href="extras.css">
+<script src="extras.js" defer></script>
 </head>
 <body>
 <div class="backdrop" aria-hidden="true"><div class="tint"></div><div class="grid"></div><div class="vignette"></div></div>
@@ -58,6 +60,10 @@ enum StudioWeb {
       <section class="panel" id="agents-panel">
         <h2 class="panel-title"><img alt="" data-asset="icon-agent-24">AGENTS</h2>
         <div id="agents"></div>
+      </section>
+      <section class="panel" id="make-panel">
+        <h2 class="panel-title"><img alt="" data-asset="icon-launch-24">MAKE A PAGE</h2>
+        <div id="make"></div>
       </section>
       <section class="panel" id="setup-panel">
         <h2 class="panel-title"><img alt="" data-asset="icon-settings-24"><span id="setup-title">BOARD</span></h2>

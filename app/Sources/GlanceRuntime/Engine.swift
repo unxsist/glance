@@ -86,6 +86,8 @@ public final class GlanceEngine: @unchecked Sendable {
     public private(set) var control: ControlCenter!
     /// Claude Code, Codex and other self-reporting agents (`/v1/agents`).
     public private(set) lazy var agents: AgentHub = makeAgentHub()
+    /// Makes pages by describing them (`/v1/make`, `docs/make.md`).
+    public private(set) lazy var maker: PageMaker = makePageMaker()
     public let widgetManager: WidgetManager
 
     let queue = DispatchQueue(label: "glance.engine")
@@ -242,6 +244,7 @@ public final class GlanceEngine: @unchecked Sendable {
         widgetManager.stop()
         control.stop()
         agents.stop()
+        maker.stop()
         if ownsCockpit { cockpit.stop() }
         saveNow()
         log("engine stopped")
@@ -771,6 +774,7 @@ public final class GlanceEngine: @unchecked Sendable {
         for host in widgetManager.hosts where !ids.contains(host.pageID) && !hidden.contains(host.pageID) {
             ids.append(host.pageID)
         }
+        ids += makePageIDs(c.id)
         var seen = Set<String>()
         return ids.filter { seen.insert($0).inserted }
     }
@@ -784,6 +788,8 @@ public final class GlanceEngine: @unchecked Sendable {
         default:
             if id.hasPrefix("widget:") {
                 made = widgetManager.host(pageID: id).map { WidgetScreen(host: $0, boardID: c.id) }
+            } else if id.hasPrefix("make:") {
+                made = makeScreen(id, board: c.id)
             } else {
                 made = (options.extraPages.first { $0.id == id } ?? ScreenCatalog.factory(id))?.make(boardEnvironment(environment, board: c.id))
             }
@@ -928,7 +934,7 @@ public final class GlanceEngine: @unchecked Sendable {
         return widgetRuntime
     }
 
-    private func widgetsChanged() {
+    func widgetsChanged() {
         for c in controllers.values { rebuildDeck(c) }
         emit(.widgets)
         emit(.boards)
@@ -955,7 +961,7 @@ public final class GlanceEngine: @unchecked Sendable {
         if options.logRequests { o.log = { [weak self] in self?.log("api: \($0)") } }
         var studioRoutes: (@Sendable (HTTPRequest, Bool) -> HTTPResponse?)?
         if let studio { studioRoutes = { [weak studio] request, authorized in studio?.route(request, authorized: authorized) } }
-        o.routes = wallRoutes(then: agentRoutes(then: wirelessRoutes(then: studioRoutes)))
+        o.routes = wallRoutes(then: agentRoutes(then: wirelessRoutes(then: makeRoutes(then: studioRoutes))))
         let s = ControlServer(center: control, options: o)
         do {
             try s.start()

@@ -143,7 +143,7 @@ final class Studio: @unchecked Sendable {
         let host = request.headers["host"].map { $0.filter { !$0.isWhitespace && $0 != ";" && $0 != "'" } } ?? ""
         let connect = host.isEmpty ? "'self'" : "'self' ws://\(host) wss://\(host)"
         return [
-            ("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; connect-src \(connect); manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"),
+            ("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src blob:; font-src 'self'; connect-src \(connect); manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"),
             ("X-Frame-Options", "DENY"),
             ("X-Content-Type-Options", "nosniff"),
             ("Referrer-Policy", "no-referrer"),
