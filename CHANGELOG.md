@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **T3 Code threads in the cockpit.** When T3 Code runs on the computer that runs Glance, its threads show up by themselves, with nothing to install: those of this computer and of every machine its T3 server is linked to, each as the agent behind it (Claude Code, Codex) with its machine's name. A thread that waits for an approval or an answer lights the board and shows the request; the answer is given in T3 Code, because T3 lets other programs read but not approve. A thread that Glance's hooks also report shows once. To read the threads Glance signs in to T3 read-only by itself; T3 lists that sign-in as "Glance" under Sharing & access, where it can be revoked. `t3.json` lists servers that are not linked and turns the source off; `glance-watch t3` says what Glance found; `GET /v1/agents/sources` has the same for apps. Tested on Linux against T3 Code 0.1.8-nightly; **not yet run on a Mac** ([docs/t3.md](docs/t3.md)).
+
 - **Page slides scrolled by the panel (firmware 0.5.0, preview channel).** A
   sideways page change used to be a row of full screens, and at 2 Mbaud the
   line carries two or three of them in the time a slide lasts. Both panel

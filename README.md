@@ -32,7 +32,7 @@ What you will not find elsewhere for these boards:
 
 <img src="docs/img/readme/feature-agents.png" width="880" alt="Two boards. Left: the agent list with an OpenCode session asking a question, a Codex session asking to run npm test, and Claude Code sessions running, each with a plate naming its agent. Right: the Codex permission prompt with Allow and Deny and a 56 second countdown.">
 
-Claude Code and Codex report to Glance through their hooks; OpenCode through its server, or from a plain `opencode` in any terminal through a small plugin. All of them land in one list, most urgent first, with what each is doing and what it costs. A permission request opens on the board: tap ALLOW or DENY and the agent gets the answer, or answer in the terminal as usual. Nothing is ever approved without a tap. [docs/agents.md](docs/agents.md)
+Claude Code and Codex report to Glance through their hooks; OpenCode through its server, or from a plain `opencode` in any terminal through a small plugin. T3 Code threads join the same list by themselves, from this computer and the machines its T3 server is linked to; those are watch-only, and a request is answered in T3 Code ([docs/t3.md](docs/t3.md)). All of them land in one list, most urgent first, with what each is doing and what it costs. A permission request opens on the board: tap ALLOW or DENY and the agent gets the answer, or answer in the terminal as usual. Nothing is ever approved without a tap. [docs/agents.md](docs/agents.md)
 
 ```sh
 glancectl hooks install claude      # shows the exact change to settings.json and asks first
@@ -162,6 +162,7 @@ Every page is drawn on the computer into a 320x240 bitmap by pure-Swift code wit
 | [Agents](docs/agents.md) | Claude Code, Codex, OpenCode and other agents in the cockpit through hooks; the safety model |
 | [Cockpit](docs/cockpit.md) | The agent pages on the board: list, detail, permissions, questions, replies, launcher |
 | [OpenCode](docs/opencode.md) | Following OpenCode servers; pairing other machines; presets and replies |
+| [T3 Code](docs/t3.md) | T3 Code threads in the cockpit, from this computer and linked machines; what is read and how |
 | [Agent API](docs/agent-api.md) | MCP tools, `glancectl`, the HTTP API, draw commands, video |
 | [Make a page](docs/make.md) | Describing a page; how the agent is confined; the check; approving |
 | [Widgets](docs/widgets.md) | Any script as a page: the contract, touches, the TypeScript helper |
