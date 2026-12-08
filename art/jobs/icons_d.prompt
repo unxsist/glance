@@ -1,0 +1,22 @@
+Look at ref_icons_b.png first: it is a sheet from the EXISTING approved icon set, and the new icons must be indistinguishable from it when shown side by side: the same near-white solid face, the same thin mid-grey bevel rim lit from the top-left, the same stroke weight, the same size in the cell, the same restraint. Then look at ref_mockup_b.jpg for the UI they live in. GREYSCALE ONLY, on a TRANSPARENT background.
+
+ICON SHEET RULES:
+- Each image is a sheet of icons laid out in an exact, evenly spaced grid (columns x rows given per item), reading left to right, top to bottom in the order listed. Each icon is centred in its own grid cell and fills about 62 percent of the cell; generous empty space between icons; nothing crosses a cell boundary. Do NOT draw grid lines, cell borders, labels or numbers.
+- These icons are shown at 24 px and 16 px on a tiny screen, so each one is a BOLD, CHUNKY, instantly readable SILHOUETTE: one simple symbol, at most two or three large interior cut-outs, no thin lines (no stroke thinner than 1/10 of the icon size), no small text, no tiny details. Think of the best game HUD glyphs (Destiny, Cyberpunk 2077, Mass Effect) simplified further.
+- Finish, identical on every icon and identical to ref_icons_b.png: a solid emissive glyph: a near-white (90 to 100 percent grey) bright core face, a thin darker mid-grey (45 percent) bevel rim around the silhouette lit from the top-left, and a very short soft glow hugging the shape. Flat front view, perfectly symmetric where the symbol is symmetric.
+- Every icon on every sheet must look like the same artist made it on the same day: same stroke weight, same bevel, same glow, same size in its cell.
+
+Items:
+1. icons_d.png (1536x1024): a 4 x 3 grid (4 columns, 3 rows) of MEDIA and DEVICE icons, in this order:
+   play (a bold solid right-pointing triangle),
+   pause (two bold solid vertical bars),
+   next (a solid right-pointing triangle followed by a bold vertical bar, the skip-forward symbol),
+   previous (a bold vertical bar followed by a solid left-pointing triangle, the skip-back symbol),
+   volume (a solid loudspeaker with two bold sound arcs to its right),
+   mute (a solid loudspeaker with a bold X to its right),
+   mic (a solid capsule microphone on a short U-shaped stand),
+   mic-off (the same microphone with one bold diagonal slash through it),
+   camera (a solid video camera body with a triangular lens hood on its right),
+   camera-off (the same video camera with one bold diagonal slash through it),
+   music (two eighth notes joined by a thick beam),
+   shuffle (two bold crossing arrows pointing right).

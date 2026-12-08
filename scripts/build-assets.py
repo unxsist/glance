@@ -233,7 +233,7 @@ def build_nine(e, meta):
         img = trim(img)
     w, h = e["size"]
     out = resize(img, (w, h))
-    out = clean(out, e.get("grey", True), black=e.get("black", 22))
+    out = clean(out, e.get("grey", True), black=e.get("black", 22), levels=e.get("levels", 64))
     inset = e["inset"]
     inset_x = e.get("insetX", inset)
     if e.get("even", True):
