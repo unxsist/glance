@@ -72,7 +72,9 @@ Opened without the token, the page asks for it:
 - **Keep-alive.** The page pings once a second (a few bytes); the server closes a socket it has not heard from for 45 s. The page reconnects by itself with back-off (up to 16 s), and shows a lost-connection veil meanwhile.
 - `GET /v1/studio/state` and `POST /v1/studio/command` give the same state and commands over HTTP with the bearer token (handy for scripts and tests).
 
-Commands (`op`): `touch` (`phase` down/move/up, `x`, `y`), `tap`, `swipe` (`direction`), `button` (`long`), `page`, `attention`, `session` (`host`, `session`), `rename`, `pages`, `resetPages`, `theme` (null for the global one), `globalTheme`, `brightness` (`value` 0...1), `flipped`, `autoDim`, `nightDim` (`value` true/false), `addBoard` (`name`), `removeBoard` (virtual boards only). All but the last two take `board`.
+Commands (`op`): `touch` (`phase` down/move/up, `x`, `y`), `tap`, `swipe` (`direction`), `button` (`long`), `page`, `attention`, `session` (`host`, `session`), `rename`, `pages`, `resetPages`, `theme` (null for the global one), `globalTheme`, `brightness` (`value` 0...1), `flipped`, `autoDim`, `nightDim` (`value` true/false), `addBoard` (`name`), `removeBoard` (virtual boards only), `permission` (`host`, `id`, `decision` once/always/reject). All but the last three take `board`.
+
+Each session in the state's `cockpit.list` carries its agent (`kind`, `kindName`) and its `waiting` requests. A waiting permission has what a client needs to answer it without a board: `id`, `host`, `session`, `action`, `shown` (the request with every hidden character as `?`), `whole` (false when it hides characters) and `answers`, the decisions `permission` accepts for it. A request that hides characters can only be rejected this way, as in the Mac app.
 
 ## Security
 

@@ -423,16 +423,13 @@ final class Studio: @unchecked Sendable {
 
         let sessions: [StudioJSON] = cockpit.rootSessions.prefix(40).map { root in
             let s = cockpit.rollup(root)
-            let waiting: [StudioJSON] = s.permissions.map { p in
-                .object([("kind", "permission"), ("title", .string(p.title)), ("detail", .string(p.detail)),
-                         ("since", .number(now.timeIntervalSince(p.askedAt).rounded()))])
-            } + s.questions.map { q in
-                .object([("kind", "question"), ("title", .string(q.headline)), ("since", .number(now.timeIntervalSince(q.askedAt).rounded()))])
-            }
+            let waiting: [StudioJSON] = s.permissions.map { Studio.waitingJSON($0, now: now) }
+                + s.questions.map { Studio.waitingJSON($0, now: now) }
             let children = cockpit.children(of: root.ref).count
             return .object([
                 ("host", .string(s.host)), ("id", .string(s.ref.id)), ("title", .string(s.displayTitle)),
-                ("project", .string(s.projectName)), ("agent", StudioJSON(s.agent)), ("status", .string(s.status.rawValue)),
+                ("project", .string(s.projectName)), ("agent", StudioJSON(s.agent)), ("kind", .string(s.kind.rawValue)),
+                ("kindName", .string(s.kind.displayName)), ("status", .string(s.status.rawValue)),
                 ("statusLabel", .string(s.status.label)), ("activity", .string(s.activityLine)),
                 ("cost", .number((s.cost * 100).rounded() / 100)), ("avatar", StudioJSON(HUD.avatarIndex(for: s.ref.description) + 1)),
                 ("run", s.runDuration(at: now).map { .number($0.rounded()) }), ("waiting", .array(waiting)),
@@ -540,6 +537,8 @@ final class Studio: @unchecked Sendable {
                 let id = try board()
                 guard let host = json["host"]?.string, let session = json["session"]?.string else { throw StudioError("missing host or session") }
                 guard engine.showSession(id, host: host, session: session) else { throw StudioError("no cockpit page or no such session") }
+            case "permission":
+                try answerPermission(json, engine: engine)
             case "rename":
                 let id = try board()
                 guard let name = json["name"]?.string else { throw StudioError("missing name") }
