@@ -51,6 +51,11 @@ cp "$ROOT"/art/fonts-src/*.ttf "$ROOT"/art/fonts-src/*-OFL.txt "$RES/Fonts/"
 # Firmware for the Flash tab, and the example widgets with their helper.
 mkdir -p "$RES/Firmware" "$RES/Widgets/examples"
 cp "$ROOT/docs/flash/glance-esp32-2432s024.bin" "$ROOT/docs/flash/manifest.json" "$RES/Firmware/"
+# The preview channel (newest build, may not have run on hardware yet).
+if [ -f "$ROOT/docs/flash/preview/manifest.json" ]; then
+    mkdir -p "$RES/Firmware/preview"
+    cp "$ROOT/docs/flash/preview/glance-esp32-2432s024.bin" "$ROOT/docs/flash/preview/manifest.json" "$RES/Firmware/preview/"
+fi
 find "$ROOT/widgets/examples" -maxdepth 1 -type f -exec cp {} "$RES/Widgets/examples/" \;
 cp "$ROOT/widgets/glance.ts" "$RES/Widgets/glance.ts"
 

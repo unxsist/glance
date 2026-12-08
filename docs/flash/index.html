@@ -68,6 +68,19 @@
   </section>
 
   <section class="card">
+    <h2>Preview firmware</h2>
+    <p>The newest build: full-colour photos and video (JPEG), a faster line, and boards over Wi-Fi. It passes the host test suites but <strong>has not run on a real board yet</strong>. If it misbehaves, install the stable one above again; a board cannot be bricked this way.</p>
+    <p class="install" style="margin-top:16px">
+      <esp-web-install-button manifest="preview/manifest.json">
+        <button slot="activate">Install preview</button>
+        <span slot="unsupported" class="warn">This browser cannot talk to serial ports. Use desktop Chrome or Edge.</span>
+        <span slot="not-allowed" class="warn">Serial access needs an https page.</span>
+      </esp-web-install-button>
+      <span id="preview-version" style="color:var(--dim);font-size:14px"></span>
+    </p>
+  </section>
+
+  <section class="card">
     <h2>If the port does not show up or flashing fails</h2>
     <ul>
       <li>Try another cable: many USB-C cables carry power only.</li>
@@ -90,6 +103,9 @@
 <script>
   fetch("manifest.json").then(r => r.json()).then(m => {
     document.getElementById("version").textContent = "firmware " + m.version;
+  }).catch(() => {});
+  fetch("preview/manifest.json").then(r => r.json()).then(m => {
+    document.getElementById("preview-version").textContent = "firmware " + m.version;
   }).catch(() => {});
 </script>
 </body>

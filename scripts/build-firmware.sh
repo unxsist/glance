@@ -3,12 +3,25 @@
 # docs/flash/ (served by GitHub Pages at https://unxsist.github.io/glance/flash/):
 # a single merged image to write at offset 0, and the ESP Web Tools manifest.
 #
-#   scripts/build-firmware.sh          (needs `pio`: uv tool install platformio)
+# The flasher has two channels. `docs/flash/` is the stable image: only
+# firmware that has run on a real board goes there. `docs/flash/preview/` is
+# the newest build, which may not have.
+#
+#   scripts/build-firmware.sh --preview   newest build to docs/flash/preview/
+#   scripts/build-firmware.sh --stable    promote: build to docs/flash/
+#   (needs `pio`: uv tool install platformio)
 set -euo pipefail
+
+channel="${1:-}"
+case "$channel" in
+    --preview|--stable) ;;
+    *) echo "usage: scripts/build-firmware.sh --preview | --stable" >&2; exit 2 ;;
+esac
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 fw="$root/firmware"
 out="$root/docs/flash"
+[ "$channel" = "--preview" ] && out="$out/preview"
 env="esp32-2432s024"
 image="glance-$env.bin"
 

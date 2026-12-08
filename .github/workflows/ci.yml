@@ -22,8 +22,8 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
-      - name: Tools for the protocol test
-        run: apt-get update -qq && apt-get install -y -qq gcc > /dev/null
+      - name: Tools for the protocol and wireless tests
+        run: apt-get update -qq && apt-get install -y -qq gcc python3 openssl > /dev/null
       - uses: actions/cache@v6
         with:
           path: app/.build
@@ -38,6 +38,10 @@ jobs:
         run: scripts/test-protocol.sh
         env:
           # LeakSanitizer needs ptrace, which containers do not allow.
+          ASAN_OPTIONS: detect_leaks=0
+      - name: Wireless link (firmware's C networking and crypto against the Swift host)
+        run: scripts/test-wireless.sh
+        env:
           ASAN_OPTIONS: detect_leaks=0
       - name: Test summary
         if: always()
