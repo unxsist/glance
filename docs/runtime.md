@@ -99,7 +99,7 @@ One JSON file, by default `~/.config/glance/config.json` (`$GLANCE_CONFIG`, or `
   "widgetRuntime": "bun",
   "night": { "start": "22:00", "end": "07:00", "level": 0.25 },
   "lightSensor": { "dark": 1500, "bright": 50, "minimum": 0.15 },
-  "link": { "jpeg": true, "fasterLine": true }
+  "link": { "jpeg": true, "deflate": true, "fasterLine": true }
 }
 ```
 
@@ -121,6 +121,7 @@ One JSON file, by default `~/.config/glance/config.json` (`$GLANCE_CONFIG`, or `
 | `widgetRuntime` | `bun`, `deno` or `node` for `.ts`/`.js` widgets. | first installed |
 | `night` | Night window (`"HH:MM"`) and brightness factor. | 22:00-07:00, 0.25 |
 | `link.jpeg` | Send photos and video as JPEG to boards that decode it (firmware 0.2+); flat UI is always exact. Written only when not the default. Applies on the next connection. | `true` |
+| `link.deflate` | Send exact pixels as DEFLATE565 to boards that decode it (firmware 0.4+), wherever that is smaller than RLE565: about a third of the bytes for a full screen (protocol.md, section 4.2). `false` keeps every board on RLE565. Written only when not the default. Applies on the next connection. | `true` |
 | `link.fasterLine` | Try 2 Mbaud, then 1.5 Mbaud after the handshake, falling back to the base rate by itself (serial.md, "A faster line"). On by default since 0.3.3; a rate that never carried anything on a port is not tried there again while the program runs. `false` keeps every board at its base rate. |
 | `lightSensor` | Raw readings (0-4095) in the dark and in bright light, and the lowest auto-dim factor. The defaults are a guess until measured on a board. | 1500, 50, 0.15 |
 

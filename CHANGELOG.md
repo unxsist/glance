@@ -2,6 +2,23 @@
 
 ## 0.4.0 (unreleased)
 
+- **Full screens in a third of the bytes (firmware 0.4.0):** a new exact
+  pixel encoding, DEFLATE565: the same RGB565 pixels as before, compressed
+  with DEFLATE (zlib level 9 on the computer, a 4 KB window) instead of
+  run-length coding. Over the gallery a full repaint shrinks from 27-59 KB to
+  9-27 KB (2.9 times smaller on average), so a page change at 2 Mbaud spends
+  0.02 to 0.14 s on the link instead of 0.15 to 0.3 s; small animations gain a
+  quarter. The board announces the encoding in `INFO`, so older firmware keeps
+  getting RLE565 and nothing changes for it until it is flashed; every
+  rectangle goes in whichever form is smaller. The decoder on the board is
+  new code written for this (7.7 KB of RAM, no allocation), tested against
+  zlib and fuzzed on the computer. **It has not run on a real board yet:**
+  the decode time on the ESP32 is an estimate (20 to 50 ms for a full
+  screen), and the firmware logs the real figure every 100 draws. If it
+  misbehaves, `"link": { "deflate": false }` in the config goes back to
+  RLE565 without reflashing. Building on Linux now needs zlib's headers
+  (`zlib1g-dev`). Details and numbers: docs/protocol.md, sections 4.2 and 10.
+
 - **OpenCode in a plain terminal, like Claude Code and Codex:** `glancectl
   hooks install opencode` (or Install under Agent hooks in the app) writes one
   small plugin file into OpenCode's `plugins` folder; nothing else of

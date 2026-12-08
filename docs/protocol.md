@@ -107,7 +107,7 @@ trailing fields as zero):
 | 10 | `uid:6 bytes` | the ESP32's factory MAC, stable per board |
 | 16 | `maxPayload:u16` | 4096 |
 | 18 | `flags:u8` | bit 0 `idle`: the screen does not show host content, repaint fully. bit 1 `boot`: first INFO since reset. bit 2 `timeSynced`. bit 3 `touchCalibrated` (a host calibration is stored). bit 4 `flipped` (rotated 180). bit 5 `wireless` (firmware has Wi-Fi, 0.3+). bit 6 `wirelessConfigured` (a network and pairing key are stored). |
-| 19 | `encodings:u8` | bit per supported encoding id (bit 0 RAW565, bit 1 RLE565, bit 2 JPEG) |
+| 19 | `encodings:u8` | bit per supported encoding id (bit 0 RAW565, bit 1 RLE565, bit 2 JPEG, bit 3 DEFLATE565). A host sends a board only encodings it lists. |
 | 20 | `panelId:u32` | raw ID read from the panel (diagnostics) |
 | 24 | `resetReason:u8` | `esp_reset_reason()` |
 | 25 | `reserved:u8` | 0 |
@@ -136,6 +136,7 @@ the host splits large areas into bands that fit in one payload.
 | 0 | `RAW565` | `w * h` pixels, 2 bytes each |
 | 1 | `RLE565` | a sequence of runs, see below |
 | 2 | `JPEG` | baseline JPEG scan with fixed tables, see 4.1 (firmware 0.2+: `encodings` bit 2) |
+| 3 | `DEFLATE565` | a raw DEFLATE stream of the RAW565 bytes, see 4.2 (firmware 0.4+: `encodings` bit 3) |
 
 `RLE565` is PackBits over 16-bit pixels. Each run starts with a control byte
 `c`:
@@ -149,7 +150,7 @@ must add up to exactly `w * h`.
 
 ### 4.1 JPEG
 
-RAW565 and RLE565 are exact. JPEG is lossy and only meant for photographic
+RAW565, RLE565 and DEFLATE565 are exact. JPEG is lossy and only meant for photographic
 content (photos, video, rendered art), where it is 5 to 20 times smaller. A
 host must never send flat UI (text, icons, HUD panels) as JPEG; section 5
 says how the Swift host decides. The data of a JPEG `DRAW` is
@@ -219,6 +220,82 @@ trusted with the board, over USB or an authenticated Wi-Fi link. Independently, 
 Swift encoder's tables byte for byte against libjpeg's (through ImageMagick)
 and decodes in both directions against ImageMagick, when installed.
 
+### 4.2 DEFLATE565
+
+RLE565 only folds runs of one colour. Text, icons, borders and everything
+that repeats from the row above compress far better with DEFLATE: over the
+gallery's screens a full frame is about a third of its RLE565 size (section
+10). Firmware 0.4+ decodes it and says so with bit 3 of `encodings`; older
+firmware counts such a `DRAW` as an error, so a host sends it only to a board
+that lists it.
+
+The data of a DEFLATE565 `DRAW` is **one complete raw DEFLATE stream**
+(RFC 1951; no zlib or gzip header and no checksum, the packet's CRC covers
+it) that inflates to exactly `w * h * 2` bytes: the rectangle's pixels as
+RAW565 sends them, row by row, two bytes a pixel, high byte first.
+
+- **Every `DRAW` is a stream of its own.** It starts with a block header and
+  ends with a final block; no history and no Huffman tables carry over to
+  the next `DRAW`. A lost packet costs its own rectangle and nothing else.
+- Stored, fixed-Huffman and dynamic-Huffman blocks are all allowed, in any
+  number and order.
+- **Window: 4096 bytes** (`GZ_WINDOW`, zlib `windowBits` 12). A match
+  distance above 4096, or above the number of bytes the stream has produced
+  so far, is an error. (zlib with this window never reaches further than
+  3834.)
+- The stream ends in the last byte of the data: the bits left in that byte
+  are padding and may be anything, a whole byte after the final block is an
+  error. So is a stream that ends early or gives fewer or more than
+  `w * h * 2` bytes.
+- Also errors: block type 3; a stored block whose length and its complement
+  disagree; more than 286 literal/length or more than 30 distance codes; a
+  code that is over-subscribed, or incomplete (except, as in zlib, a
+  literal/length or distance code that is a single code of one bit, and a
+  distance code with no codes at all); a length repeat with nothing before
+  it or running past the count; no end-of-block code; a bit pattern no code
+  owns; length symbols 286 and 287; distance symbols 30 and 31.
+- **Size limit: the stream must fit one `DRAW`**, so at most
+  `maxPayload - 9` = **4087 bytes** of compressed data. Nothing else is
+  limited: one `DRAW` may cover the whole screen (a flat screen is about
+  170 bytes). A rectangle whose stream would be longer is cut by the host
+  into bands of whole rows, each compressed on its own so that each fits.
+  Starting afresh for every band costs 1 to 3 % against one long stream
+  (measured on the gallery).
+- As with every encoding, a bad `DRAW` draws nothing and is counted in the
+  next `ACK`. The device first runs the whole stream through its decoder
+  without output (every check above, no copying) and only then inflates it
+  to the panel.
+
+**On the board** (`firmware/lib/glance_proto/src/glance_inflate.c`, written
+for Glance, no ROM or library code): 7.7 KB of static memory and no heap.
+4 KB of that is the history ring, which is also the output buffer: pixels go
+to the panel 2048 at a time, each time the ring is full. The rest is the
+Huffman tables (a 10-bit lookup for literals and lengths, 8-bit for
+distances, canonical tables behind them for longer codes).
+
+**On the host** (`Deflater` in `GlanceProtocol`): the system's zlib,
+`deflateInit2` with level 9, `windowBits` -12 and `memLevel` 8. For each
+rectangle the frame encoder compresses band by band (it tries a number of
+rows, corrects it by how full the packet came out and tries again, usually
+once or twice and at most five times per band) and sends every band in
+whichever form is smaller on the wire, DEFLATE565 or RLE565/RAW565. A diff of a few pixels stays
+RLE565; noise stays RAW565. `"link": { "deflate": false }` in the config
+turns DEFLATE565 off for every board.
+
+What a decoder takes is part of the protocol, so the virtual board does not
+use zlib's inflate (which follows matches further back than 4 KB): `Inflate`
+in `GlanceProtocol` is `glance_inflate.c` in Swift, function for function.
+`scripts/test-protocol.sh` holds the two together: the C decoder inflates
+1368 zlib streams of every block type and size around the window, and
+hand-made ones (a distance of exactly 4096 and of 4097, an end-of-block-only
+code, each malformed header); the `deflate-*` conformance streams (every
+gallery screen full and animated, stored, fixed and dynamic blocks, large
+`DRAW`s that go round the ring up to 37 times, refused `DRAW`s, 400 damaged
+ones) must give the same pixels and counters in C and in Swift; the C
+decoder is fuzzed under AddressSanitizer and UndefinedBehaviorSanitizer with
+zlib as the reference (whatever it accepts, zlib must inflate to the same
+bytes), and libFuzzer covers DEFLATE565 `DRAW`s too.
+
 ## 5. Frames and flow control
 
 A frame is any number of `DRAW` packets followed by `FRAME_END(seq)`. The
@@ -229,7 +306,8 @@ device draws each `DRAW` as it arrives and answers `FRAME_END` with
 The host:
 
 - keeps a copy of the last frame it sent and sends only what changed (dirty
-  rectangles; per band the smaller of RAW565 and RLE565);
+  rectangles; per band the smallest of RAW565, RLE565 and, for a board that
+  lists it, DEFLATE565, see 4.2);
 - may send photographic regions as JPEG (4.1). The Swift host decides per
   16x16 tile and per frame: a changed tile is a candidate if at least half
   of it lies in a region the screen marked as a photo (`Canvas.markPhoto`;
@@ -237,8 +315,8 @@ The host:
   least 64 distinct RGB565 colours and at least 150 of its 240 horizontal
   neighbours differing) inside a connected area of at least 24 such tiles.
   Candidate tiles are merged into rectangles; a rectangle goes as JPEG only
-  if that costs at most half its exact form, and everything else goes
-  exactly. A lossy tile that changes again is resent whole (its "unchanged"
+  if that costs at most half its exact form (as RLE565/RAW565, also for a
+  board with DEFLATE565), and everything else goes exactly. A lossy tile that changes again is resent whole (its "unchanged"
   pixels on the board are only approximate). Once lossy tiles have been
   still for 0.4 s the host resends them at quality 90 (or exactly, when that
   is cheap), at most about 14 KB per frame. Quality for moving pictures
@@ -432,22 +510,87 @@ timeouts scale with the rate.
 
 ## 10. Sizes and speed
 
-At 921600 baud the link carries about 92 KB/s. Measured with
-`glance-proto sizes` (wire bytes including framing):
+At 921600 baud the link carries about 92 KB/s, at 2000000 baud about
+200 KB/s. A full frame as a board with firmware before 0.4 gets it (RLE565)
+and as one with 0.4 does (DEFLATE565), in wire bytes including framing, and
+the time those bytes take on the link. Measured with `glance-sim cost all`
+(Neon theme) for the 22 screens pictured in `docs/img/screens`:
 
-| Frame | Bytes | Time on the link |
-|---|---|---|
-| Full frame, HUD screens from the gallery | 27 to 59 KB | 0.29 to 0.64 s |
-| Flat colour | 2.2 KB | 24 ms |
-| Noise (worst case, all RAW565) | 154.5 KB | 1.68 s |
-| Typical animated diff (`kit`, 10 fps: sparkline, pulsing dot) | 2.0 to 2.2 KB | 22 to 24 ms |
-| Page swipe, per frame (everything moves) | up to 41 KB | up to 0.45 s |
+| Screen | RLE565 | DEFLATE565 | Ratio | RLE565 at 921600 | DEFLATE565 at 921600 | RLE565 at 2 Mbaud | DEFLATE565 at 2 Mbaud |
+|---|---|---|---|---|---|---|---|
+| `clock` | 27.4 KB | 8.6 KB | 3.2 | 297 ms | 93 ms | 137 ms | 43 ms |
+| `clock-orbital` | 30.0 KB | 11.7 KB | 2.6 | 326 ms | 127 ms | 150 ms | 59 ms |
+| `clock-binary` | 18.9 KB | 5.1 KB | 3.7 | 205 ms | 56 ms | 94 ms | 26 ms |
+| `clock-night` | 4.7 KB | 1.2 KB | 4.0 | 51 ms | 13 ms | 24 ms | 6 ms |
+| `vitals` | 36.9 KB | 10.2 KB | 3.6 | 400 ms | 111 ms | 184 ms | 51 ms |
+| `burn` | 39.6 KB | 12.6 KB | 3.1 | 430 ms | 137 ms | 198 ms | 63 ms |
+| `pulse` | 20.3 KB | 5.1 KB | 4.0 | 220 ms | 56 ms | 102 ms | 26 ms |
+| `radar` | 35.2 KB | 12.8 KB | 2.7 | 382 ms | 139 ms | 176 ms | 64 ms |
+| `matrix` | 10.2 KB | 2.6 KB | 3.9 | 110 ms | 28 ms | 51 ms | 13 ms |
+| `life` | 8.7 KB | 1.3 KB | 6.9 | 94 ms | 14 ms | 43 ms | 6 ms |
+| `focus-running` | 21.1 KB | 8.6 KB | 2.4 | 229 ms | 94 ms | 106 ms | 43 ms |
+| `focus-done` | 22.3 KB | 8.3 KB | 2.7 | 242 ms | 90 ms | 111 ms | 42 ms |
+| `deck` | 42.7 KB | 12.2 KB | 3.5 | 464 ms | 132 ms | 214 ms | 61 ms |
+| `deck-custom` | 42.1 KB | 12.2 KB | 3.4 | 457 ms | 133 ms | 211 ms | 61 ms |
+| `deck-approve` | 32.4 KB | 6.6 KB | 4.9 | 351 ms | 71 ms | 162 ms | 33 ms |
+| `deck-failed` | 42.1 KB | 12.2 KB | 3.4 | 456 ms | 133 ms | 210 ms | 61 ms |
+| `playing` | 40.0 KB | 13.2 KB | 3.0 | 434 ms | 143 ms | 200 ms | 66 ms |
+| `playing-color` | 43.0 KB | 15.3 KB | 2.8 | 467 ms | 166 ms | 215 ms | 77 ms |
+| `playing-idle` | 38.5 KB | 11.1 KB | 3.5 | 418 ms | 121 ms | 192 ms | 56 ms |
+| `media-empty` | 23.2 KB | 7.2 KB | 3.2 | 252 ms | 78 ms | 116 ms | 36 ms |
+| `media-gif` | 31.1 KB | 7.1 KB | 4.4 | 338 ms | 77 ms | 156 ms | 36 ms |
+| `media-holo` | 15.6 KB | 6.2 KB | 2.5 | 169 ms | 67 ms | 78 ms | 31 ms |
+| **these 22 together** | 626.0 KB | 191.4 KB | 3.3 | 6.79 s | 2.08 s | 3.13 s | 0.96 s |
+| all 92 gallery screens together | 3185.1 KB | 1083.5 KB | 2.9 | 34.6 s | 11.8 s | 15.9 s | 5.4 s |
 
-Small animations are cheap; anything that moves the whole screen (page
-slides, scrolling, gradients that shift) costs a full frame each time and is
-naturally dropped to a few frames per second by the ACK pacing.
+Over all 92 the ratio runs from 1.7 (a photograph sent exactly) to 6.9, with
+3.1 in the middle. The densest HUD page (`kit-avatars`, sixteen painted
+portraits) goes from 59.3 to 27.0 KB.
 
-With JPEG (`glance-sim linkcost`, 921600 baud, 10 s at 10 frames/s asked):
+Other frames (`glance-proto sizes`):
+
+| Frame | RLE565 | DEFLATE565 | DEFLATE565 at 921600 | at 2 Mbaud |
+|---|---|---|---|---|
+| Flat colour | 2.2 KB | 0.2 KB | 2 ms | 1 ms |
+| Noise (worst case: RAW565 either way) | 154.5 KB | 154.5 KB | 1.68 s | 0.77 s |
+| Typical animated diff (`kit`, 10 fps: sparkline, pulsing dot) | 2.0 to 2.2 KB | 1.5 to 1.6 KB | 17 ms | 8 ms |
+| Page swipe `kit` to `kit-rows`, largest frame (everything moves) | 41.2 KB | 18.6 KB | 202 ms | 93 ms |
+| The same swipe, all 9 frames | 237.5 KB | 109.1 KB | 1.18 s | 0.55 s |
+
+Small animations were cheap already and gain a quarter. What used to be
+slow is anything that repaints most of the screen (a page change, a swipe,
+a tap that redraws a page): at 2 Mbaud such a frame spent 0.15 to 0.3 s on
+the link as RLE565 and spends 0.02 to 0.14 s as DEFLATE565. A swipe is
+still a full frame per step and is still paced by the `ACK`s, at about
+twice the frame rate it had.
+
+**What decoding costs the board** is an estimate: none of this has run on
+hardware yet. The C decoder, built for the development machine (x86-64,
+`gcc -O2`; `scripts/test-protocol.sh` prints the figure), checks and
+inflates the gallery's full frames at about 420 MB of pixels a second (the
+check alone 980, the inflate alone 730; 330 together at `-Os`, which the
+firmware is built with). An ESP32 at 240 MHz is somewhere between 50 and
+100 times slower on code like this. That puts a full frame (154 KB of
+pixels) at very roughly **20 to 50 ms** for check and inflate together,
+next to about 31 ms to clock the same pixels into the panel at its 40 MHz
+SPI rate and 60 ms on the link at 2 Mbaud for a 12 KB frame. So decoding
+should cost less than the bytes it saves (an RLE565 frame of 40 KB is
+200 ms on the same link), but it is not free, and the board decodes while
+later packets queue in its 16 KB receive buffer. The firmware measures the
+real thing: every 100 DEFLATE565 `DRAW`s it sends a `LOG` line
+`deflate: 100 draws, N px, check N us, inflate N us, panel N us`
+(`glance-proto monitor` shows it).
+
+**On the host** every band is a stream of its own, so its size is only
+known by compressing it, and a full frame costs more than one pass of zlib
+at level 9: over 90 gallery screens 2.7 times the frame on average and
+4.6 times at most (8.5 calls on average, a guess and a correction for each
+of two to seven bands). That is 18 ms for the median screen and 32 ms for
+the slowest on the development machine (one thread, debug build), against
+60 ms on the link for a 12 KB frame at 2 Mbaud.
+
+With JPEG (`glance-sim linkcost --no-deflate`, 921600 baud, 10 s at 10
+frames/s asked; measured for firmware 0.2, so "Exact" is RLE565):
 
 | Content | Exact | With JPEG |
 |---|---|---|
@@ -459,3 +602,9 @@ With JPEG (`glance-sim linkcost`, 921600 baud, 10 s at 10 frames/s asked):
 
 At 2000000 baud the scrolling window gets 5.7 frames/s and the fractal
 video 10.
+
+DEFLATE565 leaves JPEG's rules alone (a region still goes as JPEG only if
+that costs at most half its RLE565 form) and shrinks what stays exact
+around a picture: the media page's first frame today is 11.6 KB with JPEG
+and RLE565, 9.5 KB with JPEG and DEFLATE565 (`glance-sim cost media`). The
+video and scrolling rows above have not been measured again.

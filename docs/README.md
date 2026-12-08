@@ -37,7 +37,7 @@ Start with the [project README](../README.md) for what Glance is, how to try it 
 
 | Document | What it covers |
 |---|---|
-| [protocol.md](protocol.md) | The wire protocol between host and board, byte by byte: framing, messages, RLE565 and JPEG, flow control, touch, line speed, sizes |
+| [protocol.md](protocol.md) | The wire protocol between host and board, byte by byte: framing, messages, RLE565, DEFLATE565 and JPEG, flow control, touch, line speed, sizes |
 
 ## Pictures
 

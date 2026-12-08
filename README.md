@@ -92,7 +92,7 @@ glancectl make "a slowly rotating wireframe cube with the time underneath"
 
 ### Try it without a board
 
-You need a [Swift 6 toolchain](https://www.swift.org/install/) on Linux or macOS. Then:
+You need a [Swift 6 toolchain](https://www.swift.org/install/) on Linux or macOS, and on Linux zlib's headers (`zlib1g-dev` on Debian and Ubuntu, `zlib-devel` on Fedora; macOS has them). Then:
 
 ```sh
 git clone https://github.com/unxsist/glance && cd glance/app
@@ -152,7 +152,7 @@ If you have a board, please try it and open an issue with what you see, even if 
                                                                   └─────────────────┘
 ```
 
-Every page is drawn on the computer into a 320x240 bitmap by pure-Swift code with no platform graphics libraries, so the same renderer runs on macOS and Linux. Each frame is diffed against the last, flat UI is run-length coded exactly as RGB565, photos and video go as JPEG, and packets are CRC-checked; the board acknowledges each frame before the next goes out. The serial link carries about 90 KB/s at 921600 baud (a faster rate is negotiated when the cable allows), which is why the pages are flat colour and painted chrome that compress well: a full repaint is 27 to 59 KB, a small animation 2 KB a frame. On Wi-Fi the same packets travel in an encrypted TCP connection the board opens to the host. A wall is drawn once on one canvas and cut into each board's part. The firmware never needs updating to get a new page. [docs/protocol.md](docs/protocol.md)
+Every page is drawn on the computer into a 320x240 bitmap by pure-Swift code with no platform graphics libraries, so the same renderer runs on macOS and Linux. Each frame is diffed against the last, flat UI goes exactly as RGB565 (run-length coded, or DEFLATE-compressed for firmware 0.4 and later), photos and video go as JPEG, and packets are CRC-checked; the board acknowledges each frame before the next goes out. The serial link carries about 90 KB/s at 921600 baud (a faster rate is negotiated when the cable allows), which is why the pages are flat colour and painted chrome that compress well: a full repaint is 27 to 59 KB run-length coded and 9 to 27 KB with DEFLATE, a small animation 2 KB a frame. On Wi-Fi the same packets travel in an encrypted TCP connection the board opens to the host. A wall is drawn once on one canvas and cut into each board's part. The firmware never needs updating to get a new page. [docs/protocol.md](docs/protocol.md)
 
 ## Documentation
 
