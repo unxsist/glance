@@ -1,7 +1,7 @@
 import Foundation
 import GlanceCore
 
-/// RGB565 helpers and the two pixel codecs.
+/// RGB565 helpers and the exact pixel codecs.
 public enum Pixels {
     /// The bitmap as RGB565 values (row-major), the way the panel will show
     /// it. Alpha is ignored: screens paint every pixel opaque.
@@ -87,12 +87,21 @@ public enum Pixels {
         return size
     }
 
+    /// The pixels of a DEFLATE565 DRAW's data, or nil when the board would
+    /// refuse the stream (`gz_check` in the firmware).
+    public static func inflate565(_ data: [UInt8], width: Int, height: Int) -> [UInt16]? {
+        guard !data.isEmpty, let bytes = Inflate.inflate(data, count: width * height * 2) else { return nil }
+        return (0..<width * height).map { UInt16(bytes[2 * $0]) << 8 | UInt16(bytes[2 * $0 + 1]) }
+    }
+
     /// The pixels a DRAW paints, row by row, or nil when the board would
     /// refuse it (the firmware's `gp_parse_draw`, then `gj_decode_wire` for
-    /// JPEG): out of bounds, an unknown encoding, not exactly `w * h` pixels.
+    /// JPEG and `gz_check` for DEFLATE565): out of bounds, an unknown
+    /// encoding, not exactly `w * h` pixels.
     public static func decode(_ d: DrawCommand, width: Int = Wire.width, height: Int = Wire.height) -> [UInt16]? {
         guard d.w > 0, d.h > 0, d.x + d.w <= width, d.y + d.h <= height else { return nil }
         if d.encoding == .jpeg { return JPEGDecoder.decodeWire(d.data, width: d.w, height: d.h) }
+        if d.encoding == .deflate565 { return inflate565(d.data, width: d.w, height: d.h) }
         guard validate(d, width: width, height: height) else { return nil }
         var out = [UInt16](repeating: 0, count: d.w * d.h)
         var shifted = d
@@ -103,8 +112,8 @@ public enum Pixels {
     }
 
     /// Checks a DRAW exactly like the firmware's `gp_parse_draw`: in bounds,
-    /// a known encoding, exactly `w * h` pixels. JPEG data is decoded to
-    /// find out (`decode` does that once and keeps the pixels).
+    /// a known encoding, exactly `w * h` pixels. JPEG and DEFLATE565 data is
+    /// decoded to find out (`decode` does that once and keeps the pixels).
     public static func validate(_ d: DrawCommand, width: Int = Wire.width, height: Int = Wire.height) -> Bool {
         guard d.w > 0, d.h > 0, d.x + d.w <= width, d.y + d.h <= height else { return false }
         let total = d.w * d.h
@@ -125,6 +134,8 @@ public enum Pixels {
             return count == total
         case .jpeg:
             return JPEGDecoder.decodeWire(d.data, width: d.w, height: d.h) != nil
+        case .deflate565:
+            return inflate565(d.data, width: d.w, height: d.h) != nil
         default:
             return false
         }
@@ -134,6 +145,11 @@ public enum Pixels {
     public static func apply(_ d: DrawCommand, to fb: inout [UInt16], width: Int = Wire.width) {
         if d.encoding == .jpeg {
             guard let px = JPEGDecoder.decodeWire(d.data, width: d.w, height: d.h) else { return }
+            paste(px, into: &fb, at: d.rect, width: width)
+            return
+        }
+        if d.encoding == .deflate565 {
+            guard let px = inflate565(d.data, width: d.w, height: d.h) else { return }
             paste(px, into: &fb, at: d.rect, width: width)
             return
         }

@@ -26,7 +26,7 @@ public final class VirtualBoard: @unchecked Sendable {
         }
     }
 
-    public static let firmwareVersion: (UInt8, UInt8, UInt8) = (0, 2, 0)
+    public static let firmwareVersion: (UInt8, UInt8, UInt8) = (0, 4, 0)
 
     public let width = Wire.width
     public let height = Wire.height
@@ -36,6 +36,10 @@ public final class VirtualBoard: @unchecked Sendable {
     public var idleTimeout: Double
     /// Advertise and decode the JPEG encoding (firmware 0.2.0 and later).
     public var supportsJPEG = true
+    /// Advertise and decode the DEFLATE565 encoding (firmware 0.4.0 and
+    /// later). False behaves like older firmware: the bit is missing from
+    /// INFO and a DEFLATE565 DRAW is a bad DRAW.
+    public var supportsDeflate = true
     /// Fastest line rate offered to SPEED, as firmware 0.2 offers it; 0
     /// behaves like older firmware: no max_baud in INFO, SPEED ignored.
     public var maxBaud = 2_000_000
@@ -224,7 +228,7 @@ public final class VirtualBoard: @unchecked Sendable {
             sendInfo()
         case .draw(let d):
             // Decoded in full before anything is drawn, as the firmware does.
-            guard !incompatibleHost, supportsJPEG || d.encoding != .jpeg,
+            guard !incompatibleHost, supportsJPEG || d.encoding != .jpeg, supportsDeflate || d.encoding != .deflate565,
                   let px = Pixels.decode(d, width: width, height: height) else {
                 _stats.badDraws += 1
                 errorsSinceAck += 1
@@ -431,7 +435,7 @@ public final class VirtualBoard: @unchecked Sendable {
         info.panel = PanelKind.virtual.rawValue
         info.touch = touchKind.rawValue
         info.uid = uid
-        info.encodings = supportsJPEG ? 0b111 : 0b011
+        info.encodings = 0b0011 | (supportsJPEG ? 0b0100 : 0) | (supportsDeflate ? 0b1000 : 0)
         info.maxBaud = UInt32(max(0, maxBaud))
         var flags = extra.union(extraInfoFlags)
         if _isIdle { flags.insert(.idle) }

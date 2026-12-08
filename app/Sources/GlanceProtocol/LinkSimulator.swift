@@ -34,11 +34,14 @@ public struct LinkSimulator {
     /// ACK round trip and per-frame overhead beyond the bytes themselves.
     public var turnaround = 0.004
     public var jpeg: Bool
+    /// The board takes DEFLATE565 (firmware 0.4+); false models older firmware.
+    public var deflate: Bool
     public var lossy = FrameEncoder.LossySettings()
 
-    public init(bytesPerSecond: Double = Double(Wire.bytesPerSecond), jpeg: Bool = true) {
+    public init(bytesPerSecond: Double = Double(Wire.bytesPerSecond), jpeg: Bool = true, deflate: Bool = true) {
         self.bytesPerSecond = bytesPerSecond
         self.jpeg = jpeg
+        self.deflate = deflate
     }
 
     /// Runs for `seconds`. `render(t)` is asked for a frame `fps` times a
@@ -46,8 +49,11 @@ public struct LinkSimulator {
     public func run(seconds: Double, fps: Double, render: (Double) -> Bitmap?) -> Result {
         let encoder = FrameEncoder()
         encoder.allowJPEG = jpeg
+        encoder.allowDeflate = deflate
         encoder.lossy = lossy
         let board = VirtualBoard(uid: [0, 0, 0, 0, 0, 0])
+        board.supportsJPEG = jpeg
+        board.supportsDeflate = deflate
         board.receive(Packet.hello(version: Wire.protocolVersion).encoded())
         var result = Result()
         var pending: Bitmap?

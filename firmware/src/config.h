@@ -8,8 +8,8 @@
 
 #ifndef GLANCE_FW_MAJOR
 #define GLANCE_FW_MAJOR 0
-#define GLANCE_FW_MINOR 3
-#define GLANCE_FW_PATCH 2
+#define GLANCE_FW_MINOR 4
+#define GLANCE_FW_PATCH 0
 #endif
 
 #define GLANCE_STR2(x) #x

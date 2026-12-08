@@ -119,6 +119,42 @@ final class LinkFeatureTests: XCTestCase {
         let back = GlanceConfig(json: c.json)
         XCTAssertEqual(back.link, c.link)
         XCTAssertNil(back.extra["link"])
+        // DEFLATE565 is on unless the config turns it off.
+        XCTAssertTrue(LinkSettings().deflate)
+        XCTAssertTrue(back.link.deflate)
+        c.link.deflate = false
+        XCTAssertEqual(c.json["link"]?["deflate"]?.bool, false)
+        XCTAssertFalse(GlanceConfig(json: c.json).link.deflate)
+    }
+
+    /// `link.deflate` reaches the session. A virtual board that stops
+    /// taking DEFLATE565 after the handshake counts every such DRAW as bad:
+    /// with the setting off none arrives and the next page is shown, with
+    /// the default they do arrive.
+    func testDeflateSetting() throws {
+        func badDraws(config: String, folder: String) throws -> Int {
+            engine?.stop()
+            let home = dir.appendingPathComponent(folder)
+            try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+            try Data(config.utf8).write(to: home.appendingPathComponent("config.json"))
+            let e = start(testOptions(home))
+            let id = e.addVirtualBoard(name: "Board")
+            XCTAssertTrue(eventually { e.board(id)?.status == .live })
+            let board = try XCTUnwrap(e.virtualBoard(id))
+            XCTAssertTrue(eventually { e.frame(of: id).map { board.framebuffer == Pixels.rgb565($0) } ?? false })
+            XCTAssertEqual(board.stats.badDraws, 0)
+            let before = board.framebuffer
+            board.supportsDeflate = false
+            e.showPage(id, page: AgentCanvasScreen.screenID)
+            // Until the new page is on the board, or a DRAW was refused.
+            XCTAssertTrue(eventually(timeout: 5) {
+                board.stats.badDraws > 0 || (board.framebuffer != before && e.frame(of: id).map { board.framebuffer == Pixels.rgb565($0) } ?? false)
+            }, "the page never changed")
+            return board.stats.badDraws
+        }
+        XCTAssertEqual(try badDraws(config: #"{"link": {"deflate": false}}"#, folder: "off"), 0, "RLE565 only")
+        XCTAssertEqual(engine?.configuration.link.deflate, false)
+        XCTAssertGreaterThan(try badDraws(config: "{}", folder: "on"), 0, "DEFLATE565 by default")
     }
 }
 

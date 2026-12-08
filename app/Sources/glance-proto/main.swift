@@ -10,7 +10,8 @@ import Darwin
 
 // Protocol tool: sizes, conformance streams, and talking to a real board.
 //
-//   glance-proto sizes [--frames N]                 encoded sizes of every gallery screen
+//   glance-proto sizes [--frames N]                 encoded sizes of every gallery screen,
+//                                                   with RLE565 only and with DEFLATE565
 //   glance-proto conformance --out DIR              write test streams for scripts/test-protocol.sh
 //   glance-proto replay STREAM OUT.fb               feed a stream to a VirtualBoard, write its framebuffer
 //   glance-proto monitor PORT [--seconds N] [--screen ID]
@@ -57,37 +58,66 @@ let command = arguments.isEmpty ? "help" : arguments.removeFirst()
 
 switch command {
 case "sizes":
+    // Every gallery screen as a board with RLE565 only (firmware before
+    // 0.4) and one with DEFLATE565 gets it: the full frame, the time it
+    // takes on the link at 921600 and 2000000 baud, and the animated diffs.
     let count = Int(option("--frames") ?? "30") ?? 30
-    print("screen\tfull frame\ttime\tdiff median\tdiff max\ttime (max)")
+    func encoder(deflate: Bool) -> FrameEncoder {
+        let e = FrameEncoder()
+        e.allowDeflate = deflate
+        return e
+    }
+    func at(_ baud: Int, _ bytes: Int) -> String { String(format: "%.0f ms", Double(bytes) * 10 / Double(baud) * 1000) }
+    func both(_ rle: Int, _ deflate: Int) -> String {
+        "\(kb(rle))\t\(kb(deflate))\t\(at(921_600, rle))\t\(at(921_600, deflate))\t\(at(2_000_000, rle))\t\(at(2_000_000, deflate))"
+    }
+    print("screen\tRLE565\tDEFLATE565\tRLE at 921600\tDEFLATE at 921600\tRLE at 2M\tDEFLATE at 2M\tdiff median RLE\tDEFLATE\tdiff max RLE\tDEFLATE")
+    var totalRLE = 0, totalDeflate = 0
+    var encodeSeconds: [Double] = []
     for entry in Gallery.all {
         let fps = Double(max(1, entry.make().framesPerSecond))
         let frames = render(entry, frames: count + 1, fps: fps)
-        let full = FrameEncoder.encodedSize(of: frames[0])
-        let encoder = FrameEncoder()
-        _ = encoder.encodeFrame(frames[0], seq: 0)
-        let diffs = frames.dropFirst().enumerated().map { encoder.encodeFrame($1, seq: UInt16($0 + 1))?.bytes.count ?? 0 }.sorted()
-        let median = diffs[diffs.count / 2], worst = diffs.last ?? 0
-        print("\(entry.id)\t\(kb(full))\t\(ms(full))\t\(kb(median))\t\(kb(worst))\t\(ms(worst))  (\(Int(fps)) fps)")
+        var full: [Int] = [], median: [Int] = [], worst: [Int] = []
+        for deflate in [false, true] {
+            let e = encoder(deflate: deflate)
+            let started = Date()
+            full.append(e.encodeFrame(frames[0], seq: 0)?.bytes.count ?? 0)
+            if deflate { encodeSeconds.append(Date().timeIntervalSince(started)) }
+            let diffs = frames.dropFirst().enumerated().map { e.encodeFrame($1, seq: UInt16($0 + 1))?.bytes.count ?? 0 }.sorted()
+            median.append(diffs[diffs.count / 2])
+            worst.append(diffs.last ?? 0)
+        }
+        totalRLE += full[0]
+        totalDeflate += full[1]
+        print("\(entry.id)\t\(both(full[0], full[1]))\t\(kb(median[0]))\t\(kb(median[1]))\t\(kb(worst[0]))\t\(kb(worst[1]))  (\(Int(fps)) fps)")
     }
+    print("all \(Gallery.all.count) screens\t\(both(totalRLE, totalDeflate))\t\(String(format: "RLE / DEFLATE = %.2f", Double(totalRLE) / Double(max(1, totalDeflate))))")
     // A page swipe between the first two screens: every frame moves everything.
     if Gallery.all.count >= 2 {
-        let deck = Deck(screens: [Gallery.all[0].make(), Gallery.all[1].make()])
-        let encoder = FrameEncoder()
-        var sizes: [Int] = []
-        for i in 0..<12 {
-            let t = 1 + Double(i) / 30
-            if i == 2 { deck.show(Gallery.all[1].id, at: t) }
-            let canvas = Canvas(width: Display.width, height: Display.height)
-            deck.render(into: canvas, time: t, date: fixedDate.addingTimeInterval(t))
-            if let f = encoder.encodeFrame(canvas.bitmap, seq: UInt16(i)), i > 0 { sizes.append(f.bytes.count) }
+        var totals: [Int] = [], largest: [Int] = []
+        var frames = 0
+        for deflate in [false, true] {
+            let deck = Deck(screens: [Gallery.all[0].make(), Gallery.all[1].make()])
+            let e = encoder(deflate: deflate)
+            var sizes: [Int] = []
+            for i in 0..<12 {
+                let t = 1 + Double(i) / 30
+                if i == 2 { deck.show(Gallery.all[1].id, at: t) }
+                let canvas = Canvas(width: Display.width, height: Display.height)
+                deck.render(into: canvas, time: t, date: fixedDate.addingTimeInterval(t))
+                if let f = e.encodeFrame(canvas.bitmap, seq: UInt16(i)), i > 0 { sizes.append(f.bytes.count) }
+            }
+            totals.append(sizes.reduce(0, +))
+            largest.append(sizes.max() ?? 0)
+            frames = sizes.count
         }
-        let total = sizes.reduce(0, +)
-        print("swipe \(Gallery.all[0].id)->\(Gallery.all[1].id)\t\(sizes.count) frames\t\(kb(total)) total\t\(ms(total))\tlargest \(kb(sizes.max() ?? 0))")
+        print("swipe \(Gallery.all[0].id)->\(Gallery.all[1].id), \(frames) frames\t\(both(totals[0], totals[1]))\tlargest frame\t\(both(largest[0], largest[1]))")
     }
-    let raw = FrameEncoder.encodedSize(of: Conformance.noise(seed: 1))
-    print("noise (worst case)\t\(kb(raw))\t\(ms(raw))")
-    let flat = FrameEncoder.encodedSize(of: Bitmap(width: 320, height: 240, fill: .black))
-    print("flat colour\t\(kb(flat))\t\(ms(flat))")
+    for (name, bitmap) in [("noise (worst case)", Conformance.noise(seed: 1)), ("flat colour", Bitmap(width: 320, height: 240, fill: .black))] {
+        print("\(name)\t\(both(FrameEncoder.encodedSize(of: bitmap), FrameEncoder.encodedSize(of: bitmap, deflate: true)))")
+    }
+    encodeSeconds.sort()
+    print(String(format: "encoding a full frame with DEFLATE565 on this machine: median %.1f ms, slowest %.1f ms", encodeSeconds[encodeSeconds.count / 2] * 1000, (encodeSeconds.last ?? 0) * 1000))
 
 case "conformance":
     guard let out = option("--out") else { fail("usage: glance-proto conformance --out DIR") }
@@ -268,7 +298,209 @@ enum Conformance {
         cases.append(Case(name: "malformed", stream: bad, expected: picture))
 
         cases += jpegCases(rng: &rng, seq: &seq)
+        cases += deflateCases(rng: &rng, seq: &seq)
         return cases
+    }
+
+    // MARK: DEFLATE565
+
+    /// A DEFLATE565 encoder, as a session has for firmware 0.4.
+    static func deflateEncoder() -> FrameEncoder {
+        let e = FrameEncoder()
+        e.allowDeflate = true
+        return e
+    }
+
+    /// Block type of a stream's first block: 0 stored, 1 fixed, 2 dynamic.
+    static func firstBlockType(_ stream: [UInt8]) -> Int { Int(stream[0] >> 1) & 3 }
+
+    /// Streams as a host sends to firmware 0.4: every gallery screen in full
+    /// and animated, pictures whose streams are stored, fixed and dynamic
+    /// blocks and whose matches run across the end of the board's 4 KB
+    /// ring, and DEFLATE565 DRAWs that must be refused.
+    static func deflateCases(rng: inout SplitMix, seq: inout UInt16) -> [Case] {
+        var cases: [Case] = []
+        let hello = Packet.hello(version: 1).encoded()
+        func draw(_ data: [UInt8], _ rect: Rect) -> [UInt8] {
+            Packet.draw(DrawCommand(x: rect.x, y: rect.y, w: rect.w, h: rect.h, encoding: .deflate565, data: data)).encoded()
+        }
+        func bytes(_ bitmap: Bitmap, _ rect: Rect) -> [UInt8] {
+            let px = Pixels.rgb565(bitmap)
+            var out: [UInt8] = []
+            for y in rect.y..<rect.maxY {
+                for x in rect.x..<rect.maxX { out.append(UInt8(px[y * bitmap.width + x] >> 8)); out.append(UInt8(px[y * bitmap.width + x] & 0xFF)) }
+            }
+            return out
+        }
+
+        for entry in Gallery.all {
+            let fps = Double(max(1, entry.make().framesPerSecond))
+            let frames = render(entry, frames: 30, fps: fps)
+            cases.append(Case(name: "deflate-full-\(entry.id)", stream: hello + frameStream([frames[0]], encoder: deflateEncoder(), seq: &seq), expected: frames[0]))
+            cases.append(Case(name: "deflate-anim-\(entry.id)", stream: hello + frameStream(frames, encoder: deflateEncoder(), seq: &seq), expected: frames.last))
+        }
+
+        // Noise does not compress: RAW565 bands, as without DEFLATE.
+        let n = noise(seed: 11)
+        cases.append(Case(name: "deflate-noise", stream: frameStream([n], encoder: deflateEncoder(), seq: &seq), expected: n))
+
+        // Small changes all over: each rectangle in whichever form is smaller.
+        var sparse = [Bitmap(width: 320, height: 240, fill: Color(0x0A0F14))]
+        for _ in 0..<25 {
+            let next = sparse.last!.copy()
+            for _ in 0..<Int(rng.next() % 30 + 1) {
+                let x = Int(rng.next() % 320), y = Int(rng.next() % 240)
+                let w = Int(rng.next() % 40 + 1), h = Int(rng.next() % 25 + 1)
+                let c = Color(UInt32(truncatingIfNeeded: rng.next()) & 0xFFFFFF)
+                let d = Color(UInt32(truncatingIfNeeded: rng.next()) & 0xFFFFFF)
+                for yy in y..<min(240, y + h) { for xx in x..<min(320, x + w) { next[xx, yy] = (xx ^ yy) & 4 == 0 ? c : d } }
+            }
+            next[0, 0] = Color(UInt32(truncatingIfNeeded: rng.next()) & 0xFFFFFF)
+            next[319, 239] = Color(UInt32(truncatingIfNeeded: rng.next()) & 0xFFFFFF)
+            sparse.append(next)
+        }
+        cases.append(Case(name: "deflate-sparse", stream: frameStream(sparse, encoder: deflateEncoder(), seq: &seq), expected: sparse.last))
+
+        // Hand-fed DRAWs over a known picture, at least one per block type.
+        let base = render(Gallery.all[0], frames: 1, fps: 1)[0]
+        let full = Rect(0, 0, 320, 240)
+        let deflater = Deflater()
+        var blocks = hello + frameStream([base], seq: &seq)
+        let picture = base.copy()
+        func paint(_ rect: Rect, _ color: (Int, Int) -> Color) {
+            for y in rect.y..<rect.maxY { for x in rect.x..<rect.maxX { picture[x, y] = color(x, y) } }
+        }
+        var seen = Set<Int>()
+        // Dynamic: a whole screen of stripes with a period of 7 pixels and
+        // a slow drift, so distances and lengths vary.
+        paint(full) { x, y in Color(UInt32((x + y / 3) % 7) * 0x24_10_08 + UInt32(y / 40) * 0x00_20_00) }
+        var stream = deflater.deflate(bytes(picture, full))
+        precondition(stream.count <= Wire.maxPayload - Wire.drawHeader, "the striped screen must fit one packet")
+        seen.insert(firstBlockType(stream))
+        blocks += draw(stream, full)
+        // Fixed: a few pixels.
+        let small = Rect(300, 200, 5, 3)
+        paint(small) { x, _ in Color(x % 2 == 0 ? 0xFF8000 : 0x0080FF) }
+        stream = deflater.deflate(bytes(picture, small))
+        seen.insert(firstBlockType(stream))
+        blocks += draw(stream, small)
+        // Stored: zlib at level 0, and noise at level 9.
+        let band = Rect(16, 100, 250, 5)
+        paint(band) { x, y in Color(UInt32(truncatingIfNeeded: (x &* 2_654_435_761) ^ (y &* 40_503)) & 0xFFFFFF) }
+        stream = Deflater(level: 0).deflate(bytes(picture, band))
+        seen.insert(firstBlockType(stream))
+        blocks += draw(stream, band)
+        let grain = Rect(40, 20, 100, 6)
+        var grainRNG = SplitMix(99)
+        paint(grain) { _, _ in Color(UInt32(truncatingIfNeeded: grainRNG.next()) & 0xFFFFFF) }
+        stream = deflater.deflate(bytes(picture, grain))
+        seen.insert(firstBlockType(stream))
+        blocks += draw(stream, grain)
+        precondition(seen == [0, 1, 2], "streams of every block type are needed, got \(seen)")
+        seq &+= 1
+        blocks += Packet.frameEnd(seq: seq).encoded()
+        cases.append(Case(name: "deflate-blocks", stream: blocks, expected: picture))
+
+        // Large DRAWs, which go round the board's 4 KB ring many times: a
+        // flat screen (one run of overlapping matches), then rectangles
+        // whose rows repeat three rows up, so that a match's source and
+        // target meet the ring's end at ever different places. The last
+        // one repeats noise 3570 bytes back, close to the furthest zlib
+        // reaches with this window (3834).
+        let flat = Bitmap(width: 320, height: 240, fill: Color(0x123456))
+        var ring = hello + draw(deflater.deflate(bytes(flat, full)), full)
+        func add(_ rect: Rect, _ color: (Int, Int) -> Color) {
+            for y in rect.y..<rect.maxY { for x in rect.x..<rect.maxX { flat[x, y] = color(x, y) } }
+            let s = deflater.deflate(bytes(flat, rect))
+            precondition(s.count <= Wire.maxPayload - Wire.drawHeader, "\(rect) must fit one packet")
+            ring += draw(s, rect)
+        }
+        for (i, w) in [89, 64, 137, 317].enumerated() {
+            add(Rect(i, i * 40, w, 40)) { x, y in Color(UInt32((x * 37 + (y % 3) * 11) % 251) * 0x01_02_03) }
+        }
+        add(Rect(60, 170, 255, 70)) { x, y in
+            Color(UInt32(truncatingIfNeeded: UInt64(x + 1) &* 0x9E37_79B9_7F4A_7C15 &+ UInt64(y % 7) &* 0xC2B2_AE3D_27D4_EB4F) >> 8)
+        }
+        seq &+= 1
+        ring += Packet.frameEnd(seq: seq).encoded()
+        cases.append(Case(name: "deflate-ring", stream: ring, expected: flat))
+
+        // DEFLATE565 DRAWs that must be refused whole, over a known picture.
+        let rect = Rect(20, 30, 64, 32)
+        let good = deflater.deflate(bytes(base, rect))
+        var bad = hello + frameStream([base], seq: &seq)
+        var type3 = good; type3[0] |= 0x06
+        var far: [UInt8] = []
+        var farRNG = SplitMix(5)
+        // Repeats 2500 pixels back: a 32 KB window finds them, the board's
+        // 4 KB of history does not hold them. (Sixteen values only, so the
+        // part that does not repeat still fits a packet.)
+        for i in 0..<(100 * 60 * 2) { far.append(i < 5000 ? UInt8(farRNG.next() % 16) * 17 : far[i - 5000]) }
+        let farStream = Deflater(windowBits: 15).deflate(far)
+        precondition(Inflate.inflate(farStream, count: far.count) == nil && farStream.count <= Wire.maxPayload - Wire.drawHeader)
+        bad += draw(Array(good.dropLast()), rect)                      // a byte short
+        bad += draw(good + [0x00], rect)                               // a byte too many
+        bad += draw(good, Rect(20, 30, 64, 31))                        // a row more than asked for
+        bad += draw(good, Rect(20, 30, 64, 33))                        // a row less
+        bad += draw(good, Rect(20, 30, 63, 32))                        // other width
+        bad += draw(type3, rect)                                       // block type 3
+        bad += draw([], rect)                                          // no data
+        bad += draw([0x01, 0x02, 0x00, 0xFD, 0xFE, 0x00, 0x00], Rect(0, 0, 1, 1))  // stored block, wrong length check
+        bad += draw(farStream, Rect(0, 0, 100, 60))                    // matches beyond the window
+        bad += draw(good, Rect(300, 30, 64, 32))                       // out of bounds
+        bad += draw(Array(good.prefix(good.count / 2)), rect)          // cut in half
+        seq &+= 1
+        bad += Packet.frameEnd(seq: seq).encoded()
+        cases.append(Case(name: "deflate-rejects", stream: bad, expected: base))
+
+        // Random damage inside DEFLATE565 packets (the CRC is made after
+        // it): each must be refused or drawn identically by both decoders.
+        var damaged: [UInt8] = []
+        let sources: [(Rect, [UInt8])] = [(rect, good), (small, deflater.deflate(bytes(picture, small))),
+                                          (band, Deflater(level: 0).deflate(bytes(picture, band))),
+                                          (Rect(0, 0, 320, 40), deflater.deflate(bytes(base, Rect(0, 0, 320, 40))))]
+        for i in 0..<400 {
+            var (r, d) = sources[i % sources.count]
+            let edits = Int(rng.next() % 3) + 1
+            for _ in 0..<edits {
+                // Half of the damage in the first bytes, where the tables are.
+                let span = rng.next() % 2 == 0 ? min(d.count, 40) : d.count
+                let at = Int(rng.next() % UInt64(span))
+                if i % 3 == 0 { d[at] ^= UInt8(1 << (rng.next() % 8)) } else { d[at] = UInt8(truncatingIfNeeded: rng.next()) }
+            }
+            if i % 7 == 0 { d.removeLast(Int(rng.next() % 4) + 1) }
+            if i % 11 == 0 { r = Rect(r.x, r.y, r.w, max(1, r.h - 1)) }
+            damaged += draw(d, r)
+        }
+        seq &+= 1
+        damaged += Packet.frameEnd(seq: seq).encoded()
+        cases.append(Case(name: "deflate-damaged", stream: hello + frameStream([base], seq: &seq) + damaged, expected: nil))
+
+        // Bit flips on the line: the CRC drops those packets, the host's
+        // full repaint puts the picture right.
+        let frames = render(Gallery.all[0], frames: 20, fps: 10)
+        let corrupt = self.damaged(frameStream(frames, encoder: deflateEncoder(), seq: &seq), every: 3, rng: &rng) { bytes, at, rng in
+            bytes[at] ^= UInt8(truncatingIfNeeded: rng.next() % 255 + 1)
+        }
+        cases.append(Case(name: "deflate-corrupt-recovered", stream: corrupt + [0] + frameStream([frames.last!], encoder: deflateEncoder(), seq: &seq), expected: frames.last))
+        return cases
+    }
+
+    /// DEFLATE565 DRAWs of the conformance streams as seeds for fuzzing and
+    /// for timing the C decoder: "W H\n" then the DRAW's data. `full` are
+    /// the DRAWs of whole screens, `other` a sample of the rest.
+    static func deflateCorpus(_ cases: [Case]) -> (full: [[UInt8]], other: [[UInt8]]) {
+        var full: [[UInt8]] = [], other: [[UInt8]] = []
+        var seen = Set<[UInt8]>()
+        for c in cases where c.name.hasPrefix("deflate") {
+            var framer = PacketFramer()
+            for event in framer.push(c.stream) {
+                guard case .packet(.draw(let d)) = event, d.encoding == .deflate565, seen.insert(d.data).inserted else { continue }
+                let seed = Array("\(d.w) \(d.h)\n".utf8) + d.data
+                if c.name.hasPrefix("deflate-full") { full.append(seed) } else if other.count < 300, Pixels.validate(d) { other.append(seed) }
+            }
+        }
+        return (full, other)
     }
 
     // MARK: JPEG
@@ -509,6 +741,13 @@ enum Conformance {
         try FileManager.default.createDirectory(at: corpus, withIntermediateDirectories: true)
         for (i, seed) in jpegCorpus(all).enumerated() {
             try Data(seed).write(to: corpus.appendingPathComponent(String(format: "seed-%04d", i)))
+        }
+        let deflate = deflateCorpus(all)
+        for (i, seed) in deflate.full.enumerated() {
+            try Data(seed).write(to: corpus.appendingPathComponent(String(format: "deflate-full-%04d", i)))
+        }
+        for (i, seed) in deflate.other.enumerated() {
+            try Data(seed).write(to: corpus.appendingPathComponent(String(format: "deflate-other-%04d", i)))
         }
         var jfif: [String] = []
         for c in jfifCases() {

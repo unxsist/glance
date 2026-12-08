@@ -372,7 +372,7 @@ static void send_info(uint8_t extra) {
     memcpy(info.uid, uid, 6);
     info.max_payload = GP_MAX_PAYLOAD;
     info.flags = extra | GP_INFO_WIRELESS | (net.configured ? GP_INFO_WIRELESS_CONFIGURED : 0) | (idle ? GP_INFO_IDLE : 0);
-    info.encodings = (1 << GP_ENC_RAW565) | (1 << GP_ENC_RLE565) | (1 << GP_ENC_JPEG);
+    info.encodings = (1 << GP_ENC_RAW565) | (1 << GP_ENC_RLE565) | (1 << GP_ENC_JPEG) | (1 << GP_ENC_DEFLATE565);
     info.max_baud = 0; /* a pseudo-terminal has no line rate to change */
     info.uptime_ms = now_ms() - started_ms;
     uint8_t p[GP_INFO_SIZE];
@@ -409,6 +409,13 @@ static void handle(const gp_packet_t *p, bool from_net) {
         if (d.encoding == GP_ENC_JPEG) {
             static uint8_t buf[GJ_MAX_PIXELS * 2];
             if (!gp_decode_jpeg_draw(&d, buf, &sink)) {
+                bad_draws++;
+                errors_since_ack++;
+                break;
+            }
+        } else if (d.encoding == GP_ENC_DEFLATE565) {
+            static gz_t inflater;
+            if (!gp_decode_deflate_draw(&d, &inflater, &sink)) {
                 bad_draws++;
                 errors_since_ack++;
                 break;

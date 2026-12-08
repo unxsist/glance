@@ -77,6 +77,13 @@ static int replay(const char *in_path, const char *out_path) {
                     bad_draws++;
                     break;
                 }
+            } else if (d.encoding == GP_ENC_DEFLATE565) {
+                /* Checked whole before anything is drawn, as link.cpp does. */
+                static gz_t inflater;
+                if (!gp_decode_deflate_draw(&d, &inflater, &sink)) {
+                    bad_draws++;
+                    break;
+                }
             } else {
                 gp_decode_draw(&d, &sink);
             }
@@ -209,6 +216,49 @@ static int selftest(void) {
         CHECK(!gp_parse_draw(d, sizeof d, &dr));
         d[10] = 50; gp_wr16(d + 4, 160); gp_wr16(d + 6, 160);
         CHECK(!gp_parse_draw(d, sizeof d, &dr));
+        CHECK(dev.cursor == 0);
+    }
+
+    /* A DEFLATE565 DRAW: a fixed block with the literal 0xFF and a match of
+     * 7 bytes at distance 1, so four white pixels. */
+    {
+        static device_t dev;
+        static gz_t inflater;
+        static const uint8_t stream[] = {0xFB, 0xFF, 0x1F, 0x02, 0x00};
+        uint8_t d[9 + sizeof stream];
+        gp_draw_t dr;
+        gp_sink_t sink = {&dev, sink_pixels, sink_fill};
+        gp_wr16(d, 316); gp_wr16(d + 2, 239); gp_wr16(d + 4, 4); gp_wr16(d + 6, 1);
+        d[8] = GP_ENC_DEFLATE565;
+        memcpy(d + 9, stream, sizeof stream);
+        CHECK(gp_parse_draw(d, sizeof d, &dr));
+        dev.x = 316; dev.y = 239; dev.w = 4; dev.h = 1; dev.cursor = 0;
+        CHECK(gp_decode_deflate_draw(&dr, &inflater, &sink));
+        CHECK(dev.cursor == 4);
+        CHECK(dev.fb[(239 * GP_WIDTH + 316) * 2] == 0xFF && dev.fb[(239 * GP_WIDTH + 319) * 2 + 1] == 0xFF);
+        /* Not four pixels' worth, a byte short, a byte too many, a block
+         * type that does not exist, no data, out of bounds: nothing reaches
+         * the sink. */
+        dev.cursor = 0;
+        gp_wr16(d + 4, 3);
+        CHECK(gp_parse_draw(d, sizeof d, &dr) && !gp_decode_deflate_draw(&dr, &inflater, &sink));
+        gp_wr16(d + 4, 4);
+        CHECK(gp_parse_draw(d, sizeof d - 1, &dr) && !gp_decode_deflate_draw(&dr, &inflater, &sink));
+        uint8_t longer[sizeof d + 1];
+        memcpy(longer, d, sizeof d);
+        longer[sizeof d] = 0;
+        CHECK(gp_parse_draw(longer, sizeof longer, &dr) && !gp_decode_deflate_draw(&dr, &inflater, &sink));
+        d[9] = 0xFF;
+        CHECK(gp_parse_draw(d, sizeof d, &dr) && !gp_decode_deflate_draw(&dr, &inflater, &sink));
+        d[9] = stream[0];
+        CHECK(!gp_parse_draw(d, 9, &dr));
+        gp_wr16(d, 317);
+        CHECK(!gp_parse_draw(d, sizeof d, &dr));
+        CHECK(dev.cursor == 0);
+        /* The other decoders leave a DEFLATE565 DRAW alone. */
+        gp_wr16(d, 316);
+        CHECK(gp_parse_draw(d, sizeof d, &dr) && !gp_decode_jpeg_draw(&dr, dev.fb, &sink));
+        gp_decode_draw(&dr, &sink);
         CHECK(dev.cursor == 0);
     }
 

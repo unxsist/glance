@@ -10,9 +10,10 @@ import GlanceScreens
 //   glance-sim render <id|all> [--out DIR] [--time SECONDS] [--theme NAME] [--scale N] [--attention N]
 //   glance-sim sheet [--out FILE] [--theme NAME] [--scale N] [--prefix ID]   (contact sheet of screens whose id starts with ID)
 //   glance-sim frames <id> [--out DIR] [--fps N] [--seconds N] [--scale N]   (numbered PNGs for a GIF)
-//   glance-sim cost [id|all] [--theme NAME]   (full-frame size over the serial link, exact and with JPEG)
+//   glance-sim cost [id|all] [--theme NAME]   (full-frame size over the serial link: RLE565, DEFLATE565, with JPEG)
 //   glance-sim linkcost <id> | --video FILE | --slideshow DIR [--hold S] | --scroll IMAGE [--speed PX/S]
-//                       [--fps N] [--seconds N] [--baud N] [--save DIR] [--holo] [--no-hints]   (frame rate the link gives, before and after JPEG)
+//                       [--fps N] [--seconds N] [--baud N] [--save DIR] [--holo] [--no-hints] [--no-deflate]
+//                       (frame rate the link gives, before and after JPEG; --no-deflate: a board with firmware before 0.4)
 //   glance-sim wall list | render | frames | cost ...   (pages across several boards; see Wall.swift)
 
 /// Every screen from every library, with sample data.
@@ -42,6 +43,8 @@ let holoLook = flag("--holo")
 /// --no-hints: drop photo regions so only auto-detection picks JPEG, as for
 /// a screen mirror, whose captures carry no hints.
 let noHints = flag("--no-hints")
+/// --no-deflate: model a board with firmware before 0.4 (RLE565 only).
+let noDeflate = flag("--no-deflate")
 let command = arguments.isEmpty ? "list" : arguments.removeFirst()
 let scale = max(1, Int(option("--scale") ?? "2") ?? 2)
 let time = Double(option("--time") ?? "1.0") ?? 1.0
@@ -116,24 +119,37 @@ case "sheet":
     print(out.path)
 
 case "cost":
-    // A full repaint through the real frame encoder: exact (RLE565/RAW565,
-    // what a board without JPEG gets) and with JPEG for photographic areas.
+    // A full repaint through the real frame encoder: exact as a board with
+    // firmware before 0.4 gets it (RLE565/RAW565) and as one with 0.4 does
+    // (DEFLATE565 where smaller), the time each takes on the link at
+    // 921600 and 2000000 baud, and both again with JPEG for photographic
+    // areas.
     let target = arguments.first ?? "all"
     let entries = target == "all" ? galleryEntries : galleryEntries.filter { $0.id == target }
     if entries.isEmpty { fail("no screen named \(target); try `glance-sim list`") }
-    print("screen\texact KB\tms\twith JPEG KB\tms\tJPEG area\t(theme \(theme.name), link 92 KB/s)")
+    func kb(_ b: Int) -> String { String(format: "%.1f", Double(b) / 1000) }
+    func ms(_ b: Int, _ baud: Int) -> String { "\(Int((Double(b) * 10 / Double(baud) * 1000).rounded()))" }
+    print("screen\tRLE565 KB\tDEFLATE565 KB\tRLE/DEFLATE\tRLE ms at 921600\tDEFLATE ms at 921600\tRLE ms at 2M\tDEFLATE ms at 2M\tRLE+JPEG KB\tDEFLATE+JPEG KB\tJPEG area\t(theme \(theme.name))")
+    var totalRLE = 0, totalDeflate = 0
     for entry in entries {
         let bitmap = render(entry, at: time)
         let exact = FrameEncoder.encodedSize(of: bitmap)
+        let deflate = FrameEncoder.encodedSize(of: bitmap, deflate: true)
         let encoder = FrameEncoder()
         encoder.allowJPEG = true
         let frame = encoder.encodeFrame(bitmap, seq: 0)
         let jpeg = frame?.bytes.count ?? 0
+        let both = FrameEncoder.encodedSize(of: bitmap, jpeg: true, deflate: true)
         let area = frame?.commands.filter { $0.encoding == .jpeg }.reduce(0) { $0 + $1.w * $1.h } ?? 0
-        let flag = jpeg > 45_000 ? "\tOVER 45 KB" : ""
-        func kb(_ b: Int) -> String { String(format: "%.1f", Double(b) / 1000) }
-        func ms(_ b: Int) -> String { "\(Int(Wire.transferTime(bytes: b) * 1000))" }
-        print("\(entry.id)\t\(kb(exact))\t\(ms(exact))\t\(kb(jpeg))\t\(ms(jpeg))\t\(area * 100 / (Display.width * Display.height))%\(flag)")
+        // The budget is for the boards that get the most bytes: firmware
+        // before 0.4.
+        let flag = jpeg > 45_000 ? "\tOVER 45 KB before 0.4" : ""
+        totalRLE += exact
+        totalDeflate += deflate
+        print("\(entry.id)\t\(kb(exact))\t\(kb(deflate))\t\(String(format: "%.1f", Double(exact) / Double(max(1, deflate))))\t\(ms(exact, 921_600))\t\(ms(deflate, 921_600))\t\(ms(exact, 2_000_000))\t\(ms(deflate, 2_000_000))\t\(kb(jpeg))\t\(kb(both))\t\(area * 100 / (Display.width * Display.height))%\(flag)")
+    }
+    if entries.count > 1 {
+        print("total\t\(kb(totalRLE))\t\(kb(totalDeflate))\t\(String(format: "%.1f", Double(totalRLE) / Double(max(1, totalDeflate))))\t\(ms(totalRLE, 921_600))\t\(ms(totalDeflate, 921_600))\t\(ms(totalRLE, 2_000_000))\t\(ms(totalDeflate, 2_000_000))")
     }
 
 case "linkcost":
@@ -165,9 +181,9 @@ case "linkcost":
         label = target
     }
     let save = option("--save")
-    print("\(label): \(Int(fps)) fps for \(Int(seconds)) s on a \(Int(baud)) baud link")
+    print("\(label): \(Int(fps)) fps for \(Int(seconds)) s on a \(Int(baud)) baud link, \(noDeflate ? "RLE565 only (firmware before 0.4)" : "with DEFLATE565")")
     for jpeg in [false, true] {
-        var sim = LinkSimulator(bytesPerSecond: baud / 10, jpeg: jpeg)
+        var sim = LinkSimulator(bytesPerSecond: baud / 10, jpeg: jpeg, deflate: !noDeflate)
         sim.turnaround = 0.004
         let plain = source.renderer(theme: theme, fps: fps)
         // --holo: the screen mirror's posterised look, which is never JPEG.

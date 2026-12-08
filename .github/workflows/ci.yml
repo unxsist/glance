@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Tools for the protocol and wireless tests
-        run: apt-get update -qq && apt-get install -y -qq gcc python3 openssl > /dev/null
+        run: apt-get update -qq && apt-get install -y -qq gcc python3 openssl zlib1g-dev > /dev/null
       - uses: actions/cache@v6
         with:
           path: app/.build

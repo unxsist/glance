@@ -19,6 +19,14 @@ public enum Wire {
     /// Size of a DRAW payload header (x, y, w, h, encoding).
     public static let drawHeader = 9
 
+    /// Bytes on the wire of a packet with `payload` payload bytes: type,
+    /// payload and CRC, COBS overhead (the data's zero bytes can make it a
+    /// byte or two less) and the delimiter.
+    public static func framedSize(payload: Int) -> Int {
+        let raw = payload + 3
+        return raw + (raw + 253) / 254 + 1
+    }
+
     /// Seconds the link needs for `bytes` bytes.
     public static func transferTime(bytes: Int) -> Double {
         Double(bytes) / Double(bytesPerSecond)

@@ -1,8 +1,9 @@
 // swift-tools-version: 6.0
 import PackageDescription
 
-// Every library here is platform-neutral (Foundation only) and is built and
-// tested on Linux as well as macOS. Only the `Glance` app target is macOS
+// Every library here is platform-neutral (Foundation only, plus the system's
+// zlib through `CZlib`) and is built and tested on Linux as well as macOS.
+// Only the `Glance` app target is macOS
 // code; on other hosts it compiles to a stub so `swift test` works anywhere.
 let v5: [SwiftSetting] = [.swiftLanguageMode(.v5)]
 
@@ -28,7 +29,9 @@ let package = Package(
         // Drawing, fonts, assets, the screen runtime and the HUD kit.
         library("GlanceCore", [])
         // Wire protocol to the boards: framing, frame encoder, virtual board.
-        + library("GlanceProtocol")
+        // DEFLATE565 frames are compressed with the system's zlib.
+        + [.systemLibrary(name: "CZlib")]
+        + library("GlanceProtocol", ["GlanceCore", "CZlib"])
         // OpenCode client, live event stream and the cockpit state store.
         + library("GlanceCockpit")
         // What agents use to drive a board: cards, draw commands, HTTP API, MCP.

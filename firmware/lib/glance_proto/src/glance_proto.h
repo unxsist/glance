@@ -12,6 +12,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "glance_inflate.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -58,7 +60,9 @@ enum {
     GP_NET_STATUS = 0x88, /* payload: gn_net_write_status */
 };
 
-enum { GP_ENC_RAW565 = 0, GP_ENC_RLE565 = 1, GP_ENC_JPEG = 2 };
+/* A device lists the encodings it decodes in INFO, one bit per id.
+ * DEFLATE565 is firmware 0.4+. */
+enum { GP_ENC_RAW565 = 0, GP_ENC_RLE565 = 1, GP_ENC_JPEG = 2, GP_ENC_DEFLATE565 = 3 };
 
 enum {
     GP_INFO_IDLE = 1 << 0,
@@ -138,10 +142,13 @@ typedef struct {
 } gp_sink_t;
 
 /* Parses and fully validates a DRAW payload (bounds, encoding, exact pixel
- * count). Returns false for anything that must not be drawn. */
+ * count). Returns false for anything that must not be drawn. For JPEG and
+ * DEFLATE565 it checks what can be known without decoding; their decode
+ * functions below find the rest, still before anything is drawn. */
 bool gp_parse_draw(const uint8_t *payload, size_t len, gp_draw_t *out);
 
-/* Streams a RAW565 or RLE565 DRAW validated by gp_parse_draw into the sink. */
+/* Streams a RAW565 or RLE565 DRAW validated by gp_parse_draw into the sink.
+ * (JPEG and DEFLATE565 have their own functions; this one ignores them.) */
 void gp_decode_draw(const gp_draw_t *d, const gp_sink_t *sink);
 
 /* A JPEG DRAW (validated by gp_parse_draw, which checks only its header and
@@ -150,6 +157,17 @@ void gp_decode_draw(const gp_draw_t *d, const gp_sink_t *sink);
  * was valid. Returns false, with nothing sent to the sink, otherwise: the
  * device then counts a bad DRAW and leaves the screen alone. */
 bool gp_decode_jpeg_draw(const gp_draw_t *d, uint8_t *buf, const gp_sink_t *sink);
+
+/* A DEFLATE565 DRAW (docs/protocol.md, section 4.2): one raw DEFLATE stream
+ * of the rectangle's pixels as RAW565 would send them. It is first checked
+ * from end to end (gz_check: well formed, exactly w * h pixels, no match
+ * reaching back more than GZ_WINDOW bytes) and only then inflated into the
+ * sink's `pixels`, GZ_WINDOW / 2 pixels at a time, from memory that is
+ * 4-byte aligned. Returns false, with nothing sent to the sink, for a
+ * stream that fails the check: the device then counts a bad DRAW and leaves
+ * the screen alone. `z` is working memory (about 7.7 KB) that needs no
+ * initialising and keeps nothing between calls. */
+bool gp_decode_deflate_draw(const gp_draw_t *d, gz_t *z, const gp_sink_t *sink);
 
 /* ---- sending -------------------------------------------------------------- */
 

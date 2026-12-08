@@ -125,6 +125,9 @@ bool gp_parse_draw(const uint8_t *p, size_t len, gp_draw_t *d) {
     }
     case GP_ENC_JPEG:
         return gj_wire_check(d->data, d->len, d->w, d->h);
+    case GP_ENC_DEFLATE565:
+        /* gp_decode_deflate_draw checks the stream itself. */
+        return d->len > 0;
     default:
         return false;
     }
@@ -136,11 +139,25 @@ bool gp_decode_jpeg_draw(const gp_draw_t *d, uint8_t *buf, const gp_sink_t *s) {
     return true;
 }
 
+static void deflate_pixels(void *ctx, const uint8_t *bytes, size_t n) {
+    const gp_sink_t *s = ctx;
+    s->pixels(s->ctx, bytes, n / 2);
+}
+
+bool gp_decode_deflate_draw(const gp_draw_t *d, gz_t *z, const gp_sink_t *s) {
+    size_t bytes = (size_t)d->w * d->h * 2;
+    if (d->encoding != GP_ENC_DEFLATE565 || !gz_check(z, d->data, d->len, bytes)) return false;
+    /* The same stream again, now for real; it cannot fail any more. The
+     * total is even and so is every chunk, so no pixel is split. */
+    return gz_inflate(z, d->data, d->len, bytes, deflate_pixels, (void *)(uintptr_t)s);
+}
+
 void gp_decode_draw(const gp_draw_t *d, const gp_sink_t *s) {
     if (d->encoding == GP_ENC_RAW565) {
         s->pixels(s->ctx, d->data, (size_t)d->w * d->h);
         return;
     }
+    if (d->encoding != GP_ENC_RLE565) return;
     size_t i = 0;
     while (i < d->len) {
         uint8_t c = d->data[i++];

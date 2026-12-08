@@ -32,14 +32,17 @@ public struct PixelEncoding: RawRepresentable, Hashable, Sendable, CustomStringC
 
     public static let raw565 = PixelEncoding(rawValue: 0)
     public static let rle565 = PixelEncoding(rawValue: 1)
-    /// Reserved; no end implements it in protocol version 1.
+    /// Lossy, for photographs and video (firmware 0.2+).
     public static let jpeg = PixelEncoding(rawValue: 2)
+    /// A raw DEFLATE stream of the RAW565 bytes (firmware 0.4+).
+    public static let deflate565 = PixelEncoding(rawValue: 3)
 
     public var description: String {
         switch self {
         case .raw565: return "RAW565"
         case .rle565: return "RLE565"
         case .jpeg: return "JPEG"
+        case .deflate565: return "DEFLATE565"
         default: return "encoding \(rawValue)"
         }
     }

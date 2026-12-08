@@ -1,10 +1,11 @@
 /*
  * libFuzzer target for a DRAW as the board receives it (lib/glance_proto):
  * the input is a DRAW payload; it is framed with a valid CRC first, so the
- * mutations reach gp_parse_draw, the RLE/RAW decoder and the JPEG decoder
+ * mutations reach gp_parse_draw and the RLE/RAW, JPEG and DEFLATE decoders
  * instead of dying at the CRC. Checks that a DRAW that parses fills exactly
  * w*h pixels. Built and run by scripts/test-protocol.sh when clang has
- * -fsanitize=fuzzer; seeds are the JPEG corpus `glance-proto conformance` writes.
+ * -fsanitize=fuzzer; seeds are the JPEG and DEFLATE corpus
+ * `glance-proto conformance` writes.
  */
 #include <stdlib.h>
 #include <string.h>
@@ -31,6 +32,11 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t len) {
                 gp_sink_t s = {0, px, fl};
                 if (gp_decode_jpeg_draw(&d, buf, &s) && got != (size_t)d.w * d.h) abort();
                 free(buf);
+            } else if (d.encoding == GP_ENC_DEFLATE565) {
+                gz_t *z = malloc(sizeof *z);
+                gp_sink_t s = {0, px, fl};
+                if (gp_decode_deflate_draw(&d, z, &s) ? got != (size_t)d.w * d.h : got != 0) abort();
+                free(z);
             } else {
                 gp_sink_t s = {0, px, fl};
                 gp_decode_draw(&d, &s);

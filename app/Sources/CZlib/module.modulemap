@@ -1,0 +1,8 @@
+// The system's zlib (libz), for the DEFLATE565 pixel encoding: the host
+// compresses with it. On Linux it needs the zlib headers (zlib1g-dev); macOS
+// has them in its SDK.
+module CZlib [system] {
+    header "shim.h"
+    link "z"
+    export *
+}

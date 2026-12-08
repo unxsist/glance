@@ -98,6 +98,9 @@ public final class BoardSession {
     public var timing = Timing()
     /// Send photographic regions as JPEG when the board can decode it.
     public var allowJPEG = true
+    /// Send rectangles as DEFLATE565 where that is smaller, when the board
+    /// can decode it (firmware 0.4+).
+    public var allowDeflate = true
     /// Line rates to try after the handshake, fastest first (docs/protocol.md
     /// section 9). Empty: stay at the base rate. Only rates the board offers
     /// are tried, and only on a transport that can switch.
@@ -462,6 +465,7 @@ public final class BoardSession {
         }
         encoder.allowRLE = info.supports(.rle565)
         encoder.allowJPEG = allowJPEG && info.supports(.jpeg)
+        encoder.allowDeflate = allowDeflate && info.supports(.deflate565)
         inFlight = nil
         needsFull = true
         encoder.invalidate()

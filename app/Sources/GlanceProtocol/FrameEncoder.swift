@@ -24,6 +24,12 @@ public struct EncodedFrame: Sendable {
 /// area), each rectangle is cut into bands that fit one packet, and each band
 /// goes as RAW565 or RLE565, whichever is smaller.
 ///
+/// With `allowDeflate` (firmware 0.4+), a rectangle is also compressed with
+/// DEFLATE (`Deflater`: zlib level 9, 4 KB window), cut into bands of whole
+/// rows whose streams each fit one packet, and every band goes in whichever
+/// form is smaller on the wire. A full page is about a third of its RLE
+/// size that way; a diff of a few pixels stays RLE.
+///
 /// With `allowJPEG`, photographic regions go as JPEG instead (see
 /// `LossySettings` and docs/protocol.md, section 4): 16x16 tiles at least
 /// half inside a `Bitmap.photoRegions` hint, or that look like a photo by
@@ -70,6 +76,9 @@ public final class FrameEncoder {
         public var losslessDraws = 0
         public var jpegBytes = 0
         public var losslessBytes = 0
+        /// The DEFLATE565 part of the lossless draws and bytes.
+        public var deflateDraws = 0
+        public var deflateBytes = 0
         public var refinements = 0
     }
 
@@ -80,6 +89,8 @@ public final class FrameEncoder {
     public var allowRLE = true
     /// Photographic regions may go as JPEG (the board supports it).
     public var allowJPEG = false
+    /// Exact rectangles may go as DEFLATE565 (the board supports it).
+    public var allowDeflate = false
     public var lossy = LossySettings()
     /// What the board shows after the last encoded frame, as far as this
     /// encoder knows (the source pixels: lossy tiles show an approximation
@@ -94,6 +105,8 @@ public final class FrameEncoder {
 
     private var lastSource: [UInt32]?
     private var tileChangedAt: [Double]
+    /// zlib's state, made on first use and kept.
+    private lazy var deflater = Deflater()
 
     static let tileW = 16
     static let tileH = 8
@@ -145,11 +158,12 @@ public final class FrameEncoder {
 
     /// Bytes on the wire for sending `bitmap` as a full frame (all DRAW
     /// packets plus FRAME_END, with framing). Use it to budget art: at about
-    /// 92 KB/s, 46 KB is half a second. `jpeg` prices it as a board with
-    /// JPEG gets it.
-    public static func encodedSize(of bitmap: Bitmap, jpeg: Bool = false) -> Int {
+    /// 92 KB/s, 46 KB is half a second. `jpeg` and `deflate` price it as a
+    /// board with those encodings gets it (firmware 0.2 and 0.4).
+    public static func encodedSize(of bitmap: Bitmap, jpeg: Bool = false, deflate: Bool = false) -> Int {
         let encoder = FrameEncoder(width: bitmap.width, height: bitmap.height)
         encoder.allowJPEG = jpeg
+        encoder.allowDeflate = deflate
         return encoder.encodeFrame(bitmap, seq: 0)?.bytes.count ?? 0
     }
 
@@ -168,6 +182,10 @@ public final class FrameEncoder {
             } else {
                 stats.losslessBytes += bytes.count - before
                 stats.losslessDraws += 1
+                if command.encoding == .deflate565 {
+                    stats.deflateBytes += bytes.count - before
+                    stats.deflateDraws += 1
+                }
             }
         }
         Packet.frameEnd(seq: seq).encode(into: &bytes)
@@ -604,8 +622,111 @@ public final class FrameEncoder {
     // MARK: - Bands
 
     /// DRAW commands for one rectangle of `frame`, cut into bands of whole
-    /// rows that fit one packet each.
+    /// rows that fit one packet each, every band in the smallest exact
+    /// encoding the board takes.
     public func commands(for rect: Rect, in frame: [UInt16]) -> [DrawCommand] {
+        let runLength = runLengthCommands(for: rect, in: frame)
+        let runLengthBytes = runLength.reduce(0) { $0 + $1.data.count }
+        // Nothing to gain on a few bytes: the shortest DEFLATE stream for
+        // one pixel is four.
+        guard allowDeflate, runLengthBytes > 6 else { return runLength }
+        let maxData = maxPayload - Wire.drawHeader
+        let rowBytes = rect.w * 2
+        var bytes = [UInt8](repeating: 0, count: rowBytes * rect.h)
+        for row in 0..<rect.h {
+            let start = (rect.y + row) * width + rect.x
+            for x in 0..<rect.w {
+                let v = frame[start + x]
+                bytes[row * rowBytes + 2 * x] = UInt8(v >> 8)
+                bytes[row * rowBytes + 2 * x + 1] = UInt8(v & 0xFF)
+            }
+        }
+        func cost(_ commands: [DrawCommand]) -> Int {
+            commands.reduce(0) { $0 + Wire.framedSize(payload: Wire.drawHeader + $1.data.count) }
+        }
+        return bytes.withUnsafeBytes { all -> [DrawCommand] in
+            // Compressed bytes a row takes, to guess how many rows a
+            // packet holds. A rectangle that may fit one packet is tried
+            // whole; for a bigger one DEFLATE is taken to be a third of
+            // the run-length size, and the first band corrects that.
+            var bytesPerRow = Double(runLengthBytes) / 3 / Double(rect.h)
+            if runLengthBytes <= 4 * maxData {
+                let whole = deflater.deflate(all)
+                if whole.count <= maxData {
+                    let draw = DrawCommand(x: rect.x, y: rect.y, w: rect.w, h: rect.h, encoding: .deflate565, data: whole)
+                    return cost([draw]) < cost(runLength) ? [draw] : runLength
+                }
+                bytesPerRow = Double(whole.count) / Double(rect.h)
+            }
+            var out: [DrawCommand] = []
+            var row = 0
+            while row < rect.h {
+                let band = deflateBand(all, rowBytes: rowBytes, from: row, of: rect.h, maxData: maxData, bytesPerRow: bytesPerRow)
+                let rows = band?.rows ?? 1
+                let exact = runLengthCommands(for: Rect(rect.x, rect.y + row, rect.w, rows), in: frame)
+                if let band {
+                    bytesPerRow = Double(band.data.count) / Double(rows)
+                    let draw = DrawCommand(x: rect.x, y: rect.y + row, w: rect.w, h: rows, encoding: .deflate565, data: band.data)
+                    if cost([draw]) < cost(exact) { out.append(draw) } else { out += exact }
+                } else {
+                    out += exact
+                }
+                row += rows
+            }
+            return out
+        }
+    }
+
+    /// As many rows from `row` on as make a DEFLATE stream that fits
+    /// `maxData` bytes, with that stream; nil when not even one row does.
+    /// Every band is a stream of its own, so its size is only known by
+    /// compressing it: this tries a row count (from `bytesPerRow`), then
+    /// closes in on the limit from how full the packet came out. It stops
+    /// at a band that is at least 93 % full or one row short of too many,
+    /// usually after one or two tries, and after five tries takes the
+    /// fullest band found: a slightly emptier packet is cheaper than more
+    /// passes of zlib. Sizes do not grow evenly with rows (a dense strip
+    /// between flat ones is a step), so once a count that fits and one that
+    /// does not are known, every try narrows the gap by at least a quarter.
+    private func deflateBand(_ all: UnsafeRawBufferPointer, rowBytes: Int, from row: Int, of total: Int, maxData: Int,
+                             bytesPerRow: Double) -> (rows: Int, data: [UInt8])? {
+        let remaining = total - row
+        var fits = 0, fitsSize = 0
+        var tooMany = remaining + 1, tooManySize = 0
+        var best: [UInt8]?
+        var guess = min(remaining, max(1, Int(Double(maxData) / max(1, bytesPerRow) * 0.97)))
+        var tries = 0
+        while true {
+            let data = deflater.deflate(UnsafeRawBufferPointer(rebasing: all[(row * rowBytes)..<((row + guess) * rowBytes)]))
+            tries += 1
+            if data.count <= maxData {
+                fits = guess
+                fitsSize = data.count
+                best = data
+                if data.count * 100 >= maxData * 93 { break }
+            } else {
+                tooMany = guess
+                tooManySize = data.count
+            }
+            if tooMany - fits <= 1 || (fits > 0 && tries >= 5) { break }
+            var next: Int
+            if fits > 0, tooMany <= remaining {
+                // Both ends known: aim between them by their sizes.
+                let span = tooMany - fits
+                let share = Double(maxData - fitsSize) / Double(max(1, tooManySize - fitsSize))
+                let margin = max(1, span / 4)
+                next = min(tooMany - margin, max(fits + margin, fits + Int(Double(span) * share * 0.97)))
+            } else {
+                next = Int(Double(guess) * Double(maxData) / Double(max(1, data.count)) * 0.97)
+                if fits == 0 { next = min(next, guess * 3 / 4) }
+            }
+            guess = min(tooMany - 1, max(fits + 1, next))
+        }
+        return best.map { (fits, $0) }
+    }
+
+    /// `commands(for:in:)` with RAW565 and RLE565 only.
+    func runLengthCommands(for rect: Rect, in frame: [UInt16]) -> [DrawCommand] {
         let maxData = maxPayload - Wire.drawHeader
         let rawRow = rect.w * 2
         func row(_ y: Int) -> ArraySlice<UInt16> {

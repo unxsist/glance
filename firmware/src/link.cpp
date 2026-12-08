@@ -32,6 +32,8 @@ static uint16_t aligned[GP_MAX_PAYLOAD / 2];
 // A JPEG DRAW is decoded whole into this before anything reaches the panel
 // (a bad one is refused without drawing). 32 KB.
 static uint16_t jpeg_pixels[GJ_MAX_PIXELS];
+// The DEFLATE565 decoder: Huffman tables and a 4 KB window, 7.7 KB.
+static gz_t inflater;
 static gp_speed_t speed;
 // The base rate moved and no packet has been valid at the new one yet.
 static bool hunted = false;
@@ -107,7 +109,7 @@ void link_send_info(uint8_t extra_flags) {
     if (settings.has_calibration) flags |= GP_INFO_TOUCH_CALIBRATED;
     if (settings.flipped) flags |= GP_INFO_FLIPPED;
     info.flags = flags;
-    info.encodings = (1 << GP_ENC_RAW565) | (1 << GP_ENC_RLE565) | (1 << GP_ENC_JPEG);
+    info.encodings = (1 << GP_ENC_RAW565) | (1 << GP_ENC_RLE565) | (1 << GP_ENC_JPEG) | (1 << GP_ENC_DEFLATE565);
     info.max_baud = LINK_MAX_BAUD;
     info.panel_id = display_info.id04;
     info.reset_reason = (uint8_t)esp_reset_reason();
@@ -137,9 +139,17 @@ static void sink_pixels(void *, const uint8_t *be, size_t n) {
 
 static void sink_fill(void *, uint16_t rgb565, size_t n) { lcd.writeColor(rgb565, (uint32_t)n); }
 
-// The JPEG buffer is aligned already.
+// The JPEG buffer and the inflater's window are aligned already.
 static void sink_jpeg(void *, const uint8_t *be, size_t n) {
     lcd.writePixels((const lgfx::swap565_t *)be, (int32_t)n);
+}
+
+// Inflated pixels, a window (2048 pixels) at a time, also aligned.
+static uint32_t deflate_push_us = 0;
+static void deflate_to_panel(void *, const uint8_t *be, size_t bytes) {
+    uint32_t t = micros();
+    lcd.writePixels((const lgfx::swap565_t *)be, (int32_t)(bytes / 2));
+    deflate_push_us += micros() - t;
 }
 
 static void handle_draw(const gp_packet_t &p) {
@@ -175,6 +185,38 @@ static void handle_draw(const gp_packet_t &p) {
             link_log(0, "jpeg: 100 draws, %lu px, decode %lu us, panel %lu us", (unsigned long)n_pixels,
                      (unsigned long)us_decode, (unsigned long)us_push);
             n_draws = n_pixels = us_decode = us_push = 0;
+        }
+        return;
+    }
+    if (d.encoding == GP_ENC_DEFLATE565) {
+        // Checked from end to end first (a bad stream draws nothing), then
+        // inflated straight to the panel a window at a time. The times are
+        // summed and logged every 100 DEFLATE DRAWs, as for JPEG.
+        static uint32_t n_draws = 0, n_pixels = 0, us_check = 0, us_inflate = 0;
+        size_t bytes = (size_t)d.w * d.h * 2;
+        uint32_t t0 = micros();
+        if (!gz_check(&inflater, d.data, d.len, bytes)) {
+            dev.bad_draws++;
+            dev.errors_since_ack++;
+            return;
+        }
+        uint32_t t1 = micros();
+        if (dev.idle) app_leave_idle();
+        uint32_t t2 = micros();
+        uint32_t push0 = deflate_push_us;
+        lcd.startWrite();
+        lcd.setWindow(d.x, d.y, d.x + d.w - 1, d.y + d.h - 1);
+        gz_inflate(&inflater, d.data, d.len, bytes, deflate_to_panel, nullptr);
+        lcd.endWrite();
+        dev.draws++;
+        us_check += t1 - t0;
+        // What is left of the second pass once the panel's share is taken out.
+        us_inflate += (micros() - t2) - (deflate_push_us - push0);
+        n_pixels += (uint32_t)d.w * d.h;
+        if (++n_draws == 100) {
+            link_log(0, "deflate: 100 draws, %lu px, check %lu us, inflate %lu us, panel %lu us", (unsigned long)n_pixels,
+                     (unsigned long)us_check, (unsigned long)us_inflate, (unsigned long)deflate_push_us);
+            n_draws = n_pixels = us_check = us_inflate = deflate_push_us = 0;
         }
         return;
     }
