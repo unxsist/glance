@@ -28,6 +28,10 @@ image="glance-$env.bin"
 command -v pio >/dev/null || { echo "pio not found; install it with: uv tool install platformio" >&2; exit 1; }
 
 cd "$fw"
+# Code that asserts carries its own path (__FILE__) into the image, and the
+# framework is compiled from the builder's home folder. The image is
+# published: keep that folder's name out of it.
+export PLATFORMIO_BUILD_FLAGS="${PLATFORMIO_BUILD_FLAGS:-} -ffile-prefix-map=$HOME=."
 pio run -e "$env"
 
 version="$(sed -nE 's/.*-DGLANCE_FW_(MAJOR|MINOR|PATCH)=([0-9]+).*/\2/p' platformio.ini | paste -sd.)"
