@@ -325,7 +325,7 @@ final class WallEngineTests: XCTestCase {
         XCTAssertTrue(eventually { e.wall?.mode == "span" })
         // The user was just at the right-hand board.
         e.tap(ids[2], at: Point(5, 120))
-        Thread.sleep(forTimeInterval: 0.2)
+        XCTAssertTrue(eventually { e.sync { (e.wallState.members[ids[2]]?.lastTouch ?? -.infinity) > -.infinity } })
         try askPermission(e, session: "s1")
         // It shows on the board next to where they were, not under their hand.
         XCTAssertTrue(eventually { self.role(e, ids[1]) == "prompt" }, "roles \(String(describing: e.wall?.boards.map(\.role)))")
