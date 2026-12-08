@@ -30,10 +30,13 @@ struct HooksPanel: View {
     }
 
     var body: some View {
-        HUDPanel(title: "Agent hooks", trailing: "Claude Code · Codex · OpenCode") {
-            Text("Claude Code and Codex need a hook in their settings, OpenCode a small plugin file, that tells Glance what they do and lets you allow requests from a board.")
+        HUDPanel(title: "Agent hooks", trailing: "Claude Code · Codex") {
+            Text("OpenCode is found by itself: nothing to install. Claude Code and Codex need a hook in their settings that tells Glance what they do and lets you allow requests from a board.")
                 .font(HUDFont.label(11)).foregroundStyle(palette.dim)
-            ForEach(HookInstaller.Agent.allCases, id: \.self) { agent in
+            // OpenCode is followed through its own server, so it has no row
+            // here. Its plugin (for a server Glance cannot reach) is installed
+            // with `glancectl hooks install opencode` only.
+            ForEach(HookInstaller.Agent.allCases.filter { $0 != .opencode }, id: \.self) { agent in
                 row(agent)
             }
             if let preview {

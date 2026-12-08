@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.1
+
+- **Agent hooks panel:** the OpenCode row is gone again. OpenCode 2 is found
+  by itself through its background service, which does everything the plugin
+  does and more, so a second way to "install" it only confused. The plugin
+  stays as a fallback for a server Glance cannot reach:
+  `glancectl hooks install opencode`.
+
 ## 0.4.0
 
 - **Full screens in a third of the bytes (firmware 0.4.0):** a new exact

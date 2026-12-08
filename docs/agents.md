@@ -49,6 +49,8 @@ Codex hooks can only allow or deny. There is no "always", and questions cannot b
 
 ### OpenCode through its plugin (checked with 2.4.5)
 
+**You normally do not need this.** Glance finds OpenCode 2 by itself through its background service ([opencode.md](opencode.md)), and that path does everything below and more (reply, stop, launch). The plugin is a fallback for a server Glance cannot reach, it has no row in the Mac app's Agent hooks panel, and it is installed from the command line only: `glancectl hooks install opencode`. When both see a session, the server's copy is shown.
+
 OpenCode has no command hooks. It loads every `.js` file in the `plugins` folder of its configuration, and a plugin there can listen to everything the server does. Glance's plugin is one such file, `glance.js`. It runs inside the OpenCode server: the background service that a plain `opencode` uses, a `--standalone` one, or `opencode serve`. For each event worth showing it starts `glancectl hook opencode` with the event on stdin. All decisions about what to show are in glancectl; the plugin only passes events on.
 
 For a permission request or a question, OpenCode shows its own dialog in the terminal and the plugin keeps one `glancectl` waiting for the board. Whichever answers first wins:
