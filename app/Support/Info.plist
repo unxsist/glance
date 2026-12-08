@@ -32,6 +32,8 @@
     <true/>
     <key>NSHighResolutionCapable</key>
     <true/>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>Glance asks Spotify and Music what is playing, and sends them the play, pause, skip and volume keys you press on a board.</string>
     <key>NSLocalNetworkUsageDescription</key>
     <string>Glance finds the display boards you set up for Wi-Fi on your local network and streams their screens to them.</string>
     <key>NSPrincipalClass</key>

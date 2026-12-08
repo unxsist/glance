@@ -63,12 +63,16 @@ reads back what the driver reports.
 ### A faster line
 
 Firmware 0.2 can run the Glance protocol at 1.5 or 2 Mbaud after the
-handshake (protocol.md, section 9). It is **off by default** until it has
-been tried on real boards, because whether a cable, hub and port carry it is
-only known by trying. To try it:
+handshake (protocol.md, section 9). Since 0.3.3 the host **tries it by
+default**: 2 Mbaud first, then 1.5, and back to the base rate when the line
+does not carry it (a second or two, once per port: a rate that never carried
+anything on a port is not tried there again while the program runs). It
+matters most on a Mac whose driver cannot do 921600 and sits at 460800. It
+has passed the simulated line only; no real board had run it when 0.3.3 was
+released.
 
-- **glanced / the app:** set `"link": { "fasterLine": true }` in the config
-  (runtime.md) and reconnect the board. The log shows `asking the board for
+- **glanced / the app:** `"link": { "fasterLine": false }` in the config
+  (runtime.md) turns it off. The log shows `asking the board for
   2000000 baud`, then `line now at 2000000 baud` or why it fell back, and
   the app's board details show a "Line" row (rate, fallbacks, KB sent as
   JPEG; `LinkStatistics.lineRate` and friends for other tools).

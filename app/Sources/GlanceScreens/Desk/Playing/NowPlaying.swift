@@ -93,6 +93,13 @@ public protocol NowPlayingSource: Sendable {
     /// Every running player, in no particular order.
     func players() async -> [NowPlayingInfo]
     func send(_ control: MediaControl, to player: NowPlayingInfo) async throws
+    /// Why the last `players()` may be missing a player that runs (no
+    /// permission, say), in words for the page; nil when all is well.
+    func problem() async -> String?
+}
+
+extension NowPlayingSource {
+    public func problem() async -> String? { nil }
 }
 
 /// Formatting for the page.

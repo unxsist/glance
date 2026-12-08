@@ -5,7 +5,7 @@ import GlanceProtocol
 
 /// How frames travel to boards, from the config's `link` object:
 ///
-///     "link": { "jpeg": true, "fasterLine": false }
+///     "link": { "jpeg": true, "fasterLine": true }
 ///
 /// Both apply to each board's next connection.
 public struct LinkSettings: Equatable, Sendable {
@@ -13,10 +13,11 @@ public struct LinkSettings: Equatable, Sendable {
     /// (firmware 0.2+). Flat UI is always sent exactly.
     public var jpeg = true
     /// After the handshake, try a faster serial line (2 Mbaud, then 1.5
-    /// Mbaud) with boards that offer it, falling back to 921600 when the
-    /// line does not carry it. Off by default until tried on real boards;
-    /// see docs/serial.md ("A faster line").
-    public var fasterLine = false
+    /// Mbaud) with boards that offer it, falling back to the base rate when
+    /// the line does not carry it. A rate that never carried anything on a
+    /// port is not tried there again while the program runs. See
+    /// docs/serial.md ("A faster line").
+    public var fasterLine = true
 
     public init() {}
 

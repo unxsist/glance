@@ -126,6 +126,18 @@ final class SpeedTests: XCTestCase {
         assertHealthy(at: 1_500_000)
     }
 
+    /// The owner hears which rates carried and which never did, so it can
+    /// leave the dead ones out next time.
+    func testReportsWhichRatesCarried() {
+        link.faults.maxWorkingBaud = 1_500_000
+        makeSession()
+        var results: [String] = []
+        session.onFasterRate = { rate, carried in results.append("\(rate) \(carried)") }
+        session.start()
+        run(seconds: 8)
+        XCTAssertEqual(results, ["2000000 false", "1500000 true"], "\(logs)")
+    }
+
     /// Nothing faster works: two strikes, then the session stays at 921600
     /// and stops asking.
     func testGivesUpAfterTwoStrikes() {

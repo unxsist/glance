@@ -98,6 +98,7 @@ final class LinkFeatureTests: XCTestCase {
     }
 
     func testFasterLineSetting() throws {
+        XCTAssertTrue(LinkSettings().fasterLine, "on unless the config turns it off")
         try Data(#"{"link": {"fasterLine": true}}"#.utf8).write(to: dir.appendingPathComponent("config.json"))
         let e = start(testOptions(dir))
         XCTAssertEqual(e.configuration.link.fasterLine, true)

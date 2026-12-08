@@ -102,6 +102,12 @@ public final class BoardSession {
     /// section 9). Empty: stay at the base rate. Only rates the board offers
     /// are tried, and only on a transport that can switch.
     public var fasterRates: [Int] = []
+    /// Called when a faster rate is settled: true once the board answered
+    /// at it, false when an attempt failed at a rate that never carried
+    /// anything on this connection (so the owner need not try it again).
+    public var onFasterRate: ((Int, Bool) -> Void)?
+    private var attemptedRate: Int?
+    private var provenRates: Set<Int> = []
     /// Base rates to look for the board at when it does not answer, in order
     /// (docs/protocol.md section 9). Some USB bridges and drivers cannot do
     /// 921600 (a CH340 under macOS); the board follows the host to the rate
@@ -378,6 +384,9 @@ public final class BoardSession {
                 speedPhase = .idle
                 lineRate = baud
                 stats.speedSwitches += 1
+                attemptedRate = nil
+                provenRates.insert(baud)
+                onFasterRate?(baud, true)
                 log("line now at \(baud) baud")
                 if !info.flags.contains(.boot) {
                     pumpFrame()
@@ -478,6 +487,7 @@ public final class BoardSession {
             return false
         }
         ratesTried.insert(rate)
+        attemptedRate = rate
         speedPhase = .requested(baud: rate, deadline: clock() + timing.speedReplyTimeout)
         log("asking the board for \(rate) baud")
         send(.speed(baud: UInt32(rate)))
@@ -492,6 +502,10 @@ public final class BoardSession {
         stats.speedFallbacks += 1
         speedPhase = .idle
         if lineRate != baseRate { ratesTried.insert(lineRate) }
+        if let rate = attemptedRate ?? (lineRate != baseRate ? lineRate : nil), !provenRates.contains(rate) {
+            onFasterRate?(rate, false)
+        }
+        attemptedRate = nil
         lineRate = baseRate
         try? (transport as? BaudSwitchable)?.setBaudRate(baseRate)
         log("\(why); back to \(baseRate) baud" + (speedStrikes >= maxSpeedStrikes ? ", not trying faster rates again" : ""))

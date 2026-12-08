@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.3
+
+- **Now Playing on a Mac:** the app never told macOS that it wants to ask
+  Spotify and Music what is playing, so macOS refused without asking and the
+  page stayed on "Nothing playing". The app now declares it
+  (`NSAppleEventsUsageDescription`), macOS asks once per player, and the first
+  question is no longer cut off after four seconds. When macOS still refuses,
+  the page says so and where to allow it (System Settings, Privacy & Security,
+  Automation) instead of pretending nothing plays. Not yet seen working on a
+  Mac.
+- **A faster line by default:** after the handshake the host now tries 2 Mbaud,
+  then 1.5 Mbaud, and falls back by itself (`link.fasterLine`, was off). On a
+  Mac stuck at 460800 this is up to four times the frame rate if the port
+  carries it. Simulated only; whether a real port carries it is found out by
+  trying, and `"link": { "fasterLine": false }` turns it off.
+
 ## 0.3.2
 
 ### Fixed

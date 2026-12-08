@@ -21,6 +21,8 @@ public final class NowPlayingMonitor: @unchecked Sendable {
         public var ready = false
         /// The last control that failed, briefly.
         public var error: String?
+        /// Why a running player cannot be read (see `NowPlayingSource.problem`).
+        public var problem: String?
 
         public init(players: [NowPlayingInfo] = [], current: NowPlayingInfo? = nil, artwork: Bitmap? = nil, ready: Bool = true) {
             self.players = players
@@ -178,8 +180,10 @@ public final class NowPlayingMonitor: @unchecked Sendable {
     func poll() async {
         guard let source else { return }
         let players = await source.players()
+        let problem = await source.problem()
         lock.locked {
             state.players = players
+            state.problem = problem
             state.ready = true
             if let pinned, !players.contains(where: { $0.playerID == pinned }) { self.pinned = nil }
             let chosen = pinned.flatMap { id in players.first { $0.playerID == id } }

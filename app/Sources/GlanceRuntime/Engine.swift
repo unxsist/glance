@@ -117,6 +117,8 @@ public final class GlanceEngine: @unchecked Sendable {
     /// starts there (a port that cannot do 921600 would otherwise search
     /// again each time).
     private var portBaseRates: [String: Int] = [:]
+    /// Faster rates that never carried anything on a port: not tried again.
+    private var portDeadRates: [String: Set<Int>] = [:]
     private var flashingPorts: Set<String> = []
     var cockpitAttention = 0
     private var environment: ScreenEnvironment
@@ -719,6 +721,10 @@ public final class GlanceEngine: @unchecked Sendable {
             let link = makeLink(.serial(device), transport: port)
             link.session.preferredBaseRate = portBaseRates[device.path]
             link.session.onBaseRate = { [weak self] rate in self?.portBaseRates[device.path] = rate }
+            if let dead = portDeadRates[device.path] { link.session.fasterRates.removeAll { dead.contains($0) } }
+            link.session.onFasterRate = { [weak self] rate, carried in
+                if !carried { self?.portDeadRates[device.path, default: []].insert(rate) }
+            }
             links[device.path] = link
             failedPorts[device.path] = nil
             log("port \(device.path) opened (\(device.bridge.displayName)); waiting for the board")

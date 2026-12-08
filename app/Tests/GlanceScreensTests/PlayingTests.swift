@@ -138,6 +138,50 @@ final class AppleScriptSourceTests: XCTestCase {
         XCTAssertTrue(players.isEmpty)
         XCTAssertTrue(runner.commands.allSatisfy { $0.executable.hasSuffix("pgrep") }, "only pgrep runs: \(runner.commands)")
     }
+
+    /// macOS refusing the Apple event is said on the page, not swallowed.
+    func testARefusalIsExplained() async {
+        let refused = "36:54: execution error: Not authorized to send Apple events to Spotify. (-1743)"
+        let runner = FakeRunner { c in
+            if c.executable.hasSuffix("pgrep") { return HostResult(status: c.arguments.last == "Music" ? 1 : 0) }
+            return HostResult(status: 1, error: refused)
+        }
+        let source = AppleScriptSource(runner: runner)
+        let players = await source.players()
+        XCTAssertTrue(players.isEmpty)
+        let problem = await source.problem()
+        XCTAssertTrue(problem?.contains("Automation") == true && problem?.contains("Spotify") == true, problem ?? "nil")
+
+        let monitor = NowPlayingMonitor(source: source, runner: FakeRunner())
+        await monitor.poll()
+        XCTAssertEqual(monitor.snapshot(now: Date()).problem, problem)
+    }
+
+    /// Once Spotify answers, the message goes; and it goes when Spotify quits.
+    func testTheExplanationClears() async {
+        final class Mode: @unchecked Sendable { var value = 0 }
+        let mode = Mode()
+        let sep = AppleScriptSource.separator
+        let runner = FakeRunner { c in
+            if c.executable.hasSuffix("pgrep") { return HostResult(status: c.arguments.last == "Music" || mode.value == 2 ? 1 : 0) }
+            return mode.value == 0 ? HostResult(status: 1, error: "(-1743)") : HostResult(status: 0, output: "spotify\(sep)playing\(sep)Song\(sep)Artist\(sep)Album\(sep)200\(sep)3\(sep)\(sep)50\(sep)id")
+        }
+        let source = AppleScriptSource(runner: runner)
+        _ = await source.players()
+        let first = await source.problem()
+        XCTAssertNotNil(first)
+        mode.value = 1
+        let players = await source.players()
+        XCTAssertEqual(players.first?.title, "Song")
+        let second = await source.problem()
+        XCTAssertNil(second)
+        mode.value = 0
+        _ = await source.players()
+        mode.value = 2
+        _ = await source.players()
+        let third = await source.problem()
+        XCTAssertNil(third, "a player that quit has no problem")
+    }
 }
 
 final class NowPlayingFormatTests: XCTestCase {

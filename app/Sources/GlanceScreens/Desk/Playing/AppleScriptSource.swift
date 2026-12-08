@@ -4,15 +4,35 @@ import Foundation
 /// `osascript`. This is the public route that still works on macOS 26 (the
 /// system-wide MediaRemote framework is private and closed to other apps
 /// since macOS 15.4). The first query asks the user once to let Glance
-/// control each app (System Settings > Privacy & Security > Automation).
+/// control each app (System Settings > Privacy & Security > Automation);
+/// macOS only asks when the app's Info.plist has `NSAppleEventsUsageDescription`,
+/// and refuses silently without it. Until an app has answered once, its
+/// query may wait a minute, so the question is not cut off unanswered.
 ///
 /// `pgrep` checks which of the apps runs before any script mentions it:
 /// `tell application "Music"` would otherwise launch Music, and a script
 /// naming an app that is not installed would not even compile.
 ///
 /// Plain Foundation, so it builds and its parsing is tested on Linux;
-/// `NowPlayingMonitor.platformSource()` uses it only on macOS. Never run on a Mac yet.
+/// `NowPlayingMonitor.platformSource()` uses it only on macOS.
 public struct AppleScriptSource: NowPlayingSource {
+    /// What the queries have shown so far, shared by copies of the source.
+    final class Memory: @unchecked Sendable {
+        private let lock = NSLock()
+        private var answered: Set<String> = []
+        private var problems: [String: String] = [:]
+        func hasAnswered(_ id: String) -> Bool { lock.lock(); defer { lock.unlock() }; return answered.contains(id) }
+        func note(_ id: String, problem: String?) {
+            lock.lock(); defer { lock.unlock() }
+            if problem == nil { answered.insert(id) }
+            problems[id] = problem
+        }
+        func forget(_ id: String) { lock.lock(); defer { lock.unlock() }; problems[id] = nil }
+        func forgetAll() { lock.lock(); defer { lock.unlock() }; problems.removeAll() }
+        var problem: String? { lock.lock(); defer { lock.unlock() }; return problems.sorted { $0.key < $1.key }.first?.value }
+    }
+
+    let memory = Memory()
     let runner: HostRunner
     /// Where Music's artwork is written (it has no URL for it).
     let artworkFolder: URL
@@ -29,19 +49,39 @@ public struct AppleScriptSource: NowPlayingSource {
     public func players() async -> [NowPlayingInfo] {
         let running = await runner.run(HostCommand("/usr/bin/pgrep", ["-x", AppleScriptSource.apps.map(\.process).joined(separator: "|")]), timeout: 2)
         // pgrep prints pids only; ask again per app to know which matched.
-        guard running.succeeded else { return [] }
+        guard running.succeeded else { memory.forgetAll(); return [] }
         var out: [NowPlayingInfo] = []
         for app in AppleScriptSource.apps {
             let alive = await runner.run(HostCommand("/usr/bin/pgrep", ["-x", app.process]), timeout: 2)
-            guard alive.succeeded else { continue }
-            let r = await runner.run(HostCommand("/usr/bin/osascript", AppleScriptSource.pollScript(app.id)), timeout: 4)
-            guard r.succeeded, var info = AppleScriptSource.parse(r.output, at: Date()) else { continue }
+            guard alive.succeeded else { memory.forget(app.id); continue }
+            let r = await runner.run(HostCommand("/usr/bin/osascript", AppleScriptSource.pollScript(app.id)),
+                                     timeout: memory.hasAnswered(app.id) ? 4 : 60)
+            guard r.succeeded, var info = AppleScriptSource.parse(r.output, at: Date()) else {
+                memory.note(app.id, problem: AppleScriptSource.explain(r, app: app.process))
+                continue
+            }
+            memory.note(app.id, problem: nil)
             if app.id == "music", info.hasTrack, let persistent = info.trackID {
                 info.artworkURL = await musicArtwork(persistent)
             }
             out.append(info)
         }
         return out
+    }
+
+    public func problem() async -> String? { memory.problem }
+
+    /// A failed query in words for the page. macOS answers -1743 when the
+    /// user said no (or was never asked), -1712 when nobody answered in time.
+    static func explain(_ r: HostResult, app: String) -> String {
+        let text = r.error + r.output
+        if text.contains("-1743") || text.localizedCaseInsensitiveContains("not authorized") || text.localizedCaseInsensitiveContains("not allowed") {
+            return "macOS does not let Glance ask \(app). Allow it in System Settings, Privacy & Security, Automation, under Glance."
+        }
+        if r.timedOut || text.contains("-1712") {
+            return "\(app) did not answer. If macOS asked whether Glance may control \(app), choose Allow."
+        }
+        return "Could not ask \(app): \(r.failureReason)"
     }
 
     /// Music keeps artwork as data: written to a file once per track.
