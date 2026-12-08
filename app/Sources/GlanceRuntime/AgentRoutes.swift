@@ -29,6 +29,8 @@ enum AgentRoutes {
             return .json(.object([("id", .string(rest[1])), ("status", .string("withdrawn"))]))
         case "GET sessions/1":
             return .json(.object([("sessions", .array(hub.sessions.map(sessionJSON)))]))
+        case "GET sources/1":
+            return .json(.object([("sources", .array([t3JSON(hub.t3)]))]))
         case "DELETE sessions/3":
             guard hub.remove(kind: AgentKind(rest[1]), session: rest[2]) else { return .error(404, "no such session") }
             return .json(.object([("removed", .string(rest[2]))]))
@@ -81,10 +83,41 @@ enum AgentRoutes {
             ("status", .string(s.ended ? "ended" : s.status.rawValue)), ("title", s.title.map { .string($0) }),
             ("project", .string(s.projectName)), ("directory", s.directory.map { .string($0) }),
             ("activity", .string(s.activityLine)), ("model", s.model.map { .string($0.id) }),
-            ("machine", s.machine.map { .string($0) }), ("cost", .number(s.cost)), ("tokens", .number(s.tokens.total)),
+            ("machine", s.machine.map { .string($0) }), ("via", s.via.map { .string($0) }),
+            ("waitingFor", s.waitingFor.map { .string($0) }), ("cost", .number(s.cost)), ("tokens", .number(s.tokens.total)),
             ("capabilities", .array(s.capabilities.names.map { .string($0) })),
             ("pending", .number(Double(s.permissions.count + s.questions.count))),
             ("updated", .number(s.updatedAt.timeIntervalSince1970.rounded())),
+        ])
+    }
+
+    /// T3 Code as a source of sessions, for a client's agents page: is it
+    /// there, is it read, and which machines its threads come from. Unlike
+    /// the hook agents nothing is installed for it; it is found by itself.
+    static func t3JSON(_ source: T3Source?) -> ControlJSON {
+        let status = source?.status ?? T3Status(state: "off")
+        let machines: [ControlJSON] = status.servers.flatMap { server in
+            server.machines.map { m in
+                .object([
+                    ("id", .string(m.id)), ("name", .string(m.name)), ("server", .string(server.host)), ("linked", .bool(m.linked)),
+                    ("status", .string(m.status)), ("threads", .number(Double(m.threads))), ("running", .number(Double(m.running))),
+                    ("needsYou", .number(Double(m.needsYou))),
+                ])
+            }
+        }
+        return .object([
+            ("id", "t3"), ("name", .string(T3Reducer.appName)),
+            // Found: a T3 server answers. Installed: T3 Code has run here.
+            ("found", .bool(!status.servers.isEmpty)), ("installed", .bool(status.installed)),
+            ("enabled", .bool(source != nil && status.state != "off")), ("reports", "itself"),
+            ("state", .string(status.state)), ("detail", status.detail.map { .string($0) }),
+            ("servers", .array(status.servers.map { server in
+                .object([
+                    ("host", .string(server.host)), ("name", .string(server.name)), ("url", .string(server.url)), ("local", .bool(server.isLocal)),
+                    ("version", server.version.map { .string($0) }), ("state", .string(server.state)), ("detail", server.detail.map { .string($0) }),
+                ])
+            })),
+            ("machines", .array(machines)),
         ])
     }
 
@@ -115,6 +148,13 @@ extension GlanceEngine {
             }
         }
         hub.log = { [weak self] line in self?.options.log?(line) }
+        // T3 Code's threads join the cockpit the engine made itself. A
+        // cockpit handed in (a sample, a test's) stays as it was given;
+        // `glanced` attaches the source to its own live one.
+        if options.cockpit == nil, let source = T3Source.automatic(store: cockpit, log: hub.log) {
+            hub.t3 = source
+            source.start()
+        }
         return hub
     }
 

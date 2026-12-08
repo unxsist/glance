@@ -39,6 +39,7 @@ let usage = """
         --virtual N                    make sure there are at least N virtual boards
         --cockpit live|sample|none     OpenCode data (default live: the local server and hosts.json)
         --opencode URL [--password P]  live data from one server ($OPENCODE_PASSWORD if no --password)
+        --t3 on|off                    T3 Code's threads (default: on when T3 Code runs here, with --cockpit live; docs/t3.md)
         --animate                      move the sample cockpit forward in real time
         --no-serial                    do not look for boards on serial ports
         --board PATH                   treat this serial port as a board (repeatable; for bridges and odd adapters)
@@ -228,6 +229,10 @@ case "run":
     let cockpitMode = option("--cockpit") ?? "live"
     let opencodeURL = option("--opencode")
     let password = option("--password")
+    let t3 = option("--t3")
+    if let t3, t3 != "on", t3 != "off" { fail("--t3 must be on or off") }
+    // The source reads this where it reads t3.json, so the flag wins over the file.
+    if let t3 { setenv("GLANCE_T3", t3, 1) }
     let animate = flag("--animate")
     let noSerial = flag("--no-serial")
     var boardPaths: [String] = []
@@ -278,6 +283,14 @@ case "run":
     o.logInput = verbose
     let engine = GlanceEngine(options: o)
     if cockpit?.1 == true { cockpit?.0.start() }
+    if t3 == "on", engine.agents.t3 == nil {
+        // Asked for by name next to a cockpit that is not the engine's own.
+        var options = T3Source.Options()
+        if !quiet { options.log = { line in logLine(line) } }
+        let source = T3Source(store: engine.cockpit, options: options)
+        engine.agents.t3 = source
+        source.start()
+    }
     if animate { engine.cockpit.startSampleAnimation() }
     if lan { engine.updateConfiguration { $0.control.lan = true } }
     if let theme { engine.updateConfiguration { $0.theme = theme } }

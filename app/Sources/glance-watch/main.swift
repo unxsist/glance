@@ -31,6 +31,8 @@ let usage = """
       pair URL CODE [--id ID] [--name NAME]   store a remote host in hosts.json
       pair-code                 ask the server for a pairing code
       hosts | presets | replies print the config files
+      t3 [--threads] [--config DIR]   what Glance finds of T3 Code (docs/t3.md);
+                                without --threads the output names no thread
       sample [--seconds N]      animate the sample board
 
     SESSION, REQUEST and FORM accept any unique part of an id. A pending
@@ -435,6 +437,13 @@ case "replies":
     do {
         for reply in try config.loadReplies() { print("  \(reply.label): \(reply.text) (\(reply.delivery.rawValue))") }
     } catch { fail("\(error)") }
+    exit(0)
+
+case "t3":
+    // What Glance finds of T3 Code, and why a board shows no threads of it.
+    var options = T3Source.Options()
+    if let directory = take("--config") { options.configDirectory = URL(fileURLWithPath: (directory as NSString).expandingTildeInPath) }
+    for line in await T3Report.lines(options: options, threads: flag("--threads")) { print(line) }
     exit(0)
 
 default:
