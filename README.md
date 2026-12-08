@@ -24,7 +24,7 @@ What you will not find elsewhere for these boards:
 - **Several boards as one screen.** Pages, clocks and video run across two to four boards, lined up across the bezels.
 - **Pages made from a sentence.** Your own coding agent writes the page, Glance runs it in a sandbox and checks what it draws, and you approve the code.
 
-> **Status, briefly:** one real board runs the stable firmware (0.4.0) from a Mac over USB at 2 Mbaud, with the Mac app. Wi-Fi and video have not run on a real board yet, and the wall has only run on virtual boards. Everything on this page can be tried without hardware. [Details](#status).
+> **Status, briefly:** one real board runs the stable firmware (0.4.0) from a Mac over USB at 2 Mbaud, with the Mac app. The 0.5.0 preview firmware (page slides scrolled by the panel), Wi-Fi and video have not run on a real board yet, and the wall has only run on virtual boards. Everything on this page can be tried without hardware. [Details](#status).
 
 ## What it does
 
@@ -132,6 +132,7 @@ What has run on real hardware, and what has not:
 - **Real board:** one ESP32-2432S024R with an ST7789 panel. It first ran firmware 0.1.1 over USB at 921600 baud: display, touch, hundreds of frames without an error. That is all the real hardware so far. [What the first board taught us](docs/serial.md#first-run-on-a-real-board-2026-12-08).
 - **Firmware 0.3.2** (JPEG, faster line, Wi-Fi, a search for a serial speed the host can do) ran on the real board from a Mac: that Mac's driver cannot do 921600 baud, the board was found at 460800 and the line then ran at 2 Mbaud without a fallback. Its JPEG, Wi-Fi and video paths have not been used on the board.
 - **Firmware 0.4.0** adds DEFLATE565 frames. It runs on the real board from the Mac app at 2 Mbaud, with pages changing clearly faster than on 0.3.2, and is the stable image since 2026-12-08. How long the board takes to unpack a frame has not been measured yet. Its JPEG, Wi-Fi and video paths have still not been used on the board.
+- **Firmware 0.5.0** (preview channel) lets the panel scroll page changes and draws DEFLATE565 in one pass. It passes the conformance tests and fuzzing on the desktop and **has not run on a real board yet**; which way the panel scrolls is the open question, and there is a switch for it.
 - **The wall** has only run on virtual boards.
 - **The Wi-Fi cryptography** is implemented in this project (C on the board, Swift on the host), tested against the RFC vectors and OpenSSL, and **not audited**. [Threat model](docs/wireless.md#threat-model).
 - **Run for real on Linux:** the engine, virtual boards, the browser studio, the agent hooks against the real Claude Code and Codex CLIs and the real OpenCode (with a stub model), the deck, and making pages with both CLIs.

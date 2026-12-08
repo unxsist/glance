@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
+
+Firmware 0.5.0 is in the flasher's preview channel and **has not run on a real board yet**; the stable image stays 0.4.0. Flash the preview to get the new page slides.
 
 - **T3 Code threads in the cockpit.** When T3 Code runs on the computer that runs Glance, its threads show up by themselves, with nothing to install: those of this computer and of every machine its T3 server is linked to, each as the agent behind it (Claude Code, Codex) with its machine's name. A thread that waits for an approval or an answer lights the board and shows the request; the answer is given in T3 Code, because T3 lets other programs read but not approve. A thread that Glance's hooks also report shows once. To read the threads Glance signs in to T3 read-only by itself; T3 lists that sign-in as "Glance" under Sharing & access, where it can be revoked. `t3.json` lists servers that are not linked and turns the source off; `glance-watch t3` says what Glance found; `GET /v1/agents/sources` has the same for apps. Tested on Linux against T3 Code 0.1.8-nightly; **not yet run on a Mac** ([docs/t3.md](docs/t3.md)).
 
@@ -40,6 +42,9 @@
   also when the picture is unreadable. The default stays 40 MHz. See
   serial.md, "A faster panel clock".
 - **Firmware 0.4.0 is the stable image.** It runs on a real board from the Mac app at 2 Mbaud, so the flasher's stable channel moves from 0.1.1 to 0.4.0. Now Playing with Spotify on macOS is confirmed too. Still not run on a real board: Wi-Fi, JPEG pictures and video.
+- **A family of printable cases.** Five cases with print files, source scripts and listing drafts in [`hardware/`](hardware/): Pod, Link, Terminal, Console and Radio, under CC BY-NC 4.0. Only the Pod's fit-test part has been printed (it fits); no complete case has.
+- **A cross-platform desktop app, in progress.** `desktop/` holds a Tauri app (Linux, macOS, and a window-only Windows build) in the new "Instrument" look. It is built and tested in CI and is not part of this release; the Mac app is still the one to install.
+- **Firmware images no longer carry build paths.** The published images contained the folder paths of the machine that built them. Both channels are rebuilt without them; the stable image is the same 0.4.0 source and therefore not byte-identical to the one first published.
 
 ## 0.4.1
 
