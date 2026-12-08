@@ -89,7 +89,14 @@ public final class AgentHub: @unchecked Sendable {
     /// the cockpit). Without it a reporter is told not to wait. Nil: assume yes.
     public var audience: (@Sendable () -> Bool)?
     /// This computer's host name; reports from elsewhere show theirs.
-    public var localMachine: String? = ProcessInfo.processInfo.hostName
+    public var localMachine: String? = AgentHub.hostName()
+
+    /// `gethostname`, which does not wait for DNS as `ProcessInfo.hostName` can on macOS.
+    static func hostName() -> String? {
+        var buffer = [CChar](repeating: 0, count: 256)
+        guard gethostname(&buffer, buffer.count) == 0 else { return nil }
+        return String(cString: buffer)
+    }
     /// Whether a local process still exists.
     public var processAlive: @Sendable (Int32) -> Bool = { AgentHub.isAlive($0) }
     /// Log lines for the engine's log.

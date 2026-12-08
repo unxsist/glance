@@ -17,6 +17,9 @@ final class DeckSource {
     private var stamp: String?
     private var checkedAt = -Double.infinity
     static let checkInterval = 2.0
+    private var seenGeneration = 0
+    /// Bumped by `DeckScreen.fileChanged()`: re-read at the next draw.
+    nonisolated(unsafe) static var generation = 0
 
     init(file: URL?, defaults: DeckDocument) {
         self.file = file
@@ -36,6 +39,11 @@ final class DeckSource {
 
     /// Re-reads the file if it changed. `time` is the deck clock.
     func refresh(at time: Double) {
+        if seenGeneration != DeckSource.generation {
+            seenGeneration = DeckSource.generation
+            checkedAt = -Double.infinity
+            stamp = nil
+        }
         guard let file, time - checkedAt >= DeckSource.checkInterval || time < checkedAt else { return }
         checkedAt = time
         let attrs = try? FileManager.default.attributesOfItem(atPath: file.path)

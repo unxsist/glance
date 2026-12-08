@@ -15,13 +15,17 @@ enum StudioWindow {
 }
 
 enum StudioTab: String, CaseIterable, Identifiable {
-    case boards, agents, flash, access, widgets, settings
+    case boards, wall, wifi, agents, make, deck, widgets, flash, access, settings
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .boards: return "Boards"
+        case .wall: return "Wall"
+        case .wifi: return "Wi-Fi"
+        case .make: return "Make a page"
+        case .deck: return "Deck"
         case .agents: return "Agents"
         case .flash: return "Flash"
         case .access: return "Agent access"
@@ -34,6 +38,10 @@ enum StudioTab: String, CaseIterable, Identifiable {
     var icon: String {
         switch self {
         case .boards: return "usb"
+        case .wall: return "monitor"
+        case .wifi: return "network"
+        case .make: return "sparkle"
+        case .deck: return "keyboard"
         case .agents: return "agent"
         case .flash: return "bolt"
         case .access: return "link"
@@ -44,8 +52,12 @@ enum StudioTab: String, CaseIterable, Identifiable {
 
     var subtitle: String {
         switch self {
-        case .boards: return "Live mirrors. Click and drag on a screen to touch it."
-        case .agents: return "OpenCode hosts, sessions and what is waiting on you."
+        case .boards: return "Live mirrors. Click and drag on a screen to touch it; drop a picture or a video on one to show it."
+        case .wall: return "Several boards as one screen: where each one sits, the spacing, and what the wall shows."
+        case .wifi: return "Boards that run from any charger: set one up while it is plugged in."
+        case .make: return "Describe a page; your coding agent writes it, Glance checks it, you approve the code."
+        case .deck: return "The keys on the deck page: what each one does, and which ones you have approved."
+        case .agents: return "OpenCode, Claude Code and Codex: sessions, what waits on you, and the hooks that report them."
         case .flash: return "Put the Glance firmware on a new board."
         case .access: return "Let agents use the screens: control API, MCP and glancectl."
         case .widgets: return "Your own pages, as scripts."
@@ -71,6 +83,10 @@ struct StudioView: View {
                 Group {
                     switch model.tab {
                     case .boards: BoardsTab()
+                    case .wall: WallTab()
+                    case .wifi: WirelessTab()
+                    case .make: MakeTab()
+                    case .deck: DeckTab()
                     case .agents: AgentsTab()
                     case .flash: FlashTab()
                     case .access: AccessTab()
@@ -186,6 +202,18 @@ private struct Sidebar: View {
             return model.flash.contains { $0.phase == .running } ? ("…", .warn) : nil
         case .access:
             return model.control.running ? nil : ("OFF", .dim)
+        case .wall:
+            return model.wall.map { ($0.mode == "split" ? "\($0.boards.count)" : "ON", .accent) }
+        case .wifi:
+            let n = model.wireless.filter { $0.link == .wifi }.count
+            return n > 0 ? ("\(n)", .ok) : nil
+        case .make:
+            if model.makeJobs.contains(where: { $0.status == .ready }) { return ("READY", .warn) }
+            if let job = model.makeJobs.first(where: { $0.status == .working }) { return ("\(Int(job.progress * 100))%", .accent2) }
+            return nil
+        case .deck:
+            let n = model.deckPendingApprovals
+            return n > 0 ? ("\(n) NEW", .warn) : nil
         case .settings:
             return nil
         }

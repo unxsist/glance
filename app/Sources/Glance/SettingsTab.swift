@@ -46,7 +46,7 @@ struct SettingsTab: View {
                                   path: model.config.widgetFolder ?? "~/.config/glance/widgets (default)") { url in
                             model.engine.updateConfiguration { $0.widgetFolder = url.path }
                         }
-                        Fact(key: "Config", value: model.engine.configURL.path.replacingOccurrences(of: NSHomeDirectory(), with: "~"), mono: true)
+                        Fact(key: "Config", value: AppPaths.shown(model.engine.configURL.path), mono: true)
                         Button("Show config file") { NSWorkspace.shared.activateFileViewerSelecting([model.engine.configURL]) }
                             .buttonStyle(HUDButtonStyle(tone: .dim, compact: true))
                     }

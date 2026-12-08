@@ -17,9 +17,29 @@ enum AppPaths {
         return candidates.first { FileManager.default.fileExists(atPath: $0.path) }
     }
 
-    static var firmware: URL? {
-        resource("Firmware/glance-esp32-2432s024.bin", source: "docs/flash/glance-esp32-2432s024.bin")
+    static var firmware: URL? { firmware(.stable) }
+
+    /// The bundled image of a channel: stable in `Firmware/`, preview in
+    /// `Firmware/preview/`.
+    static func firmware(_ channel: FirmwareChannel) -> URL? {
+        let dir = channel == .stable ? "" : "preview/"
+        return resource("Firmware/\(dir)glance-esp32-2432s024.bin", source: "docs/flash/\(dir)glance-esp32-2432s024.bin")
     }
+
+    /// The version in the channel's `manifest.json`.
+    static func firmwareVersion(_ channel: FirmwareChannel) -> String? {
+        guard let image = firmware(channel),
+              let data = try? Data(contentsOf: image.deletingLastPathComponent().appendingPathComponent("manifest.json")),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        return json["version"] as? String
+    }
+    enum FirmwareChannel: String, CaseIterable, Identifiable {
+        case stable, preview
+        var id: String { rawValue }
+    }
+
+    /// The photo the demo drops on a board.
+    static var demoPhoto: URL? { resource("Demo/photo.png", source: "docs/img/screens/sample-media/01-hero.png") }
     static var widgetExamples: URL? { resource("Widgets/examples", source: "widgets/examples") }
     static var widgetHelper: URL? { resource("Widgets/glance.ts", source: "widgets/glance.ts") }
     static var fonts: URL? { resource("Fonts", source: "art/fonts-src") }

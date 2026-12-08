@@ -77,7 +77,11 @@ final class EndlessServer: @unchecked Sendable {
 
     init(limit: Int? = nil) throws {
         self.limit = limit
+        #if os(Linux)
         let fd = socket(AF_INET, Int32(SOCK_STREAM.rawValue), 0)
+        #else
+        let fd = socket(AF_INET, SOCK_STREAM, 0)
+        #endif
         var one: Int32 = 1
         setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, socklen_t(MemoryLayout<Int32>.size))
         var addr = sockaddr_in()
@@ -98,6 +102,11 @@ final class EndlessServer: @unchecked Sendable {
             while self.running {
                 let c = accept(fd, nil, nil)
                 guard c >= 0 else { return }
+                #if canImport(Darwin)
+                // The client hangs up mid-body; without this the write raises SIGPIPE.
+                var on: Int32 = 1
+                setsockopt(c, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
+                #endif
                 Thread.detachNewThread {
                     var buf = [UInt8](repeating: 0, count: 4096)
                     _ = read(c, &buf, buf.count)

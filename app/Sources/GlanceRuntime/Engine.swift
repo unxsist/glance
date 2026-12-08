@@ -75,6 +75,12 @@ public final class GlanceEngine: @unchecked Sendable {
         /// Line rate (bits/s) to model on a virtual board's link, by board
         /// id; nil is instant. Default: `$GLANCE_VIRTUAL_BAUD` (docs/wall.md).
         public var virtualLineRate: ((String) -> Int?)?
+        /// Making pages (docs/make.md): another agent driver, the agents to
+        /// offer, and where job folders go (demos and tests; nil: the real
+        /// CLIs, detected, under `PageMaker.defaultStateDirectory`).
+        public var makeDriver: MakeAgentDriver?
+        public var makeAgents: [MakeAgentInfo]?
+        public var makeStateDirectory: URL?
         public init() {}
     }
 
@@ -1056,6 +1062,14 @@ public final class GlanceEngine: @unchecked Sendable {
 
     func requestRedraw(_ boardID: String) {
         queue.async { [self] in controllers[boardID]?.deck.invalidate() }
+    }
+
+    /// Redraws every board whose current page is `page` (after a file the
+    /// page reads was changed, e.g. `deck.json` by an editor).
+    public func redrawBoards(showing page: String) {
+        queue.async { [self] in
+            for c in controllers.values where c.deck.current?.id == page { c.deck.invalidate() }
+        }
     }
 
     // MARK: Config file

@@ -78,7 +78,10 @@ public enum MakeTrust {
         func program(_ p: String) {
             let name = (p.trimmingCharacters(in: .whitespaces).split(separator: " ").first.map(String.init) ?? p)
             let base = (name as NSString).lastPathComponent
-            guard !base.isEmpty, base.count < 40, !programs.contains(base) else { return }
+            // A program name, not a piece of a sed or awk expression ("'", ",", "print").
+            guard !base.isEmpty, base.count < 40, !programs.contains(base),
+                  base.unicodeScalars.allSatisfy({ CharacterSet.alphanumerics.contains($0) || "._+-".unicodeScalars.contains($0) }),
+                  base.unicodeScalars.contains(where: { CharacterSet.letters.contains($0) }) else { return }
             programs.append(base)
         }
         // JavaScript and TypeScript: the helper's run(), child_process.
@@ -95,7 +98,18 @@ public enum MakeTrust {
             let builtins: Set<String> = ["echo", "printf", "if", "then", "else", "elif", "fi", "for", "do", "done", "while", "case", "esac",
                                          "set", "local", "export", "read", "return", "exit", "test", "[", "[[", "true", "false", "shift", "cd",
                                          "trap", "wait", "sleep", "break", "continue", "eval", "exec", "source", ".", "{", "}", "function", "in"]
-            for line in code.split(separator: "\n") {
+            var heredoc: String?
+            for raw in code.split(separator: "\n") {
+                // A here-document's body is data, up to its end word, but
+                // the commands substituted in it run.
+                if let end = heredoc {
+                    if raw.trimmingCharacters(in: .whitespaces) == end { heredoc = nil }
+                    for m in matches(#"\$\(\s*([A-Za-z0-9_./-]+)"#, String(raw)) { program(m) }
+                    continue
+                }
+                if let word = matches(#"<<-?\s*['"]?([A-Za-z_][A-Za-z0-9_]*)"#, String(raw)).first { heredoc = word }
+                // Single-quoted text is data (sed and awk programs), never a command here.
+                let line = raw.replacingOccurrences(of: #"'[^']*'"#, with: "''", options: .regularExpression)
                 for part in line.split(whereSeparator: { $0 == "|" || $0 == ";" || $0 == "&" }) {
                     var t = part.trimmingCharacters(in: .whitespaces)
                     if let r = t.range(of: "$(") { t = String(t[r.upperBound...]) }

@@ -121,6 +121,29 @@ struct BoardMirror: View {
     }
 }
 
+/// Anything shown in the board's painted bezel, in the screen opening:
+/// previews of pages that are not on a board yet.
+struct BezelFrame<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        let g = BoardMirror.geometry
+        GeometryReader { proxy in
+            let k = proxy.size.width / g.size.width
+            ZStack(alignment: .topLeading) {
+                if let bezel = Art.file(AppPaths.bezel) {
+                    Image(nsImage: bezel).resizable().interpolation(.high).frame(width: proxy.size.width, height: proxy.size.height)
+                }
+                content
+                    .frame(width: g.screen.width * k, height: g.screen.height * k)
+                    .clipped()
+                    .offset(x: g.screen.minX * k, y: g.screen.minY * k)
+            }
+        }
+        .aspectRatio(g.size.width / g.size.height, contentMode: .fit)
+    }
+}
+
 // MARK: - Cards
 
 private struct BoardCard: View {
@@ -129,11 +152,31 @@ private struct BoardCard: View {
     let selected: Bool
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
+    @AppStorage("glance.dropLook") private var look = MediaLook.colour.rawValue
+    @State private var dropping = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             BoardMirror(boardID: board.id, feed: feed, dimmed: board.status != .live && board.status != .connecting)
                 .shadow(color: .black.opacity(0.6), radius: 14, y: 8)
+                .overlay {
+                    if dropping {
+                        VStack(spacing: 6) {
+                            HUDIcon(name: "camera", tone: .accent, size: 30)
+                            Text("SHOW IT ON \(board.name.uppercased())").font(HUDFont.display(13, .heavy)).tracking(1.2)
+                            Text(MediaLook(rawValue: look) == .holo ? "holo: the theme's colours, cheapest" : "full colour: sent as JPEG")
+                                .font(HUDFont.label(11)).foregroundStyle(palette.dim)
+                        }
+                        .foregroundStyle(palette.accent)
+                        .padding(16)
+                        .background(PaintedFrame(name: "toast", tone: .accent))
+                    }
+                }
+                .dropDestination(for: URL.self) { urls, _ in
+                    guard let url = urls.first(where: MediaSender.canSend) else { return false }
+                    MediaSender.send(url, to: board, look: MediaLook(rawValue: look) ?? .colour, model: model)
+                    return true
+                } isTargeted: { dropping = $0 }
             HStack(alignment: .center, spacing: 10) {
                 StatusDot(tone: .of(board.status))
                 VStack(alignment: .leading, spacing: 1) {
@@ -167,6 +210,17 @@ private struct BoardCard: View {
                         .help("The BOOT button: a short press shows the next page")
                 }
             }
+            if let sent = model.sent[board.id] {
+                SentRow(board: board, sent: sent)
+            } else {
+                HStack(spacing: 8) {
+                    HUDIcon(name: "camera", tone: .dim, size: 16)
+                    Text("Drop a picture or video on the screen to show it here")
+                        .font(HUDFont.label(11)).foregroundStyle(palette.dim).lineLimit(1)
+                    Spacer()
+                    LookPicker(look: $look)
+                }
+            }
         }
         .padding(16)
         .background(PaintedFrame(name: selected ? "panel-hi" : "panel", tone: selected ? .accent : .dim))
@@ -179,12 +233,65 @@ private struct BoardCard: View {
         switch board.kind {
         case .virtual: parts.append("virtual")
         case .serial(let path): parts.append(path.replacingOccurrences(of: "/dev/", with: ""))
-        case .wireless(let address): parts.append("wi-fi \(address)")
+        case .wireless(let address): parts.append("wi-fi \(Demo.shownAddress(address))")
         }
         if board.status == .live {
             parts.append(String(format: "%.0f fps · %.1f KB/s", board.link.framesPerSecond, board.link.bytesPerSecond / 1024))
         }
         return parts.joined(separator: " · ")
+    }
+}
+
+/// Full colour or holo for dropped pictures.
+private struct LookPicker: View {
+    @Binding var look: String
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(MediaLook.allCases) { option in
+                Button { look = option.rawValue } label: {
+                    Text(option == .colour ? "COLOUR" : "HOLO").font(HUDFont.label(10, bold: true)).tracking(0.8)
+                        .foregroundStyle(look == option.rawValue ? palette.accent : palette.dim)
+                        .padding(.horizontal, 8).padding(.vertical, 4)
+                        .background(PaintedFrame(name: look == option.rawValue ? "tab-on" : "tab", tone: look == option.rawValue ? .accent : .dim))
+                }
+                .buttonStyle(.plain)
+                .help(option == .colour
+                      ? "Full colour. Boards with firmware 0.2 or later get it as JPEG, about 10 KB a picture."
+                      : "The theme's five colours, like the media page: sent exactly and even cheaper, and it matches the board's look.")
+            }
+        }
+    }
+}
+
+/// What was dropped on a board, with a way to take it off again.
+private struct SentRow: View {
+    let board: BoardSnapshot
+    let sent: SentMedia
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        HStack(spacing: 8) {
+            HUDIcon(name: sent.video ? "play" : "camera", tone: sent.error == nil ? .accent : .danger, size: 16)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(sent.name).font(HUDFont.label(12, bold: true)).foregroundStyle(palette.text).lineLimit(1).truncationMode(.middle)
+                Text(detail).font(HUDFont.label(10)).foregroundStyle(sent.error == nil ? palette.dim : palette.danger).lineLimit(2)
+            }
+            Spacer()
+            Chip(text: sent.video ? (sent.playing ? "playing" : "ended") : sent.look == .holo ? "holo" : "colour",
+                 tone: sent.error == nil ? .accent : .danger)
+            Button(sent.playing ? "Stop" : "Clear") { MediaSender.stop(board.id, model: model) }
+                .buttonStyle(HUDButtonStyle(tone: .dim, compact: true))
+                .help("Give the canvas page back to drawings")
+        }
+    }
+
+    private var detail: String {
+        if let error = sent.error { return error }
+        if sent.video { return "on the canvas page, paced to what the link carries" }
+        return "on the canvas page" + (board.link.jpegBytes > 0 && sent.look == .colour ? String(format: " · %.0f KB as JPEG so far", Double(board.link.jpegBytes) / 1024) : "")
     }
 }
 

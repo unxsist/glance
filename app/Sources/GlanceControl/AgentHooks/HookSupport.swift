@@ -29,9 +29,13 @@ public enum HookSupport {
         }
     }
 
-    /// This computer's short host name.
+    /// This computer's short host name. From `gethostname`, not
+    /// `ProcessInfo.hostName`, which on macOS resolves the name through DNS
+    /// and can take longer than a hook may (15 s on the CI runner).
     public static var machine: String {
-        let name = ProcessInfo.processInfo.hostName
+        var buffer = [CChar](repeating: 0, count: 256)
+        guard gethostname(&buffer, buffer.count) == 0 else { return "localhost" }
+        let name = String(cString: buffer)
         return name.split(separator: ".").first.map(String.init) ?? name
     }
 

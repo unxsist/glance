@@ -5,6 +5,7 @@ func runDoctor(_ args: [String]) -> Int32 {
     var out: URL?
     if let i = args.firstIndex(of: "--doctor-out"), i + 1 < args.count { out = URL(fileURLWithPath: args[i + 1]) }
     let test = SelfTest(outDir: out)
+    test.live = args.contains("--doctor-live")
     test.extraPages = [ScreenMirror.factory]
     return test.run()
 }
@@ -15,8 +16,11 @@ let usage = """
       Glance                     run the app (menu bar and studio)
       Glance --doctor            self-test: versions, assets, ports, OpenCode, engine
              [--doctor-out DIR]  where the self-test saves its board screenshot
+             [--doctor-live]     also try volume, mute, opening an app and a key press
+                                 (each put back), and Wi-Fi discovery on every interface
       Glance --demo              sample agents and virtual boards, throwaway config
-      Glance --studio [TAB]      open the studio at launch (boards, agents, flash, access, widgets, settings)
+      Glance --studio [TAB]      open the studio at launch (boards, wall, wifi, agents, make, deck,
+                                 widgets, flash, access, settings)
       Glance --version
     """
 

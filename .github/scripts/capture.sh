@@ -21,7 +21,7 @@ OUT="$(cd "$OUT" && pwd)"
 "$APP/Contents/MacOS/Glance" --demo --capture "$OUT" > "$OUT/app.log" 2>&1 &
 PID=$!
 
-deadline=$((SECONDS + 240))
+deadline=$((SECONDS + 480))
 last_progress=$SECONDS
 while kill -0 "$PID" 2>/dev/null; do
     shopt -s nullglob

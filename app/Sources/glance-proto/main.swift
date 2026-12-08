@@ -578,7 +578,7 @@ final class SerialPort: BaudSwitchable {
     func setBaudRate(_ rate: Int) throws {
         tcdrain(fd)
         #if canImport(Glibc)
-        let codes: [Int: UInt32] = [921_600: B921600, 1_000_000: B1000000, 1_500_000: B1500000, 2_000_000: B2000000]
+        let codes: [Int: speed_t] = [921_600: speed_t(B921600), 1_000_000: speed_t(B1000000), 1_500_000: speed_t(B1500000), 2_000_000: speed_t(B2000000)]
         guard let code = codes[rate] else { throw POSIXError(.EINVAL) }
         var t = termios()
         tcgetattr(fd, &t)

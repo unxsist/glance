@@ -296,7 +296,14 @@ final class MakeTests: XCTestCase {
     func testSandboxedCheckSeesItsFolderButWritesOnlyItsState() throws {
         let sandbox = WidgetSandbox.detect(environment: ProcessInfo.processInfo.environment)
         try XCTSkipIf(sandbox.kind == .none, "no sandbox on this machine")
+        // macOS's profile lets widgets write temporary folders (/var/folders),
+        // where `dir` is; the build folder is outside everything it allows.
+        #if os(macOS)
+        let outside = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../.build/sandbox-outside-\(getpid()).txt").standardized
+        defer { try? FileManager.default.removeItem(at: outside) }
+        #else
         let outside = dir.appendingPathComponent("outside.txt")
+        #endif
         write("""
             #!/bin/sh
             # glance: interval=60
