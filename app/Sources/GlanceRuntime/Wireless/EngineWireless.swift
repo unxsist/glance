@@ -74,6 +74,9 @@ final class WirelessState {
     var host: WirelessHost?
     var store: PairingStore
     var error: String?
+    /// Between startWireless and stopWireless; a failed listen retries meanwhile.
+    var active = false
+    var retryScheduled = false
     /// Last NET_STATUS per board, with the engine time it arrived.
     var statuses: [String: (status: WirelessStatus, at: Double)] = [:]
     /// Setup and forget calls waiting for the board's answer.
@@ -98,7 +101,7 @@ struct WirelessSettings {
         guard let json else { return }
         if let b = json["enabled"]?.bool { enabled = b ? .on : .off }
         if json["enabled"]?.string == "auto" { enabled = .auto }
-        if let p = json["port"]?.int, p > 0, p < 65536 { port = UInt16(p) }
+        if let p = json["port"]?.int, p >= 0, p < 65536 { port = UInt16(p) }
         if let b = json["bind"]?.string, WirelessJoin.ipv4(b) != nil { bind = b }
         if let d = json["deadAfter"]?.double, d >= 1, d <= 120 { deadAfter = d }
     }
@@ -164,7 +167,10 @@ extension GlanceEngine {
                 return completion(.failure(.firmwareTooOld(c.info?.firmwareString ?? "?")))
             }
             let settings = WirelessSettings(config.extra["wireless"])
-            var join = WirelessJoin(ssid: ssid, password: password, key: [UInt8](repeating: 1, count: 32), port: settings.port,
+            ensureWirelessHost()
+            // The port the host really listens on (the setting may be 0: any).
+            let port = wirelessState.host?.port ?? settings.port
+            var join = WirelessJoin(ssid: ssid, password: password, key: [UInt8](repeating: 1, count: 32), port: port,
                                     hints: hints ?? defaultWirelessHints(settings))
             do { try join.validate() } catch { return completion(.failure(.invalid("\(error)"))) }
             join.key = wirelessState.store.newKey(for: boardID, ssid: ssid)
@@ -174,7 +180,6 @@ extension GlanceEngine {
             awaitWireless(boardID, timeout: 4, until: { $0.configured && $0.keyID == keyID }, completion: completion)
             link.session.send(packet)
             log("board \(c.name): Wi-Fi set up for network \"\(ssid)\"; pairing key stored")
-            ensureWirelessHost()
             emit(.boards)
         }
     }
@@ -218,12 +223,14 @@ extension GlanceEngine {
 
     /// Called from `start()`.
     func startWireless() {
+        wirelessState.active = true
         let s = WirelessSettings(config.extra["wireless"])
         if s.enabled == .on || (s.enabled == .auto && !wirelessState.store.isEmpty) { ensureWirelessHost() }
     }
 
     /// Called from `stop()`.
     func stopWireless() {
+        wirelessState.active = false
         wirelessState.host?.stop()
         wirelessState.host = nil
     }
@@ -306,7 +313,16 @@ extension GlanceEngine {
             log("wireless: listening for boards on \(s.bind):\(host.port ?? s.port) (TCP and UDP)")
         } catch {
             w.error = "\(error)"
-            log("wireless: cannot listen on \(s.bind):\(s.port): \(error)")
+            log("wireless: cannot listen on \(s.bind):\(s.port): \(error); trying again in 5 s")
+            // The port may be free again soon (a host that just quit).
+            if !w.retryScheduled {
+                w.retryScheduled = true
+                queue.asyncAfter(deadline: .now() + 5) { [weak self] in
+                    w.retryScheduled = false
+                    guard let self, w.active else { return }
+                    self.ensureWirelessHost()
+                }
+            }
         }
     }
 

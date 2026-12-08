@@ -605,7 +605,7 @@ int main(int argc, char **argv) {
         uid[5], stored ? "paired" : "not paired");
     gn_wipe(&cfg, sizeof cfg);
 
-    uint32_t last_stats = now_ms(), last_tap = now_ms();
+    uint32_t last_stats = now_ms(), last_tap = now_ms(), last_light = now_ms();
     while (!stop_flag) {
         if (cable_toggle) {
             cable_toggle = 0;
@@ -623,6 +623,14 @@ int main(int argc, char **argv) {
         poll_usb();
         poll_net();
         uint32_t t = now_ms();
+        if (t - last_light >= 2000) {
+            /* main.cpp reports the light sensor every 2 s: it is also what
+             * tells a host the link is alive when the screen is still. */
+            last_light = t;
+            uint8_t p[2];
+            gp_wr16(p, 1234);
+            link_send(GP_LIGHT, p, sizeof p);
+        }
         if (tap_x >= 0 && gn_net_online(&net) && t - last_tap >= (uint32_t)tap_every * 1000u) {
             last_tap = t;
             tap();

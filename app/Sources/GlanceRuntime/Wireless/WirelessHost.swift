@@ -127,6 +127,7 @@ public final class WirelessHost: @unchecked Sendable {
     /// A board passed the handshake. Called on the host's thread.
     public var onBoard: ((SecureTransport, [UInt8], SocketAddress) -> Void)?
     public var log: ((String) -> Void)?
+    private var finished: DispatchSemaphore?
 
     private let lock = NSLock()
     private var udp: UDPSocket?
@@ -167,18 +168,36 @@ public final class WirelessHost: @unchecked Sendable {
             udp = u
             running = true
         }
-        let t = Thread { [self] in loop(l, u) }
+        let done = DispatchSemaphore(value: 0)
+        lock.withLock { finished = done }
+        // The thread does not hold the sockets itself: once `loop` returns
+        // and drops them, they are closed (deinit) before `done` fires.
+        let t = Thread { [self] in
+            loop()
+            done.signal()
+        }
         t.name = "glance.wireless.host"
         t.start()
     }
 
+    /// Stops listening. Returns once the sockets are closed, so a new host
+    /// (an engine restarted in the same process) can bind the port at once.
     public func stop() {
-        lock.withLock { running = false }
+        let done: DispatchSemaphore? = lock.withLock {
+            running = false
+            defer { finished = nil }
+            return finished
+        }
+        _ = done?.wait(timeout: .now() + 2)
     }
 
     // MARK: - Loop
 
-    private func loop(_ listener: TCPListener, _ udp: UDPSocket) {
+    private func loop() {
+        guard let (listener, udp) = lock.withLock({ () -> (TCPListener, UDPSocket)? in
+            guard let l = self.listener, let u = self.udp else { return nil }
+            return (l, u)
+        }) else { return }
         var pending: [Pending] = []
         while lock.withLock({ running }) {
             var fds = [pollfd(fd: listener.fd, events: Int16(POLLIN), revents: 0),

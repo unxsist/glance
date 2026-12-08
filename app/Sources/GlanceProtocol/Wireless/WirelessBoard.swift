@@ -25,6 +25,27 @@ public final class WirelessBoard: @unchecked Sendable {
         public var lastHost: String?
         public var lastPort: UInt16?
 
+        public init(ssid: String, password: String, key: [UInt8], port: UInt16, hints: [String] = [],
+                    lastHost: String? = nil, lastPort: UInt16? = nil) {
+            self.ssid = ssid
+            self.password = password
+            self.key = key.map { String(format: "%02x", $0) }.joined()
+            self.port = port
+            self.hints = hints
+            self.lastHost = lastHost
+            self.lastPort = lastPort
+        }
+
+        init(ssid: String, password: String, key: String, port: UInt16, hints: [String], lastHost: String?, lastPort: UInt16?) {
+            self.ssid = ssid
+            self.password = password
+            self.key = key
+            self.port = port
+            self.hints = hints
+            self.lastHost = lastHost
+            self.lastPort = lastPort
+        }
+
         var keyBytes: [UInt8] { stride(from: 0, to: key.count, by: 2).compactMap { UInt8(key.dropFirst($0).prefix(2), radix: 16) } }
     }
 
@@ -33,6 +54,9 @@ public final class WirelessBoard: @unchecked Sendable {
         public var networks: [String] = []
         /// The board's own address as shown in its status.
         public var address = "127.0.0.1"
+        /// Send from `address` (bind the sockets to it), so a host sees
+        /// this board at its own address: 127.0.0.x in tests.
+        public var bindToAddress = false
         /// Where discovery queries go besides the stored hints: the limited
         /// broadcast on a real network; loopback in tests.
         public var discoveryTargets: [String] = ["255.255.255.255"]
@@ -207,6 +231,10 @@ public final class WirelessBoard: @unchecked Sendable {
 
     private var radioUp: Bool { joinedAt != nil }
 
+    private var localAddress: SocketAddress? {
+        options.bindToAddress ? SocketAddress(options.address, port: 0) : nil
+    }
+
     private func tick() {
         guard !frozen else { return }
         board.tick()
@@ -219,7 +247,7 @@ public final class WirelessBoard: @unchecked Sendable {
             if inRange, now - stateAt >= options.joinDelay {
                 joinedAt = now
                 do {
-                    udp = try UDPSocket(bind: SocketAddress(ip: 0, port: 0))
+                    udp = try UDPSocket(bind: localAddress ?? SocketAddress(ip: 0, port: 0))
                 } catch {
                     log("wifi: no UDP socket: \(error)")
                 }
@@ -291,7 +319,9 @@ public final class WirelessBoard: @unchecked Sendable {
 
     private func dropLink() {
         dialToken += 1
-        connection?.close()
+        // Flushed: a last report (NET_STATUS after NET_FORGET) still goes out,
+        // as lwIP sends queued data before the FIN on the board.
+        connection?.close(flush: true)
         connection = nil
         channel = nil
     }
@@ -341,8 +371,9 @@ public final class WirelessBoard: @unchecked Sendable {
         dialToken += 1
         let token = dialToken
         let timeout = options.connectTimeout
+        let local = localAddress
         DispatchQueue.global().async { [weak self] in
-            let result = Result { try tcpConnect(address, timeout: timeout) }
+            let result = Result { try tcpConnect(address, from: local, timeout: timeout) }
             guard let self else { return }
             self.q.async { self.dialed(result, token: token) }
         }

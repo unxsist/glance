@@ -209,9 +209,12 @@ public final class TCPListener {
 
 /// Dials `address` and waits up to `timeout` seconds. Returns a connected,
 /// non-blocking socket.
-public func tcpConnect(_ address: SocketAddress, timeout: Double) throws -> Int32 {
+public func tcpConnect(_ address: SocketAddress, from local: SocketAddress? = nil, timeout: Double) throws -> Int32 {
     let fd = socket(AF_INET, SOCK_STREAM_, 0)
     try Sock.check(fd, "socket")
+    if let local {
+        do { try Sock.bind(fd, local) } catch { Glibc_close(fd); throw error }
+    }
     Sock.nonBlocking(fd)
     Sock.noSigPipe(fd)
     Sock.setOption(fd, Int32(IPPROTO_TCP), TCP_NODELAY)
