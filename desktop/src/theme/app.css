@@ -1,0 +1,80 @@
+/* What the mock-ups do not draw, in the look's own tokens: the window itself, real controls
+   under the drawn ones (buttons, a range input, text fields), hover and focus, and the
+   screens before an engine answers. Anything a mock-up does draw belongs in look-b.css. */
+
+html,body,#app{height:100%}
+body{background:#0a0d12;overflow:hidden;user-select:none;-webkit-user-select:none;cursor:default}
+.frame{position:fixed;inset:0;overflow:hidden}
+.B{--soft:#a9b7c4;--body:#c9d4de;--well:#080b10;--ring:rgba(79,216,238,.55)}
+
+/* Real elements under the drawn ones. */
+.B button{font:inherit;color:inherit;background:none;border:0;text-align:left;cursor:pointer}
+.B button:disabled{opacity:.5;cursor:default}
+.B button:focus-visible,.B a:focus-visible,.B input:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.B .btn{text-align:center;cursor:pointer;transition:filter .12s}
+.B .btn:hover:not(:disabled){filter:brightness(1.12)}
+.B .btn:active:not(:disabled){filter:brightness(.92)}
+.B .lnk{cursor:pointer}
+.B .lnk:hover{text-decoration:underline;text-underline-offset:3px}
+.B .nav a{cursor:pointer;transition:color .12s}
+.B .nav a:hover{color:var(--txt)}
+.B .main{overflow:auto}
+
+/* Pictures: a live board is a canvas where the mock-ups have an image. */
+.board .sc canvas,.scr canvas{display:block;width:100%;height:100%}
+.board .sc.touch{cursor:pointer;touch-action:none}
+.board .bz{user-select:none;-webkit-user-drag:none}
+
+/* Boards */
+.B .bitem{width:100%}
+.B .bitem:hover:not(.on){background:rgba(255,255,255,.025)}
+.B .addb{display:flex;align-items:center;gap:11px;padding:0 16px;color:var(--dim);font-size:14px}
+.B .addb:hover{color:var(--txt)}
+.B .tg{cursor:pointer;transition:background .15s}
+.B .tg::after{transition:left .15s,background .15s}
+.B .sl input{position:absolute;left:-13px;top:-13px;width:calc(100% + 26px);height:30px;margin:0;opacity:0;cursor:pointer}
+.B .sl .k{pointer-events:none}
+.B .pgs.all{flex-wrap:wrap;row-gap:14px}
+.B .pg{display:block}
+.B .pg:hover .scr{opacity:1}
+.B .fold{width:100%}
+.B .details{padding:4px 0 22px;display:grid;grid-template-columns:260px 1fr;gap:6px 40px;align-items:start}
+.B .details .fld{margin-top:0;display:block}
+.B .details dl{display:grid;grid-template-columns:96px 1fr;gap:9px 14px;align-items:baseline}
+.B .details dd{color:var(--body);user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
+.B .details .lnk{grid-column:1/-1;justify-self:start;margin-top:8px}
+.B input.inp{width:100%;border:0;outline:none;font-family:"Chakra Petch",sans-serif}
+.B input.inp.mono{font-family:"Share Tech Mono",monospace}
+.B input.inp::placeholder{color:var(--faint)}
+.B .code{user-select:text;-webkit-user-select:text;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* Agents */
+.B .srow b,.B h4{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.B .srow .do{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.B .srow .who{flex:none;padding-left:14px}
+.B .warn{color:var(--att);font-size:13.5px}
+.B .oops{color:var(--att);font-size:13.5px;margin-top:12px}
+
+/* A state said in one line, with its light. */
+.B .pill{display:flex;align-items:center;gap:11px;height:42px;padding:0 20px;border-radius:21px;box-shadow:inset 0 0 0 1px var(--line);background:rgba(8,11,15,.6);color:var(--txt)}
+
+/* Before an engine answers. */
+.B .stage{position:absolute;left:0;right:0;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:40px}
+.B .stage .lead{font-size:16px;color:var(--soft);margin-top:14px;width:520px;text-align:center}
+.B .stage .oops{width:520px;text-align:center}
+.B .form{width:340px;margin-top:14px}
+.B .form .fld{display:block}
+
+/* Said once, quietly, when what is shown is not this computer's own engine. */
+.B .notice{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:14px;height:36px;padding:0 18px;border-radius:18px;background:rgba(8,11,15,.86);box-shadow:inset 0 0 0 1px var(--line),0 10px 30px rgba(0,0,0,.4);font-size:13.5px;color:var(--soft);white-space:nowrap}
+.B .veil{position:absolute;inset:0;z-index:4;display:grid;place-items:center;background:rgba(6,8,11,.62)}
+
+/* The tray popover fills its own small window. */
+body.popover{background:#0c1016}
+body.popover .B.popB{border-radius:0;box-shadow:none}
+.B .more{display:flex;align-items:center;gap:9px;width:100%;padding:13px 2px 14px;font-size:13.5px;color:var(--body)}
+.B .qp button{width:30px;height:30px;display:grid;place-items:center;color:#536171;border-radius:3px;position:relative}
+.B .qp button:hover{color:var(--soft)}
+.B .qp button.on{color:var(--acc);background:rgba(79,216,238,.09)}
+.B .qp button.on::after{content:"";position:absolute;left:8px;right:8px;bottom:2px;height:2px;background:var(--acc)}
+.B .quit:hover{color:var(--txt)}

@@ -1,0 +1,204 @@
+// The front end against a real engine.
+//
+// Starts `glanced` with two virtual boards and the sample agents on a
+// throwaway config (nothing of yours is read or written: HOME and the config
+// paths point into a temporary folder, no serial port is opened), serves the
+// built front end, opens it in headless Chromium and checks that the Boards
+// view shows those boards live, that picking a page and turning a board
+// upside down reach the engine, that Allow answers a waiting permission, and
+// that the app says so when the engine goes away.
+//
+//   npm run build && npm run test:engine
+//   GLANCED=/path/to/glanced CHROME=/path/to/chromium npm run test:engine
+
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import puppeteer from "puppeteer-core";
+import { findBrowser, serveDist } from "./serve.mjs";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const app = path.join(here, "..", "..", "app");
+
+function findEngine() {
+  // The newest build wins: an engine older than the app lacks what the Agents view needs.
+  const built = [".build/release", ".build/debug", ".build-desktop/release", ".build-desktop/debug"]
+    .map((d) => path.join(app, d, "glanced"))
+    .filter((c) => fs.existsSync(c))
+    .sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs);
+  const found = process.env.GLANCED || built[0];
+  if (!found) throw new Error("no glanced found: build it (cd app && swift build --product glanced) or set GLANCED");
+  return found;
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function until(what, check, timeout = 15000) {
+  const end = Date.now() + timeout;
+  let last;
+  while (Date.now() < end) {
+    try {
+      last = await check();
+      if (last) return last;
+    } catch (error) {
+      last = error;
+    }
+    await sleep(100);
+  }
+  throw new Error(`timed out waiting for: ${what}${last instanceof Error ? ` (${last.message})` : ""}`);
+}
+
+let failures = 0;
+function check(name, ok, detail = "") {
+  if (!ok) failures += 1;
+  console.log(`${ok ? "ok  " : "FAIL"}  ${name}${detail ? `  ${detail}` : ""}`);
+}
+
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "glance-desktop-test-"));
+const out = path.join(here, "..", "test-out");
+fs.mkdirSync(out, { recursive: true });
+fs.mkdirSync(path.join(dir, "home"), { recursive: true });
+const control = path.join(dir, "control.json");
+const engineLog = fs.openSync(path.join(dir, "engine.log"), "a");
+const binary = findEngine();
+console.log(`engine binary ${path.relative(process.cwd(), binary)}`);
+const engine = spawn(
+  binary,
+  ["run", "--virtual", "2", "--cockpit", "sample", "--no-serial", "--port", "0", "--config", path.join(dir, "config.json"), "--control-config", control, "--widgets", path.join(dir, "widgets"), "--quiet"],
+  {
+    stdio: ["ignore", engineLog, engineLog],
+    env: { ...process.env, HOME: path.join(dir, "home"), XDG_CONFIG_HOME: path.join(dir, "xdg"), XDG_CACHE_HOME: path.join(dir, "cache"), GLANCE_CONFIG: path.join(dir, "config.json"), GLANCE_CONTROL_CONFIG: control },
+  },
+);
+let engineExited = false;
+engine.on("exit", () => (engineExited = true));
+
+let browser;
+let server;
+try {
+  const { url, token } = await until("the engine's control.json", () => {
+    if (engineExited) throw new Error(`the engine exited: ${fs.readFileSync(path.join(dir, "engine.log"), "utf8").slice(-400)}`);
+    return fs.existsSync(control) && JSON.parse(fs.readFileSync(control, "utf8"));
+  });
+  const api = async (pathname, body) => {
+    const response = await fetch(url + pathname, {
+      method: body ? "POST" : "GET",
+      headers: { Authorization: `Bearer ${token}`, ...(body ? { "Content-Type": "application/json" } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    return response.json();
+  };
+  const state = () => api("/v1/studio/state");
+  await until("two live boards in the engine", async () => (await state()).boards.filter((b) => b.status === "live").length === 2);
+  const before = await state();
+  // Static pages, so what the test sees only changes when it changes something.
+  for (const board of before.boards) await api("/v1/studio/command", { op: "pages", board: board.id, pages: ["cockpit", "clock", "launch"] });
+  const names = before.boards.map((b) => b.name);
+  console.log(`engine at ${url} with boards ${names.join(", ")}`);
+
+  server = await serveDist({ engine: url });
+  browser = await puppeteer.launch({ executablePath: findBrowser(), headless: true, args: ["--no-sandbox", "--disable-gpu", "--hide-scrollbars"] });
+  const page = await browser.newPage();
+  await page.setViewport({ width: 1280, height: 800 });
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto(`${server.url}/#token=${token}`);
+
+  // Boards
+  await page.waitForSelector(".blist [data-board]", { timeout: 15000 });
+  const listed = await until("both boards in the list", async () => {
+    const found = await page.$$eval(".blist [data-board] b", (els) => els.map((e) => e.textContent));
+    return found.length === 2 && found;
+  });
+  check("the Boards view lists the engine's boards", JSON.stringify(listed) === JSON.stringify(names), listed.join(", "));
+  const lines = await page.$$eval(".blist [data-board] .st:not(.dim)", (els) => els.map((e) => e.textContent.trim()));
+  check("each is described in plain words", lines.every((l) => l === "Virtual board"), lines.join(" | "));
+  check("the address bar no longer carries the token", !(await page.evaluate(() => location.href)).includes(token));
+
+  const colours = (selector) =>
+    page.$eval(selector, (canvas) => {
+      if (!canvas.width) return 0;
+      const data = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+      const seen = new Set();
+      for (let i = 0; i < data.length; i += 4 * 37) seen.add((data[i] << 16) | (data[i + 1] << 8) | data[i + 2]);
+      return seen.size;
+    });
+  const live = await until("a picture on every board", async () => {
+    const counts = [];
+    for (const board of before.boards) counts.push(await colours(`.blist [data-board="${board.id}"] canvas`));
+    return counts.every((n) => n > 8) && counts;
+  });
+  check("every board shows its live picture", true, `${live.join(" and ")} colours sampled`);
+  const size = await page.$eval(".card .board canvas", (c) => `${c.width}x${c.height}`);
+  check("the large mirror is the board's own 320x240", size === "320x240", size);
+
+  // Page picker
+  const first = before.boards[0].id;
+  await page.click('.card .pg[data-page="clock"]');
+  await until("the engine to show the clock", async () => (await state()).boards.find((b) => b.id === first).page === "clock");
+  await page.waitForSelector('.card .pg.on[data-page="clock"]');
+  check("picking a page changes the board", true);
+  const line = await until("the list to name the new page", async () => {
+    const text = await page.$eval(`.blist [data-board="${first}"] .st.dim`, (e) => e.textContent.trim());
+    return text === "Clock" && text;
+  });
+  check("the list says what the board shows now", line === "Clock", line);
+
+  // Upside down
+  await page.click('.card [data-action="flip"]');
+  await until("the engine to turn the board over", async () => (await state()).boards.find((b) => b.id === first).flipped === true);
+  await page.waitForSelector('.card .tg.on[data-action="flip"]');
+  check("upside down reaches the engine and comes back", true);
+
+  // Touch on the mirror: a swipe to the next page, as a finger would.
+  const box = await (await page.$(".card .board .sc")).boundingBox();
+  await page.mouse.move(box.x + box.width * 0.8, box.y + box.height / 2);
+  await page.mouse.down();
+  for (let i = 1; i <= 8; i += 1) {
+    await page.mouse.move(box.x + box.width * (0.8 - 0.07 * i), box.y + box.height / 2);
+    await sleep(15);
+  }
+  await page.mouse.up();
+  await until("a drag across the mirror to change the page", async () => (await state()).boards.find((b) => b.id === first).page !== "clock");
+  check("dragging across the mirror swipes the board", true);
+
+  await page.screenshot({ path: path.join(out, "engine-boards.png") });
+
+  // Agents: Allow answers the waiting permission.
+  const waitingBefore = (await state()).cockpit.list.flatMap((s) => s.waiting);
+  const permission = waitingBefore.find((w) => w.kind === "permission");
+  check("the engine has a permission waiting", Boolean(permission), permission?.detail ?? "");
+  if (!permission?.id) throw new Error("this glanced is older than the app (no request id in its state): rebuild it, or set GLANCED");
+  const badge = await page.$eval('[data-place="agents"] .n', (e) => e.textContent.trim());
+  check("the rail counts what needs you", badge === String(waitingBefore.length), badge);
+  await page.click('[data-place="agents"]');
+  await page.waitForSelector(`[data-request="${permission.id}"]`);
+  const shown = await page.$eval(`[data-request="${permission.id}"] .code`, (e) => e.textContent.trim());
+  check("the request is shown as the engine has it", shown === permission.shown, shown);
+  await page.screenshot({ path: path.join(out, "engine-agents.png") });
+  await page.click(`[data-request="${permission.id}"] [data-answer="once"]`);
+  await until("the engine to take the answer", async () => !(await state()).cockpit.list.flatMap((s) => s.waiting).some((w) => w.id === permission.id));
+  await page.waitForSelector(`[data-request="${permission.id}"]`, { hidden: true });
+  check("Allow answers it and it leaves the list", true);
+
+  // The engine goes away.
+  engine.kill("SIGTERM");
+  await page.waitForSelector(".veil, .stage", { timeout: 30000 });
+  const said = await page.$eval(".veil .pill, .stage h1", (e) => e.textContent.trim());
+  check("the app says so when the engine goes away", /engine|answers/i.test(said), said);
+
+  check("no errors on the page", errors.length === 0, errors.join(" | "));
+} catch (error) {
+  failures += 1;
+  console.error(`FAIL  ${error.message}`);
+} finally {
+  await browser?.close().catch(() => {});
+  await server?.close().catch(() => {});
+  if (!engineExited) engine.kill("SIGTERM");
+  await sleep(300);
+  fs.rmSync(dir, { recursive: true, force: true });
+}
+console.log(failures === 0 ? "\nall checks passed" : `\n${failures} check(s) failed`);
+process.exit(failures === 0 ? 0 : 1);

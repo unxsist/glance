@@ -1,0 +1,89 @@
+// The window once an engine answers: the rail on the left, a view on the
+// right. With no board at all there is no rail, only the one next step.
+
+import emblem from "../assets/img/art/b/emblem-accent.png";
+import { go, places, view } from "../app/route";
+import { engine, info, leave, mode, sampleChosen, status, waitingCount } from "../app/session";
+import { boardsFoot } from "../app/words";
+import { Agents } from "./Agents";
+import { Boards } from "./Boards";
+import { FirstRun } from "./FirstRun";
+import { Dot, Icon } from "./parts";
+import { NotYet } from "./NotYet";
+
+export function Brand(props: { style?: string }) {
+  return (
+    <div class="brand" style={props.style}>
+      <img src={emblem} alt="" style={props.style ? "width:30px" : undefined} />
+      <b>GLANCE</b>
+    </div>
+  );
+}
+
+export function Shell() {
+  const state = engine.value;
+  if (!state) return null;
+  // The sample engine shows every place the mock-ups draw; a real one only what exists.
+  const shown = places.filter((p) => p.built || mode.value === "sample");
+  const current = shown.find((p) => p.id === view.value) ?? shown[0]!;
+  const empty = state.boards.length === 0 && state.agents.list.length === 0;
+  return (
+    <div class="B">
+      {empty ? (
+        <FirstRun />
+      ) : (
+        <>
+          <div class="side">
+            <Brand />
+            <nav class="nav">
+              {shown.map((place) => (
+                <>
+                  {place.gap ? <div style="height:18px" /> : null}
+                  <a class={place.id === current.id ? "on" : ""} href={`#/${place.id}`} onClick={() => go(place.id)} data-place={place.id}>
+                    <Icon name={place.icon} />
+                    {place.name}
+                    {place.id === "agents" && waitingCount.value > 0 ? (
+                      <span class="n">
+                        <Dot tone="att" />
+                        {waitingCount.value}
+                      </span>
+                    ) : null}
+                  </a>
+                </>
+              ))}
+            </nav>
+            <div class="foot">
+              <Dot tone={state.boards.some((b) => b.status === "live") ? undefined : "off"} />
+              {boardsFoot(state)}
+              <span>{info.value?.version ?? ""}</span>
+            </div>
+          </div>
+          <div class="main">{current.id === "boards" ? <Boards /> : current.id === "agents" ? <Agents /> : <NotYet place={current} />}</div>
+        </>
+      )}
+      {mode.value === "sample" && sampleChosen.value ? (
+        <div class="notice">
+          Sample boards and agents. Nothing here is real.
+          <button class="lnk" onClick={leave}>
+            Leave the sample
+          </button>
+        </div>
+      ) : mode.value === "remote" ? (
+        <div class="notice">
+          The engine at {status.value.address?.url.replace(/^https?:\/\//, "")}
+          <button class="lnk" onClick={leave}>
+            Disconnect
+          </button>
+        </div>
+      ) : null}
+      {status.value.phase === "lost" ? (
+        <div class="veil">
+          <div class="pill">
+            <Dot tone="att" />
+            Lost the engine. Trying again
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}

@@ -1,0 +1,100 @@
+/* Look B "Instrument", shared part: fonts, reset, painted icons, the board in its bezel.
+   Ported from the chosen mock-up (css/common.css) without changes to the rules, so a view's
+   markup can be carried over as it is. Do not restyle here; app.css holds what the mock-up
+   does not draw (hover, focus, real inputs, connection states). */
+@font-face{font-family:"Orbitron";src:url(../assets/fonts/Orbitron.ttf);font-weight:400 900}
+@font-face{font-family:"Chakra Petch";src:url(../assets/fonts/ChakraPetch-Medium.ttf);font-weight:400 500}
+@font-face{font-family:"Chakra Petch";src:url(../assets/fonts/ChakraPetch-Bold.ttf);font-weight:600 800}
+@font-face{font-family:"Share Tech Mono";src:url(../assets/fonts/ShareTechMono-Regular.ttf)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Chakra Petch",sans-serif;color:#d9dce2;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+img{display:block}
+
+
+/* ---- painted icons: the repo's greyscale icon art, tinted with the text colour ---- */
+.ic{display:inline-block;flex:none;width:18px;height:18px;vertical-align:middle;
+  background-image:var(--i),linear-gradient(currentColor,currentColor);background-size:contain,cover;background-position:center;background-repeat:no-repeat;
+  background-blend-mode:multiply;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+.ic.s12{width:12px;height:12px}.ic.s14{width:14px;height:14px}.ic.s16{width:16px;height:16px}.ic.s20{width:20px;height:20px}.ic.s24{width:24px;height:24px}.ic.s28{width:28px;height:28px}.ic.s32{width:32px;height:32px}.ic.s40{width:40px;height:40px}
+.ic.r90{transform:rotate(-90deg)}.ic.r180{transform:rotate(180deg)}.ic.r270{transform:rotate(90deg)}
+.i-running{--i:url(../assets/img/icons/running.png)}
+.i-idle{--i:url(../assets/img/icons/idle.png)}
+.i-needs-you{--i:url(../assets/img/icons/needs-you.png)}
+.i-done{--i:url(../assets/img/icons/done.png)}
+.i-failed{--i:url(../assets/img/icons/failed.png)}
+.i-retrying{--i:url(../assets/img/icons/retrying.png)}
+.i-shell{--i:url(../assets/img/icons/shell.png)}
+.i-edit{--i:url(../assets/img/icons/edit.png)}
+.i-read{--i:url(../assets/img/icons/read.png)}
+.i-search{--i:url(../assets/img/icons/search.png)}
+.i-web{--i:url(../assets/img/icons/web.png)}
+.i-think{--i:url(../assets/img/icons/think.png)}
+.i-task{--i:url(../assets/img/icons/task.png)}
+.i-allow{--i:url(../assets/img/icons/allow.png)}
+.i-deny{--i:url(../assets/img/icons/deny.png)}
+.i-stop{--i:url(../assets/img/icons/stop.png)}
+.i-send{--i:url(../assets/img/icons/send.png)}
+.i-launch{--i:url(../assets/img/icons/launch.png)}
+.i-back{--i:url(../assets/img/icons/back.png)}
+.i-more{--i:url(../assets/img/icons/more.png)}
+.i-agent{--i:url(../assets/img/icons/agent.png)}
+.i-settings{--i:url(../assets/img/icons/settings.png)}
+.i-lock{--i:url(../assets/img/icons/lock.png)}
+.i-bell{--i:url(../assets/img/icons/bell.png)}
+.i-cpu{--i:url(../assets/img/icons/cpu.png)}
+.i-memory{--i:url(../assets/img/icons/memory.png)}
+.i-network{--i:url(../assets/img/icons/network.png)}
+.i-disk{--i:url(../assets/img/icons/disk.png)}
+.i-clock{--i:url(../assets/img/icons/clock.png)}
+.i-usb{--i:url(../assets/img/icons/usb.png)}
+.i-bolt{--i:url(../assets/img/icons/bolt.png)}
+.i-cost{--i:url(../assets/img/icons/cost.png)}
+.i-temperature{--i:url(../assets/img/icons/temperature.png)}
+.i-battery{--i:url(../assets/img/icons/battery.png)}
+.i-link{--i:url(../assets/img/icons/link.png)}
+.i-sparkle{--i:url(../assets/img/icons/sparkle.png)}
+.i-play{--i:url(../assets/img/icons/play.png)}
+.i-pause{--i:url(../assets/img/icons/pause.png)}
+.i-next{--i:url(../assets/img/icons/next.png)}
+.i-previous{--i:url(../assets/img/icons/previous.png)}
+.i-volume{--i:url(../assets/img/icons/volume.png)}
+.i-mute{--i:url(../assets/img/icons/mute.png)}
+.i-mic{--i:url(../assets/img/icons/mic.png)}
+.i-mic-off{--i:url(../assets/img/icons/mic-off.png)}
+.i-camera{--i:url(../assets/img/icons/camera.png)}
+.i-camera-off{--i:url(../assets/img/icons/camera-off.png)}
+.i-music{--i:url(../assets/img/icons/music.png)}
+.i-shuffle{--i:url(../assets/img/icons/shuffle.png)}
+.i-lamp{--i:url(../assets/img/icons/lamp.png)}
+.i-power{--i:url(../assets/img/icons/power.png)}
+.i-home{--i:url(../assets/img/icons/home.png)}
+.i-browser{--i:url(../assets/img/icons/browser.png)}
+.i-git{--i:url(../assets/img/icons/git.png)}
+.i-deploy{--i:url(../assets/img/icons/deploy.png)}
+.i-timer{--i:url(../assets/img/icons/timer.png)}
+.i-folder{--i:url(../assets/img/icons/folder.png)}
+.i-code{--i:url(../assets/img/icons/code.png)}
+.i-keyboard{--i:url(../assets/img/icons/keyboard.png)}
+.i-monitor{--i:url(../assets/img/icons/monitor.png)}
+.i-brightness{--i:url(../assets/img/icons/brightness.png)}
+.i-repeat{--i:url(../assets/img/icons/repeat.png)}
+.i-record{--i:url(../assets/img/icons/record.png)}
+.i-bug{--i:url(../assets/img/icons/bug.png)}
+.i-coffee{--i:url(../assets/img/icons/coffee.png)}
+.i-chat{--i:url(../assets/img/icons/chat.png)}
+.i-mail{--i:url(../assets/img/icons/mail.png)}
+.i-calendar{--i:url(../assets/img/icons/calendar.png)}
+.i-fan{--i:url(../assets/img/icons/fan.png)}
+.i-plug{--i:url(../assets/img/icons/plug.png)}
+.i-bulb{--i:url(../assets/img/icons/bulb.png)}
+.i-headphones{--i:url(../assets/img/icons/headphones.png)}
+.i-test{--i:url(../assets/img/icons/test.png)}
+
+/* ---- a board in its painted bezel, with a screen picture in the opening ---- */
+.board{position:relative;aspect-ratio:957/569;flex:none}
+.board .bz{width:100%;height:100%}
+.board .sc{position:absolute;left:17.868%;top:7.733%;width:66.876%;height:84.359%;background:#000}
+.board .sc img{width:100%;height:100%}
+.scr{aspect-ratio:4/3;background:#000;overflow:hidden;flex:none}
+.scr img{width:100%;height:100%}
