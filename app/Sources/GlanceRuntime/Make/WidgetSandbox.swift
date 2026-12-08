@@ -60,28 +60,82 @@ public struct WidgetSandbox: Sendable {
 
     /// The command line that runs `executable arguments` confined to
     /// writing in `writable` (folders that exist) and a private temp folder.
-    /// Everything else is readable; `readable` names folders under `/tmp`
-    /// that must stay visible over the private one (the widget's own).
-    public func wrap(_ executable: URL, _ arguments: [String], writable: [URL], readable: [URL] = []) -> (URL, [String]) {
+    /// Everything else is readable except `hidden` and `alwaysHidden` (Glance's
+    /// own config with the control token, the user's service managers);
+    /// `readable` names folders under `/tmp` that must stay visible over the
+    /// private one (the widget's own); `protected` are files inside a
+    /// writable folder that must stay as they are (the agent's `./try`).
+    ///
+    /// On Linux the program also gets its own process namespace and session,
+    /// so nothing it starts outlives it and it cannot type into the terminal.
+    public func wrap(_ executable: URL, _ arguments: [String], writable: [URL], readable: [URL] = [], hidden: [URL] = [],
+                     protected: [URL] = []) -> (URL, [String]) {
         guard let tool else { return (executable, arguments) }
-        let dirs = writable.map { $0.standardizedFileURL.resolvingSymlinksInPath().path }
-        let seen = readable.map { $0.standardizedFileURL.resolvingSymlinksInPath().path }
+        let dirs = writable.map(Self.real)
+        let seen = readable.map(Self.real)
+        let keep = protected.map(Self.real).filter { FileManager.default.fileExists(atPath: $0) }
+        let fm = FileManager.default
+        // Hiding a folder that holds one we must use (or the home folder)
+        // would hide too much: then only the file itself is hidden.
+        var hideDirs: [String] = [], hideFiles: [String] = []
+        for url in hidden + Self.alwaysHidden() {
+            let path = Self.real(url)
+            var isDir: ObjCBool = false
+            guard fm.fileExists(atPath: path, isDirectory: &isDir), path != "/" else { continue }
+            if isDir.boolValue {
+                let home = Self.real(fm.homeDirectoryForCurrentUser)
+                if path == home || (dirs + seen).contains(where: { $0 == path || $0.hasPrefix(path + "/") }) { continue }
+                if !hideDirs.contains(path) { hideDirs.append(path) }
+            } else if !hideFiles.contains(path) {
+                hideFiles.append(path)
+            }
+        }
         switch kind {
         case .bubblewrap:
             var args = ["--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp", "--die-with-parent",
-                        "--setenv", "TMPDIR", "/tmp"]
+                        "--unshare-pid", "--new-session", "--setenv", "TMPDIR", "/tmp"]
+            for dir in hideDirs { args += ["--tmpfs", dir] }
+            for file in hideFiles { args += ["--ro-bind", "/dev/null", file] }
             for dir in seen where !dirs.contains(dir) { args += ["--ro-bind", dir, dir] }
             for dir in dirs { args += ["--bind", dir, dir] }
+            for file in keep { args += ["--ro-bind", file, file] }
             // Deno caches compiled TypeScript; give it somewhere it may write.
             if let first = dirs.first { args += ["--setenv", "DENO_DIR", first + "/.cache/deno"] }
             return (tool, args + ["--", executable.path] + arguments)
         case .seatbelt:
-            let allowed = (dirs + ["/private/tmp", "/private/var/folders"]).map { "(subpath \"\(WidgetSandbox.escape($0))\")" }.joined(separator: " ")
-            let profile = "(version 1)(allow default)(deny file-write*)(allow file-write* \(allowed) (literal \"/dev/null\") (literal \"/dev/tty\") (regex #\"^/dev/fd/\"))"
+            func paths(_ list: [String], _ kind: String) -> String { list.map { "(\(kind) \"\(WidgetSandbox.escape($0))\")" }.joined(separator: " ") }
+            let allowed = paths(dirs + ["/private/tmp", "/private/var/folders"], "subpath")
+            var profile = "(version 1)(allow default)(deny file-write*)(allow file-write* \(allowed) (literal \"/dev/null\") (literal \"/dev/tty\") (regex #\"^/dev/fd/\"))"
+            if !keep.isEmpty { profile += "(deny file-write* \(paths(keep, "literal")))" }
+            if !hideDirs.isEmpty || !hideFiles.isEmpty {
+                profile += "(deny file-read* \(paths(hideDirs, "subpath")) \(paths(hideFiles, "literal")))"
+                profile += "(allow file-read* \(paths(dirs + seen, "subpath")))"
+            }
+            // Programs that hand work to launchd or another app, which would run it outside the sandbox.
+            profile += "(deny process-exec (literal \"/bin/launchctl\") (literal \"/usr/bin/open\") (literal \"/usr/bin/osascript\"))"
             return (tool, ["-p", profile, executable.path] + arguments)
         case .none:
             return (executable, arguments)
         }
+    }
+
+    static func real(_ url: URL) -> String { url.standardizedFileURL.resolvingSymlinksInPath().path }
+
+    /// Hidden from every sandboxed program: Glance's own config folder (the
+    /// control token, wireless keys, deck approvals), the user's runtime
+    /// folder (D-Bus, through which `systemd-run --user` would run anything
+    /// outside the sandbox; the ssh and gpg agents) and the Docker socket.
+    public static func alwaysHidden(environment: [String: String] = ProcessInfo.processInfo.environment) -> [URL] {
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        var list = [home.appendingPathComponent(".config/glance")]
+        if let xdg = environment["XDG_CONFIG_HOME"], !xdg.isEmpty { list.append(URL(fileURLWithPath: xdg).appendingPathComponent("glance")) }
+        if let p = environment["GLANCE_CONTROL_CONFIG"], !p.isEmpty { list.append(URL(fileURLWithPath: (p as NSString).expandingTildeInPath)) }
+        #if os(Linux)
+        list.append(URL(fileURLWithPath: "/run/user/\(getuid())"))
+        if let r = environment["XDG_RUNTIME_DIR"], !r.isEmpty { list.append(URL(fileURLWithPath: r)) }
+        list += ["/run/docker.sock", "/var/run/docker.sock", "/run/podman/podman.sock"].map { URL(fileURLWithPath: $0) }
+        #endif
+        return list
     }
 
     static func escape(_ path: String) -> String {

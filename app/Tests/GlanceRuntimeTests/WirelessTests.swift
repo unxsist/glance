@@ -256,6 +256,48 @@ final class WirelessEngineTests: XCTestCase {
         XCTAssertNil(e.board(stranger.id), "an unpaired board does not appear")
     }
 
+    /// A board that holds one pairing key (its own, read out of its flash,
+    /// or a lent board's) must not be able to pose as another board: its
+    /// identity is the id it proved in the handshake, not the id its INFO
+    /// packet claims.
+    func testAKeyForOneBoardCannotPoseAsAnother() throws {
+        let port = try freePort()
+        let e = try engine(port: port)
+        let a = board(0x0A, address: "127.0.0.10", bind: true)
+        let b = board(0x0B, address: "127.0.0.11", bind: true)
+        for x in [a, b] {
+            try x.plug()
+            x.start()
+            try pair(e, x)
+            x.unplug()
+        }
+        XCTAssertTrue(eventually { self.isOnWiFi(e, b) })
+        let stolen = try XCTUnwrap(a.wireless.storedSettings)
+        a.stop()
+
+        // A's key, A's id in the handshake, B's id in INFO.
+        let state = dir.appendingPathComponent("hostile.json")
+        var s = stolen
+        s.lastHost = "127.0.0.1"
+        s.lastPort = port
+        try JSONEncoder().encode(s).write(to: state)
+        let hostile = WirelessTestBoard(uid: b.board.uid, state: state, address: "127.0.0.66", bind: true) { o in
+            o.linkUID = a.board.uid
+        }
+        boards.append(hostile)
+        hostile.start()
+        XCTAssertTrue(eventually { self.logs.current.contains { $0.contains("claims to be board \(b.id)") } },
+                      "the engine notices the mismatch")
+        Thread.sleep(forTimeInterval: 1)
+        if case .wireless(let addr) = e.board(b.id)?.kind {
+            XCTAssertEqual(addr, "127.0.0.11", "B keeps its own link")
+        } else {
+            XCTFail("B is no longer on Wi-Fi: \(String(describing: e.board(b.id)))")
+        }
+        XCTAssertTrue(isOnWiFi(e, b))
+        XCTAssertTrue(framesMatch(e, b))
+    }
+
     func testRecordedSessionsCannotBeReplayedOrReordered() throws {
         // A proxy between board and host records what the board sends.
         let port = try freePort()
@@ -369,6 +411,36 @@ final class WirelessEngineTests: XCTestCase {
         XCTAssertTrue(isOnWiFi(e, fine))
     }
 
+    /// Anyone on the network sees a board's queries (they are broadcast) and
+    /// can send copies from their own address. Those copies must not use up
+    /// the offers meant for the board itself.
+    func testReplayedQueriesDoNotStarveTheBoardOfOffers() throws {
+        let port = try freePort()
+        let e = try engine(port: port)
+        let b = board(13, address: "127.0.0.13", bind: true)
+        try b.plug()
+        b.start()
+        try pair(e, b)
+        let hex = try XCTUnwrap(b.wireless.storedSettings).key
+        let key = stride(from: 0, to: hex.count, by: 2).compactMap { UInt8(hex.dropFirst($0).prefix(2), radix: 16) }
+        // A query as overheard on the network: the board's id and key id, a nonce from earlier.
+        let overheard = WirelessWire.Query(uid: b.board.uid, nonce: [UInt8](repeating: 7, count: 8), keyID: WirelessWire.keyID(key)).bytes
+        let udp = try UDPSocket(bind: SocketAddress(ip: 0x7F00_0043, port: 0))
+        let host = SocketAddress(ip: 0x7F00_0001, port: port)
+        let flooding = Locked(true)
+        let t = Thread {
+            while flooding.current {
+                udp.send(overheard, to: host)
+                while udp.receive() != nil {}
+                usleep(500)
+            }
+        }
+        t.start()
+        defer { flooding.mutate { $0 = false } }
+        b.unplug()
+        XCTAssertTrue(eventually(timeout: 15) { self.isOnWiFi(e, b) }, "the board still finds the host: \(b.state)")
+    }
+
     // MARK: - Malformed input on the listening sockets
 
     func testGarbageOnTheListeningSocketsHarmsNothing() throws {
@@ -419,6 +491,35 @@ final class WirelessEngineTests: XCTestCase {
         XCTAssertTrue(eventually(timeout: 15) { self.isOnWiFi(e, b) }, "the real board still connects: \(b.state)")
         XCTAssertTrue(framesMatch(e, b))
         idle.forEach { close($0) }
+    }
+}
+
+final class PairingStoreTests: XCTestCase {
+    /// The keys file is never readable by other users, not even for a moment
+    /// while it is being written (another local user polling the folder).
+    func testTheKeysFileIsNeverWorldReadableWhileWritten() throws {
+        let dir = temporaryDirectory("glance-keys")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        chmod(dir.path, 0o755)  // a folder others can list, like ~/.config/glance
+        let store = PairingStore(url: dir.appendingPathComponent("wireless-keys.json"))
+        let watching = Locked(true)
+        let exposed = Locked<[String]>([])
+        let watcher = Thread {
+            while watching.current {
+                for name in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] {
+                    var st = stat()
+                    if stat(dir.appendingPathComponent(name).path, &st) == 0, st.st_mode & 0o077 != 0 {
+                        exposed.mutate { $0.append("\(name) \(String(st.st_mode & 0o777, radix: 8))") }
+                    }
+                }
+            }
+        }
+        watcher.start()
+        for i in 0..<150 { _ = store.newKey(for: String(format: "02770000%04x", i), ssid: "ExampleNet") }
+        watching.mutate { $0 = false }
+        Thread.sleep(forTimeInterval: 0.05)
+        XCTAssertEqual(exposed.current.prefix(3), [], "seen with group or other bits")
+        XCTAssertEqual(PairingStore(url: store.url).boardIDs.count, 150)
     }
 }
 

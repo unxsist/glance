@@ -111,6 +111,17 @@ def hkdf(salt, ikm, info, length):
     return out[:length]
 
 
+def poly_ref(key, msg):
+    """Poly1305 straight from RFC 8439 2.5 with Python integers: an oracle
+    with no carries to get wrong, for the edge cases below."""
+    p = (1 << 130) - 5
+    r = int.from_bytes(key[:16], "little") & 0x0FFFFFFC0FFFFFFC0FFFFFFC0FFFFFFF
+    acc = 0
+    for i in range(0, len(msg), 16):
+        acc = (acc + int.from_bytes(msg[i:i + 16] + b"\x01", "little")) * r % p
+    return ((acc + int.from_bytes(key[16:], "little")) & ((1 << 128) - 1)).to_bytes(16, "little")
+
+
 def h(b):
     return b.hex() if b else "-"
 
@@ -161,10 +172,24 @@ def main():
         aad = rb(rng.choice([0, 2, 12, 16, 17, 40]))
         ask(f"seal {h(key)} {h(nonce)} {h(aad)} {h(m)}", ossl_encrypt(CHACHAPOLY, key, nonce, m, aad),
             "ChaCha20-Poly1305 vs OpenSSL")
+    # Limb carries and the final reduction only go wrong near 2^130 - 5:
+    # all-ones keys and blocks, clamped-r extremes, s that overflows 2^128.
+    edge_keys = [b"\xff" * 32, bytes(16) + b"\xff" * 16, b"\xff" * 16 + bytes(16), bytes(32),
+                 b"\x02" + bytes(31), b"\x01" + bytes(15) + b"\xff" * 16]
+    edge_msgs = [b"\xff" * n for n in (0, 1, 15, 16, 17, 32, 33, 64, 4096)]
+    edge_msgs += [bytes.fromhex("fbffffffffffffffffffffffffffffff") * k for k in (1, 2, 3)]
+    edge_msgs += [bytes.fromhex("fdffffffffffffffffffffffffffffff"), bytes.fromhex("ffffffffffffffffffffffffffffffff02" + "00" * 15)]
+    cases = [(k, m) for k in edge_keys for m in edge_msgs]
+    for _ in range(a.rounds * 4):
+        k = bytes(rng.choice([0, 0xFF, rng.getrandbits(8)]) for _ in range(32))
+        m = bytes(rng.choice([0, 0xFF, 0xFB, 0xFC, rng.getrandbits(8)]) for _ in range(rng.choice([16, 32, 48, rng.randrange(200)])))
+        cases.append((k, m))
+    for k, m in cases:
+        ask(f"poly {h(k)} {h(m)}", poly_ref(k, m), "Poly1305 edge cases vs RFC 8439 in integers")
     proc.stdin.close()
     proc.wait()
     for what, n in counts.items():
-        print(f"  ok    {what}: {n} random cases")
+        print(f"  ok    {what}: {n} cases")
     return 0
 
 

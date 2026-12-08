@@ -343,6 +343,19 @@ extension GlanceEngine {
             old.session.close()
         }
         let link = makeLink(.wireless(peer), transport: transport)
+        // The board is who it proved to be in the handshake, not who its
+        // INFO says: otherwise the key of one board (read out of its flash)
+        // would let it take over any other board's pages and touches.
+        let proven = String(key.dropFirst(5))
+        let onInfo = link.session.onInfo
+        link.session.onInfo = { [weak self, weak link] info in
+            guard info.boardID == proven else {
+                self?.log("wireless: the board that proved \(proven) at \(peer.host) claims to be board \(info.boardID); closing")
+                link?.session.close()
+                return
+            }
+            onInfo?(info)
+        }
         links[key] = link
         let forward = link.session.onStateChange
         link.session.onStateChange = { [weak self, weak link] state in

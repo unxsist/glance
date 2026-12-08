@@ -91,6 +91,9 @@ public enum WidgetCheck {
         public var runtime: String?
         /// Where the widget may write besides its own state folder.
         public var writable: [URL] = []
+        /// Folders and files the widget may not even read (Glance's own
+        /// config with the control token), on top of `WidgetSandbox.alwaysHidden`.
+        public var hidden: [URL] = []
         public var log: ((String) -> Void)?
         public init() {}
     }
@@ -128,7 +131,8 @@ public enum WidgetCheck {
         let sandbox = options.sandbox
         let writable = [state] + options.writable
         let folder = [file.deletingLastPathComponent()]
-        host.commandWrapper = { exe, args in sandbox.wrap(exe, args, writable: writable, readable: folder) }
+        let hidden = options.hidden
+        host.commandWrapper = { exe, args in sandbox.wrap(exe, args, writable: writable, readable: folder, hidden: hidden) }
         host.log = options.log
         defer { host.stop() }
 

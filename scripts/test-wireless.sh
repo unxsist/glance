@@ -53,6 +53,22 @@ grep -c '^  ok' "$work/selftest.log" | xargs printf '  ok    %s checks\n'
 echo "== C: fuzz (${FUZZ_ROUNDS:=20000} rounds)"
 "$work/nettest" fuzz "${FUZZ_SEED:-1}" "$FUZZ_ROUNDS" || bad "fuzz"
 
+echo "== C: libFuzzer on the board's state machine (${FUZZ_SECONDS:=20} s)"
+lf_probe='int LLVMFuzzerTestOneInput(const unsigned char *d, unsigned long n) { (void)d; (void)n; return 0; }'
+if command -v clang >/dev/null && echo "$lf_probe" | clang -x c -fsanitize=fuzzer,address,undefined -o "$work/lf" - 2>/dev/null; then
+    clang -std=c99 -Wall -Wextra -O1 -g -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=undefined -I"$net" \
+        -o "$work/fuzz_net" "$root/firmware/host/fuzz_net.c" "$net"/*.c
+    mkdir -p "$work/net-corpus"
+    if "$work/fuzz_net" -max_total_time="$FUZZ_SECONDS" -max_len=20000 -seed="${FUZZ_SEED:-1}" -artifact_prefix="$work/" \
+        "$work/net-corpus" > "$work/fuzz_net.log" 2>&1; then
+        printf '  ok    %s\n' "$(grep -o 'Done [0-9]* runs' "$work/fuzz_net.log")"
+    else
+        tail -40 "$work/fuzz_net.log"; bad "libFuzzer gn_net"
+    fi
+else
+    echo "  (clang with libFuzzer not available; skipped)"
+fi
+
 echo "== Swift: build"
 cd "$root/app"
 swift build --scratch-path .build-proto --product glance-proto 2>&1 | grep -E 'error|warning: unre' || true

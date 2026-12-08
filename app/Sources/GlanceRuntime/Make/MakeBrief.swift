@@ -132,7 +132,7 @@ public enum MakeBrief {
     /// Writes the job folder: `BRIEF.md`, `reference/`, `glance.ts`, the
     /// `try` and `preview` tools, and for a change the current widget.
     /// `glanced` is the binary that runs the tools.
-    public static func prepare(_ dir: URL, request: Request, machine: MachineFacts, glanced: URL) throws {
+    public static func prepare(_ dir: URL, request: Request, machine: MachineFacts, glanced: URL, hidden: [URL] = []) throws {
         let fm = FileManager.default
         try fm.createDirectory(at: dir.appendingPathComponent("reference/examples"), withIntermediateDirectories: true)
         try fm.createDirectory(at: dir.appendingPathComponent("previews"), withIntermediateDirectories: true)
@@ -148,12 +148,14 @@ public enum MakeBrief {
         try write(MakeEmbedded.helper, "glance.ts")
         for (name, source) in MakeEmbedded.examples { try write(source, "reference/examples/" + name) }
         let tool = shellQuote(glanced.path)
+        // Glance's own secrets stay out of reach of what the agent runs.
+        let hide = hidden.map { " --hide " + shellQuote($0.path) }.joined()
         try write("""
             #!/bin/sh
             # Runs a command so you can see its real output. It may read anything and use
             # the network, but it can only write inside this folder. Example:
             #   ./try gh pr list --json number,title --limit 3
-            exec \(tool) sandbox-run --dir "$(dirname "$0")" --timeout 30 --lines 120 -- "$@"
+            exec \(tool) sandbox-run --dir "$(dirname "$0")" --timeout 30 --lines 120\(hide) -- "$@"
 
             """, "try", executable: true)
         try write("""
@@ -163,7 +165,7 @@ public enum MakeBrief {
             cd "$(dirname "$0")" || exit 1
             file=${1:-$(ls widget.ts widget.mts widget.js widget.mjs widget.py widget.sh 2>/dev/null | head -n 1)}
             if [ -z "$file" ]; then echo "No widget file yet: write widget.ts (or widget.py, widget.sh) first."; exit 2; fi
-            exec \(tool) widget-check "$file" --out previews --scale 2
+            exec \(tool) widget-check "$file" --out previews --scale 2\(hide)
 
             """, "preview", executable: true)
         if let source = request.currentSource {

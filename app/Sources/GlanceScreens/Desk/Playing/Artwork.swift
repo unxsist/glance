@@ -1,5 +1,10 @@
 import Foundation
 import GlanceCore
+#if canImport(Glibc)
+import Glibc
+#elseif canImport(Darwin)
+import Darwin
+#endif
 #if canImport(FoundationNetworking)
 import FoundationNetworking
 #endif
@@ -20,26 +25,128 @@ public enum Artwork {
         return square(image, side: size)
     }
 
+    /// Covers larger than this many pixels are not decoded or converted.
+    static let maxPixels = 4096 * 4096
+
+    /// The URL comes from whichever program says it is playing (any process
+    /// on the session bus, or a web page through the browser's media
+    /// controls), so: regular files only, a size cap that holds while
+    /// downloading, a time limit for the whole download, and no requests to
+    /// this machine or the local network.
     static func fetch(_ url: String) async -> Data? {
         if url.hasPrefix("data:") {
-            guard let comma = url.firstIndex(of: ",") else { return nil }
+            guard url.utf8.count <= maxBytes * 2, let comma = url.firstIndex(of: ",") else { return nil }
             let header = url[..<comma], payload = String(url[url.index(after: comma)...])
             if header.hasSuffix(";base64") { return Data(base64Encoded: payload, options: .ignoreUnknownCharacters) }
             return payload.removingPercentEncoding.map { Data($0.utf8) }
         }
         guard let u = URL(string: url) else { return nil }
-        if u.isFileURL {
-            guard let attrs = try? FileManager.default.attributesOfItem(atPath: u.path),
-                  ((attrs[.size] as? NSNumber)?.intValue ?? 0) <= maxBytes else { return nil }
-            return try? Data(contentsOf: u)
-        }
-        guard let scheme = u.scheme?.lowercased(), scheme == "http" || scheme == "https" else { return nil }
-        var request = URLRequest(url: u, timeoutInterval: 6)
-        request.setValue("Glance", forHTTPHeaderField: "User-Agent")
-        guard let (data, response) = try? await URLSession.shared.data(for: request),
-              (response as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) ?? false,
-              data.count <= maxBytes else { return nil }
+        if u.isFileURL { return readRegularFile(u.path, maxBytes: maxBytes) }
+        guard mayFetch(u) else { return nil }
+        return await download(u, maxBytes: maxBytes, timeout: 10)
+    }
+
+    /// A regular file's bytes, or nil for anything else (devices, FIFOs,
+    /// sockets) and for files over `maxBytes`.
+    static func readRegularFile(_ path: String, maxBytes: Int) -> Data? {
+        let fd = open(path, O_RDONLY | O_NONBLOCK)
+        guard fd >= 0 else { return nil }
+        let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+        var info = stat()
+        guard fstat(fd, &info) == 0, (info.st_mode & S_IFMT) == S_IFREG, Int(info.st_size) <= maxBytes else { return nil }
+        guard let data = try? handle.read(upToCount: maxBytes + 1), data.count <= maxBytes else { return nil }
         return data
+    }
+
+    /// Whether a cover URL may be fetched: http(s) to a name or a public
+    /// address. Loopback, private, link-local (cloud metadata) and
+    /// unspecified addresses are refused, and so is `localhost`.
+    static func mayFetch(_ url: URL) -> Bool {
+        guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
+              var host = url.host?.lowercased(), !host.isEmpty else { return false }
+        if host.hasPrefix("[") { host = String(host.dropFirst().dropLast()) }
+        if host == "localhost" || host.hasSuffix(".localhost") || host.hasSuffix(".local") { return false }
+        var v4 = in_addr()
+        if inet_pton(AF_INET, host, &v4) == 1 {
+            let a = [UInt8](withUnsafeBytes(of: v4.s_addr) { Array($0) })
+            switch (a[0], a[1]) {
+            case (0, _), (10, _), (127, _), (169, 254), (192, 168), (100, 64...127): return false
+            case (172, 16...31): return false
+            default: return a[0] < 224
+            }
+        }
+        var v6 = in6_addr()
+        if inet_pton(AF_INET6, host, &v6) == 1 {
+            let a = [UInt8](withUnsafeBytes(of: v6) { Array($0) })
+            if a.allSatisfy({ $0 == 0 }) || a[0..<15].allSatisfy({ $0 == 0 }) { return false }  // :: and ::1
+            if a[0] & 0xFE == 0xFC || (a[0] == 0xFE && a[1] & 0xC0 == 0x80) || a[0] == 0xFF { return false }  // ULA, link-local, multicast
+            if a[0..<10].allSatisfy({ $0 == 0 }), a[10] == 0xFF, a[11] == 0xFF { return false }  // v4-mapped: refuse rather than decode
+            return true
+        }
+        // Other numeric forms (`2130706433`, `0x7f.1`) that some resolvers accept.
+        if host.allSatisfy({ $0.isNumber || $0 == "." || $0 == "x" }) { return false }
+        return true
+    }
+
+    /// Downloads at most `maxBytes` within `timeout` seconds in all, without
+    /// following redirects to places `mayFetch` refuses. Nil on any failure.
+    static func download(_ url: URL, maxBytes: Int, timeout: TimeInterval) async -> Data? {
+        let delegate = CappedDownload(maxBytes: maxBytes)
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForRequest = min(6, timeout)
+        config.timeoutIntervalForResource = timeout
+        let session = URLSession(configuration: config, delegate: delegate, delegateQueue: nil)
+        defer { session.invalidateAndCancel() }
+        var request = URLRequest(url: url, timeoutInterval: min(6, timeout))
+        request.setValue("Glance", forHTTPHeaderField: "User-Agent")
+        return await withCheckedContinuation { (continuation: CheckedContinuation<Data?, Never>) in
+            delegate.finish = { continuation.resume(returning: $0) }
+            session.dataTask(with: request).resume()
+        }
+    }
+
+    final class CappedDownload: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+        let maxBytes: Int
+        var data = Data()
+        var failed = false
+        var finish: ((Data?) -> Void)?
+        private let lock = NSLock()
+        init(maxBytes: Int) { self.maxBytes = maxBytes }
+
+        func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
+                        completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
+            let ok = (response as? HTTPURLResponse).map { (200..<300).contains($0.statusCode) } ?? false
+            let declared = response.expectedContentLength
+            if !ok || declared > Int64(maxBytes) {
+                lock.lock(); failed = true; lock.unlock()
+                completionHandler(.cancel)
+                return
+            }
+            completionHandler(.allow)
+        }
+
+        func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive chunk: Data) {
+            lock.lock()
+            data.append(chunk)
+            let over = data.count > maxBytes
+            if over { failed = true; data = Data() }
+            lock.unlock()
+            if over { dataTask.cancel() }
+        }
+
+        func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                        newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+            completionHandler(request.url.map(Artwork.mayFetch) == true ? request : nil)
+        }
+
+        func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+            lock.lock()
+            let result: Data? = (error == nil && !failed) ? data : nil
+            let done = finish
+            finish = nil
+            lock.unlock()
+            done?(result)
+        }
     }
 
     enum Format: String { case png, jpeg = "jpg", gif, qoi, webp }
@@ -59,6 +166,9 @@ public enum Artwork {
     /// else, on Linux, by `djpeg`, `magick` or `ffmpeg` if installed.
     static func decode(_ data: Data, runner: HostRunner) async -> Bitmap? {
         guard let format = sniff(data) else { return nil }
+        // A JPEG's size is in its header: refuse a bomb before any decoder
+        // (ours, or djpeg writing gigabytes of PPM) sees it.
+        if format == .jpeg, let size = JPEGDecoder.declaredSize([UInt8](data.prefix(256 << 10))), size.width * size.height > maxPixels { return nil }
         if let decoded = try? MediaLoader.decode(data, ext: format.rawValue), let first = decoded.frames.first { return first }
         return await convert(data, format: format, runner: runner)
     }
