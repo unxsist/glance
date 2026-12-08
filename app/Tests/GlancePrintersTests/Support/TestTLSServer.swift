@@ -4,7 +4,6 @@ import Foundation
 
 #if os(Linux)
 import COpenSSL
-import Glibc
 #else
 import Network
 import Security
@@ -169,32 +168,3 @@ final class TestTLSServer: @unchecked Sendable {
     #endif
 }
 
-#if os(Linux)
-/// Plain socket calls, kept out of the test cases (inside one, `bind` means
-/// something else on macOS).
-enum TestSockets {
-    /// A listening TCP socket on a free port of 127.0.0.1.
-    static func listenOnLoopback() throws -> (fd: Int32, port: Int) {
-        let fd = socket(AF_INET, Int32(SOCK_STREAM.rawValue), 0)
-        guard fd >= 0 else { throw TestCertificate.Failure(description: "no socket") }
-        var one: Int32 = 1
-        setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, socklen_t(MemoryLayout<Int32>.size))
-        var address = sockaddr_in()
-        address.sin_family = sa_family_t(AF_INET)
-        address.sin_port = 0
-        address.sin_addr = in_addr(s_addr: inet_addr("127.0.0.1"))
-        let bound = withUnsafePointer(to: &address) {
-            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }
-        }
-        guard bound == 0, listen(fd, 16) == 0 else {
-            close(fd)
-            throw TestCertificate.Failure(description: "could not listen on 127.0.0.1")
-        }
-        var size = socklen_t(MemoryLayout<sockaddr_in>.size)
-        _ = withUnsafeMutablePointer(to: &address) {
-            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { getsockname(fd, $0, &size) }
-        }
-        return (fd, Int(UInt16(bigEndian: address.sin_port)))
-    }
-}
-#endif

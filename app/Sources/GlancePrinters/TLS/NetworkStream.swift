@@ -38,7 +38,13 @@ final class NetworkPipe: ByteStream {
 
     private enum Outcome {
         case ready
-        case failed(String)
+        /// With the framework's words, and whether TLS was what failed.
+        case failed(String, tls: Bool)
+
+        static func failure(_ error: NWError) -> Outcome {
+            if case .tls = error { return .failed("\(error)", tls: true) }
+            return .failed("\(error)", tls: false)
+        }
     }
 
     init(_ connection: NWConnection) {
@@ -49,7 +55,8 @@ final class NetworkPipe: ByteStream {
 
     /// Starts the connection and waits until it is ready to carry data
     /// (for TLS: until the handshake is done).
-    /// - Throws: `StreamError.failed` with the framework's words, or
+    /// - Throws: `StreamError.handshake` when TLS failed, `StreamError.failed`
+    ///   for anything else (both with the framework's words), or
     ///   `StreamError.timedOut`.
     func open(on queue: DispatchQueue, timeout: Double) throws {
         let state = self.state
@@ -59,14 +66,14 @@ final class NetworkPipe: ByteStream {
                 state.settle(.ready)
                 if let connection { NetworkPipe.pump(connection, into: state) }
             case .failed(let error):
-                state.settle(.failed("\(error)"))
+                state.settle(.failure(error))
                 state.end()
             case .waiting(let error):
                 // No route or refused: the framework would wait for the
                 // network to change; a printer link retries by itself.
-                state.settle(.failed("\(error)"))
+                state.settle(.failure(error))
             case .cancelled:
-                state.settle(.failed("cancelled"))
+                state.settle(.failed("cancelled", tls: false))
                 state.end()
             default:
                 break
@@ -82,9 +89,9 @@ final class NetworkPipe: ByteStream {
         switch outcome {
         case .ready?:
             return
-        case .failed(let why)?:
+        case .failed(let why, let tls)?:
             connection.cancel()
-            throw StreamError.failed(why)
+            throw tls ? StreamError.handshake(why) : StreamError.failed(why)
         case nil:
             connection.cancel()
             throw StreamError.timedOut
@@ -207,12 +214,15 @@ final class NetworkStream: SecureStream {
             let wrong = seen.mismatch, found = seen.fingerprint
             seen.lock.unlock()
             if wrong, let pin { throw StreamError.certificateChanged(expected: pin, found: found) }
-            guard case StreamError.failed(let why) = error else {
+            switch error {
+            case StreamError.handshake:
+                throw error
+            case StreamError.failed(let why):
+                // Before the certificate was seen it is the network; after, the handshake.
+                throw found.isEmpty ? StreamError.unreachable(why) : StreamError.handshake(why)
+            default:
                 throw StreamError.unreachable("no answer in \(Int(target.connectTimeout)) s")
             }
-            // Before the certificate was seen it is the network; after, the handshake.
-            let text = why.lowercased()
-            throw found.isEmpty && !text.contains("tls") && !text.contains("ssl") ? StreamError.unreachable(why) : StreamError.handshake(why)
         }
     }
 
