@@ -404,6 +404,26 @@ final class DeckScreenTests: XCTestCase {
         XCTAssertEqual(runner.commands.count, 2)
     }
 
+    func testALongCommandMustBeReadToTheEndBeforeAllowWorks() async throws {
+        let runner = FakeRunner()
+        let long = (1...40).map { "step\($0)" }.joined(separator: " && ")
+        let s = try screen("{\"keys\": [{\"label\": \"Long\", \"run\": \"\(long)\"}]}", runner: runner)
+        tapKey(s, 0)
+        guard case .approve = s.sheet else { return XCTFail("expected the approval sheet") }
+        XCTAssertNil(s.sheetHits["allow"], "Allow waits until the whole command was shown")
+        var pages = 0
+        while s.sheetHits["allow"] == nil, pages < 10 {
+            _ = s.handle(.tap(Point(160, 120)), context)
+            s.draw(Canvas(width: Display.width, height: Display.height), context)
+            pages += 1
+        }
+        XCTAssertGreaterThanOrEqual(pages, 1)
+        XCTAssertLessThan(pages, 10)
+        tapSheet(s, "allow")
+        await s.runtime.settle()
+        XCTAssertEqual(runner.commands.first?.arguments.last, long)
+    }
+
     func testBuiltInDeckRunsWithoutAsking() async throws {
         let runner = FakeRunner()
         let s = DeckScreen(services: services(runner: runner), now: { Date() })

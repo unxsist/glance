@@ -208,7 +208,7 @@ enum DeskSamples {
                 }
             },
             Gallery.Entry("deck-hold", "Deck, a hold-to-run key was only tapped") {
-                defaultDeck { $0.stage(banner: ("Hold Lock to do it", .accent, "more")) }
+                defaultDeck { $0.stage(banner: ("Long-press Lock to run it", .accent, "more")) }
             },
             Gallery.Entry("deck-broken", "Deck, deck.json with mistakes: broken keys and a problem tag") {
                 let doc = (try? DeckParser.parse(Data(brokenJSON.utf8))) ?? DeckDocument(pages: [])

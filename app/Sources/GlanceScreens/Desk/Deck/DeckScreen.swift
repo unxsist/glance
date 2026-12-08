@@ -37,7 +37,18 @@ public final class DeckScreen: Screen {
         case problems([String])
     }
 
-    private(set) var sheet: Sheet?
+    private(set) var sheet: Sheet? {
+        didSet {
+            approvePage = 0
+            approveSeenAll = false
+            approveBox = nil
+        }
+    }
+    /// The approval sheet's page of text, whether its last page has been
+    /// shown, and the text box (tap to page) when it pages.
+    private var approvePage = 0
+    private var approveSeenAll = false
+    private var approveBox: Rect?
 
     struct Banner {
         var text: String
@@ -225,7 +236,8 @@ public final class DeckScreen: Screen {
             HUD.icon(canvas, context, iconName ?? "done", center: Point(face.midX, face.y + 13), size: 24, tone: tone)
             let lines = CockpitStyle.wrap(message, font: fonts.tiny, width: face.w, maxLines: 2)
             for (i, line) in lines.enumerated() {
-                canvas.text(line.uppercased(), at: Point(face.midX, face.y + 29 + i * 9), font: fonts.tiny, ink, align: .center, maxWidth: face.w)
+                // The tiny font has no ellipsis glyph.
+                canvas.text(line.uppercased().replacingOccurrences(of: "…", with: ".."), at: Point(face.midX, face.y + 29 + i * 9), font: fonts.tiny, ink, align: .center, maxWidth: face.w)
             }
         } else if let value = reading?.value, !broken {
             // A live value: small icon top-left, the value big, the label below.
@@ -296,18 +308,33 @@ public final class DeckScreen: Screen {
         case .approve(let key, _, _, let side):
             var body = HUD.sheet(canvas, context, Rect(6, 24, 308, 212), title: "New key: \(key.label)", tone: .warn)
             let bar = body.sliceBottom(46)
-            canvas.text("RUNS ON THIS MACHINE AS YOU. ALLOW ONCE; ASKS AGAIN IF IT CHANGES.", at: Point(body.x, body.y), font: fonts.tiny, theme.textDim, maxWidth: body.w)
+            canvas.text("RUNS AS YOU. ASKS AGAIN IF IT CHANGES.", at: Point(body.x, body.y), font: fonts.tiny, theme.textDim, maxWidth: body.w)
             let box = Rect(body.x, body.y + 12, body.w, body.h - 16)
             canvas.fill(box, theme.background)
             canvas.fill(Rect(box.x, box.y, 2, box.h), theme.warn.faded(0.8))
+            // Every line of what the key does is shown before Allow works:
+            // a long command pages (tap the text), and Allow waits for the last page.
             let lines = key.fingerprint.split(separator: "\n", omittingEmptySubsequences: false).dropFirst()
-                .flatMap { CockpitStyle.wrap(String($0), font: fonts.small, width: box.w - 12, maxLines: 4) }
-            let fit = max(1, (box.h - 6) / 12)
-            for (i, line) in lines.prefix(fit).enumerated() {
-                let isLast = i == fit - 1 && lines.count > fit
-                canvas.text(isLast ? "…" : line, at: Point(box.x + 8, box.y + 4 + i * 12), font: fonts.small, theme.text, maxWidth: box.w - 12)
+                .flatMap { CockpitStyle.wrap(String($0), font: fonts.small, width: box.w - 12, maxLines: 200) }
+            let fit = max(2, (box.h - 6) / 12)
+            let paged = lines.count > fit
+            let perPage = paged ? fit - 1 : fit
+            let pageCount = max(1, (lines.count + perPage - 1) / perPage)
+            if approvePage >= pageCount { approvePage = 0 }
+            let page = approvePage
+            for (i, line) in lines.dropFirst(page * perPage).prefix(perPage).enumerated() {
+                canvas.text(line, at: Point(box.x + 8, box.y + 4 + i * 12), font: fonts.small, theme.text, maxWidth: box.w - 12)
             }
-            sheetHits = actionBar(canvas, context, bar, primary: ("allow", "Allow", .warn), side: side)
+            if paged {
+                let more = page < pageCount - 1 ? "TAP FOR MORE  \(page + 1)/\(pageCount)" : "END  \(page + 1)/\(pageCount)"
+                canvas.text(more, at: Point(box.maxX - 4, box.maxY - 10), font: fonts.tiny, theme.warn, align: .right)
+            }
+            approveSeenAll = approveSeenAll || page == pageCount - 1
+            approveBox = paged ? box : nil
+            let cancel = CockpitStyle.BarButton(id: "cancel", label: "Cancel", tone: .dim)
+            let go = CockpitStyle.BarButton(id: "allow", label: "Allow", tone: .warn, enabled: approveSeenAll)
+            sheetHits = CockpitStyle.actionBar(canvas, context, bar, side == 0 ? [cancel, go] : [go, cancel], pressed: pressed)
+            if !approveSeenAll { sheetHits["allow"] = nil }
         case .confirm(let key, _, let action, let side):
             var body = HUD.sheet(canvas, context, Rect(10, 34, 300, 190), title: "\(key.label)?", tone: key.tone)
             let bar = body.sliceBottom(46)
@@ -388,7 +415,7 @@ public final class DeckScreen: Screen {
         if long {
             if let hold = key.hold { action = hold } else if key.confirm != .hold && key.action == nil { action = nil }
         } else if key.confirm == .hold, key.action != nil {
-            show("Hold \(key.label) to do it", tone: .accent, icon: "more", duration: 2)
+            show("Long-press \(key.label) to run it", tone: .accent, icon: "more", duration: 2)
             return
         }
         if key.needsApproval, !trustedSource {
@@ -425,6 +452,10 @@ public final class DeckScreen: Screen {
 
     private func handleSheet(_ sheet: Sheet, _ gesture: Gesture) -> Bool {
         guard case .tap(let p) = gesture else { return false }
+        if let box = approveBox, box.contains(p) {
+            approvePage += 1
+            return true
+        }
         guard let id = sheetHits.first(where: { $0.value.contains(p) })?.key else { return false }
         self.sheet = nil
         switch (id, sheet) {

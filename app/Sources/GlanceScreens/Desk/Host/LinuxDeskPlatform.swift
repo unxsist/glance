@@ -68,13 +68,13 @@ public struct LinuxDeskPlatform: DeskPlatform {
             let combo = (chord.modifiers.map(LinuxDeskPlatform.xdotoolModifier) + [LinuxDeskPlatform.keysym(chord.key)]).joined(separator: "+")
             return .success(HostCommand("xdotool", ["key", "--clearmodifiers", combo]))
         }
-        return .failure(DeskError(wayland ? "needs wtype" : "needs xdotool"))
+        return .failure(DeskError(wayland ? "needs wtype" : x11 ? "needs xdotool" : "no desktop session"))
     }
 
     public func type(_ text: String) -> Result<HostCommand, DeskError> {
         if wayland, has("wtype") { return .success(HostCommand("wtype", ["--", text])) }
         if x11, has("xdotool") { return .success(HostCommand("xdotool", ["type", "--clearmodifiers", "--", text])) }
-        return .failure(DeskError(wayland ? "needs wtype" : "needs xdotool"))
+        return .failure(DeskError(wayland ? "needs wtype" : x11 ? "needs xdotool" : "no desktop session"))
     }
 
     public func media(_ key: MediaKey) -> Result<HostCommand, DeskError> {

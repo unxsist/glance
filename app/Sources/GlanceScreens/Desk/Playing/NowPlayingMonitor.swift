@@ -111,8 +111,19 @@ public final class NowPlayingMonitor: @unchecked Sendable {
         do {
             try await source.send(control, to: player)
         } catch {
-            lock.locked { state.error = "\(error)" }
-            pokeLocked()
+            // The player may have quit and another taken its place since
+            // the last poll (a restarted mpv gets a new bus name): look
+            // again and try once more with whoever is current now.
+            await poll()
+            if let fresh = lock.locked({ state.current }), fresh.playerID != player.playerID,
+               (try? await source.send(control, to: fresh)) != nil {
+                lock.locked { pokeLocked() }
+                return
+            }
+            lock.locked {
+                state.error = "\(error)"
+                pokeLocked()
+            }
             throw error
         }
         lock.locked { pokeLocked() }
