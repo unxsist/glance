@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+# A stand-in for the `claude` CLI, used only to film "make a page" for the
+# README (scripts/make-demo-media.sh). It costs nothing and calls no model:
+# it replays the steps of the real Claude Code run that made
+# widgets/examples/made-cube-clock.ts (docs/make.md, Results), at a watchable
+# pace, in Claude Code's stream-json format. Everything around it is real:
+# Glance's job folder, ./try and ./preview in the sandbox, Glance's own check,
+# the board's pages and the install.
+#
+# REPLAY_WIDGET names the widget to hand in (default: the cube clock).
+set -euo pipefail
+
+if [ "${1:-}" = "--version" ]; then echo "2.1.339 (Claude Code)"; exit 0; fi
+
+here="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+widget="${REPLAY_WIDGET:-$here/../../widgets/examples/made-cube-clock.ts}"
+pace="${REPLAY_PACE:-1}"
+sid="00000000-0000-4000-8000-00000000cube"
+job="$PWD"
+
+say() { printf '%s\n' "$1"; }
+pause() { sleep "$(awk "BEGIN{print $1 * $pace}")"; }
+tool() {  # name input-json
+  say "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"name\":\"$1\",\"id\":\"toolu_$RANDOM\",\"input\":$2}]},\"session_id\":\"$sid\"}"
+}
+text() { say "{\"type\":\"assistant\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"text\",\"text\":\"$1\"}]},\"session_id\":\"$sid\"}"; }
+
+say "{\"type\":\"system\",\"subtype\":\"init\",\"session_id\":\"$sid\",\"model\":\"claude-haiku\"}"
+pause 1.2
+tool Read "{\"file_path\":\"$job/BRIEF.md\"}"; pause 1.5
+tool Read "{\"file_path\":\"$job/reference/draw-commands.md\"}"; pause 1.2
+tool Read "{\"file_path\":\"$job/reference/examples/world-clock.ts\"}"; pause 1.2
+tool Bash '{"command":"./try date +%H:%M"}'
+./try date +%H:%M >/dev/null 2>&1 || true
+pause 1.5
+text "A wireframe cube turning slowly, with the time below it in the big numerals."
+pause 1
+sed 's#"\.\./glance\.ts"#"./glance.ts"#' "$widget" > widget.ts
+tool Write "{\"file_path\":\"$job/widget.ts\"}"; pause 1.5
+cat > manifest.json <<'EOF'
+{
+  "feasible": true,
+  "name": "cube",
+  "title": "Cube",
+  "summary": "A slowly rotating wireframe cube with the current time underneath.",
+  "data": ["the system clock"],
+  "refresh": "8 frames a second while shown",
+  "touch": "none"
+}
+EOF
+tool Write "{\"file_path\":\"$job/manifest.json\"}"; pause 0.6
+tool Bash '{"command":"./preview"}'
+./preview >/dev/null 2>&1 || true
+pause 1
+tool Read "{\"file_path\":\"$job/previews/neon.png\"}"; pause 1.2
+tool Read "{\"file_path\":\"$job/previews/matrix.png\"}"; pause 1
+tool Bash '{"command":"./preview"}'
+./preview >/dev/null 2>&1 || true
+pause 0.8
+say "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"duration_ms\":85000,\"num_turns\":19,\"total_cost_usd\":0.0154,\"session_id\":\"$sid\",\"result\":\"The Cube page is written and passes ./preview: a slowly turning wireframe cube with the time underneath.\",\"usage\":{\"input_tokens\":26,\"output_tokens\":10006}}"

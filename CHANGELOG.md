@@ -1,0 +1,31 @@
+# Changelog
+
+## 0.3.0
+
+The biggest release so far: Glance now follows every coding agent you run, plays video, runs boards over Wi-Fi, joins boards into one screen, and makes pages from a sentence. Please read [what has and has not run on real hardware](#what-has-run-on-real-hardware) before you flash.
+
+### New
+
+- **Claude Code and Codex in the cockpit.** `glancectl hooks install claude` and `glancectl hooks install codex` add Glance's hooks (they show the exact change and ask first; `uninstall` takes them out again). Their sessions appear next to OpenCode's, with a plate naming the agent. Approve or deny a permission request by tapping the board; Claude Code questions can be answered there too. Glance never decides on its own: when in doubt the hook steps aside and the agent asks in the terminal as before. Any other agent can report through `glancectl agent` or `/v1/agents`. ([agents.md](docs/agents.md))
+- **Deck.** A page of programmable keys: commands, key chords, typed text, media and volume, webhooks, pages, agent launches. Keys light up and show values from live state. Keys from your `deck.json` that run code ask once on the board and show exactly what they run; changing a key asks again. ([deck.md](docs/deck.md))
+- **Now playing.** The track, cover art, time, seek bar, volume and transport keys for any MPRIS player on Linux, and Music or Spotify on macOS (not yet tried on a Mac). ([screens.md](docs/screens.md#now-playing))
+- **Photos and video as JPEG.** Photographic regions travel as JPEG while text and HUD stay exact, so video plays at about 10 frames a second over the 921600 baud cable instead of about 1. `glancectl play clip.mp4` plays any file ffmpeg reads; the media page plays videos from its folder. A faster line (up to 2 Mbaud) is negotiated when the cable allows it, with automatic fallback; it is off unless you turn it on. Needs firmware 0.3.0. ([protocol.md](docs/protocol.md#41-jpeg), [agent-api.md](docs/agent-api.md#video))
+- **Wi-Fi.** Set a board up once over USB with `glancectl wifi setup --ssid NAME`; then it runs from any USB charger on the same network and finds its host. The link is authenticated and encrypted with a key that only travels over the cable. Plug the cable back in and the board moves to USB within a second. Needs firmware 0.3.0 and a 2.4 GHz network. ([wireless.md](docs/wireless.md))
+- **The wall.** Two to four boards act as one canvas: `glancectl wall arrange`, then tap the boards in order. Wall pages (clock, pulse monitor, digital rain, pictures, video) span the boards with the bezels counted in. Tapping a session opens it on the neighbouring board; a permission request takes a free board while the others carry on. Try it with `glanced demo --wall`. ([wall.md](docs/wall.md))
+- **Make a page.** `glancectl make "what you want"` (or **Make a page** in the studio) has your own Claude Code or Codex write a widget. It runs its drafts and looks at them; Glance runs the result in a sandbox, checks what it draws and sends problems back; you see what the code does and approve that exact code before it runs as a page. Three pages made this way are in `widgets/examples/made-*.ts`. ([make.md](docs/make.md))
+- **Web flasher channels.** The flasher offers the stable firmware and the 0.3.0 preview side by side.
+
+### Changed
+
+- The README and website were rewritten around these features, with media filmed from the real engine (`scripts/make-demo-media.sh` regenerates all of it).
+
+### What has run on real hardware
+
+- One real board (ESP32-2432S024R, ST7789 panel) has run the **stable firmware 0.1.1** over USB at 921600 baud: display, touch, hundreds of frames without errors. That is all the real hardware so far.
+- **Firmware 0.3.0 has not run on a real board yet.** It builds, and its JPEG decoding, networking and cryptography code is exercised on the desktop against the real engine (conformance tests, fuzzing, a stand-in board over loopback). That is why the flasher calls it a preview. If it misbehaves, flash the stable image again; a board cannot be bricked this way.
+- **The wall has only run on virtual boards.**
+- **The Wi-Fi cryptography** (HMAC-SHA256, HKDF, ChaCha20-Poly1305) is this project's own implementation, tested against the RFC vectors and OpenSSL. **It has not been audited.**
+- On Linux, everything above runs for real: the engine, virtual boards, the studio, the hooks against the real Claude Code and Codex CLIs, the deck, and making pages with both CLIs.
+- The Mac app is built, tested and screenshotted in macOS CI; it has not been used on a person's Mac with a real board.
+
+If you try any of this on a board, an issue with what you saw helps a lot, whether it worked or not.
