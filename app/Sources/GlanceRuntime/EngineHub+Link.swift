@@ -1,4 +1,16 @@
 import Foundation
+import GlanceProtocol
+
+extension LinkStatistics {
+    /// The JPEG and line-speed parts, from the session.
+    mutating func addLinkDetails(_ session: BoardSession) {
+        capacityFPS = session.capacityFPS
+        lineRate = session.lineRate
+        speedSwitches = session.stats.speedSwitches
+        speedFallbacks = session.stats.speedFallbacks
+        jpegBytes = session.encoder.stats.jpegBytes
+    }
+}
 import GlanceControl
 import GlanceCore
 

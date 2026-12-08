@@ -993,7 +993,7 @@ public final class GlanceEngine: @unchecked Sendable {
         let r = link.rates
         out.framesPerSecond = r.fps
         out.bytesPerSecond = r.bps
-        out.capacityFPS = link.session.capacityFPS
+        out.addLinkDetails(link.session)
         return out
     }
 

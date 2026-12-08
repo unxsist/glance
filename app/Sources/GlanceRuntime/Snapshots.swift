@@ -56,6 +56,13 @@ public struct LinkStatistics: Equatable, Sendable {
     /// Frames per second the link could carry for frames like the recent
     /// ones (measured delivery rate over frame size); nil until measured.
     public var capacityFPS: Double?
+    /// Serial line rate in use (921600 unless a faster line was agreed).
+    public var lineRate = 921_600
+    /// Faster-line switches that held, and attempts that fell back.
+    public var speedSwitches = 0
+    public var speedFallbacks = 0
+    /// Bytes sent as JPEG, of `bytesSent`'s DRAW data.
+    public var jpegBytes = 0
     public init() {}
 }
 

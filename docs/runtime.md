@@ -98,7 +98,8 @@ One JSON file, by default `~/.config/glance/config.json` (`$GLANCE_CONFIG`, or `
   "mediaFolder": "~/Pictures/Glance",
   "widgetRuntime": "bun",
   "night": { "start": "22:00", "end": "07:00", "level": 0.25 },
-  "lightSensor": { "dark": 1500, "bright": 50, "minimum": 0.15 }
+  "lightSensor": { "dark": 1500, "bright": 50, "minimum": 0.15 },
+  "link": { "jpeg": true, "fasterLine": false }
 }
 ```
 
@@ -119,6 +120,8 @@ One JSON file, by default `~/.config/glance/config.json` (`$GLANCE_CONFIG`, or `
 | `mediaFolder` | Images for the media page. | |
 | `widgetRuntime` | `bun`, `deno` or `node` for `.ts`/`.js` widgets. | first installed |
 | `night` | Night window (`"HH:MM"`) and brightness factor. | 22:00-07:00, 0.25 |
+| `link.jpeg` | Send photos and video as JPEG to boards that decode it (firmware 0.2+); flat UI is always exact. Written only when not the default. Applies on the next connection. | `true` |
+| `link.fasterLine` | Try 2 Mbaud, then 1.5 Mbaud after the handshake, falling back to 921600 by itself (serial.md, "A faster line"). Applies on the next connection. | `false` |
 | `lightSensor` | Raw readings (0-4095) in the dark and in bright light, and the lowest auto-dim factor. The defaults are a guess until measured on a board. | 1500, 50, 0.15 |
 
 Reading is tolerant: a missing file or missing keys give defaults, values of the wrong type are ignored, and unknown keys (top level and per board) are kept and written back. A file that is not JSON at all is left alone at start (the engine runs on defaults and logs it); on the first save it is moved to `config.json.bad` first, so nothing is lost.

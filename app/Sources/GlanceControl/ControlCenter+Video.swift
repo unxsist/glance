@@ -2,7 +2,7 @@ import Foundation
 import GlanceCore
 
 /// Video through the control API, and screenshots of what a virtual board
-/// really shows. See docs/control-api.md ("Video").
+/// really shows. See docs/agent-api.md ("Video").
 ///
 ///   POST   /v1/boards/{board}/video/frame?w=W&h=H&format=rgb24|rgba[&focus=1]
 ///          body: raw pixels, row by row. Shows the frame on the canvas page

@@ -16,8 +16,8 @@ touched a real board yet.
   `/dev/cu.usbserial-<location>` with Apple's driver, `/dev/cu.wchusbserial<location>`
   with WCH's; Linux names it `/dev/ttyUSB<n>`.
 - **921600 baud, 8N1, no flow control** for the Glance protocol
-  ([protocol.md](protocol.md)); 115200 for the ROM bootloader until the
-  flasher switches up.
+  ([protocol.md](protocol.md)), optionally faster after the handshake (see
+  "A faster line"); 115200 for the ROM bootloader until the flasher switches up.
 
 ## `SerialPort`
 
@@ -57,6 +57,43 @@ Any rate, standard or not (115200, 921600, 2000000, 250000 all work):
 
 `setBaudRate` can be called on an open port (the flasher does). `driverBaudRate()`
 reads back what the driver reports.
+
+### A faster line
+
+Firmware 0.2 can run the Glance protocol at 1.5 or 2 Mbaud after the
+handshake (protocol.md, section 9). It is **off by default** until it has
+been tried on real boards, because whether a cable, hub and port carry it is
+only known by trying. To try it:
+
+- **glanced / the app:** set `"link": { "fasterLine": true }` in the config
+  (runtime.md) and reconnect the board. The log shows `asking the board for
+  2000000 baud`, then `line now at 2000000 baud` or why it fell back, and
+  the app's board details show a "Line" row (rate, fallbacks, KB sent as
+  JPEG; `LinkStatistics.lineRate` and friends for other tools).
+- **On its own:** `glance-proto monitor PORT --fast` (prints the line rate in
+  its `STATS` lines).
+- **A board on another machine:** `firmware/tools/bridge.py` follows the rate
+  by watching the traffic (it switches after passing on an accepted
+  `SPEED_REPLY`, and back to 921600 after `BYE` or 3 s without a valid packet
+  from the board). Update the copy on that machine, with `glanceproto.py` next
+  to it.
+
+What happens when the line does not carry the rate, all automatic:
+
+| Failure | Host | Board |
+|---|---|---|
+| Board refuses the rate | tries 1.5 Mbaud next | stays at 921600 |
+| No `SPEED_REPLY` within 0.5 s | strike, handshake again at 921600 | if it switched: back after 1.5 s |
+| No `INFO` at the new rate within 1 s | strike, back to 921600, handshake | no valid packet within 1.5 s: back to 921600 |
+| Line fails later (unplug, noise) | resync; after 1.5 s at the fast rate without an answer: strike, back to 921600 | 2.5 s without a valid packet: back to 921600 |
+| Host closes (`BYE`), board resets | next connection starts at 921600 | back to 921600 at once |
+
+After two strikes the session stays at 921600 until the board reconnects. In
+every case the next handshake repaints the screen, so nothing is left
+half-drawn. `SpeedTests` (GlanceProtocolTests) runs each row against the
+virtual board, whose transport garbles bytes whenever the two ends disagree
+on the rate, and `scripts/test-protocol.sh` checks the firmware's timers. To
+switch it off again, remove the key or set it to `false`.
 
 ## Auto-reset
 
