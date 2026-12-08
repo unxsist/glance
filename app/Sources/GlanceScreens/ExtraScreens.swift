@@ -54,6 +54,9 @@ extension ScreenCatalog {
         ScreenFactory("limits", name: "Plan limits", summary: "Claude Code and Codex plan limits: percent used, time to the reset, pace; tap for percent left") { env in
             LimitsScreen(cockpit: env.cockpit, settings: ExtrasServices.settings)
         },
+        ScreenFactory("pet", name: "Pet", summary: "A small character that is the face of your agents: works, sleeps, celebrates, and knocks when one needs you; tap to answer") { env in
+            PetScreen(environment: env)
+        },
     ]
     static let extraDefaultPages: [String] = ["clock", "radar", "burn", "vitals", "pulse"]
 }
@@ -127,6 +130,6 @@ extension ScreensGallery {
                 screen.warmUp(90)
                 return screen
             },
-        ] + limitsGallery
+        ] + limitsGallery + petGallery
     }()
 }
