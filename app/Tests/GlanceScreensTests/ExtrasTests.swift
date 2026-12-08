@@ -390,7 +390,7 @@ final class ExtrasCatalogTests: XCTestCase {
         let env = ScreenEnvironment.sample()
         let ids = ScreenCatalog.extraScreens.map(\.id)
         XCTAssertEqual(Set(ids).count, ids.count, "ids are unique")
-        XCTAssertEqual(Set(ids), ["clock", "burn", "vitals", "matrix", "life", "focus", "media", "radar", "pulse"])
+        XCTAssertEqual(Set(ids), ["clock", "burn", "vitals", "matrix", "life", "focus", "media", "radar", "pulse", "limits"])
         for id in ScreenCatalog.extraDefaultPages { XCTAssertNotNil(ScreenCatalog.factory(id), id) }
         let saved = ExtrasServices.settings
         ExtrasServices.settings = MemoryPageSettings()
