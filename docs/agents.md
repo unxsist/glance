@@ -162,6 +162,40 @@ Hook sessions have no server to ask whether they still exist, so the engine deci
 - **A session silent for 2 hours** leaves the list (`ttl` in a report changes this).
 - Pending requests end when their run ends, when they expire, or when their hook stops polling.
 
+## Plan limits
+
+The [limits page](screens.md#plan-limits) shows how much of a Claude Code or Codex plan is used and when each window resets. Both numbers come from the agents' own documented interfaces. Glance reads no sign-in token and calls no address of Anthropic or OpenAI itself.
+
+### Claude Code: the status line
+
+Claude Code runs a status-line command after each answer and hands it JSON, which on a Pro, Max or Ultra plan holds `rate_limits.five_hour` and `rate_limits.seven_day` with `used_percentage` and `resets_at`. `glancectl statusline` is such a command: it passes those two windows to the engine and prints a line.
+
+```sh
+glancectl statusline install      # shows the exact change, then asks
+glancectl statusline status
+glancectl statusline remove
+```
+
+`install` sets `statusLine` in Claude Code's `settings.json` to `<glancectl> statusline`. **A status line you already have keeps working**: its command moves behind `--chain`, runs exactly as before with the same JSON on stdin, and its output and exit status go to Claude Code untouched. Without one, glancectl prints a short line of its own (`Opus · ctx 8% · 5h 24% · week 41%`). `remove` puts your own command back; when only the command was changed the file is the same as before, byte for byte. The options are those of `hooks install`: `--dry-run`, `--yes`, `--settings FILE`, `--command PATH`, and the file as it was is kept as `<file>.glance-backup`. A `statusLine` that is not a plain command is left alone.
+
+What to know:
+- The limits arrive with a session's first answer, not before, and never for an API key.
+- Claude Code may cancel a status-line command when a newer update comes; glancectl then stops without a trace. The report to the engine takes at most a second and never holds up your own status line, which runs at the same time.
+- The same numbers are sent at most once every five seconds for a session; changed numbers go at once. The stamps for this live in `~/.local/state/glance/statusline/` (`$XDG_STATE_HOME`): one small file per session holding the numbers last sent, cleared after three days.
+- With several sessions open, the highest number for a window wins: they are all the same account, and the session that asked last knows best.
+- `GLANCE_HOOK_DISABLE=1` and `GLANCE_HOOK_LOG=FILE` work as for the hooks. When Glance is not set up or not running, only your own status line runs.
+- The status line also passes on the session's context-window percentage and cost. It never makes a row in the cockpit by itself: that takes the hooks.
+
+### Codex: asked by the engine
+
+The engine starts the installed `codex app-server`, sends `account/rateLimits/read`, takes the answer and ends it: once at start, then every five minutes while a Codex session is listed. Codex uses its own sign-in for this; Glance sees only the answer (percent used, window length, reset time and the plan's name). Without Codex, or without a ChatGPT sign-in, the page simply has no Codex row. Checked with Codex 0.174.0: the request and the answer against the schema it generates, and a real run without a sign-in. Not yet tried with a signed-in plan.
+
+To never start `codex` for this, set `"limits": { "codex": false }` in the [config](runtime.md#configuration).
+
+### Keeping and ageing
+
+The last numbers are kept in `~/.local/state/glance/limits.json` (`$XDG_STATE_HOME`), so the page has something to show right after a restart, marked with their age. A window whose reset time has passed shows as reset. `GET /v1/agents/limits` returns what the page shows.
+
 ## The generic interface
 
 Any agent can appear in the cockpit. Pick a name for the agent (`aider`, `my-bot`) and a session id that stays the same for the whole session.
@@ -190,6 +224,7 @@ Everything is under `/v1/agents`, on the control server (`url` and `token` in `c
 | `POST /v1/agents/report` | Apply a report (below). Reply: `{session, host, status, request?, expires?}`. `status` is `ok`, `pending` (a board shows your request: poll it), `unseen` (no board can show it, so ask some other way) or `elsewhere` (an OpenCode session the cockpit already follows over its server: nothing to do). |
 | `GET /v1/agents/requests/{id}?wait=S` | The request's status, long-polling up to `S` seconds (at most 60). `status` is one of `pending`, `allow`, `always`, `deny` (with `message`), `answered` (with `answers`: question text → chosen labels), `withdrawn`, `expired`, `unknown`. |
 | `DELETE /v1/agents/requests/{id}[?terminal=1]` | Take it off the board. With `terminal=1` the session shows as waiting in the terminal. |
+| `GET /v1/agents/limits` | Plan limits as the limits page has them: `{"limits": [{agent, plan?, received, windows: [{name, label, usedPercent, resetsAt?, windowMinutes?}]}]}`. |
 | `GET /v1/agents/sessions` | Sessions reported this way, and T3 Code's threads ([t3.md](t3.md)). A session inside T3 Code has `"via": "T3 Code"`; one that waits for you outside the board has `waitingFor`. |
 | `DELETE /v1/agents/sessions/{agent}/{session}` | Remove one. |
 | `GET /v1/agents/sources`, `POST /v1/agents/sources/t3` | T3 Code as a source that reports by itself: found or not, its machines, its switch. See [t3.md](t3.md#the-api). |
@@ -211,6 +246,8 @@ A report is JSON. Only `agent` and `session` are required. Unknown fields and un
   "activity": "running tests",
   "message": "last thing the agent said",
   "cost": 0.42,
+  "contextPercent": 8.4,
+  "limits": [{ "name": "five_hour", "usedPercent": 23.5, "resetsAt": 1796690000, "windowMinutes": 300 }],
   "tokens": { "input": 1200, "output": 300, "reasoning": 0, "cacheRead": 9000, "cacheWrite": 0, "cumulative": false, "messages": ["resp_1"] },
   "usage": [{ "id": "msg_1", "input": 10, "output": 120, "cacheRead": 4000, "cacheWrite": 0 }],
   "permission": { "action": "bash", "title": "Run a command", "detail": "npm publish", "input": {}, "always": ["Bash(npm publish)"] },
@@ -236,6 +273,8 @@ The fields:
 - **`pid`** ends the session when that process goes away (local reports only).
 - **`t3Thread`** is the T3 Code thread the agent runs in. The hooks fill it from `T3CODE_THREAD_ID`. The cockpit then shows the session once, not also as the T3 thread ([t3.md](t3.md#a-thread-that-also-reports-through-hooks-shows-once)).
 - **`cost`** is the session total in dollars. Giving it shows dollars instead of tokens.
+- **`contextPercent`** is how full the model's context window is, 0 to 100.
+- **`limits`** is the plan's limit windows as the agent reports them ([Plan limits](#plan-limits)): `usedPercent`, and when known `resetsAt` (seconds since 1970) and `windowMinutes`. An `update` that carries `limits` is passive: for a session that is not listed it stores the limits and makes no row; the reply's `status` is then `limits`, or `unlisted` when the list was empty.
 - **`tokens`** is per call. With `cumulative: true` it is the session total instead. `messages` holds ids, so a repeated report counts once.
 - **`usage`** lists per-message usage, deduplicated by `id`.
 - **`permission` or `question` with `wait: true`** puts a request on the board for `timeout` seconds (default 600). Without `wait`, the session just shows what it waits for.

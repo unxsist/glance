@@ -24,6 +24,7 @@ Costs below are from `glance-sim cost` (a full repaint, Neon; the other themes a
 | Media | `media` | tap or swipe up: next; swipe down: back; hold: fit, fill, holo | photo 71 KB, holo 8 to 15 KB | GIFs paced to at most 30 KB/s |
 | Radar | `radar` | tap a blip: read it out; tap elsewhere: next contact | 35 KB | 21 KB/s at 8 fps |
 | Pulse | `pulse` | none | 20 KB | 5.2 KB/s at 12 fps |
+| Plan limits | `limits` | tap: percent used or percent left (remembered) | 37 KB | 0.7 KB/s at 1 fps |
 
 ## Clock
 
@@ -96,6 +97,20 @@ Why: with a handful of agents on several machines, the question on a glance is "
 A bedside patient monitor for the agents. The ECG trace is their heartbeat: with any agent running the rate starts at 48 BPM and rises with token throughput; with none it goes flat (`FLATLINE`). Below it, host CPU and download rate. Waiting agents raise a flashing alarm. Traces are written by a sweeping cursor with an erase bar ahead of it, exactly as real monitors draw, which is also why it costs only 5 KB/s at 12 fps.
 
 Why: it turns "are my agents alive and working hard" into something you read from across the room, and it is the animation that suits this link best.
+
+## Plan limits
+
+![Claude Code and Codex](img/screens/limits.png) ![Nearly used up](img/screens/limits-hot.png)
+
+How much of your Claude Code and Codex plan is used: one ring per limit window (five hours, the week), the time until it resets and the clock time of the reset. The tick across a ring is the pace: where the ring would stand if you used the window evenly. A ring past its tick runs out before the reset. A ring turns amber from 75% and red from 90%, and the panel turns red with it. Tap to switch every number between percent used and percent left; the ring then drains instead of fills.
+
+![One agent](img/screens/limits-one.png) ![Old numbers](img/screens/limits-stale.png)
+
+With one agent reporting, its two windows take the whole page. Numbers older than ten minutes say when they are from (`AS OF 09:16`): nothing arrives while no session is open, and the page does not pretend otherwise. A window whose reset time has passed shows as `RESET` and empty, which is what the plan does at that moment.
+
+Where the numbers come from, and how to turn them on, is in [agents.md](agents.md#plan-limits): Claude Code hands them to its status line (`glancectl statusline install`), Codex is asked through its own `app-server`. No sign-in token is read and no undocumented address is called. The page is not on a board by default: add `limits` to the board's pages.
+
+![Nothing reported yet](img/screens/limits-empty.png)
 
 ## Deck and Now playing
 

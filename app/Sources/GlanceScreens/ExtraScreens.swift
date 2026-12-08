@@ -51,6 +51,9 @@ extension ScreenCatalog {
         ScreenFactory("pulse", name: "Pulse", summary: "Patient-monitor traces: the agents' heartbeat, CPU load and network") { env in
             PulseScreen(cockpit: env.cockpit, system: env.system)
         },
+        ScreenFactory("limits", name: "Plan limits", summary: "Claude Code and Codex plan limits: percent used, time to the reset, pace; tap for percent left") { env in
+            LimitsScreen(cockpit: env.cockpit, settings: ExtrasServices.settings)
+        },
     ]
     static let extraDefaultPages: [String] = ["clock", "radar", "burn", "vitals", "pulse"]
 }
@@ -124,6 +127,6 @@ extension ScreensGallery {
                 screen.warmUp(90)
                 return screen
             },
-        ]
+        ] + limitsGallery
     }()
 }

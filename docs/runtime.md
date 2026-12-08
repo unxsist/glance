@@ -120,6 +120,7 @@ One JSON file, by default `~/.config/glance/config.json` (`$GLANCE_CONFIG`, or `
 | `mediaFolder` | Images for the media page. | |
 | `widgetRuntime` | `bun`, `deno` or `node` for `.ts`/`.js` widgets. | first installed |
 | `night` | Night window (`"HH:MM"`) and brightness factor. | 22:00-07:00, 0.25 |
+| `limits.codex` | Ask the installed Codex for its plan limits, for the limits page (agents.md, "Plan limits"). `false` never starts `codex` for this. Written only when not the default. | `true` |
 | `link.jpeg` | Send photos and video as JPEG to boards that decode it (firmware 0.2+); flat UI is always exact. Written only when not the default. Applies on the next connection. | `true` |
 | `link.deflate` | Send exact pixels as DEFLATE565 to boards that decode it (firmware 0.4+), wherever that is smaller than RLE565: about a third of the bytes for a full screen (protocol.md, section 4.2). `false` keeps every board on RLE565. Written only when not the default. Applies on the next connection. | `true` |
 | `link.fasterLine` | Try 2 Mbaud, then 1.5 Mbaud after the handshake, falling back to the base rate by itself (serial.md, "A faster line"). On by default since 0.3.3; a rate that never carried anything on a port is not tried there again while the program runs. `false` keeps every board at its base rate. |
