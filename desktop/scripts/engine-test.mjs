@@ -194,8 +194,10 @@ try {
   failures += 1;
   console.error(`FAIL  ${error.message}`);
 } finally {
-  await browser?.close().catch(() => {});
-  await server?.close().catch(() => {});
+  // A close that waits for a connection that never ends must not hang the
+  // script: Node exits with 13 on a top-level await that never settles.
+  await Promise.race([browser?.close().catch(() => {}), sleep(5000)]);
+  await Promise.race([server?.close().catch(() => {}), sleep(2000)]);
   if (!engineExited) engine.kill("SIGTERM");
   await sleep(300);
   fs.rmSync(dir, { recursive: true, force: true });
