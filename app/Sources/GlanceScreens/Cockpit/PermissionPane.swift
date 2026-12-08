@@ -9,6 +9,26 @@ final class PermissionPane: CockpitPane {
     private(set) var hits: [String: Rect] = [:]
     /// Set once a reply is sent, so a second tap cannot answer twice.
     private(set) var sent: PermissionDecision?
+    /// Whether the last draw showed the whole request (and the rules an
+    /// "always" would save). Until it has, only Deny is offered.
+    private(set) var canShowWhole = false
+    private(set) var canShowRules = false
+
+    /// `text` with every control, format (zero-width, bidi override) and
+    /// line/paragraph separator character except the newline made visible
+    /// as `?`, so nothing in it can hide or reorder what the board shows.
+    static func visible(_ text: String) -> String {
+        var out = String.UnicodeScalarView()
+        for scalar in text.unicodeScalars {
+            switch scalar.properties.generalCategory {
+            case .control where scalar != "\n", .format, .lineSeparator, .paragraphSeparator, .privateUse, .unassigned, .surrogate:
+                out.append("?")
+            default:
+                out.append(scalar)
+            }
+        }
+        return String(out)
+    }
 
     init(nav: CockpitNavigator, permission: PendingPermission) {
         self.permission = permission
@@ -64,9 +84,21 @@ final class PermissionPane: CockpitPane {
         let detailRect = Rect(body.x, body.y + 30, body.w, body.h - 30)
         let saveLine = permission.savePatterns.isEmpty ? nil : "ALWAYS ALLOWS: " + permission.savePatterns.joined(separator: ", ")
         let maxLines = max(1, (detailRect.h - (saveLine == nil ? 0 : 12)) / detailFont.lineHeight)
-        let lines = CockpitStyle.wrap(permission.detail, font: detailFont, width: detailRect.w, maxLines: maxLines)
+        // What is approved must be what is seen. A command that does not fit
+        // (or hides text in control or invisible characters) can be denied
+        // here but only allowed in the terminal, where it is shown whole.
+        let shown = PermissionPane.visible(permission.detail)
+        let allLines = detailFont.wrap(shown, width: detailRect.w)
+        let fits = shown == permission.detail && allLines.count <= maxLines
+        let saveFits = saveLine.map { fonts.tiny.width(of: $0) <= detailRect.w && PermissionPane.visible($0) == $0 } ?? true
+        canShowWhole = fits
+        canShowRules = saveFits
+        let lines = CockpitStyle.wrap(shown, font: detailFont, width: detailRect.w, maxLines: fits ? maxLines : max(1, maxLines - 1))
         for (i, line) in lines.enumerated() {
             canvas.text(line, at: Point(detailRect.x, detailRect.y + i * detailFont.lineHeight), font: detailFont, theme.text)
+        }
+        if !fits {
+            canvas.text("TOO LONG HERE: ALLOW IT IN THE TERMINAL", at: Point(detailRect.x, detailRect.y + lines.count * detailFont.lineHeight + 2), font: fonts.tiny, theme.warn, maxWidth: detailRect.w)
         }
         if let saveLine {
             canvas.text(saveLine, at: Point(detailRect.x, ask.maxY - 18), font: fonts.tiny, theme.textDim, maxWidth: detailRect.w)
@@ -77,10 +109,10 @@ final class PermissionPane: CockpitPane {
         // Only the answers this agent accepts (Codex has no "always").
         var buttons: [CockpitStyle.BarButton] = [.init(id: "back", label: "Back", icon: "back", width: 46)]
         if permission.options.contains(.once) {
-            buttons.append(.init(id: "once", label: sent == .once ? "Allowing" : "Allow", tone: .ok, enabled: !busy))
+            buttons.append(.init(id: "once", label: sent == .once ? "Allowing" : "Allow", tone: .ok, enabled: !busy && canShowWhole))
         }
         if permission.options.contains(.always) {
-            buttons.append(.init(id: "always", label: "Always", tone: .accent, enabled: !busy))
+            buttons.append(.init(id: "always", label: "Always", tone: .accent, enabled: !busy && canShowWhole && canShowRules))
         }
         if permission.options.contains(.reject) {
             buttons.append(.init(id: "reject", label: "Deny", tone: .danger, enabled: !busy))
@@ -94,8 +126,8 @@ final class PermissionPane: CockpitPane {
             guard let id = hits.first(where: { $0.value.contains(point) })?.key else { return false }
             switch id {
             case "back": nav.pop()
-            case "once": reply(.once)
-            case "always" where permission.options.contains(.always): reply(.always)
+            case "once" where canShowWhole: reply(.once)
+            case "always" where permission.options.contains(.always) && canShowWhole && canShowRules: reply(.always)
             case "reject": reply(.reject)
             default: return false
             }
