@@ -340,6 +340,133 @@ final class AgentHubTests: XCTestCase {
 
     // MARK: Reports from JSON (the generic interface)
 
+    // MARK: OpenCode (reported by its plugin)
+
+    func testOpenCodePluginSessionWithDollarsTokensAndAlways() async throws {
+        report(.openCode, "ses_1", .start) { $0.directory = "/Users/sam/code/shop"; $0.pid = 4242 }
+        report(.openCode, "ses_1", .prompt) { $0.prompt = "Run the migration" }
+        report(.openCode, "ses_1", .thinking) { $0.model = "anthropic/claude-sonnet-5"; $0.mode = "build" }
+        report(.openCode, "ses_1", .update) { $0.title = "Run the migration" }
+        var s = try XCTUnwrap(session(.openCode, "ses_1"))
+        XCTAssertEqual(s.kind, .openCode)
+        XCTAssertEqual(store.state.host("opencode")?.name, "OpenCode")
+        XCTAssertEqual(s.capabilities, [.approve, .answer], "approve and answer; replying and stopping need OpenCode's server")
+        XCTAssertEqual(s.title, "Run the migration")
+        XCTAssertEqual(s.projectName, "shop")
+        XCTAssertEqual(s.model?.id, "claude-sonnet-5")
+        XCTAssertEqual(s.model?.providerID, "anthropic")
+        XCTAssertTrue(s.isRunning)
+
+        // OpenCode's running totals: the last one counts, nothing is added up twice.
+        clock.advance(5)
+        report(.openCode, "ses_1", .update) { $0.cost = 0.01; $0.tokens = .init(input: 1200, output: 45, cumulative: true) }
+        clock.advance(5)
+        report(.openCode, "ses_1", .update) { $0.cost = 0.03; $0.tokens = .init(input: 2400, output: 90, cacheRead: 800, cumulative: true) }
+        s = try XCTUnwrap(session(.openCode, "ses_1"))
+        XCTAssertEqual(s.cost, 0.03, accuracy: 1e-9)
+        XCTAssertEqual(s.tokens.input, 2400)
+        XCTAssertEqual(s.tokens.output, 90)
+        XCTAssertEqual(s.tokens.cache?.read, 800)
+        XCTAssertTrue(s.capabilities.contains(.reportsCost), "dollars, like the server path")
+
+        // A permission with a pattern OpenCode offers to remember.
+        report(.openCode, "ses_1", .tool) { $0.tool = .init(name: "shell", id: "call_1", input: self.bash("npm run migrate")) }
+        let asked = report(.openCode, "ses_1", .permission) {
+            $0.permission = .init(action: "shell", detail: "npm run migrate", always: ["npm run *"], key: "call_1")
+            $0.wait = true
+            $0.timeout = 600
+        }
+        XCTAssertEqual(asked.status, "pending")
+        let id = try XCTUnwrap(asked.request)
+        let permission = try XCTUnwrap(session(.openCode, "ses_1")?.permissions.first)
+        XCTAssertEqual(permission.detail, "npm run migrate")
+        XCTAssertEqual(permission.options, [.once, .always, .reject])
+        XCTAssertEqual(permission.savePatterns, ["npm run *"])
+        XCTAssertEqual(try XCTUnwrap(session(.openCode, "ses_1")).status, .needsYou)
+        try await store.reply(to: permission, .always)
+        XCTAssertEqual(hub.poll(id, wait: 0), .done(.allowed(always: true)))
+
+        report(.openCode, "ses_1", .toolDone) { $0.tool = .init(name: "shell", id: "call_1", input: nil) }
+        report(.openCode, "ses_1", .writing) { $0.message = "Migrated 3 tables." }
+        report(.openCode, "ses_1", .done)
+        s = try XCTUnwrap(session(.openCode, "ses_1"))
+        XCTAssertEqual(s.status, .done)
+        XCTAssertEqual(s.textTail, "Migrated 3 tables.")
+
+        report(.openCode, "ses_1", .prompt) { $0.prompt = "again" }
+        report(.openCode, "ses_1", .failed) { $0.error = "provider says no" }
+        XCTAssertEqual(try XCTUnwrap(session(.openCode, "ses_1")).status, .failed)
+    }
+
+    func testOpenCodeAnsweredInItsOwnDialogLeavesTheBoard() throws {
+        report(.openCode, "ses_1", .prompt) { $0.prompt = "go" }
+        let asked = report(.openCode, "ses_1", .permission) {
+            $0.permission = .init(action: "shell", detail: "ls", key: "call_1")
+            $0.wait = true
+        }
+        let id = try XCTUnwrap(asked.request)
+        // The plugin heard `permission.replied` and stopped its waiting hook.
+        hub.withdraw(id)
+        XCTAssertTrue(try XCTUnwrap(session(.openCode, "ses_1")).permissions.isEmpty)
+        XCTAssertEqual(hub.poll(id, wait: 0), .done(.withdrawn))
+    }
+
+    /// An OpenCode server the cockpit follows over its API, with one session.
+    func followServer(_ id: String = "ses_1", connection: HostConnection = .live) -> SessionRef {
+        let ref = SessionRef(host: "local", id: id)
+        store.update {
+            if $0.host("local") == nil { $0.hosts.append(HostState(id: "local", name: "This Mac", isLocal: true)) }
+            if let i = $0.hosts.firstIndex(where: { $0.id == "local" }) { $0.hosts[i].connection = connection }
+            $0.sessions[ref] = CockpitSession(ref: ref, createdAt: self.clock.now)
+        }
+        return ref
+    }
+
+    func testOpenCodeSessionTheServerAlreadyShowsIsNotShownTwice() throws {
+        let followed = followServer()
+        let result = report(.openCode, "ses_1", .permission) {
+            $0.permission = .init(action: "shell", detail: "ls", key: "call_1")
+            $0.wait = true
+        }
+        XCTAssertEqual(result.status, "elsewhere", "the server copy can also reply and stop: it wins")
+        XCTAssertEqual(result.session, followed)
+        XCTAssertNil(result.request, "nothing for the plugin to wait for")
+        XCTAssertNil(session(.openCode, "ses_1"))
+        XCTAssertNil(store.state.host("opencode"), "not even an empty OpenCode host")
+        XCTAssertEqual(store.state.sessions.count, 1)
+
+        // Another session of that server the cockpit does not have: shown.
+        XCTAssertEqual(report(.openCode, "ses_2", .start).status, "ok")
+        XCTAssertNotNil(session(.openCode, "ses_2"))
+        // Other agents are never looked up there.
+        XCTAssertEqual(report(.claude, "ses_1", .start).status, "ok")
+        XCTAssertNotNil(session(.claude, "ses_1"))
+    }
+
+    func testOpenCodeDuplicateIsDroppedOnceTheServerFollowsItToo() throws {
+        // The plugin is first: the server's event stream has not named the session yet.
+        report(.openCode, "ses_1", .prompt) { $0.prompt = "go" }
+        let asked = report(.openCode, "ses_1", .permission) {
+            $0.permission = .init(action: "shell", detail: "ls", key: "call_1")
+            $0.wait = true
+        }
+        let id = try XCTUnwrap(asked.request)
+        XCTAssertNotNil(session(.openCode, "ses_1"))
+
+        // A server that is not connected does not count: its copy is stale.
+        _ = followServer(connection: .unreachable("refused"))
+        hub.sweep()
+        XCTAssertNotNil(session(.openCode, "ses_1"))
+        XCTAssertEqual(report(.openCode, "ses_1", .update).status, "ok")
+
+        _ = followServer(connection: .live)
+        hub.sweep()
+        XCTAssertNil(session(.openCode, "ses_1"), "one session, one tile")
+        XCTAssertEqual(hub.poll(id, wait: 0), .done(.withdrawn), "its request goes with it; the server copy has its own")
+        XCTAssertEqual(store.state.sessions.count, 1)
+        XCTAssertEqual(report(.openCode, "ses_1", .update).status, "elsewhere")
+    }
+
     func testGenericReportJSONIsTolerant() throws {
         let json = #"{"agent": "Aider", "session": "a1", "event": "somethingNew", "title": "Refactor", "cost": 0.5, "extra": {"ignored": true}, "capabilities": ["approve", "nonsense"]}"#
         let r = try AgentReport.decode(Data(json.utf8))

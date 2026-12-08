@@ -57,7 +57,9 @@ public final class AgentHub: @unchecked Sendable {
         /// The request the board now shows (a permission or question with `wait`).
         public var request: String?
         /// `pending` with a request; `unseen` when a request was asked for but
-        /// no board can show it (the reporter should not wait); else `ok`.
+        /// no board can show it (the reporter should not wait); `elsewhere`
+        /// when the cockpit already follows this session through its OpenCode
+        /// server, so the report was not needed; else `ok`.
         public var status: String
         public var expires: Date?
     }
@@ -170,6 +172,12 @@ public final class AgentHub: @unchecked Sendable {
     /// gets a request and the result carries its id.
     @discardableResult
     public func report(_ r: AgentReport) -> ReportResult {
+        // An OpenCode session the cockpit already has from its server: that
+        // copy can do more (reply, stop), so this one stays out of its way.
+        if r.agent == .openCode, let followed = serverSession(r.session) {
+            dropDuplicate(of: followed)
+            return ReportResult(session: followed, request: nil, status: "elsewhere", expires: nil)
+        }
         let wantsRequest = r.wait == true && ((r.event == .permission && r.permission != nil) || (r.event == .question && r.question?.questions.isEmpty == false))
         // Ask outside the lock: it may hop onto the engine's queue.
         let seen = wantsRequest ? (audience?() ?? true) : false
@@ -249,6 +257,38 @@ public final class AgentHub: @unchecked Sendable {
         }
         let status = request != nil ? "pending" : (wantsRequest ? "unseen" : "ok")
         return ReportResult(session: ref, request: request, status: status, expires: expires)
+    }
+
+    // MARK: OpenCode sessions followed twice
+
+    /// The same OpenCode session on a host that is not ours and is connected:
+    /// OpenCode's own server, which the cockpit follows over its API.
+    func serverSession(_ id: String) -> SessionRef? {
+        cond.lock()
+        let ours = Set(hosts.values)
+        cond.unlock()
+        let state = store.state
+        for host in state.hosts where !ours.contains(host.id) && host.connection.isLive {
+            let ref = SessionRef(host: host.id, id: id)
+            if state.sessions[ref] != nil { return ref }
+        }
+        return nil
+    }
+
+    /// Removes our copy of a session the server reports too (the plugin's
+    /// report can arrive before the server's event stream names it).
+    private func dropDuplicate(of followed: SessionRef) {
+        cond.lock()
+        let host = hosts[AgentKind.openCode.rawValue]
+        cond.unlock()
+        guard let host else { return }
+        let ref = SessionRef(host: host, id: followed.id)
+        guard store.state.sessions[ref] != nil else { return }
+        cond.lock()
+        for (id, req) in requests where req.ref == ref && req.outcome == nil { finishLocked(id, .withdrawn, now: clock()) }
+        ttls[ref] = nil
+        cond.unlock()
+        store.update { $0.sessions[ref] = nil }
     }
 
     // MARK: Waiting reporters
@@ -381,6 +421,9 @@ public final class AgentHub: @unchecked Sendable {
             store.tick()
         }
         let state = store.state
+        for (ref, s) in state.sessions where ours.contains(ref.host) && s.kind == .openCode {
+            if let followed = serverSession(ref.id) { dropDuplicate(of: followed) }
+        }
         var gone: [SessionRef] = []
         var dead: [SessionRef] = []
         var silent: [SessionRef] = []
