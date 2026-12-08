@@ -41,6 +41,7 @@ let usage = """
       mcp                                  Model Context Protocol server on stdio, for agents
       gallery [--out DIR] [--scale N]      render the agent screens with sample data to PNG
       hooks | hook | agent ...             Claude Code, Codex and other agents in the cockpit: `glancectl hooks help`
+      statusline install | remove | status Claude Code's plan limits for the limits page: `glancectl statusline help`
     \(wifiUsage)
 
     Connection: --host/--token, else $GLANCE_HOST/$GLANCE_TOKEN, else ~/.config/glance/control.json
@@ -385,7 +386,7 @@ case "gallery":
 
 case "wifi": wifiCommand()
 
-case "hook", "hooks", "agent":
+case "hook", "hooks", "agent", "statusline":
     exit(AgentCLI.main(command: command, arguments: args, host: hostOption, token: tokenOption))
 
 default:

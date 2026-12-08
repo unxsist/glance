@@ -35,6 +35,8 @@ public enum AgentCLI {
           agent list                 sessions reported this way
           agent remove NAME ID       drop one
 
+          statusline install|remove|status   Claude Code's plan limits for the limits page: `glancectl statusline help`
+
         Environment for hooks: GLANCE_HOOK_WAIT=S (seconds a request waits on the board; 0 = never),
         GLANCE_HOOK_DISABLE=1 (do nothing), GLANCE_HOOK_LOG=FILE (one line per call, with timing).
         """
@@ -52,6 +54,8 @@ public enum AgentCLI {
         case "agent":
             let sub = args.isEmpty ? "help" : args.removeFirst()
             return agent(sub, &args, connect: connect)
+        case "statusline":
+            return statusline(&args, connect: connect)
         default:
             print(usage)
             return 1
