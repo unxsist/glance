@@ -26,6 +26,17 @@ extension GlanceEngine {
         return { [weak self] request, authorized in
             guard let self else { return next?(request, authorized) }
             let s = request.segments
+            // Touches on a wall board go the way a finger's do, so the wall sees them.
+            if s.count == 4, s[0] == "v1", s[1] == "boards", s[2] != "wall", s[3] == "touch" || s[3] == "tap", request.method == "POST", authorized,
+               let id = try? WallRoutes.resolve(s[2], self), self.wallTakesTouches(id) {
+                do {
+                    return .json(try WallRoutes.boardTouch(id, try WallRoutes.body(request), self))
+                } catch let error as ControlError {
+                    return .error(error.status, error.message, extra: error.extra)
+                } catch {
+                    return .error(400, "\(error)")
+                }
+            }
             let isWall = (s.count >= 2 && s[0] == "v1" && s[1] == "wall") || (s.count >= 4 && s[0] == "v1" && s[1] == "boards" && s[2] == "wall")
             guard isWall else { return next?(request, authorized) }
             guard authorized else {
@@ -189,6 +200,24 @@ enum WallRoutes {
             return (id, Point(px - r.x, py - r.y), abs(px - x) + abs(py - y))
         }.min { $0.2 < $1.2 }.map { ($0.0, $0.1) }
         guard let (board, p) = hit else { throw ControlError(400, "x, y are not on the wall") }
+        try inject(gesture, at: p, on: board, b, engine)
+        return .object([("board", .string("wall")), ("on", .string(board)), ("gesture", .string(gesture)),
+                        ("x", .number(Double(p.x))), ("y", .number(Double(p.y))), ("page", .string(engine.wall?.page ?? ""))])
+    }
+
+    /// A gesture on one board of the wall (board coordinates).
+    static func boardTouch(_ board: String, _ b: GlanceControl.JSONValue, _ engine: GlanceEngine) throws -> GlanceControl.JSONValue {
+        let gesture = b["gesture"]?.string ?? (b["long"]?.bool == true ? "long" : "tap")
+        let x = b["x"]?.int ?? Display.width / 2, y = b["y"]?.int ?? Display.height / 2
+        guard (0..<Display.width).contains(x), (0..<Display.height).contains(y) else {
+            throw ControlError(400, "x, y must be on the \(Display.width)x\(Display.height) screen")
+        }
+        try inject(gesture, at: Point(x, y), on: board, b, engine)
+        return .object([("board", .string(board)), ("gesture", .string(gesture)), ("x", .number(Double(x))), ("y", .number(Double(y))),
+                        ("page", engine.board(board)?.page.map { .string($0) } ?? .null)])
+    }
+
+    static func inject(_ gesture: String, at p: Point, on board: String, _ b: GlanceControl.JSONValue, _ engine: GlanceEngine) throws {
         switch gesture {
         case "tap":
             engine.tap(board, at: p)
@@ -215,9 +244,8 @@ enum WallRoutes {
         default:
             throw ControlError(400, "gesture must be tap, long or swipe")
         }
-        Thread.sleep(forTimeInterval: 0.05)
-        return .object([("board", .string("wall")), ("on", .string(board)), ("gesture", .string(gesture)),
-                        ("x", .number(Double(p.x))), ("y", .number(Double(p.y))), ("page", .string(engine.wall?.page ?? ""))])
+        // Touches travel through the board's link; let them land.
+        Thread.sleep(forTimeInterval: 0.25)
     }
 
     static func videoFrame(_ r: HTTPRequest) throws -> Bitmap {

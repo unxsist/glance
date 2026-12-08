@@ -734,6 +734,7 @@ public final class GlanceEngine: @unchecked Sendable {
     func currentFrame(_ boardID: String) -> Bitmap? {
         sync {
             guard let c = controllers[boardID] else { return nil }
+            if wallOwnsFrame(boardID) { return c.latestFrame }
             if c.renderIfNeeded(time: time, date: now) || c.latestFrame == nil {
                 if c.latestFrame == nil { c.render(time: time, date: now) }
                 publishFrame(c)

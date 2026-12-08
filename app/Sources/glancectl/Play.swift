@@ -44,9 +44,13 @@ func playVideo() {
     let info = path == "-" ? nil : VideoReader.probe(url)
     if path != "-", info == nil { fail("cannot read \(path) as video") }
     let sourceFPS = sourceFPSOption ?? info?.fps ?? 25
+    let c = client()
+    let board = ControlClient.escape(boardOption ?? "default")
+    // A wall plays at the wall's size (its video status says how big).
+    let wallSize = board == "wall" ? (try? c.call("GET", "/v1/boards/wall/video")) : nil
     let reader: VideoReader
     do {
-        reader = try VideoReader(url: url, placement: fill ? .fill : .fit, sourceFPS: sourceFPS, maxFPS: maxFPS, loop: loop && path != "-")
+        reader = try VideoReader(url: url, width: wallSize?["width"]?.int ?? Display.width, height: wallSize?["height"]?.int ?? Display.height, placement: fill ? .fill : .fit, sourceFPS: sourceFPS, maxFPS: maxFPS, loop: loop && path != "-")
     } catch {
         fail("\(error)")
     }
@@ -54,8 +58,6 @@ func playVideo() {
         do { try FileManager.default.createDirectory(at: captureDir, withIntermediateDirectories: true) } catch { fail("\(error)") }
     }
 
-    let c = client()
-    let board = ControlClient.escape(boardOption ?? "default")
     let frameQuery = "w=\(reader.width)&h=\(reader.height)&format=rgb24"
     func post(_ rgb: Data, focus: Bool) -> JSONValue {
         do {

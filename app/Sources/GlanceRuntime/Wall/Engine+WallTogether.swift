@@ -89,8 +89,15 @@ extension GlanceEngine {
                 }
             case .prompt:
                 guard t - m.borrowedAt >= 0.5 else { continue }
-                if page == "cockpit" {
-                    if cockpitScreen(c)?.isAnswering != true { giveBack(c, at: t) }
+                if page == "cockpit", let cockpit = cockpitScreen(c) {
+                    guard !cockpit.isAnswering else { continue }
+                    // Answered: the next waiting request, else back to what it showed.
+                    if cockpitAttention > 0, cockpit.showNextAttention() {
+                        wallState.members[id]?.borrowedAt = t
+                        c.deck.invalidate()
+                    } else {
+                        giveBack(c, at: t)
+                    }
                 } else if page == AgentFeedScreen.screenID {
                     if c.agentPending == 0 { giveBack(c, at: t) }
                 } else {
@@ -110,16 +117,18 @@ extension GlanceEngine {
         defer { wallState.lastAttention = now }
         guard now > wallState.lastAttention, let s = wallState.settings, let g = wallState.geometry else { return }
         var origin: String?
-        if s.prompts, let id = freeBoardForPrompt(t, g), let c = controllers[id], let cockpit = cockpitScreen(c) {
+        // One board at a time shows requests; it shows the next one after.
+        let showing = wallState.members.first { $0.value.borrow == .prompt }?.key
+        if showing == nil, s.prompts, let id = freeBoardForPrompt(t, g), let c = controllers[id], let cockpit = cockpitScreen(c) {
             lend(c, as: .prompt, at: t)
             c.deck.show("cockpit", at: t)
-            _ = cockpit.showNextAttention()
+            cockpit.showNewestAttention()
             c.deck.invalidate()
             origin = id
             log("wall: request shown on \(c.name)")
             emit(.boards)
-        } else if let busy = wallState.members.first(where: { $0.value.borrow == .prompt })?.key {
-            origin = busy
+        } else if let showing {
+            origin = showing
         }
         if s.alert, wallParticipants().count >= 1 {
             let x = origin.flatMap { g.screens[$0]?.midX } ?? g.width / 2
@@ -322,6 +331,22 @@ extension GlanceEngine {
         let fps = wallParticipants().compactMap { controllers[$0]?.link?.session.capacityFPS }.min()
         return WallVideoStatus(visible: wallState.deck.current?.id == WallVideoScreen.pageID && wallParticipants().count >= 2,
                                width: g?.width ?? 0, height: g?.height ?? 0, linkFPS: fps, frames: wallState.video?.frames ?? 0)
+    }
+
+    /// Whether touches on this board belong to the wall now (arranging,
+    /// identifying, or a member of a wall): API taps then take the same path
+    /// as a finger's.
+    func wallTakesTouches(_ id: String) -> Bool {
+        sync {
+            if let a = wallState.arranging { return a.candidates.contains(id) }
+            if time < wallState.identifyUntil { return true }
+            return wallState.settings?.boardIDs.contains(id) ?? false
+        }
+    }
+
+    /// The wall draws this board's frame now (its own deck must not).
+    func wallOwnsFrame(_ id: String) -> Bool {
+        wallState.drawing.contains(id) || wallState.arrangeScreens[id] != nil
     }
 
     // MARK: - Snapshot

@@ -28,6 +28,7 @@ let usage = """
       image FILE [--title T] [--caption C] [--canvas] [--fit contain|cover|stretch|none]
       screenshot [--out FILE] [--scale N]  save what the board shows as PNG
     \(playUsage)
+    \(wallUsage)
       page PAGE                            switch page: feed, canvas or a page id
       tap X Y [--long]                     inject a touch, as if the board was tapped
       swipe up|down|left|right             inject a swipe
@@ -260,6 +261,7 @@ case "screenshot":
     }
 
 case "play": playVideo()
+case "wall": wallCommand()
 
 case "page":
     let page = positional("PAGE")

@@ -27,6 +27,7 @@ let usage = """
     usage:
       glanced demo [options]           a self-contained demo that never touches your config
         --boards N                     virtual boards (default 2)
+        --wall                         the boards as one wall, paced like real links (default 3 boards; docs/wall.md)
         --lan                          reachable from your phone (prints LAN URLs; the token still guards it)
         --port P                       port (default 47474, or a free one if that is taken)
         --dir DIR                      demo state: config and token (default ~/.cache/glance/demo)
@@ -318,7 +319,8 @@ case "run":
 
 case "demo":
     prepareStopSignals()
-    let boardCount = max(1, min(8, option("--boards").flatMap(Int.init) ?? 2))
+    let boardCount = max(1, min(8, option("--boards").flatMap(Int.init) ?? (args.contains("--wall") ? 3 : 2)))
+    let wall = flag("--wall")
     let lan = flag("--lan")
     let portText = option("--port")
     let dirText = option("--dir")
@@ -354,6 +356,7 @@ case "demo":
     o.widgetFolder = widgets.map(expand) ?? dir.appendingPathComponent("widgets")
     o.log = quiet ? nil : logLine
     o.logRequests = verbose
+    if wall { o.virtualLineRate = { _ in GlanceEngine.demoLineRate } }
     let engine = GlanceEngine(options: o)
     engine.cockpit.startSampleAnimation()
     engine.updateConfiguration { c in
@@ -370,6 +373,7 @@ case "demo":
         engine.showPage(side.id, page: "clock")
     }
     seedAgentFeed(engine)
+    if wall { engine.makeDemoWall() }
     // The control server starts on the engine queue; give it a moment.
     for _ in 0..<50 where !engine.controlServerStatus.running && engine.controlServerStatus.error == nil { usleep(20_000) }
     logLine("demo state in \(dir.path); glancectl works with GLANCE_CONTROL_CONFIG=\(o.controlConfigURL!.path)")

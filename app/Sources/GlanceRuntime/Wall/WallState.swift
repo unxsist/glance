@@ -7,6 +7,9 @@ import GlanceScreens
 final class WallState {
     var settings: WallSettings?
     var geometry: WallGeometry?
+    /// The geometry the pages are laid out on: the boards taking part now
+    /// (a board lent out or missing leaves a hole), else `geometry`.
+    var active: WallGeometry?
     /// Flip state the geometry was built with.
     var builtFlips: Set<String> = []
     let deck = Deck(screens: [])

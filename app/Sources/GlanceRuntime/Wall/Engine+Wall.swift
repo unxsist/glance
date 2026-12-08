@@ -147,6 +147,8 @@ extension GlanceEngine {
         for id in leaving { unhookWallMember(id) }
         config.wall = new
         wallState.settings = new
+        // Only requests that arrive from now on take a board.
+        if old == nil { wallState.lastAttention = cockpitAttention }
         if new == nil {
             wallState.geometry = nil
             wallState.members = [:]
@@ -157,7 +159,7 @@ extension GlanceEngine {
             rebuildWallGeometry(force: true)
             rebuildWallDeck()
         }
-        if old?.boardIDs != new?.boardIDs || old?.spacingX != new?.spacingX || old?.spacingY != new?.spacingY {
+        if old?.boardIDs != new?.boardIDs || old?.spacingX != new?.spacingX || old?.spacingY != new?.spacingY || old?.sync != new?.sync {
             wallState.sync.reset()
         }
         save()
@@ -170,6 +172,7 @@ extension GlanceEngine {
         if wallState.settings == nil, let w = config.wall, !wallState.loaded {
             wallState.loaded = true
             wallState.settings = w
+            wallState.lastAttention = cockpitAttention
             rebuildWallGeometry(force: true)
             rebuildWallDeck()
         }
@@ -191,6 +194,7 @@ extension GlanceEngine {
         wallState.builtFlips = flips
         wallState.geometry = g
         if changed {
+            wallState.active = g
             for screen in wallState.deck.screens { (screen as? WallScreen)?.arrange(g) }
             wallState.sync.reset()
             emit(.boards)
@@ -235,7 +239,7 @@ extension GlanceEngine {
                     }
                 }
             }
-            made.arrange(g)
+            made.arrange(wallState.active ?? g)
             wallState.screenCache[id] = made
             screens.append(made)
         }
@@ -375,6 +379,7 @@ extension GlanceEngine {
         // Too few boards for a spanning page: each shows its own until they are back.
         let participants = wallParticipants()
         let deck = wallState.deck
+        let active = arrangeForParticipants(participants, g)
         if participants.count < 2, wallIsSpanning {
             wallState.resumePage = deck.current?.id
             deck.show(WallSettings.split)
@@ -418,8 +423,27 @@ extension GlanceEngine {
             markQuietBoards()
             if !wallState.sync.ready(at: t) { return driven }
         }
-        renderWall(t, date, g, boards: participants.filter(driven.contains))
+        renderWall(t, date, active, boards: participants.filter(driven.contains))
         return driven
+    }
+
+    /// Lays the wall pages out over the boards taking part: with one lent
+    /// out or unplugged, the pages fit the others (its place stays a hole).
+    private func arrangeForParticipants(_ participants: [String], _ g: WallGeometry) -> WallGeometry {
+        let ids = Set(participants)
+        let a: WallGeometry
+        if participants.count < 2 || ids.count == g.boards.count {
+            a = g
+        } else {
+            let layout = WallLayout(slots: g.layout.slots.filter { ids.contains($0.board) }, spacingX: g.layout.spacingX, spacingY: g.layout.spacingY)
+            a = WallGeometry(layout, outline: g.outline)
+        }
+        if a != wallState.active {
+            wallState.active = a
+            for screen in wallState.deck.screens { (screen as? WallScreen)?.arrange(a) }
+            wallState.deck.invalidate()
+        }
+        return a
     }
 
     /// Boards that took their part but had nothing to send (the encoder found
@@ -540,7 +564,7 @@ extension GlanceEngine {
             arrangeTouch(c, event)
             return true
         }
-        guard wallIsSpanning, wallState.drawing.contains(c.id), let g = wallState.geometry, let p = g.toWall(c.id, event.point) else { return false }
+        guard wallIsSpanning, wallState.drawing.contains(c.id), let g = wallState.active ?? wallState.geometry, let p = g.toWall(c.id, event.point) else { return false }
         // The "needs you" marker: the touch is the marker's, not the page's.
         if event.phase == .down {
             wallState.markerTouch = wallMarkerBoard(g) == c.id && wallMarkerCount > 0 && Rect(Display.width - 52, 0, 52, 34).contains(event.point)

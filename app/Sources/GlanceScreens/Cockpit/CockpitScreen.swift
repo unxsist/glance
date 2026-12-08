@@ -50,6 +50,15 @@ public final class CockpitScreen: Screen {
     @discardableResult
     public func showNextAttention() -> Bool { nav.openOldestAttention() }
 
+    /// Opens the request that arrived last (a wall shows a new one on a free board).
+    @discardableResult
+    public func showNewestAttention() -> Bool {
+        guard let item = nav.store.state.attention.last else { return false }
+        nav.popToRoot()
+        nav.push(nav.pane(for: item))
+        return true
+    }
+
     /// Opens one session's detail over the list. Returns false if the store
     /// does not know it.
     @discardableResult
