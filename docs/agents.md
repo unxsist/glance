@@ -15,7 +15,7 @@ Hook sessions share the store with OpenCode sessions, so they show up on every p
 |---|---|---|---|
 | Sessions, status, current tool, project, model | yes | yes | yes |
 | Title | yes | yes (its own AI title, else the first prompt) | first prompt |
-| Spend | dollars and tokens | dollars (read from its transcript) and tokens | tokens only (Codex reports no price) |
+| Spend | dollars and tokens | tokens while it runs, dollars once it ends (Claude Code writes its total to the transcript only at the end) | tokens only (Codex reports no price) |
 | Allow / deny a permission | yes | yes | yes, within 20 s |
 | "Always" | yes | when Claude Code itself offers an allow rule | no |
 | Answer a question | yes | yes (`AskUserQuestion`) | no (hooks cannot answer) |

@@ -110,6 +110,9 @@ public struct ClaudeHook: HookAdapter {
             fields.append(("error", Report.string(p["last_assistant_message"]?.string ?? p["error"]?.string)))
         case "SessionEnd":
             fields.append(("event", "end"))
+            // Claude Code writes the session's dollar total (cost-state)
+            // to the transcript only when it ends.
+            fields += transcriptFields(transcript, bytes: 64 * 1024, titles: false)
         case "PreCompact":
             fields.append(("event", "compacting"))
         case "PermissionDenied":
