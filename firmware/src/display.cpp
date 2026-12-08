@@ -5,6 +5,9 @@
 GlanceDisplay lcd;
 DisplayInfo display_info;
 
+static uint16_t scroll_offset = 0;
+static void write_scroll_start(uint16_t offset);
+
 const char *panel_name(PanelKind k) {
     switch (k) {
     case PanelKind::ili9341: return "ILI9341";
@@ -149,11 +152,84 @@ void display_begin(bool with_xpt2046) {
     }
     lcd.setPanel(panel);
     lcd.init();
+    // The whole panel scrolls: no fixed areas. (VSCRDEF 33h: top fixed
+    // area, scrolling area, bottom fixed area, 16 bits each. It is the
+    // reset value of both controllers; said anyway.)
+    lcd.startWrite();
+    lcd.writeCommand(0x33);
+    lcd.writeData16(0);
+    lcd.writeData16(320);
+    lcd.writeData16(0);
+    lcd.endWrite();
+    scroll_offset = 0;
+    write_scroll_start(0);
     display_set_flipped(settings.flipped);
     lcd.fillScreen(TFT_BLACK);
 }
 
+// ---- Hardware scrolling -------------------------------------------------------
+//
+// Both controllers (ILI9341 and ST7789, the same MIPI DCS commands) can show
+// their frame memory starting at another line: VSCRSADD (37h) takes the
+// "vertical scrolling start address" VSP, and the panel's first line then
+// shows memory line VSP, the next one VSP + 1, and so on round the 320 lines
+// (ILI9341 data sheet 8.2.29, ST7789V data sheet 9.1.31; with VSCRDEF's
+// fixed areas at 0, as set in display_begin). "Vertical" is the panel's own
+// 320-line axis, the direction its gate lines are scanned in. The board is
+// used in landscape, so that axis is the viewer's x: the picture scrolls
+// sideways. Not verified on hardware; the derivation follows.
+//
+// 1. Which memory line is which display column. MADCTL's MV bit exchanges
+//    the two address counters, so the x a DRAW addresses (CASET) is the
+//    memory *line*, and MY reverses the line address, MX the address along
+//    a line, whatever MV is. LovyanGFX (Panel_LCD::getMadCtl) sends
+//      rotation 1:  MV | MX | MH        so memory line = x
+//      rotation 3:  MV | MY | ML        so memory line = 319 - x
+//    and its own bookkeeping agrees: for rotation 3 Panel_LCD::setRotation
+//    computes _colstart = memory_width - panel_width - offset, the offset of
+//    an x that counts from the far end, and for rotation 1 the plain offset.
+//
+// 2. Which way VSP moves the picture. With ML = 0 (rotation 1) the panel
+//    scans line 0 first and shows there memory line VSP: display line g
+//    shows memory line (g + VSP) mod 320. In landscape g = x and memory
+//    line = x, so display column x shows memory column (x + VSP) mod 320:
+//    VSP is the offset. With ML = 1 (rotation 3; LovyanGFX sets ML together
+//    with MY) the data sheets draw the mirror image: scanning starts at
+//    line 319 and the line pointer counts from that end too, so display
+//    line g shows memory line (g - VSP) mod 320. (It has to: with VSP = 0
+//    the picture must be the unscrolled one.) There g = 319 - x and memory
+//    line 319 - c holds column c, which gives c = (x + VSP) mod 320 again.
+//
+// So VSP = offset in both rotations and for both controllers. Step 2 for
+// ML = 1 is the part most likely to differ on a given controller or clone:
+// if a board scrolls the wrong way round, CONFIG key 8 reverses it (bit 0
+// for the normal rotation, bit 1 for the flipped one) without reflashing.
+// A wrong direction shows during a page slide as the new page arriving in
+// pieces at the wrong edge while the old one leaves the wrong way; the
+// picture is right again once the slide is over, because the offset is
+// back at 0 by then.
+
+static void write_scroll_start(uint16_t offset) {
+    bool reversed = settings.scroll_reverse & (settings.flipped ? 2 : 1);
+    uint16_t vsp = reversed ? (uint16_t)((320 - offset) % 320) : offset;
+    lcd.startWrite();
+    lcd.writeCommand(0x37);
+    lcd.writeData16(vsp);
+    lcd.endWrite();
+}
+
+void display_set_scroll(uint16_t offset) {
+    if (offset >= 320 || offset == scroll_offset) return;
+    scroll_offset = offset;
+    write_scroll_start(offset);
+}
+
+uint16_t display_scroll() { return scroll_offset; }
+
+void display_set_spi_mhz(uint8_t mhz) { lcd.bus.setClock((uint32_t)mhz * 1000000u); }
+
 void display_set_flipped(bool flipped) {
+    display_set_scroll(0);
     // Rotation 1 is landscape; 3 is the same turned 180 degrees.
     lcd.setRotation(flipped ? 3 : 1);
 }

@@ -36,8 +36,20 @@ PanelKind display_detect();
 // XPT2046 on the same bus. Applies rotation from settings.
 void display_begin(bool with_xpt2046);
 
-// Landscape, turned 180 degrees when flipped.
+// Landscape, turned 180 degrees when flipped. Puts the scroll offset back
+// to 0 first: frame memory is addressed the other way round afterwards.
 void display_set_flipped(bool flipped);
+
+// Hardware scrolling (SCROLL, docs/protocol.md section 5.1): display column
+// x shows frame memory column (x + offset) mod 320. Drawing goes on
+// addressing frame memory. 0 is the normal picture; everything the firmware
+// draws by itself needs 0.
+void display_set_scroll(uint16_t offset);
+uint16_t display_scroll();
+
+// The SPI write clock, at once (CONFIG key 6). The ESP32 divides 80 MHz by
+// whole numbers: 80, 40, 26.7, 20, ...; anything between is rounded down.
+void display_set_spi_mhz(uint8_t mhz);
 
 // 0..255. The firmware's own dimming (idle) is applied on top.
 void display_set_backlight(uint8_t level);

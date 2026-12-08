@@ -61,12 +61,14 @@ void app_apply_backlight() {
 
 void app_enter_idle() {
     dev.idle = true;
+    display_set_scroll(0);  // the firmware's own screens are not scrolled
     app_apply_backlight();
     ui_idle_enter();
 }
 
 void app_leave_idle() {
     dev.idle = false;
+    display_set_scroll(0);
     lcd.fillScreen(TFT_BLACK);
     app_apply_backlight();
     link_send_info(GP_INFO_IDLE);  // the host must repaint everything
@@ -179,9 +181,9 @@ void setup() {
     link_log(0, "reset reason %d, heap %lu", (int)esp_reset_reason(), (unsigned long)ESP.getFreeHeap());
 
     settings_load();
-    link_log(0, "settings: panel %u touch %u invert %d bgr %d led %u spi %u MHz idle %u s flipped %d cal %d",
+    link_log(0, "settings: panel %u touch %u invert %d bgr %d led %u spi %u MHz idle %u s flipped %d cal %d scroll %u",
              settings.panel_driver, settings.touch, settings.invert, settings.bgr, settings.led_pins, settings.spi_mhz,
-             settings.idle_seconds, settings.flipped, settings.has_calibration);
+             settings.idle_seconds, settings.flipped, settings.has_calibration, settings.scroll_reverse);
     led_begin();
 
     // Touch first: the capacitive controller only answers right after reset.

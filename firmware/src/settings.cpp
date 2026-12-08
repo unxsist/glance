@@ -16,6 +16,7 @@ void settings_load() {
     settings.led_pins = p.getUChar("ledpins", 0);
     settings.spi_mhz = p.getUChar("spimhz", 40);
     settings.idle_seconds = p.getUShort("idle", 5);
+    settings.scroll_reverse = p.getUChar("scrollrev", 0) & 3;
     settings.flipped = p.getBool("flipped", false);
     settings.has_calibration = p.getBytes("cal", &settings.calibration, sizeof(Calibration)) == sizeof(Calibration);
     p.end();
@@ -35,6 +36,7 @@ void settings_save() {
     p.putUChar("ledpins", settings.led_pins);
     p.putUChar("spimhz", settings.spi_mhz);
     p.putUShort("idle", settings.idle_seconds);
+    p.putUChar("scrollrev", settings.scroll_reverse);
     p.putBool("flipped", settings.flipped);
     if (settings.has_calibration) {
         p.putBytes("cal", &settings.calibration, sizeof(Calibration));
@@ -74,6 +76,10 @@ bool settings_apply_config(uint8_t key, int32_t v) {
     case 7:
         if (!reset && (v < 2 || v > 600)) return false;
         settings.idle_seconds = reset ? 5 : (uint16_t)v;
+        break;
+    case 8:
+        if (!reset && (v < 0 || v > 3)) return false;
+        settings.scroll_reverse = reset ? 0 : (uint8_t)v;
         break;
     default:
         return false;

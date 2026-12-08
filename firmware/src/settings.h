@@ -17,6 +17,9 @@ struct Settings {
     uint8_t led_pins = 0;      // 0 R4 G16 B17, 1 R4 G17 B16
     uint8_t spi_mhz = 40;
     uint16_t idle_seconds = 5;
+    // Hardware scrolling the other way round: bit 0 in the normal rotation,
+    // bit 1 when flipped (display.cpp, "Hardware scrolling").
+    uint8_t scroll_reverse = 0;
     bool flipped = false;
     bool has_calibration = false;
     Calibration calibration = {};

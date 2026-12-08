@@ -597,6 +597,7 @@ static void draw_page(bool full) {
 }
 
 void ui_idle_enter() {
+    display_set_scroll(0);  // these screens are drawn at plain coordinates
     page = PAGE_CLOCK;
     last_draw_second = 0xFFFFFFFF;
     draw_page(true);
