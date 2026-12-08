@@ -11,6 +11,7 @@ Start with the [project README](../README.md) for what Glance is and how to get 
 | [agent-api.md](agent-api.md) | Letting agents and scripts use the screen: MCP setup for OpenCode, Claude Code and Codex, `glancectl`, the HTTP API, draw commands |
 | [widgets.md](widgets.md) | Writing your own pages as scripts: the output contract, the header, touches, environment, the TypeScript helper |
 | [screens.md](screens.md) | The desk pages: clock faces, burn, vitals, matrix, life, focus, media, radar, pulse |
+| [deck.md](deck.md) | The key deck: `deck.json`, every action, live key state, what needs approval and why, recipes |
 | [runtime.md](runtime.md) | The engine, the `glanced` daemon, virtual boards, the configuration file, backlight and dimming |
 | [mac-app.md](mac-app.md) | The macOS menu bar app and studio window |
 | [web-studio.md](web-studio.md) | The browser studio served by the daemon |

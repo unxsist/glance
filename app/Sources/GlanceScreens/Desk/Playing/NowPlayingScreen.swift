@@ -86,7 +86,7 @@ public final class NowPlayingScreen: Screen {
         HUD.header(canvas, context, title: "Now playing", trailing: trailing)
         hits = [:]
 
-        let now = date()
+        let now = context.date
         let playing = info?.state == .playing
         let hasTrack = info?.hasTrack ?? false
         let tone: HUD.Tone = playing ? .accent : (hasTrack ? .warn : .dim)

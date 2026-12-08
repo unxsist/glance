@@ -221,7 +221,8 @@ public final class DeckScreen: Screen {
         let ink = DeskKit.ink(cap, tone: tone, theme)
         let iconTone: HUD.Tone = cap == .pressed ? .dim : tone
         let label = (reading?.label ?? key.label).uppercased()
-        let iconName = resultIcon ?? (broken ? "failed" : ((lit ? key.iconLit : nil) ?? reading?.icon ?? key.icon))
+        let iconName = (resultIcon ?? (broken ? "failed" : ((lit ? key.iconLit : nil) ?? reading?.icon ?? key.icon)))
+            .flatMap { HUD.iconNames.contains($0) ? $0 : nil }
 
         // Corner tags in the top-right of the face: NEW (needs approval), HOLD.
         let tag: (String, HUD.Tone)? = blocked ? ("LOCKED", .danger) : pendingApproval ? ("NEW", .warn) : (key.confirm == .hold ? ("HOLD", .dim) : nil)

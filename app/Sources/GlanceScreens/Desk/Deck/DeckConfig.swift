@@ -304,6 +304,9 @@ public enum DeckParser {
                     }
                     let key = parseKey(o)
                     if let problem = key.problem { warnings.append("\(label): \(problem)") }
+                    for icon in [key.icon, key.iconLit].compactMap({ $0 }) where !HUD.iconNames.contains(icon) {
+                        warnings.append("\(label): no icon called \(icon)")
+                    }
                     keys.append(key)
                 } else {
                     warnings.append("\(label) is not an object")

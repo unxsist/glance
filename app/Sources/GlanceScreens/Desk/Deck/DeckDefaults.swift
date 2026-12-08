@@ -2,8 +2,8 @@ import Foundation
 
 /// The deck a board shows before the user writes `deck.json`: media and
 /// volume, the microphone, a terminal and a browser, jumps to the other
-/// pages, and a few live values. Written as the same JSON a user writes,
-/// so `glanced deck-default` can print it as a starting point.
+/// pages, and a few live values. Written as the same JSON a user writes;
+/// copies are in `docs/deck/` as starting points (a test keeps them equal).
 public enum DeckDefaults {
     public static func json(for platform: String) -> String {
         platform == "macos" ? mac : linux

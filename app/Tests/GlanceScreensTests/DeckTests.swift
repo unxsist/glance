@@ -222,7 +222,7 @@ final class DeckConfigTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(doc.pages.count, 2)
             let keys = doc.pages.flatMap(\.keys).compactMap { $0 }
             XCTAssertTrue(keys.allSatisfy { $0.problem == nil })
-            for k in keys { if let icon = k.icon { XCTAssertTrue(HUD.iconNames.contains(icon) || icon == "lock", "\(platform): \(icon)") } }
+            for k in keys { if let icon = k.icon { XCTAssertTrue(HUD.iconNames.contains(icon), "\(platform): \(icon)") } }
         }
         let mac = DeckDefaults.json(for: "macos"), lin = DeckDefaults.json(for: "linux")
         XCTAssertTrue(lin.contains("loginctl"))
@@ -779,4 +779,21 @@ final class Locked<T>: @unchecked Sendable {
     init(_ value: T) { _value = value }
     var value: T { lock.lock(); defer { lock.unlock() }; return _value }
     func mutate(_ body: (inout T) -> Void) { lock.lock(); body(&_value); lock.unlock() }
+}
+
+final class DeckDocsTests: XCTestCase {
+    /// `docs/deck/deck-<platform>.json` are copies of the built-in decks for
+    /// people (and agents) to start from. Set GLANCE_WRITE_DECK_DOCS=1 to
+    /// rewrite them.
+    func testDocsCopiesMatchTheBuiltInDecks() throws {
+        let docs = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../docs/deck").standardized
+        for platform in ["linux", "macos"] {
+            let file = docs.appendingPathComponent("deck-\(platform).json")
+            let json = DeckDefaults.json(for: platform) + "\n"
+            if ProcessInfo.processInfo.environment["GLANCE_WRITE_DECK_DOCS"] == "1" {
+                try json.write(to: file, atomically: true, encoding: .utf8)
+            }
+            XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), json, "run the tests with GLANCE_WRITE_DECK_DOCS=1")
+        }
+    }
 }
