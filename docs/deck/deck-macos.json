@@ -1,0 +1,35 @@
+{
+  "columns": 4,
+  "rows": 3,
+  "pages": [
+    { "name": "Desk", "keys": [
+      { "label": "Prev", "icon": "previous", "media": "previous" },
+      { "label": "Play", "icon": "play", "iconLit": "pause", "media": "play-pause", "state": "playing" },
+      { "label": "Next", "icon": "next", "media": "next" },
+      { "label": "Playing", "icon": "music", "tone": "accent2", "page": "playing" },
+      { "label": "Vol -", "icon": "volume", "media": "volume-down" },
+      { "label": "Vol +", "icon": "volume", "media": "volume-up" },
+      { "label": "Mute", "icon": "volume", "iconLit": "mute", "tone": "danger", "media": "mute",
+        "state": { "probe": "muted", "show": true } },
+      { "label": "Mic", "icon": "mic", "iconLit": "mic-off", "tone": "danger", "media": "mic-mute", "state": "mic-muted" },
+      { "label": "Terminal", "icon": "shell", "app": "terminal" },
+      { "label": "Browser", "icon": "browser", "app": "browser" },
+      { "label": "Agents", "icon": "agent", "tone": "accent2", "page": "cockpit" },
+      { "label": "Lock", "icon": "lock", "tone": "warn", "keys": "ctrl+cmd+q", "confirm": "hold" }
+    ] },
+    { "name": "System", "keys": [
+      { "label": "Load", "icon": "cpu", "state": { "run": "sysctl -n vm.loadavg | awk '{print $2}'", "show": true, "interval": 5 } },
+      { "label": "Free /", "icon": "disk", "state": { "run": "df -h / | awk 'NR==2 {print $4}'", "show": true, "interval": 60 } },
+      { "label": "Uptime", "icon": "clock", "state": { "run": "s=$(( $(date +%s) - $(sysctl -n kern.boottime | sed 's/.*sec = \\([0-9]*\\).*/\\1/') )); d=$((s/86400)); h=$((s%86400/3600)); if [ $d -gt 0 ]; then echo \"${d}d ${h}h\"; else echo \"${h}h $((s%3600/60))m\"; fi", "show": true, "interval": 60 } },
+      { "label": "IP", "icon": "network", "state": { "run": "ipconfig getifaddr en0 || ipconfig getifaddr en1", "show": true, "interval": 30 } },
+      { "label": "Clock", "icon": "clock", "page": "clock" },
+      { "label": "Focus", "icon": "timer", "tone": "ok", "page": "focus" },
+      { "label": "Vitals", "icon": "memory", "page": "vitals" },
+      { "label": "Launch", "icon": "launch", "tone": "accent2", "page": "launch" },
+      { "label": "Finder", "icon": "folder", "open": "~" },
+      { "label": "Sleep", "icon": "monitor", "tone": "dim", "run": "pmset displaysleepnow", "confirm": "hold" },
+      { "label": "Shot", "icon": "camera", "keys": "cmd+shift+4" },
+      { "label": "Deck", "icon": "settings", "tone": "dim", "open": "~/.config/glance" }
+    ] }
+  ]
+}

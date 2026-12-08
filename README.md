@@ -46,7 +46,7 @@ Any agent or script can put notifications, progress bars, metrics, images and dr
 
 <img src="docs/img/readme/desk.png" alt="Six boards: digital clock, orbital clock, agent radar, pulse monitor, burn rate, system vitals" width="880">
 
-Four clock faces (digital, orbital, binary, a dim night face). **Burn**: what your agents cost per hour, with the last hour and the top spenders. **Vitals**: CPU per core, memory, network, battery. **Radar**: every agent as a blip, distance is how long since it last did something. **Pulse**: a patient monitor whose heartbeat is your agents' token throughput, flatlining when they stop. Also digital rain, Conway's Game of Life, a focus timer and a photo and GIF slideshow. [docs/screens.md](docs/screens.md)
+Four clock faces (digital, orbital, binary, a dim night face). **Burn**: what your agents cost per hour, with the last hour and the top spenders. **Vitals**: CPU per core, memory, network, battery. **Radar**: every agent as a blip, distance is how long since it last did something. **Pulse**: a patient monitor whose heartbeat is your agents' token throughput, flatlining when they stop. Also digital rain, Conway's Game of Life, a focus timer and a photo and GIF slideshow. **Deck**: big painted keys that run commands, call webhooks and light up from live state ([docs/deck.md](docs/deck.md)). **Now playing**: the track, its artwork and controls for any MPRIS player, or Music and Spotify on a Mac. [docs/screens.md](docs/screens.md)
 
 ### Widgets: any script is a page
 
@@ -227,7 +227,8 @@ Every page is drawn on the computer into a 320x240 bitmap by pure-Swift code wit
 | [OpenCode engine](docs/opencode.md) | How Glance follows OpenCode servers; `hosts.json`, `presets.json`, `replies.json`; `glance-watch` |
 | [Agent API](docs/agent-api.md) | MCP tools, `glancectl`, the HTTP API and the draw commands |
 | [Widgets](docs/widgets.md) | Script pages: the contract, header, touches, the TypeScript helper |
-| [Desk pages](docs/screens.md) | Clocks, burn, vitals, radar, pulse, matrix, life, focus, media |
+| [Desk pages](docs/screens.md) | Clocks, burn, vitals, radar, pulse, matrix, life, focus, media, now playing |
+| [Deck](docs/deck.md) | The key deck and its `deck.json` |
 | [Runtime](docs/runtime.md) | The engine, `glanced`, virtual boards, the configuration file |
 | [HUD kit](docs/hud-kit.md) | Building pages with the painted widget kit; the art pipeline |
 | [Protocol](docs/protocol.md) | The bytes on the USB link, for firmware and host |

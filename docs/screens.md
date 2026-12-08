@@ -97,9 +97,45 @@ A bedside patient monitor for the agents. The ECG trace is their heartbeat: with
 
 Why: it turns "are my agents alive and working hard" into something you read from across the room, and it is the animation that suits this link best.
 
+## Deck and Now playing
+
+Two pages that act on the computer rather than only show things. They live in `app/Sources/GlanceScreens/Desk/` and are registered in `DeskScreens.swift`; both are in the default page set, after the cockpit pages.
+
+![Deck and Now playing, Neon](img/screens/desk-sheet-neon.png)
+
+<details><summary>Amber and Matrix</summary>
+
+![Amber](img/screens/desk-sheet-amber.png)
+![Matrix](img/screens/desk-sheet-matrix.png)
+
+</details>
+
+| Page | id | Gestures | Repaint | Animation |
+|---|---|---|---|---|
+| Deck | `deck` | tap a key: fire it; hold: its hold action; swipe up/down: deck pages; tap the header: the file's problems | 42 KB | 0.4 to 0.9 KB/s while keys run or show results; 0 when idle |
+| Now playing | `playing` | play/pause, previous, next, volume keys; tap the bar: seek; swipe up/down: volume; tap the header: next player; hold the art: duotone or colour | 40 KB (colour art 43 KB) | 0.5 KB/s at 1 fps while playing |
+
+### Deck
+
+A programmable key deck configured in `~/.config/glance/deck.json`. See [deck.md](deck.md) for the file format, every action, live state and the trust rules.
+
+### Now playing
+
+![Playing, duotone](img/screens/playing.png) ![Playing, colour](img/screens/playing-color.png) ![Nothing playing](img/screens/playing-idle.png)
+
+The track, artist and album, the artwork, elapsed and remaining time on an LCD, a seek bar, transport keys and a volume knob. The artwork is the centrepiece: a bevelled bezel, and until the board can show JPEG it is drawn in a deliberate duotone (five flat bands from the theme's magenta shadows to cyan highlights, cut at luminance quantiles so any cover spans the whole ramp, with a holo scanline; dimmed while paused). Long-press the art for full colour (`playing-color` in the gallery); `NowPlayingScreen.defaultLook` switches the default once JPEG lands.
+
+- **Linux**: any MPRIS player (Spotify, browsers, mpv with mpv-mpris, VLC, Rhythmbox) through `busctl --user --json=short`. Only names already on the bus are asked (`ListNames`, never activatable names), so polling never starts a player. Artwork from `file://`, `http(s)://` and `data:` URLs (mpv-mpris sends the embedded cover as a `data:` URL); JPEG is decoded with `djpeg`, else `magick` or `ffmpeg` when installed.
+- **macOS**: Music and Spotify through `osascript`. `pgrep -x` checks which app runs first, so a script never launches one. Music's artwork is written to a temporary file from `raw data of artwork 1`; Spotify's comes from its `artwork url`. Compile-checked only; not yet run on a Mac.
+- Polling runs only while the page is drawn (it stops 4 s after the page goes away): every second while playing, every 2.5 s otherwise, one `busctl` call per player plus one listing. The position moves on between polls by itself.
+- Several players: the one playing wins, then paused ones; the header names the player (`SPOTIFY 1/2`); tap it to pick another.
+- Controls update the page at once and are sent in the order tapped; a failure shows a banner. Seek uses `SetPosition` with the track id. Volume changes the player's own volume when it has one, else the system mixer.
+- Idle states: `NO SIGNAL` with the clock on the LCD when nothing plays, `NO COVER` for tracks without art, `LIVE` for streams without a length.
+
 ## For the engine
 
 - `makePlatformSystemStats()` returns the vitals source for this machine: `MacSystemStats` (Mach, sysctl, IOKit power sources) on macOS, `LinuxSystemStats` (`/proc`, `/sys`) on Linux. Pass it as `ScreenEnvironment.system`.
 - `ExtrasServices.settings` (`PageSettings`) is where the clock face, timer length and count, and media look are remembered. It defaults to `UserDefaults` (`glance.page.*`); replace it before building pages to store them elsewhere.
 - `ExtrasServices.defaultMediaDirectory` is used when `ScreenEnvironment.mediaDirectory` is nil.
 - `extraDefaultPages`: clock, radar, burn, vitals, pulse.
+- `deskDefaultPages`: deck, playing. Their host access goes through `DeskServices.shared` (platform, command runner, HTTP, now-playing monitor, deck file, approvals); replace it before the engine builds pages to point them elsewhere. `ScreenEnvironment.showPage` lets a page switch pages on its own or another board (set by the engine).

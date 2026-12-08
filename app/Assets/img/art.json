@@ -1,4 +1,14 @@
 {
+ "art-bezel": {
+  "inset": 24,
+  "insetX": 24,
+  "pad": [
+   9,
+   9,
+   9,
+   9
+  ]
+ },
  "backplate": {
   "inset": 30,
   "insetX": 30,
@@ -67,6 +77,46 @@
    0,
    14,
    2
+  ]
+ },
+ "key": {
+  "inset": 15,
+  "insetX": 15,
+  "pad": [
+   8,
+   8,
+   8,
+   9
+  ]
+ },
+ "key-lit": {
+  "inset": 15,
+  "insetX": 15,
+  "pad": [
+   8,
+   8,
+   8,
+   9
+  ]
+ },
+ "key-pressed": {
+  "inset": 15,
+  "insetX": 15,
+  "pad": [
+   8,
+   8,
+   8,
+   9
+  ]
+ },
+ "lcd": {
+  "inset": 12,
+  "insetX": 14,
+  "pad": [
+   8,
+   6,
+   8,
+   6
   ]
  },
  "panel": {

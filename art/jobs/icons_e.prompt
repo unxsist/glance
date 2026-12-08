@@ -1,0 +1,22 @@
+Look at ref_icons_b.png first: it is a sheet from the EXISTING approved icon set, and the new icons must be indistinguishable from it when shown side by side: the same near-white solid face, the same thin mid-grey bevel rim lit from the top-left, the same stroke weight, the same size in the cell, the same restraint. Then look at ref_mockup_b.jpg for the UI they live in. GREYSCALE ONLY, on a TRANSPARENT background.
+
+ICON SHEET RULES:
+- Each image is a sheet of icons laid out in an exact, evenly spaced grid (columns x rows given per item), reading left to right, top to bottom in the order listed. Each icon is centred in its own grid cell and fills about 62 percent of the cell; generous empty space between icons; nothing crosses a cell boundary. Do NOT draw grid lines, cell borders, labels or numbers.
+- These icons are shown at 24 px and 16 px on a tiny screen, so each one is a BOLD, CHUNKY, instantly readable SILHOUETTE: one simple symbol, at most two or three large interior cut-outs, no thin lines (no stroke thinner than 1/10 of the icon size), no small text, no tiny details. Think of the best game HUD glyphs (Destiny, Cyberpunk 2077, Mass Effect) simplified further.
+- Finish, identical on every icon and identical to ref_icons_b.png: a solid emissive glyph: a near-white (90 to 100 percent grey) bright core face, a thin darker mid-grey (45 percent) bevel rim around the silhouette lit from the top-left, and a very short soft glow hugging the shape. Flat front view, perfectly symmetric where the symbol is symmetric.
+- Every icon on every sheet must look like the same artist made it on the same day: same stroke weight, same bevel, same glow, same size in its cell.
+
+Items:
+1. icons_e.png (1536x1024): a 4 x 3 grid (4 columns, 3 rows) of DESK and DEVELOPER icons, in this order:
+   lamp (an angled desk lamp: base, two arm segments, a cone shade pointing down-right),
+   power (the power symbol: a broken ring with a vertical bar through the gap at the top),
+   home (a simple house: pitched roof and a door cut-out),
+   browser (a browser window: a rounded rectangle with a solid title bar holding three small dots),
+   git (a git branch: three solid round nodes joined by thick lines, one line forking off to the side),
+   deploy (a cloud with a bold upward arrow cut through it),
+   timer (a stopwatch: a round face with a single hand and a button on top),
+   folder (a file folder with a tab),
+   code (the code symbol: a bold < and > with a slash between them),
+   keyboard (a keyboard seen from the front: a wide rounded slab with two rows of square key cut-outs and a space bar cut-out),
+   monitor (a computer display on a short stand),
+   brightness (a sun: a solid disc surrounded by eight short thick rays).

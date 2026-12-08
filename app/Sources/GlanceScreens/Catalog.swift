@@ -14,6 +14,10 @@ public struct ScreenEnvironment {
     /// Asks the host machine to open a URL (e.g. an `opencode://` deep link
     /// to bring a session to the front). Nil where there is no desktop.
     public var openURL: ((URL) -> Void)?
+    /// Shows a page (by id) on this board, or on another board when the
+    /// second argument names one (name or id). Set per board by the engine;
+    /// nil where there are no boards (the simulator). Used by deck keys.
+    public var showPage: (@Sendable (String, String?) -> Bool)?
 
     public init(
         cockpit: CockpitStore, system: SystemStatsSource,
@@ -51,17 +55,17 @@ public struct ScreenFactory {
 /// Every page a board can be configured to show. Each feature area keeps its
 /// own list in its own file; they are joined here.
 public enum ScreenCatalog {
-    public static var all: [ScreenFactory] { cockpitScreens + extraScreens }
+    public static var all: [ScreenFactory] { cockpitScreens + extraScreens + deskScreens }
 
     public static func factory(_ id: String) -> ScreenFactory? {
         all.first { $0.id == id }
     }
 
     /// The pages a new board starts with, in order.
-    public static var defaultPageIDs: [String] { cockpitDefaultPages + extraDefaultPages }
+    public static var defaultPageIDs: [String] { cockpitDefaultPages + deskDefaultPages + extraDefaultPages }
 }
 
 /// Gallery entries (screens with sample data) for the simulator.
 public enum ScreensGallery {
-    public static var all: [Gallery.Entry] { cockpitGallery + extrasGallery }
+    public static var all: [Gallery.Entry] { cockpitGallery + extrasGallery + deskGallery }
 }

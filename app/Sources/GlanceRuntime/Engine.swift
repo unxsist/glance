@@ -773,7 +773,7 @@ public final class GlanceEngine: @unchecked Sendable {
             if id.hasPrefix("widget:") {
                 made = widgetManager.host(pageID: id).map { WidgetScreen(host: $0, boardID: c.id) }
             } else {
-                made = (options.extraPages.first { $0.id == id } ?? ScreenCatalog.factory(id))?.make(environment)
+                made = (options.extraPages.first { $0.id == id } ?? ScreenCatalog.factory(id))?.make(boardEnvironment(environment, board: c.id))
             }
         }
         if let made { c.screenCache[id] = made }
