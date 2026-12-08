@@ -193,6 +193,8 @@ public final class GlanceEngine: @unchecked Sendable {
         }
         system = options.system ?? GlanceEngine.defaultSystemStats()
         environment = ScreenEnvironment(cockpit: cockpit, system: system, mediaDirectory: loaded.mediaFolderURL, openURL: options.openURL)
+        // The pet page sleeps in the same hours in which the boards dim.
+        PetServices.night = (loaded.night.start, loaded.night.end)
         let finder = InterpreterFinder()
         widgetManager = WidgetManager(folder: options.widgetFolder ?? loaded.widgetFolderURL, finder: finder)
         queue.setSpecific(key: queueKey, value: 1)
@@ -968,6 +970,7 @@ public final class GlanceEngine: @unchecked Sendable {
         if old.night != new.night || old.lightSensor != new.lightSensor || old.away != new.away {
             for c in controllers.values { updateBacklight(c) }
         }
+        if old.night != new.night { PetServices.night = (new.night.start, new.night.end) }
         if old.limits != new.limits { updateCodexPoll() }
     }
 
