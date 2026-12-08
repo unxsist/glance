@@ -244,6 +244,12 @@ final class CockpitNavigator {
         }
     }
 
+    /// Whether `ref` can be brought to the front on the computer: the engine
+    /// gives a way to open links and the session's agent has one.
+    func canOpen(_ ref: SessionRef) -> Bool {
+        openURL != nil && (store.state.session(ref)?.capabilities.contains(.openOnHost) ?? true)
+    }
+
     /// The deep link that brings a session to the front in OpenCode.
     static func deepLink(_ ref: SessionRef) -> URL? {
         URL(string: "opencode://session/\(ref.id)")

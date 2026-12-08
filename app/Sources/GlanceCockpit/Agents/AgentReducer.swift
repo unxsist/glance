@@ -92,6 +92,8 @@ public enum AgentReducer {
             s.waitingFor = nil
             if afterEnd, !s.isRunning { CockpitReducer.startRun(&s, now: at) }
             if let text = r.prompt?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty {
+                // Until the agent names the session, its first message does.
+                if s.title == nil { s.title = ToolSummary.shorten(ToolSummary.firstLine(text).replacingOccurrences(of: " …", with: ""), max: 60) }
                 CockpitReducer.appendLine(&s, TranscriptLine(id: "user:\(at.timeIntervalSince1970)", kind: .user, text: CockpitReducer.tail(text, 400), at: at))
             }
         case .tool:

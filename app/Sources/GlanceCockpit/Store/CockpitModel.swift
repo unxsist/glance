@@ -149,6 +149,9 @@ public struct PendingPermission: Equatable, Sendable, Identifiable {
     public var message: String?
     public var toolCallID: String?
     public var askedAt: Date
+    /// When the board stops offering it (the agent then asks in its own
+    /// terminal). Nil: until answered.
+    public var expiresAt: Date?
 
     /// The answers offered, in display order.
     public var options: [PermissionDecision] = [.once, .always, .reject]
@@ -198,6 +201,8 @@ public struct PendingQuestion: Equatable, Sendable, Identifiable {
     public var fields: [FormField]
     public var toolCallID: String?
     public var askedAt: Date
+    /// When the board stops offering it. Nil: until answered.
+    public var expiresAt: Date?
 
     public init(form: FormInfo, host: String, askedAt: Date) {
         id = form.id
@@ -518,6 +523,9 @@ public struct CockpitState: Equatable, Sendable {
         if sa.rank != sb.rank { return sa.rank < sb.rank }
         switch sa.rank {
         case 0:
+            // What the board can answer comes before a wait in a terminal.
+            let ra = !a.permissions.isEmpty || !a.questions.isEmpty, rb = !b.permissions.isEmpty || !b.questions.isEmpty
+            if ra != rb { return ra }
             let ta = a.attentionSince ?? a.updatedAt, tb = b.attentionSince ?? b.updatedAt
             if ta != tb { return ta < tb }
         case 1:
@@ -540,8 +548,13 @@ public struct CockpitState: Equatable, Sendable {
     }
 
     /// Number of things waiting on the user (permissions plus questions).
+    /// Every pending request, plus each hook session waiting for an answer
+    /// in its own terminal (the board cannot answer that one, but it needs you).
     public var attentionCount: Int {
-        sessions.values.reduce(0) { $0 + $1.permissions.count + $1.questions.count }
+        sessions.values.reduce(0) { total, s in
+            let asks = s.permissions.count + s.questions.count
+            return total + (asks == 0 && s.waitingFor != nil ? 1 : asks)
+        }
     }
 
     public var pendingPermissions: [PendingPermission] {
@@ -553,6 +566,13 @@ public struct CockpitState: Equatable, Sendable {
     }
 
     public var runningCount: Int { sessions.values.filter(\.isRunning).count }
+
+    /// The agent kinds present. Pages label sessions with their agent only
+    /// when there is something to tell apart.
+    public var agentKinds: Set<AgentKind> { Set(sessions.values.map(\.kind)) }
+
+    /// True when rows should say which agent each session is.
+    public var showsAgentKinds: Bool { agentKinds.contains { $0 != .openCode } }
 
     public func count(_ status: SessionStatus) -> Int { sessions.values.filter { $0.status == status }.count }
 

@@ -37,11 +37,17 @@ final class PermissionPane: CockpitPane {
         let who = Rect(4, 25, 312, 46)
         HUD.avatar(canvas, context, id: CockpitStyle.faceID(permission.session), Rect(who.x + 2, who.y + 1, 44, 44))
         let text = Rect(who.x + 52, who.y + 2, who.w - 52, who.h)
-        let waited = CockpitStyle.clock(state.now.timeIntervalSince(permission.askedAt))
+        // A short window (Codex asks in its terminal after it) counts down;
+        // otherwise show how long the agent has been waiting.
+        let left = permission.expiresAt.map { $0.timeIntervalSince(state.now) }
+        let waited = left.flatMap { $0 <= 90 ? "\(max(0, Int($0.rounded(.up))))s left" : nil }
+            ?? CockpitStyle.clock(state.now.timeIntervalSince(permission.askedAt))
         let waitedW = fonts.small.width(of: waited)
         canvas.text(waited, at: Point(text.maxX, text.y + 2), font: fonts.small, theme.warn, align: .right)
         canvas.text(session?.displayTitle ?? permission.session.id, at: Point(text.x, text.y), font: fonts.labelBold, theme.text, maxWidth: text.w - waitedW - 8)
-        let place = [session?.projectName, CockpitStyle.hostName(state, permission.session.host).lowercased(), session?.agent]
+        let agentName = session.map { $0.kind == .openCode ? $0.agent : $0.kind.displayName } ?? nil
+        let hostPart = session?.machine?.lowercased() ?? CockpitStyle.hostName(state, permission.session.host).lowercased()
+        let place = [session?.projectName, session?.kind == .openCode || session == nil ? hostPart : session?.machine?.lowercased(), agentName]
             .compactMap { $0 }.joined(separator: " · ")
         canvas.text(place, at: Point(text.x, text.y + 18), font: fonts.small, theme.textDim, maxWidth: text.w)
         canvas.text("WANTS TO", at: Point(text.x, text.y + 32), font: fonts.tiny, theme.warn)
@@ -68,12 +74,18 @@ final class PermissionPane: CockpitPane {
 
         // Answers: wide, tall and well apart; deny at the far end.
         let busy = sent != nil
-        hits = CockpitStyle.actionBar(canvas, context, CockpitStyle.barRect, [
-            .init(id: "back", label: "Back", icon: "back", width: 46),
-            .init(id: "once", label: sent == .once ? "Allowing" : "Allow", tone: .ok, enabled: !busy),
-            .init(id: "always", label: "Always", tone: .accent, enabled: !busy),
-            .init(id: "reject", label: "Deny", tone: .danger, enabled: !busy),
-        ], pressed: nav.pressed)
+        // Only the answers this agent accepts (Codex has no "always").
+        var buttons: [CockpitStyle.BarButton] = [.init(id: "back", label: "Back", icon: "back", width: 46)]
+        if permission.options.contains(.once) {
+            buttons.append(.init(id: "once", label: sent == .once ? "Allowing" : "Allow", tone: .ok, enabled: !busy))
+        }
+        if permission.options.contains(.always) {
+            buttons.append(.init(id: "always", label: "Always", tone: .accent, enabled: !busy))
+        }
+        if permission.options.contains(.reject) {
+            buttons.append(.init(id: "reject", label: "Deny", tone: .danger, enabled: !busy))
+        }
+        hits = CockpitStyle.actionBar(canvas, context, CockpitStyle.barRect, buttons, pressed: nav.pressed)
     }
 
     override func handle(_ gesture: Gesture, _ context: RenderContext) -> Bool {
@@ -83,7 +95,7 @@ final class PermissionPane: CockpitPane {
             switch id {
             case "back": nav.pop()
             case "once": reply(.once)
-            case "always": reply(.always)
+            case "always" where permission.options.contains(.always): reply(.always)
             case "reject": reply(.reject)
             default: return false
             }

@@ -52,7 +52,8 @@ final class SessionDetailPane: CockpitPane {
         }
         canvas.text(session.displayTitle, at: Point(text.x, text.y), font: fonts.labelBold, theme.text, maxWidth: text.w)
         let model = session.model?.id ?? "default model"
-        canvas.text("\(session.agent ?? "agent") · \(model)", at: Point(text.x, text.y + 18), font: fonts.small, theme.textDim, maxWidth: text.w)
+        let agentName = session.kind == .openCode ? (session.agent ?? "agent") : session.kind.displayName
+        canvas.text("\(agentName) · \(model)", at: Point(text.x, text.y + 18), font: fonts.small, theme.textDim, maxWidth: text.w)
         let chipLevel = status == .needsYou ? 0.55 + 0.45 * context.pulse(period: 1.4) : 1
         var chipW = CockpitStyle.chip(canvas, context, at: Point(text.x, text.y + 33), text: status.label, tone: tone, level: chipLevel)
         if let run = runTime(session, state) {
@@ -95,16 +96,30 @@ final class SessionDetailPane: CockpitPane {
         stats(canvas, context, side, session: session, state: state)
 
         // Actions.
+        // Only what this session's agent can actually do from here.
+        let can = session.capabilities
         var buttons: [CockpitStyle.BarButton] = [.init(id: "back", label: "Back", icon: "back", width: 48)]
-        if session.needsYou {
-            buttons.append(.init(id: "answer", label: "Answer", tone: .warn))
-        } else {
+        let askable = state.attention.contains { item in
+            item.session == ref || state.session(item.session)?.parentID == ref.id && item.session.host == ref.host
+        }
+        if session.needsYou && (askable || can.contains(.reply)) {
+            buttons.append(.init(id: "answer", label: "Answer", tone: .warn, enabled: askable))
+        } else if session.waitingFor != nil {
+            buttons.append(.init(id: "terminal", label: "In terminal", tone: .warn, enabled: false))
+        } else if can.contains(.reply) {
             buttons.append(.init(id: "reply", label: "Reply", tone: .accent))
         }
-        if nav.openURL != nil {
+        if nav.canOpen(ref) {
             buttons.append(.init(id: "front", label: "On Mac", tone: .accent2))
         }
-        buttons.append(.init(id: "stop", label: "Stop", tone: .danger, enabled: session.isRunning && !confirmingStop))
+        if can.contains(.stop) {
+            buttons.append(.init(id: "stop", label: "Stop", tone: .danger, enabled: session.isRunning && !confirmingStop))
+        }
+        if buttons.count == 1 {
+            // Hooks report and ask; they cannot steer. Say so instead of
+            // offering buttons that would only fail.
+            buttons.append(.init(id: "watch", label: "Watch only", tone: .dim, enabled: false))
+        }
         hits.merge(CockpitStyle.actionBar(canvas, context, CockpitStyle.barRect, buttons, pressed: confirmingStop ? nil : nav.pressed)) { $1 }
 
         if confirmingStop {
@@ -139,7 +154,7 @@ final class SessionDetailPane: CockpitPane {
         canvas.text(CockpitStyle.rate(rate), at: Point(content.maxX, content.y - 11), font: context.fonts.tiny, session.isRunning ? theme.accent : theme.textDim, align: .right)
         let y = spark.maxY + 4
         let half = content.w / 2
-        CockpitStyle.figure(canvas, context, at: Point(content.x, y), label: "cost", value: Format.cost(session.cost), tone: .warn, width: half)
+        CockpitStyle.figure(canvas, context, at: Point(content.x, y), label: "cost", value: session.capabilities.contains(.reportsCost) || session.cost > 0 ? Format.cost(session.cost) : "n/a", tone: .warn, width: half)
         CockpitStyle.figure(canvas, context, at: Point(content.x + half, y), label: "tokens", value: Format.tokens(session.tokens.total), tone: .accent, width: content.w - half)
     }
 

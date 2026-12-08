@@ -7,7 +7,7 @@ import GlanceCore
 extension ScreenCatalog {
     static let cockpitScreens: [ScreenFactory] = [
         ScreenFactory("cockpit", name: "Agent cockpit",
-                      summary: "Every OpenCode session at a glance; answer permissions and questions, reply, stop") { env in
+                      summary: "Every OpenCode, Claude Code and Codex session at a glance; answer permissions and questions, reply, stop") { env in
             CockpitScreen(environment: env)
         },
         ScreenFactory("launch", name: "Agent launcher",
@@ -19,5 +19,5 @@ extension ScreenCatalog {
 }
 
 extension ScreensGallery {
-    static let cockpitGallery: [Gallery.Entry] = CockpitSamples.entries
+    static let cockpitGallery: [Gallery.Entry] = CockpitSamples.entries + AgentSamples.entries
 }

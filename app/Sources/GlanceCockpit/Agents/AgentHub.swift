@@ -210,9 +210,10 @@ public final class AgentHub: @unchecked Sendable {
                 req.key = p.key ?? AgentReducer.toolKey(p.action, p.input)
                 let action = AgentReducer.canonicalTool(p.action)
                 let detail = p.detail ?? ToolSummary.summarize(tool: action, input: p.input, directory: store.state.session(ref)?.directory, max: 400)
-                let permission = PendingPermission(
+                var permission = PendingPermission(
                     id: id, session: ref, action: action, title: p.title, detail: detail, savePatterns: p.always ?? [], message: p.message,
                     askedAt: now, options: (p.always ?? []).isEmpty ? [.once, .reject] : [.once, .always, .reject])
+                permission.expiresAt = req.expires
                 store.update { state in
                     state.sessions[ref]?.permissions.append(permission)
                     state.sessions[ref]?.waitingFor = nil
@@ -227,7 +228,8 @@ public final class AgentHub: @unchecked Sendable {
                         description: item.question, options: item.options.map { FormOption(value: $0.label, label: $0.label, description: $0.description) },
                         custom: false)
                 }
-                let question = PendingQuestion(id: id, session: ref, title: q.title ?? "Question", fields: fields, askedAt: now)
+                var question = PendingQuestion(id: id, session: ref, title: q.title ?? "Question", fields: fields, askedAt: now)
+                question.expiresAt = req.expires
                 store.update { state in
                     state.sessions[ref]?.questions.append(question)
                     state.sessions[ref]?.waitingFor = nil
