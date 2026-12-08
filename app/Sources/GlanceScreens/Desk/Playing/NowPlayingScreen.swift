@@ -37,8 +37,9 @@ public final class NowPlayingScreen: Screen {
     let date: () -> Date
 
     static let lookKey = "playing.look"
-    /// The look on first use. Set to `.color` when the link carries JPEG.
-    public nonisolated(unsafe) static var defaultLook: ArtworkLook = .duotone
+    /// The look on first use. Full colour: a board whose firmware decodes JPEG
+    /// gets the cover cheaply, an older one still fits it in one repaint.
+    public nonisolated(unsafe) static var defaultLook: ArtworkLook = .color
 
     public init(monitor: NowPlayingMonitor, services: DeskServices?, settings: PageSettings, date: @escaping () -> Date = Date.init) {
         self.monitor = monitor
@@ -101,7 +102,11 @@ public final class NowPlayingScreen: Screen {
                 let scaled = image.scaled(width: opening.w, height: opening.h)
                 prepared = (key, look == .duotone ? Artwork.duotone(scaled, theme: theme, dimmed: !playing) : Artwork.color(scaled, theme: theme, dimmed: !playing))
             }
-            if let p = prepared { canvas.draw(p.image, at: Point(opening.x, opening.y)) }
+            if let p = prepared {
+                canvas.draw(p.image, at: Point(opening.x, opening.y))
+                // A full-colour cover is a photograph: the link may send it as JPEG.
+                if look == .color { canvas.markPhoto(Rect(opening.x, opening.y, p.image.width, p.image.height)) }
+            }
         } else {
             placeholder(canvas, context, opening, info: info, ready: snap.ready)
         }
