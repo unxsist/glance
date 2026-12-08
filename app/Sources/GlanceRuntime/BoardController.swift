@@ -11,6 +11,8 @@ final class BoardLink {
     enum Source {
         case serial(SerialDevice)
         case virtual(VirtualBoard)
+        /// An authenticated Wi-Fi link (docs/wireless.md); the board's address.
+        case wireless(SocketAddress)
     }
 
     let source: Source

@@ -47,6 +47,13 @@ public final class VirtualBoard: @unchecked Sendable {
     public var onSendAtBaud: ((Data, Int) -> Void)?
     /// Called after the framebuffer or visible state changed.
     public var onChange: (() -> Void)?
+    /// Packet types this model does not know (the wireless setup messages,
+    /// for the stand-in board in `WirelessBoard`): returns the replies.
+    /// Called under the board's lock; must not call back into the board.
+    public var extensionHandler: ((UInt8, [UInt8]) -> [Packet])?
+    /// Flags added to every INFO, and the firmware version it reports.
+    public var extraInfoFlags: BoardInfo.Flags = []
+    public var reportedFirmware: (UInt8, UInt8, UInt8) = VirtualBoard.firmwareVersion
 
     private let lock = NSLock()
     private let clock: () -> Double
@@ -217,8 +224,17 @@ public final class VirtualBoard: @unchecked Sendable {
             }
         default:
             _stats.other += 1
+            if case .unknown(let type, let payload) = packet, let handler = extensionHandler {
+                for reply in handler(type, payload) { send(reply) }
+            }
         }
         return false
+    }
+
+    /// Sends a packet of the board's own accord (the stand-in's status reports).
+    public func sendPacket(_ packet: Packet) {
+        locked { send(packet) }
+        flush()
     }
 
     // MARK: - Device behaviour
@@ -342,13 +358,13 @@ public final class VirtualBoard: @unchecked Sendable {
 
     private func sendInfo(extra: BoardInfo.Flags = []) {
         var info = BoardInfo()
-        info.firmwareVersion = VirtualBoard.firmwareVersion
+        info.firmwareVersion = reportedFirmware
         info.panel = PanelKind.virtual.rawValue
         info.touch = touchKind.rawValue
         info.uid = uid
         info.encodings = supportsJPEG ? 0b111 : 0b011
         info.maxBaud = UInt32(max(0, maxBaud))
-        var flags = extra
+        var flags = extra.union(extraInfoFlags)
         if _isIdle { flags.insert(.idle) }
         if bootFlagPending { flags.insert(.boot) }
         if timeSync != nil { flags.insert(.timeSynced) }
