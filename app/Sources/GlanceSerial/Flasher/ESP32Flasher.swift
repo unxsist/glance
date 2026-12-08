@@ -207,8 +207,24 @@ public final class ESP32Flasher {
     /// Connects, writes every region, verifies and resets: the whole job.
     /// A transfer that fails at a fast rate is started again at the next
     /// slower one (when the board can be reset from here).
+    ///
+    /// When the job fails for good the chip is reset out of the bootloader
+    /// (if `options.after` asks for a reset), so a board that had working
+    /// firmware and was not written to runs it again instead of sitting dark.
     @discardableResult
     public func flash(_ regions: [Region]) throws -> ChipInfo {
+        do {
+            return try flashSteppingDown(regions)
+        } catch {
+            if options.after == .hardReset, (error as? FlashError) != .cancelled,
+               (try? ResetSequence.runFirmware.run(on: link)) != nil {
+                log("Reset the board out of the bootloader; it starts whatever is in its flash")
+            }
+            throw error
+        }
+    }
+
+    private func flashSteppingDown(_ regions: [Region]) throws -> ChipInfo {
         var earlier: FlashError?
         while true {
             let chip: ChipInfo

@@ -324,4 +324,17 @@ final class FlasherTests: XCTestCase {
         XCTAssertEqual(port.baudRate, 230_400)
         XCTAssertEqual(baudChanges.count, 1)
     }
+
+    /// A job that fails leaves the bootloader, so firmware that was there
+    /// before runs again without anyone pressing RST.
+    func testAFailedJobResetsTheBoardOutOfTheBootloader() throws {
+        rom.faults = [.wrongMD5]
+        rom.start()
+        let (flasher, logs) = resettableFlasher { $0.transferBaudRate = nil; $0.after = .hardReset }
+        XCTAssertThrowsError(try flasher.flash([Self.threeImages[1]])) { error in
+            guard case .md5Mismatch = error as? FlashError else { return XCTFail("\(error)") }
+        }
+        XCTAssertEqual(rom.resetCount, 2, "into the bootloader, and out again after the failure")
+        XCTAssertTrue(logs.current.contains { $0.contains("out of the bootloader") }, "\(logs.current)")
+    }
 }

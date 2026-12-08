@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- A flash that fails resets the board out of the bootloader, so it runs the firmware it had instead of staying dark until RST is pressed.
+
 ## 0.3.1
 
 ### Fixed
