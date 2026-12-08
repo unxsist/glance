@@ -1,0 +1,19 @@
+Glance printable cases: licence
+
+Everything under hardware/ is licensed under Creative Commons
+Attribution-NonCommercial 4.0 International (CC BY-NC 4.0):
+
+    https://creativecommons.org/licenses/by-nc/4.0/
+
+That covers the models, the scripts that draw them and what those scripts
+write (the STL, STEP and 3MF files), the renders and the listing texts.
+
+In plain words: share and remix them freely as long as you give credit; do
+not sell the files or prints made from them.
+
+Credit: "Glance cases, https://github.com/unxsist/glance".
+
+The software elsewhere in this repository (the app, the firmware, the tools)
+is MIT-licensed: see LICENSE in the root of the repository. The fonts used
+for the lettering are in art/fonts-src/ and keep their own open licences,
+included next to them.
