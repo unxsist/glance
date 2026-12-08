@@ -49,11 +49,13 @@ extension Studio {
         ])
     }
 
-    /// The `permission` command: `{"op": "permission", "host", "id",
-    /// "decision": "once" | "always" | "reject"}`. Waits for the agent's side
-    /// to take the answer, so a reply of `ok` means it was delivered.
+    /// The `permission` command: `{"op": "permission", "host", "request",
+    /// "decision": "once" | "always" | "reject"}`, where `request` is the
+    /// waiting entry's `id` (a command's own `id` is taken: over the socket
+    /// it matches the reply to the command). Waits for the agent's side to
+    /// take the answer, so a reply of `ok` means it was delivered.
     func answerPermission(_ json: StudioJSON, engine: GlanceEngine) throws {
-        guard let id = json["id"]?.string, let host = json["host"]?.string else { throw StudioError("missing host or id") }
+        guard let id = json["request"]?.string, let host = json["host"]?.string else { throw StudioError("missing host or request") }
         guard let name = json["decision"]?.string, let decision = PermissionDecision(rawValue: name) else {
             throw StudioError("decision must be once, always or reject")
         }

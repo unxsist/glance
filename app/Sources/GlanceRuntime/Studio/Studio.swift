@@ -395,6 +395,13 @@ final class Studio: @unchecked Sendable {
         let boardList: [StudioJSON] = boards.map { b in
             var kind = "virtual", path: String?
             if case .serial(let p) = b.kind { kind = "serial"; path = p }
+            // `kind` keeps its two values for older clients; this says how the board is attached.
+            var transport = "virtual", address: String?
+            switch b.kind {
+            case .serial: transport = "usb"
+            case .wireless(let a): transport = "wifi"; address = a
+            case .virtual: break
+            }
             var status = "connecting", error: String?
             switch b.status {
             case .connecting: status = "connecting"
@@ -406,6 +413,7 @@ final class Studio: @unchecked Sendable {
             let s = b.settings
             return .object([
                 ("id", .string(b.id)), ("name", .string(b.name)), ("kind", .string(kind)), ("path", StudioJSON(path)),
+                ("transport", .string(transport)), ("address", StudioJSON(address)),
                 ("status", .string(status)), ("statusLabel", .string(b.status.label)), ("error", StudioJSON(error)),
                 ("page", StudioJSON(b.page)), ("pages", .array(b.pages.map(page))),
                 ("customPages", .bool(s.pages != nil)), ("theme", StudioJSON(s.theme)), ("themeName", .string(b.themeName)),
@@ -434,7 +442,7 @@ final class Studio: @unchecked Sendable {
                 ("cost", .number((s.cost * 100).rounded() / 100)), ("avatar", StudioJSON(HUD.avatarIndex(for: s.ref.description) + 1)),
                 ("run", s.runDuration(at: now).map { .number($0.rounded()) }), ("waiting", .array(waiting)),
                 ("children", StudioJSON(children)),
-                ("hostName", StudioJSON(cockpit.host(s.host)?.name)),
+                ("hostName", StudioJSON(cockpit.host(s.host)?.name)), ("machine", StudioJSON(s.machine)),
             ])
         }
 

@@ -72,7 +72,10 @@ final class StudioAgentsTests: XCTestCase {
         let headers = ["Authorization": "Bearer \(StudioAgentsTests.token)"]
         let reply = try HTTPClient(host: "127.0.0.1", port: port, timeout: 10).send("GET", "/v1/studio/state", headers: headers, body: nil)
         let state = try GlanceControl.JSONValue.parse(reply.body)
+        XCTAssertEqual(state["boards"]?.array?.first?["transport"]?.string, "virtual")
+        XCTAssertEqual(state["boards"]?.array?.first?["kind"]?.string, "virtual")
         let session = try XCTUnwrap(state["cockpit"]?["list"]?.array?.first)
+        XCTAssertEqual(session["machine"], .null, "this computer")
         XCTAssertEqual(session["kind"]?.string, "claude")
         XCTAssertEqual(session["kindName"]?.string, "Claude Code")
         let item = try XCTUnwrap(session["waiting"]?.array?.first)
@@ -88,13 +91,13 @@ final class StudioAgentsTests: XCTestCase {
 
     func testAllowAndDenyReachTheAgent() throws {
         let first = try ask("swift test")
-        let allowed = try command(["op": "permission", "host": "claude", "id": .string(first), "decision": "once"])
+        let allowed = try command(["op": "permission", "host": "claude", "request": .string(first), "decision": "once"])
         XCTAssertEqual(allowed.status, 200, "\(allowed.json)")
         XCTAssertEqual(engine.agents.poll(first, wait: 0), .done(.allowed(always: false)))
         XCTAssertTrue(try waiting().isEmpty, "an answered request leaves the list at once")
 
         let second = try ask("rm -rf build")
-        let denied = try command(["op": "permission", "host": "claude", "id": .string(second), "decision": "reject"])
+        let denied = try command(["op": "permission", "host": "claude", "request": .string(second), "decision": "reject"])
         XCTAssertEqual(denied.status, 200, "\(denied.json)")
         guard case .done(.denied) = engine.agents.poll(second, wait: 0) else { return XCTFail("not denied") }
     }
@@ -107,24 +110,34 @@ final class StudioAgentsTests: XCTestCase {
         XCTAssertEqual(item["shown"]?.string, "echo ok ?dne ; rm -rf ~")
         XCTAssertEqual(item["answers"]?.array?.compactMap(\.string), ["reject"])
 
-        let allowed = try command(["op": "permission", "host": "claude", "id": .string(id), "decision": "once"])
+        let allowed = try command(["op": "permission", "host": "claude", "request": .string(id), "decision": "once"])
         XCTAssertEqual(allowed.status, 400)
         XCTAssertTrue(allowed.json["error"]?.string?.contains("hides characters") == true, "\(allowed.json)")
         XCTAssertEqual(engine.agents.poll(id, wait: 0), .pending, "nothing was answered")
 
-        XCTAssertEqual(try command(["op": "permission", "host": "claude", "id": .string(id), "decision": "reject"]).status, 200)
+        XCTAssertEqual(try command(["op": "permission", "host": "claude", "request": .string(id), "decision": "reject"]).status, 200)
         guard case .done(.denied) = engine.agents.poll(id, wait: 0) else { return XCTFail("not denied") }
     }
 
     func testBadPermissionCommandsAreRefused() throws {
         let id = try ask("ls")
-        XCTAssertEqual(try command(["op": "permission", "host": "claude", "id": "nope", "decision": "once"]).status, 400)
-        XCTAssertEqual(try command(["op": "permission", "host": "codex", "id": .string(id), "decision": "once"]).status, 400)
-        XCTAssertEqual(try command(["op": "permission", "host": "claude", "id": .string(id), "decision": "maybe"]).status, 400)
-        XCTAssertEqual(try command(["op": "permission", "host": "claude", "id": .string(id)]).status, 400)
+        XCTAssertEqual(try command(["op": "permission", "host": "claude", "request": "nope", "decision": "once"]).status, 400)
+        XCTAssertEqual(try command(["op": "permission", "host": "codex", "request": .string(id), "decision": "once"]).status, 400)
+        XCTAssertEqual(try command(["op": "permission", "host": "claude", "request": .string(id), "decision": "maybe"]).status, 400)
+        XCTAssertEqual(try command(["op": "permission", "host": "claude", "request": .string(id)]).status, 400)
         // No rule was offered to save, so "always" is not an answer to this request.
-        XCTAssertEqual(try command(["op": "permission", "host": "claude", "id": .string(id), "decision": "always"]).status, 400)
+        XCTAssertEqual(try command(["op": "permission", "host": "claude", "request": .string(id), "decision": "always"]).status, 400)
         XCTAssertEqual(engine.agents.poll(id, wait: 0), .pending)
+    }
+
+    func testAnsweringOverTheSocketWhereACommandCarriesItsOwnID() throws {
+        // On the socket every command has an `id` that names its reply, so the request is named apart from it.
+        let request = try ask("make deploy")
+        let client = try StudioSocket(port: port)
+        try client.authenticate(StudioAgentsTests.token)
+        let reply = client.call(["op": "permission", "host": "claude", "request": .string(request), "decision": "once"])
+        XCTAssertEqual(reply["ok"]?.bool, true, "\(reply)")
+        XCTAssertEqual(engine.agents.poll(request, wait: 0), .done(.allowed(always: false)))
     }
 
     func testVisibleMarksWhatCouldHide() {
