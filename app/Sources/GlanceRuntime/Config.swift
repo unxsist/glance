@@ -78,6 +78,14 @@ public struct LightSensorSettings: Equatable, Sendable {
     }
 }
 
+/// Plan limits for the limits page (`docs/agents.md`).
+public struct LimitsSettings: Equatable, Sendable {
+    /// Ask Codex for its limits (`codex app-server`) every five minutes
+    /// while a Codex session is open.
+    public var codex = true
+    public init() {}
+}
+
 /// Everything Glance keeps between runs, in one JSON file (default
 /// `~/.config/glance/config.json`). Reading is tolerant: missing fields take
 /// defaults, wrong types are ignored, and unknown fields are kept and written
@@ -104,6 +112,7 @@ public struct GlanceConfig: Equatable, Sendable {
     public var lightSensor = LightSensorSettings()
     /// How frames travel to serial boards (JPEG, a faster line).
     public var link = LinkSettings()
+    public var limits = LimitsSettings()
     /// Top-level fields this version does not know.
     public var extra: [String: JSONValue] = [:]
 
@@ -192,6 +201,7 @@ public struct GlanceConfig: Equatable, Sendable {
             if let l = n["level"]?.double { night.level = max(0, min(1, l)) }
         }
         if let l = take("link") { link = LinkSettings(json: l) }
+        if let l = take("limits"), let codex = l["codex"]?.bool { limits.codex = codex }
         if let l = take("lightSensor") {
             if let d = l["dark"]?.int { lightSensor.dark = d }
             if let b = l["bright"]?.int { lightSensor.bright = b }
@@ -228,6 +238,7 @@ public struct GlanceConfig: Equatable, Sendable {
         ])
         o["lightSensor"] = .object(["dark": JSONValue(lightSensor.dark), "bright": JSONValue(lightSensor.bright), "minimum": .number(lightSensor.minimum)])
         if link != LinkSettings() { o["link"] = link.json }
+        if limits != LimitsSettings() { o["limits"] = .object(["codex": .bool(limits.codex)]) }
         return .object(o)
     }
 

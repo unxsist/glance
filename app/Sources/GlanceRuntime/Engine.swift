@@ -81,6 +81,13 @@ public final class GlanceEngine: @unchecked Sendable {
         public var makeDriver: MakeAgentDriver?
         public var makeAgents: [MakeAgentInfo]?
         public var makeStateDirectory: URL?
+        /// Plan limits (the limits page): where the last numbers are kept
+        /// between runs, and whether Codex is asked for its own. Both off
+        /// until the host turns them on with `usePlanLimits()`.
+        public var limitsFile: URL?
+        public var codexLimits = false
+        /// Reads Codex's limits instead of running `codex` (tests).
+        var codexLimitsReader: CodexLimitsPoller.Reader?
         public init() {}
     }
 
@@ -103,6 +110,7 @@ public final class GlanceEngine: @unchecked Sendable {
     private var hub: EngineHub!
     private var studio: Studio?
     let wallState = WallState()
+    let limitsState = EngineLimits()
 
     // Engine-queue state.
     var config: GlanceConfig
@@ -128,7 +136,7 @@ public final class GlanceEngine: @unchecked Sendable {
     private var renderTimer: DispatchSourceTimer?
     private var housekeeping: DispatchSourceTimer?
     private var cockpitObservation: CockpitObservation?
-    private var running = false
+    var running = false
     private var flashJobs: [String: FlashStatus] = [:]
     lazy var wirelessState = makeWirelessState()
 
@@ -211,6 +219,7 @@ public final class GlanceEngine: @unchecked Sendable {
                 self.queue.async { self.cockpitChanged(state) }
             }
             cockpitChanged(cockpit.state)
+            startLimits()
             for id in config.virtualBoards { createVirtualBoard(id: id) }
             if options.widgets { widgetManager.start() }
             studio?.start()
@@ -245,6 +254,7 @@ public final class GlanceEngine: @unchecked Sendable {
             watcher = nil
             cockpitObservation?.cancel()
             cockpitObservation = nil
+            stopLimits()
             stopWireless()
             for link in links.values { link.session.close() }
             links.removeAll()
@@ -926,6 +936,7 @@ public final class GlanceEngine: @unchecked Sendable {
         if old.night != new.night || old.lightSensor != new.lightSensor {
             for c in controllers.values { updateBacklight(c) }
         }
+        if old.limits != new.limits { updateCodexPoll() }
     }
 
     // MARK: Attention
@@ -936,6 +947,7 @@ public final class GlanceEngine: @unchecked Sendable {
             updateAttention(c)
             c.deck.invalidate()
         }
+        limitsChanged(state)
         emit(.cockpit)
     }
 

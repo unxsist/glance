@@ -29,6 +29,8 @@ enum AgentRoutes {
             return .json(.object([("id", .string(rest[1])), ("status", .string("withdrawn"))]))
         case "GET sessions/1":
             return .json(.object([("sessions", .array(hub.sessions.map(sessionJSON)))]))
+        case "GET limits/1":
+            return .json(limitsJSON(hub.store.state))
         case "GET sources/1":
             return .json(.object([("sources", .array([t3JSON(hub.t3?.status, attached: hub.t3 != nil)]))]))
         case "POST sources/2":
@@ -97,10 +99,28 @@ enum AgentRoutes {
             ("activity", .string(s.activityLine)), ("model", s.model.map { .string($0.id) }),
             ("machine", s.machine.map { .string($0) }), ("via", s.via.map { .string($0) }),
             ("waitingFor", s.waitingFor.map { .string($0) }), ("cost", .number(s.cost)), ("tokens", .number(s.tokens.total)),
+            ("contextPercent", s.contextPercent.map { .number($0) }),
             ("capabilities", .array(s.capabilities.names.map { .string($0) })),
             ("pending", .number(Double(s.permissions.count + s.questions.count))),
             ("updated", .number(s.updatedAt.timeIntervalSince1970.rounded())),
         ])
+    }
+
+    /// The plan limits per agent, as the limits page shows them.
+    static func limitsJSON(_ state: CockpitState) -> ControlJSON {
+        .object([("limits", .array(state.limitKinds.compactMap { kind -> ControlJSON? in
+            guard let limits = state.limits[kind] else { return nil }
+            return .object([
+                ("agent", .string(kind.rawValue)), ("plan", limits.plan.map { .string($0) }),
+                ("received", .number(limits.receivedAt.timeIntervalSince1970.rounded())),
+                ("windows", .array(limits.windows.map { w in
+                    .object([
+                        ("name", .string(w.name)), ("label", .string(w.label)), ("usedPercent", .number(w.usedPercent)),
+                        ("resetsAt", w.resetsAt.map { .number($0) }), ("windowMinutes", w.minutes.map { .number($0) }),
+                    ])
+                })),
+            ])
+        }))])
     }
 
     /// T3 Code as a source of sessions, for a client's agents page: is it

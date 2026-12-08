@@ -256,6 +256,8 @@ case "run":
     var o = GlanceEngine.Options()
     o.configURL = configPath.map(expand)
     o.saveConfig = !noSave
+    // The real engine keeps plan limits over a restart and asks Codex for its own.
+    o.usePlanLimits()
     let cockpit = makeCockpit(cockpitMode, url: opencodeURL, password: password)
     o.cockpit = cockpit?.0
     o.serial = !noSerial

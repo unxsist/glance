@@ -61,6 +61,10 @@ final class AppModel: ObservableObject {
             o.controlPort = 0
             o.serial = !launch.capture
             Demo.configure(&o, launch: launch)
+        } else {
+            // Plan limits are kept over a restart and Codex is asked for its
+            // own; the demo shows nothing of the owner's accounts.
+            o.usePlanLimits()
         }
         o.widgetFolder = launch.widgetFolder
         o.extraPages = [ScreenMirror.factory]
