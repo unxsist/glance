@@ -642,7 +642,17 @@ public final class GlanceEngine: @unchecked Sendable {
         case .ready:
             if let c = link.board { log("board \(c.name) live") }
         case .closed:
-            if let path = link.portPath, links[path] === link { links[path] = nil }
+            if let path = link.portPath, links[path] === link {
+                links[path] = nil
+                // A port that closed while its device is still listed (a
+                // driver hiccup, or a new device that took the same name
+                // between two scans) never shows up as "added": look again.
+                let delay = max(0.5, 2 * options.portScanInterval)
+                queue.asyncAfter(deadline: .now() + delay) { [weak self] in
+                    guard let self, let device = self.devices.first(where: { $0.path == path }) else { return }
+                    self.openPort(device)
+                }
+            }
             if let c = link.board, c.link === link {
                 log("board \(c.name) \(c.isVirtual ? "closed" : "unplugged")")
             }

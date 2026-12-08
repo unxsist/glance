@@ -72,7 +72,7 @@ final class AppModel: ObservableObject {
         control = engine.controlServerStatus
         if launch.demo { engine.cockpit.startSampleAnimation() }
         engine.start()
-        if launch.demo { Demo.prepare(engine) }
+        if launch.demo { Demo.prepare(engine) } else { Automation.start { LogFile.shared.write($0) } }
         observation = engine.observe(on: .main) { [weak self] changes in
             MainActor.assumeIsolated { self?.apply(changes) }
         }

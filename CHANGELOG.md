@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.4
+
+- **Now Playing on a Mac, second attempt:** 0.3.3 declared that Glance wants
+  to ask Spotify and Music, but on the one Mac that tried it macOS still showed
+  no question. The app now asks macOS for the permission itself, in its own
+  process (`AEDeterminePermissionToAutomateTarget`), while a player runs, and
+  writes the answer to the log as `automation: Spotify: allowed`, `refused` or
+  an error number (Settings, Open log). Not yet seen working on a Mac.
+- A serial port that closes while its device is still listed (a driver hiccup,
+  or a new device that took the same name between two scans) is opened again
+  after half a second instead of staying closed until it is unplugged.
+
 ## 0.3.3
 
 - **Now Playing on a Mac:** the app never told macOS that it wants to ask

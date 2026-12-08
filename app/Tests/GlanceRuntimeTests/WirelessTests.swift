@@ -143,7 +143,8 @@ final class WirelessEngineTests: XCTestCase {
     }
 
     func pair(_ e: GlanceEngine, _ b: WirelessTestBoard, ssid: String = "ExampleNet") throws {
-        XCTAssertTrue(eventually { e.board(b.id)?.status == .live }, "the board is live over USB: \(e.boards)")
+        XCTAssertTrue(eventually { e.board(b.id)?.status == .live },
+                      "the board is live over USB: \(e.boards.map { "\($0.id) \($0.status)" }); log: \(logs.current.suffix(30).joined(separator: " | "))")
         let result = Locked<Result<WirelessStatus, WirelessSetupError>?>(nil)
         e.setUpWireless(b.id, ssid: ssid, password: "example-pass", hints: ["127.0.0.1"]) { r in result.mutate { $0 = r } }
         XCTAssertTrue(eventually { result.current != nil })
