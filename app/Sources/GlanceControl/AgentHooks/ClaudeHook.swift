@@ -143,10 +143,11 @@ public struct ClaudeHook: HookAdapter {
             d = ["behavior": "allow"]
         case .always:
             d = ["behavior": "allow"]
-            // Exactly what Claude Code suggested; its own dialog's "always".
-            if let suggestions = payload["permission_suggestions"], !(suggestions.array ?? []).isEmpty {
-                d["updatedPermissions"] = suggestions
-            }
+            // Only the allow rules Claude Code suggested, which the board
+            // showed ("ALWAYS ALLOWS: ..."): never its other suggestions,
+            // such as adding directories or switching permission mode.
+            let rules = (payload["permission_suggestions"]?.array ?? []).filter { !ClaudeHook.ruleTexts($0).isEmpty }
+            if !rules.isEmpty { d["updatedPermissions"] = .array(rules) }
         case .deny(let message):
             d = ["behavior": "deny", "message": .string(message ?? "The user denied this on Glance.")]
         case .answered(let answers):

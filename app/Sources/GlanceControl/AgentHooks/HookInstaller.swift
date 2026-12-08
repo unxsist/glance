@@ -425,15 +425,18 @@ public struct HookInstaller {
         return result
     }
 
-    /// `[hooks]` with `state = {...}`, or a dotted `hooks.state = ...` key: a
-    /// table appended after it would be a TOML error.
+    /// `hooks = {...}` or `hooks.state = ...` at the top level, or
+    /// `state = ...` under `[hooks]`: a `[hooks.state."..."]` table appended
+    /// after it would be a TOML error.
     static func hasInlineHookState(_ text: String) -> Bool {
-        var inHooks = false
+        var table: String? = nil  // nil: top level
         for line in text.split(separator: "\n") {
             let t = line.trimmingCharacters(in: .whitespaces)
-            if t.hasPrefix("[") { inHooks = t == "[hooks]"; continue }
-            if t.hasPrefix("hooks.state") && t.contains("=") { return true }
-            if inHooks && t.hasPrefix("state") && t.contains("=") { return true }
+            if t.hasPrefix("[") { table = t; continue }
+            guard let eq = t.firstIndex(of: "="), !t.hasPrefix("#") else { continue }
+            let key = t[..<eq].trimmingCharacters(in: .whitespaces)
+            if table == nil && (key == "hooks" || key.hasPrefix("hooks.state") || key.hasPrefix("hooks .state")) { return true }
+            if table == "[hooks]" && (key == "state" || key.hasPrefix("state.") || key.hasPrefix("state ")) { return true }
         }
         return false
     }

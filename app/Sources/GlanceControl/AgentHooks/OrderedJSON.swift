@@ -155,7 +155,8 @@ public indirect enum OrderedJSON: Equatable {
                             i += 6
                         }
                         out += Array(String(Character(Unicode.Scalar(code) ?? "\u{FFFD}")).utf8)
-                    default: out.append(e)
+                    case UInt8(ascii: "\""), UInt8(ascii: "\\"), UInt8(ascii: "/"): out.append(e)
+                    default: throw fail("bad escape")
                     }
                     i += 1
                     continue

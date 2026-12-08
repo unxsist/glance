@@ -1,0 +1,285 @@
+import Foundation
+import GlanceCockpit
+import GlanceControl
+import GlanceCore
+import XCTest
+
+@testable import GlanceRuntime
+
+
+/// The hook path end to end: a real engine with its control server and a
+/// virtual board, `HookRunner` doing exactly what `glancectl hook` does, and
+/// taps on the board. Every way it can end, and how long that takes.
+final class AgentHookRoundTripTests: XCTestCase {
+    var dir: URL!
+    var engine: GlanceEngine!
+    var client: ControlClient!
+    var board: String!
+
+    let attended = ["CLAUDE_CODE_SESSION_ATTENDED": "1", "CLAUDE_CODE_ENTRYPOINT": "cli"]
+
+    override func setUpWithError() throws {
+        dir = temporaryDirectory("glance-hooks")
+        try startEngine(withBoard: true)
+    }
+
+    override func tearDown() {
+        engine?.stop()
+        engine = nil
+        try? FileManager.default.removeItem(at: dir)
+    }
+
+    func startEngine(withBoard: Bool) throws {
+        var options = testOptions(dir)
+        options.controlServer = true
+        options.controlPort = 0
+        options.controlToken = "hook-test-token"
+        options.controlConfigURL = dir.appendingPathComponent("control.json")
+        let e = GlanceEngine(options: options)
+        e.start()
+        engine = e
+        if withBoard {
+            board = e.addVirtualBoard(name: "Desk")
+            XCTAssertTrue(eventually { e.board(self.board)?.status == .live })
+        }
+        let port = try XCTUnwrap(e.controlServerStatus.url.flatMap { URL(string: $0)?.port })
+        client = ControlClient(host: "127.0.0.1", port: UInt16(port), token: "hook-test-token", timeout: 20)
+    }
+
+    // Payloads as Claude Code 2.1.337 and Codex 0.174.0 send them (trimmed).
+    func claude(_ event: String, session: String = "cc-1", _ extra: [String: ControlJSON] = [:]) -> Data {
+        var p: [String: ControlJSON] = ["session_id": .string(session), "cwd": "/home/dev/proj", "hook_event_name": .string(event), "permission_mode": "default"]
+        p.merge(extra) { $1 }
+        return Data(ControlJSON.object(p).serialized().utf8)
+    }
+
+    func bashPermission(_ command: String, session: String = "cc-1") -> Data {
+        claude("PermissionRequest", session: session, ["tool_name": "Bash", "tool_input": ["command": .string(command), "description": "run it"]])
+    }
+
+    func codex(_ event: String, _ extra: [String: ControlJSON] = [:]) -> Data {
+        var p: [String: ControlJSON] = ["session_id": "cx-1", "cwd": "/home/dev/cproj", "hook_event_name": .string(event), "model": "gpt-6-luna", "turn_id": "t1"]
+        p.merge(extra) { $1 }
+        return Data(ControlJSON.object(p).serialized().utf8)
+    }
+
+    func runner(_ adapter: HookAdapter, env: [String: String]? = nil) -> HookRunner {
+        let client = self.client!
+        return HookRunner(adapter: adapter, environment: env ?? attended, connect: { client })
+    }
+
+    /// Runs the hook in the background, as the agent would.
+    func start(_ runner: HookRunner, _ input: Data) -> (XCTestExpectation, Locked<HookRunner.Result?>) {
+        let done = expectation(description: "hook returns")
+        let box = Locked<HookRunner.Result?>(nil)
+        DispatchQueue.global().async {
+            let r = runner.run(input: input)
+            box.mutate { $0 = r }
+            done.fulfill()
+        }
+        return (done, box)
+    }
+
+    var store: CockpitStore { engine.cockpit }
+
+    func pendingPermission(_ host: String = "claude") -> PendingPermission? {
+        store.state.attention.compactMap { item -> PendingPermission? in
+            if case .permission(let p) = item, p.session.host == host { return p }
+            return nil
+        }.first
+    }
+
+    // MARK: Decisions
+
+    func testAllowByTappingTheBoard() throws {
+        XCTAssertEqual(runner(ClaudeHook()).run(input: claude("UserPromptSubmit", ["prompt": "clean up"])).outcome, "reported")
+        let (done, result) = start(runner(ClaudeHook()), bashPermission("rm -rf build"))
+        XCTAssertTrue(eventually { self.pendingPermission() != nil }, "the request reached the board")
+        XCTAssertTrue(eventually { self.engine.board(self.board)?.attention == 1 })
+
+        // The attention marker opens the request; ALLOW is the first answer.
+        engine.tap(board, at: Point(Display.width - 20, 12))
+        Thread.sleep(forTimeInterval: 0.4)
+        engine.tap(board, at: Point(118, 212))
+        wait(for: [done], timeout: 10)
+        let out = try XCTUnwrap(result.current)
+        XCTAssertEqual(out.outcome, "decided: allow")
+        let json = try ControlJSON.parse(out.stdout)
+        XCTAssertEqual(json["hookSpecificOutput"]?["decision"]?["behavior"]?.string, "allow")
+        XCTAssertNil(pendingPermission())
+    }
+
+    func testDenyByTappingTheBoardForCodex() throws {
+        let (done, result) = start(runner(CodexHook(), env: [:]), codex("PermissionRequest", ["tool_name": "Bash", "tool_input": ["command": "rm notes.txt"]]))
+        XCTAssertTrue(eventually { self.pendingPermission("codex") != nil })
+        XCTAssertEqual(pendingPermission("codex")?.options, [.once, .reject], "no ALWAYS for Codex")
+        XCTAssertTrue(eventually { self.engine.board(self.board)?.attention == 1 })
+        engine.tap(board, at: Point(Display.width - 20, 12))
+        Thread.sleep(forTimeInterval: 0.4)
+        engine.tap(board, at: Point(250, 212))
+        wait(for: [done], timeout: 10)
+        let out = try XCTUnwrap(result.current)
+        XCTAssertEqual(out.outcome, "decided: deny")
+        XCTAssertEqual(try ControlJSON.parse(out.stdout)["hookSpecificOutput"]?["decision"]?["behavior"]?.string, "deny")
+    }
+
+    func testQuestionAnsweredOnTheBoard() async throws {
+        let input = claude("PermissionRequest", ["tool_name": "AskUserQuestion", "tool_input": ["questions": [[
+            "question": "Which color?", "header": "Color", "multiSelect": false,
+            "options": [["label": "Red", "description": "warm"], ["label": "Blue", "description": "cool"]],
+        ]]]])
+        let (done, result) = start(runner(ClaudeHook()), input)
+        XCTAssertTrue(eventually { self.store.state.attention.count == 1 })
+        guard case .question(let question)? = store.state.attention.first else { return XCTFail("no question") }
+        try await store.answer(question, choosing: ["Blue"])
+        await fulfillment(of: [done], timeout: 10)
+        let out = try XCTUnwrap(result.current)
+        let decision = try XCTUnwrap(try ControlJSON.parse(out.stdout)["hookSpecificOutput"]?["decision"])
+        XCTAssertEqual(decision["behavior"]?.string, "allow")
+        XCTAssertEqual(decision["updatedInput"]?["answers"]?["Which color?"]?.string, "Blue")
+    }
+
+    // MARK: Every way it can fail: the agent's own prompt stays in charge
+
+    func testNobodyTapsInTime() throws {
+        let started = Date()
+        let out = runner(ClaudeHook(), env: attended.merging(["GLANCE_HOOK_WAIT": "1"]) { $1 }).run(input: bashPermission("make"))
+        XCTAssertEqual(out.stdout, "")
+        // Our window and the engine's expiry are the same second; either may close it.
+        XCTAssertTrue(["timed out", "no decision: expired"].contains(out.outcome), out.outcome)
+        XCTAssertLessThan(Date().timeIntervalSince(started), 3)
+        XCTAssertNil(pendingPermission(), "taken off the board")
+        XCTAssertEqual(store.state.session(SessionRef(host: "claude", id: "cc-1"))?.waitingFor, "approve in terminal")
+    }
+
+    func testAnsweredInTheTerminal() throws {
+        let hook = runner(ClaudeHook())
+        let (done, result) = start(hook, bashPermission("make"))
+        XCTAssertTrue(eventually { self.pendingPermission() != nil })
+        // The user picks "Yes" in Claude Code: the tool runs and reports.
+        _ = runner(ClaudeHook()).run(input: claude("PostToolUse", ["tool_name": "Bash", "tool_input": ["command": "make", "description": "run it"], "tool_response": "ok"]))
+        wait(for: [done], timeout: 5)
+        XCTAssertEqual(result.current?.stdout, "")
+        XCTAssertEqual(result.current?.outcome, "no decision: withdrawn")
+        XCTAssertNil(pendingPermission())
+    }
+
+    func testTheAgentKillsTheHook() throws {
+        let hook = runner(ClaudeHook())
+        let (done, result) = start(hook, bashPermission("make"))
+        XCTAssertTrue(eventually { self.pendingPermission() != nil })
+        XCTAssertTrue(hook.abandon(), "what the SIGTERM handler does")
+        wait(for: [done], timeout: 5)
+        XCTAssertEqual(result.current?.stdout, "")
+        XCTAssertNil(pendingPermission())
+        let session = try XCTUnwrap(store.state.session(SessionRef(host: "claude", id: "cc-1")))
+        XCTAssertFalse(session.isRunning, "Esc in Claude Code ended the turn")
+        XCTAssertNil(session.waitingFor)
+    }
+
+    func testTheEngineStopsWhileTheHookWaits() throws {
+        let (done, result) = start(runner(ClaudeHook()), bashPermission("make"))
+        XCTAssertTrue(eventually { self.pendingPermission() != nil })
+        let stopped = Date()
+        engine.stop()
+        wait(for: [done], timeout: 5)
+        XCTAssertLessThan(Date().timeIntervalSince(stopped), 3)
+        XCTAssertEqual(result.current?.stdout, "")
+    }
+
+    func testNoBoardShowsTheCockpit() throws {
+        engine.stop()
+        dir = temporaryDirectory("glance-hooks")  // the old config remembers the board
+        try startEngine(withBoard: false)
+        let started = Date()
+        let out = runner(ClaudeHook()).run(input: bashPermission("make"))
+        XCTAssertEqual(out.stdout, "")
+        XCTAssertEqual(out.outcome, "no board: unseen")
+        XCTAssertLessThan(Date().timeIntervalSince(started), 1, "no waiting when nobody can tap")
+        XCTAssertEqual(store.state.session(SessionRef(host: "claude", id: "cc-1"))?.status, .needsYou)
+    }
+
+    func testEngineDownBadTokenAndJunk() throws {
+        // Wrong token: the server refuses; no decision.
+        let port = client.http.port
+        let bad = HookRunner(adapter: ClaudeHook(), environment: attended, connect: { ControlClient(host: "127.0.0.1", port: port, token: "wrong", timeout: 5) })
+        XCTAssertEqual(bad.run(input: bashPermission("make")).stdout, "")
+        XCTAssertNil(pendingPermission())
+
+        for junk in ["", "{", "[]", #"{"hook_event_name":"PermissionRequest"}"#, #"{"session_id":7,"hook_event_name":"PermissionRequest"}"#] {
+            let out = runner(ClaudeHook()).run(input: Data(junk.utf8))
+            XCTAssertEqual(out.stdout, "", junk)
+        }
+
+        engine.stop()
+        Thread.sleep(forTimeInterval: 0.5)  // the listener closes within 150 ms
+        let started = Date()
+        let down = runner(ClaudeHook()).run(input: bashPermission("make"))
+        XCTAssertEqual(down.stdout, "")
+        XCTAssertTrue(down.outcome.hasPrefix("engine unreachable"), down.outcome)
+        XCTAssertLessThan(Date().timeIntervalSince(started), 1)
+    }
+
+    // MARK: The HTTP API for other agents
+
+    func testGenericHTTPInterface() throws {
+        let reply = try client.call("POST", "/v1/agents/report", [
+            "agent": "aider", "session": "a-1", "event": "tool", "directory": "/home/dev/site",
+            "title": "Tidy CSS", "tool": ["name": "edit", "input": ["filePath": "/home/dev/site/main.css"]], "cost": 0.03,
+        ])
+        XCTAssertEqual(reply["status"]?.string, "ok")
+        XCTAssertEqual(reply["host"]?.string, "aider")
+        let list = try client.call("GET", "/v1/agents/sessions")
+        let row = try XCTUnwrap(list["sessions"]?.array?.first { $0["session"]?.string == "a-1" })
+        XCTAssertEqual(row["title"]?.string, "Tidy CSS")
+        XCTAssertEqual(row["status"]?.string, "running")
+
+        // Ask, poll, answer from the store, poll again.
+        let ask = try client.call("POST", "/v1/agents/report", [
+            "agent": "aider", "session": "a-1", "event": "permission", "wait": true, "timeout": 30,
+            "permission": ["action": "bash", "detail": "npm publish"],
+        ])
+        XCTAssertEqual(ask["status"]?.string, "pending")
+        let id = try XCTUnwrap(ask["request"]?.string)
+        XCTAssertEqual(try client.call("GET", "/v1/agents/requests/\(id)?wait=0")["status"]?.string, "pending")
+        let permission = try XCTUnwrap(pendingPermission("aider"))
+        let answered = expectation(description: "answered")
+        let store = self.store
+        Task {
+            try await store.reply(to: permission, .once)
+            answered.fulfill()
+        }
+        wait(for: [answered], timeout: 5)
+        XCTAssertEqual(try client.call("GET", "/v1/agents/requests/\(id)?wait=5")["status"]?.string, "allow")
+
+        // Without the token: refused.
+        let anonymous = ControlClient(host: "127.0.0.1", port: client.http.port, token: "", timeout: 5)
+        XCTAssertThrowsError(try anonymous.call("POST", "/v1/agents/report", ["agent": "x", "session": "y"]))
+        // Malformed reports are refused without side effects.
+        XCTAssertThrowsError(try client.call("POST", "/v1/agents/report", ["session": "no-agent"]))
+
+        XCTAssertNoThrow(try client.call("DELETE", "/v1/agents/sessions/aider/a-1"))
+        XCTAssertNil(store.state.session(SessionRef(host: "aider", id: "a-1")))
+    }
+
+    func testManyHooksAtOnce() throws {
+        // Right after installing, every running session fires at once.
+        let group = DispatchGroup()
+        let failures = Locked(0)
+        let client = self.client!
+        let started = Date()
+        for i in 0..<64 {
+            group.enter()
+            DispatchQueue.global().async {
+                let r = HookRunner(adapter: ClaudeHook(), environment: self.attended, connect: { client })
+                let out = r.run(input: self.claude("PreToolUse", session: "storm-\(i)", ["tool_name": "Read", "tool_input": ["file_path": "/x"]]))
+                if out.outcome != "reported" { failures.mutate { $0 += 1 } }
+                group.leave()
+            }
+        }
+        XCTAssertEqual(group.wait(timeout: .now() + 20), .success)
+        XCTAssertEqual(failures.current, 0)
+        XCTAssertLessThan(Date().timeIntervalSince(started), 10)
+        XCTAssertEqual(engine.agents.sessions.count, 64)
+    }
+}
