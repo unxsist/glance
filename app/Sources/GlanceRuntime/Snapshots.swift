@@ -63,6 +63,10 @@ public struct LinkStatistics: Equatable, Sendable {
     /// Faster-line switches that held, and attempts that fell back.
     public var speedSwitches = 0
     public var speedFallbacks = 0
+    /// Page slides the board's panel scrolled itself (firmware 0.5+), and
+    /// the steps they took together.
+    public var slides = 0
+    public var slideSteps = 0
     /// Bytes sent as JPEG, of `bytesSent`'s DRAW data.
     public var jpegBytes = 0
     public init() {}

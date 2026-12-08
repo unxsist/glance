@@ -541,6 +541,15 @@ public final class GlanceEngine: @unchecked Sendable {
             guard let self, let c else { return }
             self.attentionTapped(c)
         }
+        c.deck.onSlide = { [weak self, weak c] direction in
+            // A board that scrolls its own panel slides the page in itself
+            // (docs/protocol.md 5.1). A wall moves its boards together and
+            // keeps the slide the host renders.
+            guard let self, let c, let session = c.link?.session, session.canSlide,
+                  !self.wallOwnsFrame(c.id), self.wallState.settings?.boardIDs.contains(c.id) != true else { return false }
+            c.pendingSlide = direction
+            return true
+        }
         rebuildDeck(c)
         updateAttention(c)
         c.render(time: time, date: now)
@@ -605,7 +614,25 @@ public final class GlanceEngine: @unchecked Sendable {
             let who = link?.board?.name ?? link?.portPath ?? "board"
             self.log("[\(who)] \(line)")
         }
-        session.nextFrame = { [weak link] _ in link?.board?.takeUnsentFrame() }
+        session.nextFrame = { [weak self, weak link] _ in
+            guard let c = link?.board else { return nil }
+            // Render when the line is free, not when the timer last fired:
+            // the frame that goes out is as new as it can be, and a busy
+            // line gets every frame the deck can make instead of the last
+            // one a 20 ms timer happened to leave.
+            self?.renderForLink(c)
+            return c.takeUnsentFrame()
+        }
+        session.onSlideFrame = { [weak self, weak link] picture in
+            guard let self, let c = link?.board, c.slideFrame != nil else { return }
+            c.slideFrame = picture
+            self.publishFrame(c)
+        }
+        session.onSlideEnd = { [weak self, weak link] in
+            guard let self, let c = link?.board, c.slideFrame != nil else { return }
+            c.slideFrame = nil
+            self.publishFrame(c)
+        }
         attachWireless(link)
         return link
     }
@@ -676,6 +703,8 @@ public final class GlanceEngine: @unchecked Sendable {
         let before = c.deck.current?.id
         c.deck.handle(event)
         if c.deck.current?.id != before { emit(.boards) }
+        // Answer the finger now, not at the next timer tick.
+        c.link?.session.pump()
     }
 
     private func handleButton(_ c: BoardController, _ button: UInt8, _ event: Packet.ButtonEvent) {
@@ -754,11 +783,19 @@ public final class GlanceEngine: @unchecked Sendable {
         let wallDriven = wallTick(t, date)
         for c in controllers.values where !wallDriven.contains(c.id) && c.renderIfNeeded(time: t, date: date) {
             publishFrame(c)
+            c.link?.session.pump()
         }
     }
 
+    /// For a session whose line is free: renders the board's deck if it has
+    /// something new. A board the wall draws gets its frames from there.
+    private func renderForLink(_ c: BoardController) {
+        guard !wallOwnsFrame(c.id) else { return }
+        if c.renderIfNeeded(time: time, date: now) { publishFrame(c) }
+    }
+
     func publishFrame(_ c: BoardController) {
-        guard let frame = c.latestFrame else { return }
+        guard let frame = c.shownFrame else { return }
         lock.lock()
         frames[c.id] = frame
         lock.unlock()
@@ -989,7 +1026,7 @@ public final class GlanceEngine: @unchecked Sendable {
         if options.logRequests { o.log = { [weak self] in self?.log("api: \($0)") } }
         var studioRoutes: (@Sendable (HTTPRequest, Bool) -> HTTPResponse?)?
         if let studio { studioRoutes = { [weak studio] request, authorized in studio?.route(request, authorized: authorized) } }
-        o.routes = wallRoutes(then: agentRoutes(then: wirelessRoutes(then: makeRoutes(then: studioRoutes))))
+        o.routes = wallRoutes(then: panelRoutes(then: agentRoutes(then: wirelessRoutes(then: makeRoutes(then: studioRoutes)))))
         let s = ControlServer(center: control, options: o)
         do {
             try s.start()

@@ -139,6 +139,11 @@ public final class Deck {
     /// nothing on its own). Return true when it was used (a wall of boards
     /// moves to its next page this way); false lets the page have it.
     public var onEdgeSwipe: ((Direction) -> Bool)?
+    /// A page change that slides sideways is about to start. Return true to
+    /// take the slide over (a board whose panel scrolls the new page in by
+    /// itself): the deck then draws the new page at once, with no
+    /// transition of its own.
+    public var onSlide: ((Direction) -> Bool)?
     /// Draw the page dots and the "needs you" marker (a wall draws its own).
     public var showsOverlays = true
 
@@ -147,6 +152,15 @@ public final class Deck {
     private var lastDraw = -Double.infinity
     private var transition: (from: Int, direction: Direction, start: Double)?
     private static let transitionTime = 0.22
+    /// Seconds from rendering a frame of a transition to that frame being
+    /// on the screen (a board's line carries a whole screen in 60 to 160
+    /// ms). The transition is drawn that far ahead, so each frame shows
+    /// where the slide is when it lands, not where it was when the frame
+    /// was made: the slide ends on time instead of a frame late, and its
+    /// first frame is not spent on a few pixels of movement. At most
+    /// `maximumLead`, which leaves room for a frame before the last.
+    public var transitionLead = 0.0
+    public static let maximumLead = 0.13
     static let attentionRect = Rect(Display.width - 44, 0, 44, 30)
 
     public init(screens: [Screen], theme: Theme = .neon, assets: Assets = .shared) {
@@ -185,7 +199,14 @@ public final class Deck {
 
     private func go(to target: Int, direction: Direction, time: Double?) {
         guard target != index, screens.indices.contains(target) else { return }
-        if let time { transition = (index, direction, time) }
+        if let time {
+            let sideways = direction == .left || direction == .right
+            if sideways, onSlide?(direction) == true {
+                transition = nil
+            } else {
+                transition = (index, direction, time)
+            }
+        }
         index = target
         dirty = true
     }
@@ -231,9 +252,10 @@ public final class Deck {
         if let gesture = recognizer.tick(now: time) { _ = dispatch(gesture, time: time) }
         let context = RenderContext(time: time, date: date, theme: theme, assets: assets, attention: attention)
 
-        if let t = transition, time - t.start < Deck.transitionTime, screens.indices.contains(t.from) {
+        let lead = max(0, min(Deck.maximumLead, transitionLead))
+        if let t = transition, time + lead - t.start < Deck.transitionTime, screens.indices.contains(t.from) {
             // Ease-out slide: the old page leaves as the new one follows it in.
-            let progress = (time - t.start) / Deck.transitionTime
+            let progress = max(0, time + lead - t.start) / Deck.transitionTime
             let eased = 1 - (1 - progress) * (1 - progress)
             let shift = Int(Double(canvas.width) * eased) * (t.direction == .left ? -1 : 1)
             let old = Canvas(width: canvas.width, height: canvas.height)

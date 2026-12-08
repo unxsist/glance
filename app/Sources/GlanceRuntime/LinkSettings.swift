@@ -5,7 +5,7 @@ import GlanceProtocol
 
 /// How frames travel to boards, from the config's `link` object:
 ///
-///     "link": { "jpeg": true, "deflate": true, "fasterLine": true }
+///     "link": { "jpeg": true, "deflate": true, "fasterLine": true, "slide": true }
 ///
 /// All apply to each board's next connection.
 public struct LinkSettings: Equatable, Sendable {
@@ -22,6 +22,11 @@ public struct LinkSettings: Equatable, Sendable {
     /// port is not tried there again while the program runs. See
     /// docs/serial.md ("A faster line").
     public var fasterLine = true
+    /// Let boards that can (firmware 0.5+) scroll a sideways page change on
+    /// the panel itself: 25 to 30 positions in a quarter of a second
+    /// instead of the two or three whole screens the line carries. `false`
+    /// keeps the slide the host renders. See docs/protocol.md, section 5.1.
+    public var slide = true
 
     public init() {}
 
@@ -29,9 +34,12 @@ public struct LinkSettings: Equatable, Sendable {
         if let j = json["jpeg"]?.bool { jpeg = j }
         if let d = json["deflate"]?.bool { deflate = d }
         if let f = json["fasterLine"]?.bool { fasterLine = f }
+        if let s = json["slide"]?.bool { slide = s }
     }
 
-    var json: JSONValue { .object(["jpeg": .bool(jpeg), "deflate": .bool(deflate), "fasterLine": .bool(fasterLine)]) }
+    var json: JSONValue {
+        .object(["jpeg": .bool(jpeg), "deflate": .bool(deflate), "fasterLine": .bool(fasterLine), "slide": .bool(slide)])
+    }
 
     /// Rates `BoardSession.fasterRates` gets with `fasterLine` on.
     public static let fasterRates = [2_000_000, 1_500_000]
@@ -43,5 +51,6 @@ extension BoardSession {
         allowJPEG = settings.jpeg
         allowDeflate = settings.deflate
         fasterRates = settings.fasterLine ? LinkSettings.fasterRates : []
+        allowSlide = settings.slide
     }
 }

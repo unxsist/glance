@@ -73,6 +73,11 @@ final class BoardController {
     var info: GlanceProtocol.BoardInfo?
 
     var latestFrame: Bitmap?
+    /// A sideways page change the board's panel will scroll itself: its
+    /// direction, from the swipe until the new page has been rendered.
+    var pendingSlide: Direction?
+    /// While the panel scrolls a page in: what it shows now, for mirrors.
+    var slideFrame: Bitmap?
     var frameVersion = 0
     var sentVersion = -1
     var light: Int?
@@ -118,10 +123,25 @@ final class BoardController {
 
     func render(time: Double, date: Date) {
         let canvas = Canvas(width: Display.width, height: Display.height)
+        deck.transitionLead = link?.session.largeFrameSeconds ?? 0
         deck.render(into: canvas, time: time, date: date)
+        let shown = latestFrame
         latestFrame = canvas.bitmap
         frameVersion += 1
+        guard let direction = pendingSlide else { return }
+        pendingSlide = nil
+        // The deck drew the new page without a transition: the session
+        // slides to it. Frames rendered meanwhile wait until it is there.
+        slideFrame = slideFrame ?? shown
+        if link?.session.slide(to: canvas.bitmap, direction: direction) == true {
+            sentVersion = frameVersion
+        } else {
+            slideFrame = nil
+        }
     }
+
+    /// What mirrors show: the slide in progress, else the latest frame.
+    var shownFrame: Bitmap? { slideFrame ?? latestFrame }
 
     /// For the session: the newest frame not yet handed over, else nil.
     func takeUnsentFrame() -> Bitmap? {

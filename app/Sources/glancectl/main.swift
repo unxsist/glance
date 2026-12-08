@@ -34,6 +34,8 @@ let usage = """
       tap X Y [--long]                     inject a touch, as if the board was tapped
       swipe up|down|left|right             inject a swipe
       dismiss ID | clear                   remove one card | all cards
+      panel-clock MHZ|default              experiment: the panel's SPI clock, 10..80 MHz (docs/serial.md);
+                                           the board keeps it; `default` (40) undoes it, garbled picture or not
       serve --sim [--boards N] [--port P] [--lan] [--demo] [--config PATH] [--token T]
                                            run the control API on virtual boards (no Mac app needed)
       mcp                                  Model Context Protocol server on stdio, for agents
@@ -287,6 +289,17 @@ case "swipe":
     let r = call("POST", "/v1/boards/\(ControlClient.escape(boardOption ?? "default"))/touch",
                  ["gesture": "swipe", "direction": .string(direction), "x": 160, "y": 120])
     print("swipe \(direction); page \(r["page"]?.string ?? "-")")
+
+case "panel-clock":
+    let value = positional("MHZ")
+    finishArgs()
+    var mhz: JSONValue = .null
+    if value != "default" {
+        guard let n = Int(value), (10...80).contains(n) else { fail("panel-clock takes 10..80 (MHz) or default") }
+        mhz = JSONValue(n)
+    }
+    let r = call("POST", "/v1/boards/\(ControlClient.escape(boardOption ?? "default"))/panel-clock", ["mhz": mhz])
+    print("panel clock of \(r["board"]?.string ?? "-"): \(r["mhz"]?.int.map { "\($0) MHz" } ?? "default (40 MHz)")")
 
 case "dismiss":
     let id = positional("ID")

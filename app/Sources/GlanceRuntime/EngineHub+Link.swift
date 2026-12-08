@@ -9,6 +9,8 @@ extension LinkStatistics {
         speedSwitches = session.stats.speedSwitches
         speedFallbacks = session.stats.speedFallbacks
         jpegBytes = session.encoder.stats.jpegBytes
+        slides = session.stats.slides
+        slideSteps = session.stats.slideSteps
     }
 }
 import GlanceControl
