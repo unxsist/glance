@@ -559,7 +559,11 @@ extension GlanceEngine {
     /// coordinates; while arranging, every touch is a tap on the arrange
     /// page. Returns true when the wall used the touch.
     func wallHandleTouch(_ c: BoardController, _ event: TouchEvent) -> Bool {
-        if wallState.members[c.id] != nil { wallState.members[c.id]?.lastTouch = event.time }
+        // A board of the wall is remembered from its first touch, also one that
+        // lands before the wall's first tick has hooked it up.
+        if wallState.settings?.boardIDs.contains(c.id) == true {
+            wallState.members[c.id, default: WallState.Member()].lastTouch = event.time
+        }
         if wallState.arranging != nil || event.time < wallState.identifyUntil {
             arrangeTouch(c, event)
             return true
