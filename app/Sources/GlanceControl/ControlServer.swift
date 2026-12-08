@@ -128,7 +128,7 @@ public final class ControlServer {
                 log?("\(request.remote) \(request.method) \(request.path) -> \(response.status)")
                 return response
             }
-            let response = ControlServer.authorize(request, token: token) ?? center.handle(request)
+            let response = ControlServer.authorize(request, token: token) ?? center.handleMedia(request) ?? center.handle(request)
             log?("\(request.remote) \(request.method) \(request.path) -> \(response.status)")
             return response
         }

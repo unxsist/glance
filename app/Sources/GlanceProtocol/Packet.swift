@@ -14,6 +14,7 @@ public enum MessageType {
     public static let config: UInt8 = 0x09
     public static let reboot: UInt8 = 0x0A
     public static let bye: UInt8 = 0x0B
+    public static let speed: UInt8 = 0x0C
 
     public static let info: UInt8 = 0x81
     public static let ack: UInt8 = 0x82
@@ -21,6 +22,7 @@ public enum MessageType {
     public static let button: UInt8 = 0x84
     public static let light: UInt8 = 0x85
     public static let log: UInt8 = 0x86
+    public static let speedReply: UInt8 = 0x87
 }
 
 /// Pixel encoding of a DRAW packet.
@@ -100,6 +102,9 @@ public struct BoardInfo: Equatable, Sendable {
     public var resetReason: UInt8 = 0
     public var uptimeMs: UInt32 = 0
     public var freeHeap: UInt32 = 0
+    /// Fastest line rate the board may be switched to with SPEED; 0 when it
+    /// cannot switch (firmware before 0.2, whose INFO ends before this field).
+    public var maxBaud: UInt32 = 0
 
     public init() {}
 
@@ -129,6 +134,7 @@ public struct BoardInfo: Equatable, Sendable {
         w.u32(panelID)
         w.u8(resetReason); w.u8(0)
         w.u32(uptimeMs); w.u32(freeHeap)
+        if maxBaud != 0 { w.u32(maxBaud) }
         return w.bytes
     }
 
@@ -151,6 +157,7 @@ public struct BoardInfo: Equatable, Sendable {
         resetReason = reset
         uptimeMs = uptime
         freeHeap = heap
+        maxBaud = r.u32() ?? 0
     }
 }
 
@@ -232,6 +239,8 @@ public enum Packet: Equatable, Sendable {
     case config(key: UInt8, value: Int32)
     case reboot
     case bye
+    /// Asks the board to switch the line to `baud` (docs/protocol.md section 9).
+    case speed(baud: UInt32)
     // Device to host.
     case info(BoardInfo)
     case ack(seq: UInt16, errors: UInt16)
@@ -239,6 +248,9 @@ public enum Packet: Equatable, Sendable {
     case button(id: UInt8, event: ButtonEvent)
     case light(UInt16)
     case log(level: UInt8, text: String)
+    /// The answer to SPEED, sent at the old rate: status 0 means the board
+    /// switches now, 1 that it does not offer that rate.
+    case speedReply(baud: UInt32, status: UInt8)
     /// A type this version does not know. Receivers ignore it.
     case unknown(type: UInt8, payload: [UInt8])
 
@@ -259,6 +271,8 @@ public enum Packet: Equatable, Sendable {
         case .config: return MessageType.config
         case .reboot: return MessageType.reboot
         case .bye: return MessageType.bye
+        case .speed: return MessageType.speed
+        case .speedReply: return MessageType.speedReply
         case .info: return MessageType.info
         case .ack: return MessageType.ack
         case .touch: return MessageType.touch
@@ -286,6 +300,8 @@ public enum Packet: Equatable, Sendable {
             for v in [c.ax, c.bx, c.cx, c.ay, c.by, c.cy] { w.i32(v) }
         case .config(let key, let value): w.u8(key); w.i32(value)
         case .reboot, .bye: break
+        case .speed(let baud): w.u32(baud)
+        case .speedReply(let baud, let status): w.u32(baud); w.u8(status)
         case .info(let info): w.bytes = info.payload
         case .ack(let seq, let errors): w.u16(seq); w.u16(errors)
         case .touch(let phase, let x, let y, let rawX, let rawY):
@@ -353,6 +369,12 @@ public enum Packet: Equatable, Sendable {
             return .config(key: key, value: value)
         case MessageType.reboot: return .reboot
         case MessageType.bye: return .bye
+        case MessageType.speed:
+            guard let baud = r.u32() else { return nil }
+            return .speed(baud: baud)
+        case MessageType.speedReply:
+            guard let baud = r.u32(), let status = r.u8() else { return nil }
+            return .speedReply(baud: baud, status: status)
         case MessageType.info:
             return BoardInfo(payload: payload).map { .info($0) }
         case MessageType.ack:

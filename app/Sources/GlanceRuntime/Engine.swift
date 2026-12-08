@@ -546,6 +546,7 @@ public final class GlanceEngine: @unchecked Sendable {
 
     private func makeLink(_ source: BoardLink.Source, transport: ByteTransport) -> BoardLink {
         let session = BoardSession(transport: transport, queue: queue, clock: { [weak self] in self?.time ?? 0 })
+        session.apply(config.link)
         let link = BoardLink(source: source, transport: transport, session: session, openedAt: time)
         session.onInfo = { [weak self, weak link] info in
             guard let self, let link else { return }

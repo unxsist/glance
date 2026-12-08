@@ -54,6 +54,16 @@ extension ControlHub {
     public func pendingQuestionsChanged(_ board: String, count: Int) {}
 }
 
+/// Optional extras a hub can offer; the defaults say "not available".
+public protocol ControlHubLink: ControlHub {
+    /// What the board's panel holds now, as received over the link (JPEG
+    /// artefacts included); nil when that is not known (a real board).
+    func boardPixels(_ board: String) -> Bitmap?
+    /// Frames per second the link delivered to the board lately; nil when
+    /// the board is not connected.
+    func linkFramesPerSecond(_ board: String) -> Double?
+}
+
 /// Virtual boards held in memory: one `Deck` each, rendered on demand. Used by
 /// tests, by `glancectl serve --sim`, and by the app's demo mode.
 public final class InMemoryHub: ControlHub {

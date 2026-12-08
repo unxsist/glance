@@ -100,10 +100,11 @@ case "replay":
     print(board.stats.line)
 
 case "monitor":
-    guard let path = arguments.first else { fail("usage: glance-proto monitor PORT [--seconds N] [--screen ID]") }
+    guard let path = arguments.first else { fail("usage: glance-proto monitor PORT [--seconds N] [--screen ID] [--fast]") }
     let seconds = Double(option("--seconds") ?? "0") ?? 0
     let screenID = option("--screen")
-    Monitor.run(port: path, seconds: seconds, screenID: screenID)
+    let fast = arguments.contains("--fast")
+    Monitor.run(port: path, seconds: seconds, screenID: screenID, fast: fast)
 
 case "virtual":
     guard let path = arguments.first else { fail("usage: glance-proto virtual PORT") }
@@ -526,10 +527,11 @@ struct SplitMix {
 // MARK: - Talking to a real board
 
 /// A minimal POSIX serial port at 921600 8N1, for bring-up without the app.
-final class SerialPort: ByteTransport {
+final class SerialPort: BaudSwitchable {
     var onReceive: ((Data) -> Void)?
     var onClose: ((Error?) -> Void)?
     let fd: Int32
+    private(set) var baudRate = Wire.baudRate
     private var source: DispatchSourceRead?
 
     init(path: String, queue: DispatchQueue) throws {
@@ -561,6 +563,25 @@ final class SerialPort: ByteTransport {
         self.source = source
     }
 
+    /// 921600, 1500000 and 2000000 are standard rates on Linux; macOS takes
+    /// any rate through IOSSIOSPEED.
+    func setBaudRate(_ rate: Int) throws {
+        tcdrain(fd)
+        #if canImport(Glibc)
+        let codes: [Int: UInt32] = [921_600: B921600, 1_000_000: B1000000, 1_500_000: B1500000, 2_000_000: B2000000]
+        guard let code = codes[rate] else { throw POSIXError(.EINVAL) }
+        var t = termios()
+        tcgetattr(fd, &t)
+        cfsetispeed(&t, speed_t(code))
+        cfsetospeed(&t, speed_t(code))
+        guard tcsetattr(fd, TCSANOW, &t) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        #else
+        var speed = speed_t(rate)
+        guard ioctl(fd, 0x8004_5402, &speed) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        #endif
+        baudRate = rate
+    }
+
     func write(_ data: Data) {
         // Blocking writes are fine for a CLI; the kernel buffer drains at line rate.
         var offset = 0
@@ -584,13 +605,15 @@ func Glance_write(_ fd: Int32, _ p: UnsafeRawPointer?, _ n: Int) -> Int { write(
 func Glance_close(_ fd: Int32) { _ = close(fd) }
 
 enum Monitor {
-    static func run(port: String, seconds: Double, screenID: String?) {
+    static func run(port: String, seconds: Double, screenID: String?, fast: Bool = false) {
         let queue = DispatchQueue(label: "glance-proto.monitor")
         let serial: SerialPort
         do { serial = try SerialPort(path: port, queue: queue) } catch { fail("cannot open \(port): \(error)") }
         let start = ProcessInfo.processInfo.systemUptime
         let clock = { ProcessInfo.processInfo.systemUptime - start }
         let session = BoardSession(transport: serial, queue: queue, clock: clock)
+        // --fast: try 2 Mbaud then 1.5 Mbaud after the handshake (protocol.md section 9).
+        if fast { session.fasterRates = [2_000_000, 1_500_000] }
         let entry = screenID.flatMap(Gallery.entry)
         let deck = entry.map { Deck(screens: [$0.make()]) }
         var touches: [Point] = []
@@ -626,7 +649,7 @@ enum Monitor {
         if seconds > 0 {
             queue.asyncAfter(deadline: .now() + seconds) {
                 let s = session.stats
-                print("STATS frames \(s.framesSent) acks \(s.acks) full \(s.fullFrames) bytes \(s.bytesSent) timeouts \(s.timeouts) rx errors \(s.rxErrors) board errors \(s.boardErrors)")
+                print("STATS frames \(s.framesSent) acks \(s.acks) full \(s.fullFrames) bytes \(s.bytesSent) timeouts \(s.timeouts) rx errors \(s.rxErrors) board errors \(s.boardErrors) line \(session.lineRate) baud (switches \(s.speedSwitches), fallbacks \(s.speedFallbacks))")
                 session.close()
                 exit(s.acks > 0 ? 0 : 1)
             }
