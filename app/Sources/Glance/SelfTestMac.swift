@@ -81,7 +81,8 @@ extension SelfTest {
         let mine = #"{"permissions": {"allow": ["Bash(ls)"]}, "hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": "my-own-hook"}]}]}}"#
         try? Data(mine.utf8).write(to: claude)
         try? Data("model = \"gpt-5\"\n".utf8).write(to: dir.appendingPathComponent("codex/config.toml"))
-        for (agent, target) in [(HookInstaller.Agent.claude, claude.path), (.codex, dir.appendingPathComponent("codex").path)] {
+        for (agent, target) in [(HookInstaller.Agent.claude, claude.path), (.codex, dir.appendingPathComponent("codex").path),
+                                (.opencode, dir.appendingPathComponent("opencode").path)] {
             let installer = HookInstaller(agent: agent, executable: exe, target: target)
             do {
                 let plan = try installer.plan().filter(\.changed)

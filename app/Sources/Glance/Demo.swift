@@ -124,6 +124,7 @@ enum Demo {
         let hooks = dir.appendingPathComponent("agents")
         try? FileManager.default.createDirectory(at: hooks.appendingPathComponent("claude"), withIntermediateDirectories: true)
         try? FileManager.default.createDirectory(at: hooks.appendingPathComponent("codex"), withIntermediateDirectories: true)
+        try? FileManager.default.createDirectory(at: hooks.appendingPathComponent("opencode"), withIntermediateDirectories: true)
         let settings = hooks.appendingPathComponent("claude/settings.json")
         if !FileManager.default.fileExists(atPath: settings.path) {
             try? Data(claudeSettings.utf8).write(to: settings)
@@ -136,13 +137,24 @@ enum Demo {
         MakeAgentInfo(kind: .codex, path: "/opt/homebrew/bin/codex", version: "0.174.0"),
     ]
 
+    /// What the hooks panel shows as installed in the demo.
+    static let demoHookCLIs: [HookInstaller.Agent: HookCLI] = [
+        .claude: HookCLI(path: "/opt/homebrew/bin/claude", version: "2.1.339"),
+        .codex: HookCLI(path: "/opt/homebrew/bin/codex", version: "0.174.0"),
+        .opencode: HookCLI(path: "/opt/homebrew/bin/opencode", version: "2.4.5"),
+    ]
+
     /// The hook command the demo shows (the fixture settings are never run).
     static let hookExecutable = "/opt/homebrew/bin/glancectl"
 
     /// Where the hooks of each agent go in the demo.
     static func hookTarget(_ agent: HookInstaller.Agent) -> String? {
         guard let dir else { return nil }
-        return agent == .claude ? dir.appendingPathComponent("agents/claude/settings.json").path : dir.appendingPathComponent("agents/codex").path
+        switch agent {
+        case .claude: return dir.appendingPathComponent("agents/claude/settings.json").path
+        case .codex: return dir.appendingPathComponent("agents/codex").path
+        case .opencode: return dir.appendingPathComponent("agents/opencode").path
+        }
     }
 
     static func prepare(_ engine: GlanceEngine) {
@@ -247,6 +259,12 @@ enum Demo {
                     ("tokens", .object([("input", 18400), ("output", 2100), ("cumulative", true)]))])
         _ = report([("agent", "claude"), ("session", "demo-claude-2"), ("event", "start"), ("at", .number(now - 300)),
                     ("directory", "/Users/sam/code/glance"), ("model", "claude-opus-5.5"), ("title", "Tag the firmware release")])
+        // OpenCode in a plain terminal, as its plugin reports it.
+        _ = report([("agent", "opencode"), ("session", "demo-opencode-1"), ("event", "start"), ("at", .number(now - 380)),
+                    ("directory", "/Users/sam/code/storefront"), ("model", "anthropic/claude-sonnet-5"), ("title", "Wishlist on the product page")])
+        _ = report([("agent", "opencode"), ("session", "demo-opencode-1"), ("event", "tool"), ("at", .number(now - 5)),
+                    ("tool", .object([("name", "shell"), ("id", "call_41"), ("input", .object([("command", "npm run test -- wishlist")]))])),
+                    ("cost", .number(0.52)), ("tokens", .object([("input", 28400), ("output", 4300), ("cumulative", true)]))])
         let asked = report([("agent", "claude"), ("session", "demo-claude-2"), ("event", "permission"), ("at", .number(now - 12)),
                             ("permission", .object([("action", "Bash"), ("title", "Run a command"), ("detail", "git push origin v0.3.0"),
                                                     ("always", .array(["Bash(git push:*)"]))])),

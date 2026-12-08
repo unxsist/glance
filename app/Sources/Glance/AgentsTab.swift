@@ -178,7 +178,7 @@ private struct SessionsPanel: View {
             if sessions.isEmpty {
                 Text(model.summary.hosts.contains(where: \.isLive)
                      ? "No sessions yet. Start one in OpenCode, Claude Code or Codex and it shows up here and on the boards."
-                     : "No agents yet. OpenCode is found through its background service; Claude Code and Codex report once their hooks are in (on the right); other machines are paired on the right.")
+                     : "No agents yet. OpenCode is found through its background service; Claude Code, Codex and OpenCode in a plain terminal report once their hooks are in (on the right); other machines are paired on the right.")
                     .font(HUDFont.label(12)).foregroundStyle(palette.dim)
             }
             ForEach(sessions) { s in

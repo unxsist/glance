@@ -5,12 +5,13 @@ import GlanceRuntime
 import SwiftUI
 
 /// Claude Code and Codex report to Glance through hooks in their own
-/// settings. This shows which CLIs are installed, whether the hooks are in,
-/// and exactly what installing or removing would change, before it does.
+/// settings, OpenCode through a plugin file in its plugins folder. This
+/// shows which CLIs are installed, whether the hooks are in, and exactly
+/// what installing or removing would change, before it does.
 struct HooksPanel: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.palette) private var palette
-    @State private var agents: [MakeAgentInfo] = []
+    @State private var agents: [HookInstaller.Agent: HookCLI] = [:]
     @State private var status: [HookInstaller.Agent: HookState] = [:]
     @State private var preview: Preview?
     @State private var message: (ok: Bool, text: String)?
@@ -29,8 +30,8 @@ struct HooksPanel: View {
     }
 
     var body: some View {
-        HUDPanel(title: "Agent hooks", trailing: "Claude Code · Codex") {
-            Text("OpenCode reports by itself. Claude Code and Codex need a hook in their settings that tells Glance what they do and lets you allow requests from a board.")
+        HUDPanel(title: "Agent hooks", trailing: "Claude Code · Codex · OpenCode") {
+            Text("Claude Code and Codex need a hook in their settings, OpenCode a small plugin file, that tells Glance what they do and lets you allow requests from a board.")
                 .font(HUDFont.label(11)).foregroundStyle(palette.dim)
             ForEach(HookInstaller.Agent.allCases, id: \.self) { agent in
                 row(agent)
@@ -46,7 +47,7 @@ struct HooksPanel: View {
     }
 
     private func row(_ agent: HookInstaller.Agent) -> some View {
-        let cli = agents.first { $0.kind.rawValue == agent.rawValue }
+        let cli = agents[agent]
         let state = status[agent]
         return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
@@ -74,14 +75,16 @@ struct HooksPanel: View {
         .padding(.vertical, 2)
     }
 
-    private func label(_ cli: MakeAgentInfo?, _ state: HookState?) -> String {
+    private func label(_ cli: HookCLI?, _ state: HookState?) -> String {
         if state?.installed == true { return state?.current == true ? "hooks in" : "hooks outdated" }
         return cli?.installed == true ? "no hooks" : "not installed"
     }
 
     private func shortPath(_ path: String) -> String {
         // The demo writes throwaway copies; show where the real ones live.
-        if let dir = Demo.dir?.path, path.hasPrefix(dir) { return path.contains("claude") ? "~/.claude/settings.json" : "~/.codex" }
+        if let dir = Demo.dir?.path, path.hasPrefix(dir) {
+            return path.contains("claude") ? "~/.claude/settings.json" : path.contains("opencode") ? "~/.config/opencode/plugins/glance.js" : "~/.codex"
+        }
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         return path.hasPrefix(home) ? "~" + path.dropFirst(home.count) : path
     }
@@ -98,13 +101,13 @@ struct HooksPanel: View {
 
     private func refresh() {
         DispatchQueue.global(qos: .userInitiated).async {
-            let found = Demo.dir != nil ? Demo.demoAgents : MakeAgentInfo.detect()
+            let found = Demo.dir != nil ? Demo.demoHookCLIs : HookCLI.detectAll()
             var states: [HookInstaller.Agent: HookState] = [:]
             for agent in HookInstaller.Agent.allCases {
                 let i = HooksPanel.installer(agent)
                 let installed = i.isInstalled()
                 let current = installed && ((try? i.plan())?.allSatisfy { !$0.changed } ?? false)
-                states[agent] = HookState(installed: installed, current: current, target: i.target)
+                states[agent] = HookState(installed: installed, current: current, target: agent == .opencode ? i.place : i.target)
             }
             DispatchQueue.main.async {
                 agents = found
@@ -152,7 +155,7 @@ private struct PreviewBlock: View {
         VStack(alignment: .leading, spacing: 6) {
             Caption(text: preview.remove ? "Removing from \(preview.agent.displayName)" : "Adding to \(preview.agent.displayName)")
             ForEach(preview.changes, id: \.path) { change in
-                Text((change.path as NSString).lastPathComponent + (change.before == nil ? " (new file)" : ""))
+                Text((change.path as NSString).lastPathComponent + (change.delete ? " (removed)" : change.before == nil ? " (new file)" : ""))
                     .font(HUDFont.mono(10).bold()).foregroundStyle(palette.text)
                 ScrollView {
                     DiffText(diff: HookInstaller.diff(change.before, change.after))
@@ -162,7 +165,8 @@ private struct PreviewBlock: View {
                 .padding(8)
                 .background(SwiftUI.Color.black.opacity(0.35))
             }
-            Text("Your other settings stay as they are. A backup of each file is kept next to it.")
+            Text(preview.agent == .opencode ? "One file of Glance's own in OpenCode's plugins folder. Nothing else of OpenCode's is changed."
+                                            : "Your other settings stay as they are. A backup of each file is kept next to it.")
                 .font(HUDFont.label(10)).foregroundStyle(palette.dim)
             HStack {
                 Button(preview.remove ? "Remove" : "Install") { apply() }
