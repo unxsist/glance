@@ -1,0 +1,7 @@
+{
+  "bundle": {
+    "externalBin": ["binaries/glanced", "binaries/glancectl"],
+    "resources": { "../../app/Assets": "Assets" },
+    "macOS": { "signingIdentity": "-", "minimumSystemVersion": "13.0" }
+  }
+}

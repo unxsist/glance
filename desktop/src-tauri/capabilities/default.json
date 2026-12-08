@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "What the window and the tray popover may ask of the Rust side: the app's own commands, events and nothing else.",
+  "windows": ["main", "tray"],
+  "permissions": ["core:default"]
+}
