@@ -77,6 +77,11 @@ public enum AgentReducer {
             s.machine = sameMachine(machine, local) ? nil : machine
         }
         if let pid = r.pid, pid > 0 { s.processID = pid }
+        if let thread = r.t3Thread, !thread.isEmpty {
+            s.t3Thread = thread
+            s.via = T3Reducer.appName
+            T3Reducer.claim(thread: thread, in: &state)
+        }
         if let error = r.error, !error.isEmpty { s.lastError = error }
         if r.event != .end { s.ended = false }
 

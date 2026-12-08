@@ -210,6 +210,9 @@ public struct AgentReport: Codable, Equatable, Sendable {
     public var pid: Int32?
     /// The parent session, for subagents.
     public var parent: String?
+    /// The T3 Code thread the agent runs in (`T3CODE_THREAD_ID` in its
+    /// environment), so the cockpit shows it once: see `docs/t3.md`.
+    public var t3Thread: String?
 
     public var tool: Tool?
     /// Free text for the activity line.

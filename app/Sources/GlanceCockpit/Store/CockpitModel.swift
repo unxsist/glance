@@ -292,6 +292,12 @@ public struct CockpitSession: Equatable, Sendable, Identifiable {
     public var waitingFor: String?
     /// The session's process exited or it reported its end.
     public var ended = false
+    /// The app the agent runs inside, when that is not its own terminal:
+    /// `T3 Code` for a thread there. The agent itself stays in `kind`.
+    public var via: String?
+    /// The T3 Code thread this is, so a session that arrives both through
+    /// the agent's hooks and from T3 shows once.
+    public var t3Thread: String?
 
     /// The server reports it executing.
     public var isRunning = false
@@ -361,6 +367,8 @@ public struct CockpitSession: Equatable, Sendable, Identifiable {
     /// Last path component of the working directory.
     public var projectName: String {
         guard let directory, !directory.isEmpty else { return "?" }
+        // A session on a Windows machine reports `C:\code\orbit`.
+        if !directory.contains("/"), directory.contains("\\"), let last = directory.split(separator: "\\").last { return String(last) }
         let name = URL(fileURLWithPath: directory).lastPathComponent
         return name.isEmpty ? directory : name
     }

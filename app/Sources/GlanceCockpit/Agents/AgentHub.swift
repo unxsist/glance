@@ -103,6 +103,10 @@ public final class AgentHub: @unchecked Sendable {
     public var processAlive: @Sendable (Int32) -> Bool = { AgentHub.isAlive($0) }
     /// Log lines for the engine's log.
     public var log: (@Sendable (String) -> Void)?
+    /// The T3 Code source, when this hub's cockpit has one: its threads are
+    /// agent sessions too, read from T3 instead of reported by hooks. It is
+    /// stopped with the hub.
+    public var t3: T3Source?
 
     private let clock: @Sendable () -> Date
     private let cond = NSCondition()
@@ -164,6 +168,7 @@ public final class AgentHub: @unchecked Sendable {
         }
         cond.broadcast()
         cond.unlock()
+        t3?.stop()
     }
 
     // MARK: Reports
@@ -512,12 +517,13 @@ public final class AgentHub: @unchecked Sendable {
         return true
     }
 
-    /// Sessions this hub manages, in display order.
+    /// Sessions this hub manages, in display order, with T3 Code's threads.
     public var sessions: [CockpitSession] {
         cond.lock()
         let ours = Set(hosts.values)
         cond.unlock()
-        return store.state.orderedSessions.filter { ours.contains($0.host) }
+        let withT3 = t3 != nil
+        return store.state.orderedSessions.filter { ours.contains($0.host) || (withT3 && T3Reducer.isOwnHost($0.host)) }
     }
 
     // MARK: Helpers
