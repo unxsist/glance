@@ -56,6 +56,9 @@ public final class AgentHub: @unchecked Sendable {
         public var session: SessionRef
         /// The request the board now shows (a permission or question with `wait`).
         public var request: String?
+        /// `limits` when only plan limits were kept and `unlisted` when
+        /// nothing was (an `update` with `limits` for a session that is not
+        /// listed makes no row);
         /// `pending` with a request; `unseen` when a request was asked for but
         /// no board can show it (the reporter should not wait); `elsewhere`
         /// when the cockpit already follows this session through its OpenCode
@@ -186,9 +189,20 @@ public final class AgentHub: @unchecked Sendable {
         let wantsRequest = r.wait == true && ((r.event == .permission && r.permission != nil) || (r.event == .question && r.question?.questions.isEmpty == false))
         // Ask outside the lock: it may hop onto the engine's queue.
         let seen = wantsRequest ? (audience?() ?? true) : false
-        start()
         let now = clock()
         let at = r.at.map { Date(timeIntervalSince1970: $0) }.map { min($0, now.addingTimeInterval(5)) } ?? now
+        // Plan limits from a session nobody reported (a status line without
+        // hooks) or one that is over: keep the numbers, make no row and no host.
+        if let windows = r.limits, (r.event ?? .update) == .update, !isListed(r) {
+            if !windows.isEmpty {
+                store.update { state in
+                    state.revision += 1
+                    state.mergeLimits(windows, for: r.agent, at: at)
+                }
+            }
+            return ReportResult(session: SessionRef(host: r.agent.rawValue, id: r.session), request: nil, status: windows.isEmpty ? "unlisted" : "limits", expires: nil)
+        }
+        start()
         let host = hostID(for: r.agent)
         let ref = SessionRef(host: host, id: r.session)
 
@@ -262,6 +276,15 @@ public final class AgentHub: @unchecked Sendable {
         }
         let status = request != nil ? "pending" : (wantsRequest ? "unseen" : "ok")
         return ReportResult(session: ref, request: request, status: status, expires: expires)
+    }
+
+    /// Whether the report's session is one of ours and still open.
+    private func isListed(_ r: AgentReport) -> Bool {
+        cond.lock()
+        let host = hosts[r.agent.rawValue]
+        cond.unlock()
+        guard let host, let session = store.state.sessions[SessionRef(host: host, id: r.session)] else { return false }
+        return !session.ended
     }
 
     // MARK: OpenCode sessions followed twice

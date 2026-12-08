@@ -314,6 +314,8 @@ public struct CockpitSession: Equatable, Sendable, Identifiable {
 
     public var cost: Double = 0
     public var tokens = TokenUsage()
+    /// Percent of the context window in use, when the agent reports it.
+    public var contextPercent: Double?
     /// Estimated output tokens per bucket, for a throughput sparkline.
     public var tokenRate = RateSeries.tokenRate()
 
@@ -474,6 +476,8 @@ public struct CockpitState: Equatable, Sendable {
     public var costHistory = RateSeries.costBurn()
     /// Estimated output tokens per bucket across all sessions.
     public var tokenHistory = RateSeries.tokenRate()
+    /// Subscription plan limits per agent, as last reported (`PlanLimits`).
+    public var limits: [AgentKind: PlanLimits] = [:]
     /// Clock of the last update; sparklines read the series at this time.
     public var now: Date
     /// Increases on every change.

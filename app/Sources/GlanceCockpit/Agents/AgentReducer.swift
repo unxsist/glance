@@ -57,6 +57,14 @@ public enum AgentReducer {
         state.now = max(state.now, at)
         state.revision += 1
         let ref = SessionRef(host: host, id: r.session)
+        if let windows = r.limits {
+            state.mergeLimits(windows, for: r.agent, at: at)
+            // Limits are the account's, and the status line that sends them
+            // (an empty list when it has none) runs in sessions whose hooks
+            // may not be installed: such an update neither makes a row nor
+            // brings an ended one back.
+            if (r.event ?? .update) == .update, state.sessions[ref].map(\.ended) ?? true { return }
+        }
         var s = state.sessions[ref] ?? {
             var fresh = CockpitSession(ref: ref, createdAt: at)
             fresh.kind = r.agent
@@ -83,6 +91,7 @@ public enum AgentReducer {
             T3Reducer.claim(thread: thread, in: &state)
         }
         if let error = r.error, !error.isEmpty { s.lastError = error }
+        if let percent = r.contextPercent, percent.isFinite { s.contextPercent = max(0, min(100, percent)) }
         if r.event != .end { s.ended = false }
 
         // Is this report older than the run boundary it would cross? Hooks

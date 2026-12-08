@@ -229,6 +229,12 @@ public struct AgentReport: Codable, Equatable, Sendable {
     public var cost: Double?
     public var tokens: Tokens?
     public var usage: [Usage]?
+    /// The plan's limit windows as the agent reports them (Claude Code's
+    /// status line). They belong to the account, not the session: stored
+    /// per agent kind, they never change a session's status.
+    public var limits: [LimitWindow]?
+    /// Percent of the context window in use, 0 to 100.
+    public var contextPercent: Double?
 
     public var permission: Permission?
     public var question: Question?
