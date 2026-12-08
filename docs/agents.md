@@ -104,6 +104,16 @@ The rule is simple: **when in doubt, no decision.** "No decision" means the hook
 - **Malformed input or an unknown event:** ignored, no output.
 - **Stdout** holds only a decision, never anything else. This matters for Codex, which feeds the stdout of some hooks to the model. The exit code is always 0. Exit code 2 would mean "block" to both agents, so it is never used.
 - **The connection** is the engine's control API on localhost, with the bearer token from `control.json` (see [agent-api.md](agent-api.md)). Requests without the token are refused.
+- **Allow only what the board shows whole.** The command, path or URL is shown in full or the board offers only DENY and BACK, with TOO LONG HERE: ALLOW IT IN THE TERMINAL. The same goes for text with carriage returns, tabs, zero-width or bidi-override characters (shown as `?`). A board fits two to four short lines, so long commands are allowed in the terminal. Without this, an agent could pad a command with blank lines or spaces so the board showed `echo hello…` while ALLOW approved `curl … | sh` as well. ALWAYS is offered only when its whole rule fits too.
+
+### What this does not protect against
+
+"Only a tap decides" means a touch on a board, and the engine cannot tell a finger from these other sources of touches:
+- the studio;
+- `POST /v1/boards/{id}/touch`;
+- a wireless board that holds the board's key.
+
+So **anyone holding the control token can answer permission requests**. On one machine that means any program running as you: the token is in `control.json`, which you can read. That includes a command your agent runs, if the agent's own sandbox lets it reach `127.0.0.1` (this was not tested against real agents). A process that already runs as you could do the harm directly anyway, but an agent's sandbox can be weaker on network and reading than on running commands. If you rely on the agent's sandbox, deny it read access to `~/.config/glance/control.json` and connections to the control port. With `--lan`, anyone who can read the plain-HTTP traffic gets the token.
 
 Kill switches:
 - `GLANCE_HOOK_DISABLE=1` makes the hook do nothing.

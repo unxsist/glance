@@ -35,7 +35,7 @@ The Mac app runs the control server on `127.0.0.1:47474` and writes its address 
 {"host":"127.0.0.1","pid":4242,"port":47474,"token":"6f1c…","url":"http://127.0.0.1:47474"}
 ```
 
-`glancectl` on the same Mac reads that file, so nothing needs configuring. To reach the Mac from another machine on your LAN, the server must bind `0.0.0.0` (`ControlServer.Options.host`; `glancectl serve --sim --lan` does the same). The token still guards every request. Then give the client the host and token in either of these ways:
+`glancectl` on the same Mac reads that file, so nothing needs configuring. To reach the Mac from another machine on your LAN, the server must bind `0.0.0.0` (`ControlServer.Options.host`; `glancectl serve --sim --lan` does the same). The token still guards every request, but it travels in clear text over plain HTTP: anyone who can read your network traffic can take it and then do everything the token allows, including answering agents' permission requests and pressing deck keys that run commands. Open it only on a network you trust. Then give the client the host and token in either of these ways:
 
 ```sh
 glancectl --host mac.local:47474 --token 6f1c… notify "Hello"

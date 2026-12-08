@@ -92,6 +92,8 @@ Video: `glancectl --board wall play movie.mp4 --fill` asks the wall for its size
 
 Without a wall nothing of this happens: a single board, or boards that are not in a wall, behave exactly as before.
 
+**Who can answer.** A request that moves goes to any board in the wall, wireless boards included, and in span mode a touch on one board can land on a request drawn across another. Every board in a wall can therefore answer every request, so only put boards in a wall that you would trust with ALLOW. To keep requests on one board, set `"together": {"prompts": false}` and give that board the cockpit page. A board's touches take the same path whether they come from a finger, the studio or the API. This was read in the code, not tested against a hostile board in a wall; a wireless board must still prove its id in the handshake (see [wireless.md](wireless.md)).
+
 ## Rendering, cutting, keeping in step
 
 Each render tick the wall draws its current page once on the wall canvas and cuts it into the boards' 320 x 240 parts (photo regions are carried over, so pictures still travel as JPEG). The parts go into each board's normal frame slot; each board's link then sends only what changed on that board.
