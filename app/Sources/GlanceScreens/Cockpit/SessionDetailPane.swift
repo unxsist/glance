@@ -53,7 +53,9 @@ final class SessionDetailPane: CockpitPane {
         canvas.text(session.displayTitle, at: Point(text.x, text.y), font: fonts.labelBold, theme.text, maxWidth: text.w)
         let model = session.model?.id ?? "default model"
         let agentName = session.kind == .openCode ? (session.agent ?? "agent") : session.kind.displayName
-        canvas.text("\(agentName) · \(model)", at: Point(text.x, text.y + 18), font: fonts.small, theme.textDim, maxWidth: text.w)
+        // An agent run by another app says so: `Claude Code in T3 · model`.
+        let app = CockpitStyle.appTag(session).map { " in \($0)" } ?? ""
+        canvas.text("\(agentName)\(app) · \(model)", at: Point(text.x, text.y + 18), font: fonts.small, theme.textDim, maxWidth: text.w)
         let chipLevel = status == .needsYou ? 0.55 + 0.45 * context.pulse(period: 1.4) : 1
         var chipW = CockpitStyle.chip(canvas, context, at: Point(text.x, text.y + 33), text: status.label, tone: tone, level: chipLevel)
         if let run = runTime(session, state) {
@@ -105,7 +107,8 @@ final class SessionDetailPane: CockpitPane {
         if session.needsYou && (askable || can.contains(.reply)) {
             buttons.append(.init(id: "answer", label: "Answer", tone: .warn, enabled: askable))
         } else if session.waitingFor != nil {
-            buttons.append(.init(id: "terminal", label: "In terminal", tone: .warn, enabled: false))
+            // Not answerable here: say where it is.
+            buttons.append(.init(id: "terminal", label: session.via.map { "In \($0)" } ?? "In terminal", tone: .warn, enabled: false))
         } else if can.contains(.reply) {
             buttons.append(.init(id: "reply", label: "Reply", tone: .accent))
         }

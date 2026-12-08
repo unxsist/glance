@@ -19,5 +19,5 @@ extension ScreenCatalog {
 }
 
 extension ScreensGallery {
-    static let cockpitGallery: [Gallery.Entry] = CockpitSamples.entries + AgentSamples.entries
+    static let cockpitGallery: [Gallery.Entry] = CockpitSamples.entries + AgentSamples.entries + T3Samples.entries
 }

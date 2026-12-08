@@ -112,7 +112,15 @@ enum CockpitStyle {
         } else if state.host(session.host)?.isLocal != true {
             meta += " @ " + hostName(state, session.host).lowercased()
         }
+        if let app = appTag(session) { meta += " · " + app.lowercased() }
         return meta
+    }
+
+    /// The short name of the app an agent runs inside (`T3` for T3 Code),
+    /// for lines with little room. Nil in a plain terminal.
+    static func appTag(_ session: CockpitSession) -> String? {
+        guard let via = session.via else { return nil }
+        return via == T3Reducer.appName ? "T3" : via
     }
 
     /// A small plate on the bottom edge of a portrait naming the agent
