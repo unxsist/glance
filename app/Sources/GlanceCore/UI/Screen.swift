@@ -135,6 +135,12 @@ public final class Deck {
     /// top-right corner of every page; tapping it calls `onAttentionTap`.
     public var attention = 0
     public var onAttentionTap: (() -> Void)?
+    /// A horizontal swipe past the first or last page (which changes
+    /// nothing on its own). Return true when it was used (a wall of boards
+    /// moves to its next page this way); false lets the page have it.
+    public var onEdgeSwipe: ((Direction) -> Bool)?
+    /// Draw the page dots and the "needs you" marker (a wall draws its own).
+    public var showsOverlays = true
 
     private var recognizer = GestureRecognizer()
     private var dirty = true
@@ -168,6 +174,15 @@ public final class Deck {
         return true
     }
 
+    /// Jumps to the screen with this id, sliding in from `direction` (a
+    /// wrap-around from the last page to the first still slides onwards).
+    @discardableResult
+    public func show(_ id: String, at time: Double?, sliding direction: Direction) -> Bool {
+        guard let target = screens.firstIndex(where: { $0.id == id }) else { return false }
+        go(to: target, direction: direction, time: time)
+        return true
+    }
+
     private func go(to target: Int, direction: Direction, time: Double?) {
         guard target != index, screens.indices.contains(target) else { return }
         if let time { transition = (index, direction, time) }
@@ -194,6 +209,8 @@ public final class Deck {
             go(to: index - 1, direction: .right, time: time)
         case .tap(let point) where attention > 0 && Deck.attentionRect.contains(point):
             onAttentionTap?()
+        case .swipe(let d, _) where (d == .left || d == .right) && onEdgeSwipe?(d) == true:
+            break
         default:
             _ = current?.handle(gesture, context)
         }
@@ -233,7 +250,7 @@ public final class Deck {
                 canvas.clear(theme.background)
             }
         }
-        drawOverlays(canvas, context)
+        if showsOverlays { drawOverlays(canvas, context) }
         dirty = false
         lastDraw = time
     }

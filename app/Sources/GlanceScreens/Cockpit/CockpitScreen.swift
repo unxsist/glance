@@ -63,6 +63,23 @@ public final class CockpitScreen: Screen {
     /// Back to the session list (e.g. when the board goes idle).
     public func showOverview() { nav.popToRoot() }
 
+    /// Asked when a session row on the list is tapped. Return true when the
+    /// session was opened somewhere else (a wall opens it on the next
+    /// board), so this list stays put; nil or false opens it here.
+    public var openSessionElsewhere: ((SessionRef) -> Bool)? {
+        get { nav.openElsewhere }
+        set { nav.openElsewhere = newValue }
+    }
+
+    /// True when nothing is open over the session list.
+    public var isShowingOverview: Bool { nav.stack.count <= 1 }
+
+    /// The session whose detail is on top, if any.
+    public var shownSession: SessionRef? { (nav.top as? SessionDetailPane)?.ref }
+
+    /// True while a permission request or question is open.
+    public var isAnswering: Bool { nav.top is PermissionPane || nav.top is QuestionPane }
+
     var overview: OverviewPane? { nav.stack.first as? OverviewPane }
 }
 

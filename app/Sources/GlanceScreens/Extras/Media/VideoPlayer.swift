@@ -12,6 +12,9 @@ public final class VideoPlayer {
     public let info: VideoReader.Info
     public let placement: VideoReader.Placement
     public let maxFPS: Double
+    /// Size frames are scaled to (a board, or a whole wall of boards).
+    public let width: Int
+    public let height: Int
     /// Seconds without a `frame(at:)` call before ffmpeg is stopped.
     public var idleTimeout = 20.0
 
@@ -24,12 +27,15 @@ public final class VideoPlayer {
     private var current: (time: Double, bitmap: Bitmap)?
     private var ended = false
 
-    public init?(url: URL, placement: VideoReader.Placement = .fit, maxFPS: Double = 15) {
+    public init?(url: URL, placement: VideoReader.Placement = .fit, maxFPS: Double = 15,
+                 width: Int = Display.width, height: Int = Display.height) {
         guard let info = VideoReader.probe(url) else { return nil }
         self.url = url
         self.info = info
         self.placement = placement
         self.maxFPS = maxFPS
+        self.width = width
+        self.height = height
     }
 
     deinit { stop() }
@@ -81,7 +87,7 @@ public final class VideoPlayer {
         let duration = info.duration
         let within = duration > 0 ? time.truncatingRemainder(dividingBy: duration) : time
         let base = time - within
-        guard let r = try? VideoReader(url: url, placement: placement, start: within, sourceFPS: info.fps, maxFPS: maxFPS, loop: duration > 0) else {
+        guard let r = try? VideoReader(url: url, width: width, height: height, placement: placement, start: within, sourceFPS: info.fps, maxFPS: maxFPS, loop: duration > 0) else {
             return
         }
         lock.lock()

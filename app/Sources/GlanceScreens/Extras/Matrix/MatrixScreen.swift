@@ -19,10 +19,15 @@ public final class MatrixScreen: Screen {
     public let framesPerSecond = 10
 
     static let cellW = 8, cellH = 12
-    static let cols = Display.width / cellW  // 40
-    static let rows = Display.height / cellH  // 20
     static let ticksPerSecond = 10.0
-    static let messageRow = 10
+    /// Grid size in cells: 40 x 20 on a board, more across a wall.
+    let cols: Int, rows: Int
+    /// The row that hides the message.
+    public var messageRow: Int
+    /// Columns the message is laid out on, left to right. Nil: centred on
+    /// the row. A wall passes only the columns on glass, so the letters
+    /// skip the bezels.
+    public var messageColumns: [Int]?
     static let decodedFor = 140  // ticks a decoded letter stays lit
 
     struct Drop {
@@ -46,15 +51,21 @@ public final class MatrixScreen: Screen {
 
     static let alphabet: [Character] = Array("0123456789ABCDEFZ:.=*+-<>|$#@%&?!")
 
-    public init(cockpit: CockpitStore?, seed: UInt64 = 1999, maxDrops: Int = 30) {
+    /// - Parameters:
+    ///   - columns, rows: grid size in 8x12 cells (a board is 40 x 20).
+    public init(cockpit: CockpitStore?, seed: UInt64 = 1999, maxDrops: Int = 30,
+                columns: Int = Display.width / 8, rows: Int = Display.height / 12) {
         self.cockpit = cockpit
         self.maxDrops = maxDrops
+        cols = max(1, columns)
+        self.rows = max(1, rows)
+        messageRow = self.rows / 2
         rng = XRandom(seed: seed)
-        let n = MatrixScreen.cols * MatrixScreen.rows
-        drops = Array(repeating: nil, count: MatrixScreen.cols)
+        let n = cols * self.rows
+        drops = Array(repeating: nil, count: cols)
         glyphs = (0..<n).map { _ in 0 }
         level = Array(repeating: 0, count: n)
-        decodedAt = Array(repeating: Int.min / 2, count: MatrixScreen.cols)
+        decodedAt = Array(repeating: Int.min / 2, count: cols)
         for i in 0..<n { glyphs[i] = UInt8(rng.int(0..<MatrixScreen.alphabet.count)) }
         // Start mid-fall so the first frame already looks like rain.
         for _ in 0..<maxDrops { spawn(midway: true) }
@@ -74,16 +85,16 @@ public final class MatrixScreen: Screen {
         guard !free.isEmpty else { return }
         let col = free[rng.int(0..<free.count)]
         let length = 5 + rng.int(0..<10)
-        let head = midway ? rng.int(0..<(MatrixScreen.rows + length)) : -rng.int(0..<4)
+        let head = midway ? rng.int(0..<(rows + length)) : -rng.int(0..<4)
         drops[col] = Drop(head: head, period: 1 + rng.int(0..<3), length: length, phase: rng.int(0..<3))
         if midway { paint(col, drops[col]!) }
     }
 
     /// Writes a drop's whole trail at once (used when starting mid-fall).
     private func paint(_ col: Int, _ d: Drop) {
-        for row in 0..<MatrixScreen.rows {
+        for row in 0..<rows {
             let dist = d.head - row
-            level[row * MatrixScreen.cols + col] = MatrixScreen.levelFor(distance: dist, length: d.length)
+            level[row * cols + col] = MatrixScreen.levelFor(distance: dist, length: d.length)
         }
     }
 
@@ -96,7 +107,6 @@ public final class MatrixScreen: Screen {
 
     private func step() {
         tick += 1
-        let cols = MatrixScreen.cols, rows = MatrixScreen.rows
         for col in 0..<cols {
             guard var d = drops[col] else { continue }
             guard (tick + d.phase) % d.period == 0 else { continue }
@@ -109,7 +119,7 @@ public final class MatrixScreen: Screen {
                 level[i] = MatrixScreen.levelFor(distance: dist, length: d.length)
                 if dist == 0 {
                     glyphs[i] = UInt8(rng.int(0..<MatrixScreen.alphabet.count))
-                    if row == MatrixScreen.messageRow { decodedAt[col] = tick }
+                    if row == messageRow { decodedAt[col] = tick }
                 }
             }
             drops[col] = d.head - d.length >= rows ? nil : d
@@ -159,15 +169,20 @@ public final class MatrixScreen: Screen {
             theme.accent.mixed(with: .white, 0.75),
         ]
         let message = Array(message(context))
-        let pad = (MatrixScreen.cols - message.count) / 2
-        let cols = MatrixScreen.cols
-        for row in 0..<MatrixScreen.rows {
+        // Which letter of the message sits in each column of its row.
+        var letterAt: [Int: Character] = [:]
+        if let slots = messageColumns {
+            let start = max(0, (slots.count - message.count) / 2)
+            for (k, ch) in message.enumerated() where start + k < slots.count { letterAt[slots[start + k]] = ch }
+        } else {
+            let pad = (cols - message.count) / 2
+            for (k, ch) in message.enumerated() { letterAt[pad + k] = ch }
+        }
+        for row in 0..<rows {
             for col in 0..<cols {
                 let i = row * cols + col
                 let origin = Point(col * MatrixScreen.cellW, row * MatrixScreen.cellH)
-                if row == MatrixScreen.messageRow, col >= pad, col < pad + message.count,
-                   tick - decodedAt[col] < MatrixScreen.decodedFor {
-                    let ch = message[col - pad]
+                if row == messageRow, let ch = letterAt[col], tick - decodedAt[col] < MatrixScreen.decodedFor {
                     if ch != " " {
                         canvas.text(String(ch), at: Point(origin.x + 1, origin.y), font: font, theme.text)
                         continue

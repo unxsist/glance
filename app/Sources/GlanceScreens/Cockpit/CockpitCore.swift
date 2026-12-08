@@ -181,6 +181,8 @@ final class CockpitNavigator {
     var pressed: Point?
     /// Deck time of the last frame or gesture.
     private(set) var time: Double = 0
+    /// Opens a tapped session somewhere else (see `CockpitScreen.openSessionElsewhere`).
+    var openElsewhere: ((SessionRef) -> Bool)?
 
     init(store: CockpitStore, openURL: ((URL) -> Void)?, config: CockpitConfigSource) {
         self.store = store

@@ -69,6 +69,9 @@ public final class BoardSession {
     /// LOG packets and the plain-text boot log, one line per call.
     public var onLog: ((String) -> Void)?
     public var onStateChange: ((State) -> Void)?
+    /// The board acknowledged a frame (it is on the panel); the argument is
+    /// `clock()`. A wall of boards uses it to keep them in step.
+    public var onFrameAcknowledged: ((Double) -> Void)?
     /// Unix time and timezone sent in the heartbeat.
     public var wallClock: () -> (unix: UInt32, tzMinutes: Int16) = {
         let now = Date()
@@ -128,6 +131,9 @@ public final class BoardSession {
     public private(set) var lineRate = Wire.baudRate
     /// Recent frame size (bytes, not counting refinements), smoothed.
     private var frameBytes: Double?
+
+    /// A frame is on its way and not acknowledged yet.
+    public var isFrameInFlight: Bool { inFlight != nil }
 
     /// Frames per second the link could carry for frames like the recent
     /// ones, from the measured delivery rate; nil until measured. A source
@@ -346,6 +352,7 @@ public final class BoardSession {
             stats.acks += 1
             inFlight = nil
             encoder.noteDelivered(f.frame, seconds: clock() - f.sentAt)
+            onFrameAcknowledged?(clock())
             if errors > 0 {
                 stats.boardErrors += Int(errors)
                 needsFull = true
