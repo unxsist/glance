@@ -212,11 +212,36 @@ public enum JPEGDecoder {
 
     /// Decodes a scan into an opaque bitmap with the full 8-bit colour.
     public static func decodeBitmap(_ img: Image) -> Bitmap? {
+        // The size comes from the file: a few hundred bytes can claim
+        // 65535 x 65535, which would ask for 17 GB before decoding anything.
+        guard img.width > 0, img.height > 0, img.width * img.height <= maxFilePixels else { return nil }
         var px = [UInt32](repeating: 0, count: img.width * img.height)
         let ok = px.withUnsafeMutableBufferPointer { out in
             decode(img) { i, r, g, b in out[i] = UInt32(r) << 24 | UInt32(g) << 16 | UInt32(b) << 8 | 0xFF }
         }
         return ok ? Bitmap(width: img.width, height: img.height, pixels: px) : nil
+    }
+
+    /// The largest picture `decodeFile` decodes (36 megapixels, 144 MB).
+    public static let maxFilePixels = 6000 * 6000
+
+    /// The size a JPEG file declares in its frame header (any SOF marker),
+    /// without decoding it, or nil when there is none.
+    public static func declaredSize(_ file: [UInt8]) -> (width: Int, height: Int)? {
+        guard file.count > 4, file[0] == 0xFF, file[1] == 0xD8 else { return nil }
+        var i = 2
+        while i + 9 < file.count {
+            guard file[i] == 0xFF else { i += 1; continue }
+            let marker = file[i + 1]
+            if marker == 0xFF || marker == 0x01 || (0xD0...0xD8).contains(marker) { i += 2; continue }
+            let length = Int(file[i + 2]) << 8 | Int(file[i + 3])
+            if (0xC0...0xCF).contains(marker), marker != 0xC4, marker != 0xC8, marker != 0xCC {
+                return (Int(file[i + 7]) << 8 | Int(file[i + 8]), Int(file[i + 5]) << 8 | Int(file[i + 6]))
+            }
+            if marker == 0xDA || length < 2 { return nil }
+            i += 2 + length
+        }
+        return nil
     }
 
     /// Decodes a baseline JFIF file of the kind `Image` describes.
