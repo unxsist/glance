@@ -71,6 +71,10 @@ public final class GlanceEngine: @unchecked Sendable {
         public var presenceProbe: (@Sendable () async -> HostPresence)?
         /// Seconds between two such questions.
         public var presenceInterval = 5.0
+        /// Runs the sound player for chimes. Nil: `DeskServices.shared.runner`.
+        public var chimeRunner: HostRunner?
+        /// Finds the sound player by name. Nil: `HostSearchPath.find`.
+        public var chimeFinder: ((String) -> String?)?
         /// Wall clock for screens. Nil: `Date()`.
         public var date: (() -> Date)?
         /// Render loop period.
@@ -141,6 +145,9 @@ public final class GlanceEngine: @unchecked Sendable {
     /// Whether somebody is at the computer, as last probed (`awayDim`).
     var hostPresence = HostPresence.active
     var presenceProbing = false
+    /// When a chime last played, on the engine's clock.
+    var lastChimeAt = -Double.infinity
+    var chimeComplained = false
     var lastPresenceProbe = -Double.infinity
     private var environment: ScreenEnvironment
     private var watcher: PortWatcher?
@@ -970,6 +977,7 @@ public final class GlanceEngine: @unchecked Sendable {
         cockpitAttention = state.attentionCount
         let events = signals.observe(state)
         if events.contains(.failed) { lastFailureAt = time }
+        chime(events)
         for c in controllers.values {
             updateAttention(c)
             updateLED(c)
@@ -983,6 +991,8 @@ public final class GlanceEngine: @unchecked Sendable {
 
     func agentQuestionsChanged(_ boardID: String, count: Int) {
         guard let c = controllers[boardID] else { return }
+        // One more question from an agent on this board.
+        if count > c.agentPending { chime([.needsYou]) }
         c.agentPending = count
         updateAttention(c)
         updateLED(c)

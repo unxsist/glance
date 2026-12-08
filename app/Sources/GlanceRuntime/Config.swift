@@ -65,6 +65,16 @@ public struct NightSettings: Equatable, Sendable {
     }
 }
 
+/// Sounds from the computer when an agent needs you or is done. Both are
+/// off unless turned on; nothing sounds during the night hours.
+public struct ChimeSettings: Equatable, Sendable {
+    /// A request, a question, or a wait in the agent's own UI opened.
+    public var needsYou = false
+    /// A run finished well.
+    public var done = false
+    public init() {}
+}
+
 /// What a board with `awayDim` does while nobody is at the computer.
 public struct AwaySettings: Equatable, Sendable {
     public enum Locked: String, Sendable {
@@ -131,6 +141,7 @@ public struct GlanceConfig: Equatable, Sendable {
     public var widgetRuntime: String?
     public var night = NightSettings()
     public var away = AwaySettings()
+    public var chime = ChimeSettings()
     public var lightSensor = LightSensorSettings()
     /// How frames travel to serial boards (JPEG, a faster line).
     public var link = LinkSettings()
@@ -224,6 +235,10 @@ public struct GlanceConfig: Equatable, Sendable {
         }
         if let l = take("link") { link = LinkSettings(json: l) }
         if let l = take("limits"), let codex = l["codex"]?.bool { limits.codex = codex }
+        if let c = take("chime") {
+            if let n = c["needsYou"]?.bool { chime.needsYou = n }
+            if let d = c["done"]?.bool { chime.done = d }
+        }
         if let a = take("away"), let locked = a["locked"]?.string.flatMap(AwaySettings.Locked.init(rawValue:)) { away.locked = locked }
         if let l = take("lightSensor") {
             if let d = l["dark"]?.int { lightSensor.dark = d }
@@ -262,6 +277,7 @@ public struct GlanceConfig: Equatable, Sendable {
         o["lightSensor"] = .object(["dark": JSONValue(lightSensor.dark), "bright": JSONValue(lightSensor.bright), "minimum": .number(lightSensor.minimum)])
         if link != LinkSettings() { o["link"] = link.json }
         if limits != LimitsSettings() { o["limits"] = .object(["codex": .bool(limits.codex)]) }
+        if chime != ChimeSettings() { o["chime"] = .object(["needsYou": .bool(chime.needsYou), "done": .bool(chime.done)]) }
         if away != AwaySettings() { o["away"] = .object(["locked": .string(away.locked.rawValue)]) }
         return .object(o)
     }

@@ -72,6 +72,10 @@ Each board has a `Deck`: the configured catalog pages (`ScreenCatalog`), then th
 
 The level is sent only when it moves by more than a few steps, so the screen does not flicker.
 
+### Chime
+
+With `"chime": { "needsYou": true, "done": true }` the computer plays a short sound when an agent starts waiting for you (a request, a question, a wait in its own terminal) and when a run finishes well. Both are off unless turned on. Nothing sounds during the `night` hours, and at most one sound plays in ten seconds, so five agents finishing together are one chime; needing you wins over being done. The sound comes from the computer, not the board: `pw-play`, `paplay` or `aplay` on Linux (the first that is installed), `afplay` on macOS, at the system's volume. The two sounds are in `app/Assets/sounds/` and are made from sine tones by `scripts/build-sounds.py`; nobody has listened to them yet.
+
 ### The LED as a "needs you" light
 
 With `attentionLED` on for a board, its LED is dim amber while something waits for you (the same count as the marker), red for ten seconds after a run failed, and off otherwise. It is off unless you turn it on: the LED is bare and bright, and not everyone wants a light on the desk. The engine turns it off when it stops. A board whose computer goes to sleep or loses power keeps the LED as it was, until firmware turns it off by itself when the host goes quiet. The levels (`AttentionLED` in `BoardController.swift`) were chosen on paper and have not been judged in a room or through a case.
@@ -127,6 +131,7 @@ One JSON file, by default `~/.config/glance/config.json` (`$GLANCE_CONFIG`, or `
 | `mediaFolder` | Images for the media page. | |
 | `widgetRuntime` | `bun`, `deno` or `node` for `.ts`/`.js` widgets. | first installed |
 | `night` | Night window (`"HH:MM"`) and brightness factor. | 22:00-07:00, 0.25 |
+| `chime.needsYou`, `chime.done` | A sound from the computer when an agent needs you, or is done (see Chime). Written only when one is on. | false |
 | `away.locked` | What a board with `awayDim` does while the screen is locked: `dim` (the night level) or `off`. Written only when not the default. | `dim` |
 | `limits.codex` | Ask the installed Codex for its plan limits, for the limits page (agents.md, "Plan limits"). `false` never starts `codex` for this. Written only when not the default. | `true` |
 | `link.jpeg` | Send photos and video as JPEG to boards that decode it (firmware 0.2+); flat UI is always exact. Written only when not the default. Applies on the next connection. | `true` |
