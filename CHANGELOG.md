@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.0 (unreleased)
+## 0.4.0
 
 - **Full screens in a third of the bytes (firmware 0.4.0):** a new exact
   pixel encoding, DEFLATE565: the same RGB565 pixels as before, compressed
