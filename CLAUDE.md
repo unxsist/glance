@@ -8,8 +8,8 @@ Glance turns ESP32-2432S024 touch boards (320x240, USB serial) into desk-side sc
 - The Swift package in `app/` is split into platform-neutral libraries (Foundation only: no AppKit, SwiftUI or CoreGraphics), each with its own test target, all built and tested on Linux:
   - `GlanceCore`: `Graphics/` (`Canvas`, `Bitmap` + QOI, `Font`, `Assets`, `PNG`), `UI/` (`Screen` protocol, `Deck` for pages and swipes, `Theme`, `HUD` widget kit, `Gallery` of every screen with sample data), `ByteTransport`.
   - `GlanceProtocol`: the wire protocol to the boards (framing, frame encoder, virtual board, session state machine).
-  - `GlanceCockpit`: OpenCode 2 client, live event stream, cockpit state store.
-  - `GlanceControl`: what agents use to drive a board (cards, draw commands, HTTP API, MCP).
+  - `GlanceCockpit`: OpenCode 2 client, live event stream, cockpit state store; `Agents/` holds hook-reported sessions (Claude Code, Codex, others).
+  - `GlanceControl`: what agents use to drive a board (cards, draw commands, HTTP API, MCP); `AgentHooks/` is `glancectl hook`/`hooks` (see `docs/agents.md`). Never test hooks against the real `~/.claude` or `~/.codex`: use `--settings`, `--codex-home` and `CLAUDE_CONFIG_DIR`/`CODEX_HOME` scratch copies.
   - `GlanceSerial`: serial ports.
 - `app/Sources/Glance`: the macOS app (SwiftUI). Wrapped in `#if canImport(AppKit)`; on Linux it compiles to a stub.
 - Tools: `glance-sim` (renders screens to PNG on any OS), `glance-proto`, `glance-watch`, `glancectl`.

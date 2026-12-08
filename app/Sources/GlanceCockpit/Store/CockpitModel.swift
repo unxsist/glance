@@ -149,9 +149,12 @@ public struct PendingPermission: Equatable, Sendable, Identifiable {
     public var message: String?
     public var toolCallID: String?
     public var askedAt: Date
+    /// When the board stops offering it (the agent then asks in its own
+    /// terminal). Nil: until answered.
+    public var expiresAt: Date?
 
     /// The answers offered, in display order.
-    public var options: [PermissionDecision] { [.once, .always, .reject] }
+    public var options: [PermissionDecision] = [.once, .always, .reject]
 
     public init(request: PermissionRequest, host: String, askedAt: Date) {
         id = request.id
@@ -164,6 +167,25 @@ public struct PendingPermission: Equatable, Sendable, Identifiable {
         message = request.message
         toolCallID = request.source?.id
         self.askedAt = askedAt
+    }
+
+    /// A request that did not come from an OpenCode server (hooks, the
+    /// generic API). `action` is the tool name as the agent calls it.
+    public init(
+        id: String, session: SessionRef, action: String, title: String? = nil, detail: String, savePatterns: [String] = [],
+        message: String? = nil, toolCallID: String? = nil, askedAt: Date, options: [PermissionDecision] = [.once, .reject]
+    ) {
+        self.id = id
+        self.session = session
+        self.action = action
+        resources = detail.isEmpty ? [] : [detail]
+        self.title = title ?? PermissionText.title(for: action)
+        self.detail = detail.isEmpty ? (message ?? action) : detail
+        self.savePatterns = savePatterns
+        self.message = message
+        self.toolCallID = toolCallID
+        self.askedAt = askedAt
+        self.options = options
     }
 }
 
@@ -179,6 +201,8 @@ public struct PendingQuestion: Equatable, Sendable, Identifiable {
     public var fields: [FormField]
     public var toolCallID: String?
     public var askedAt: Date
+    /// When the board stops offering it. Nil: until answered.
+    public var expiresAt: Date?
 
     public init(form: FormInfo, host: String, askedAt: Date) {
         id = form.id
@@ -187,6 +211,17 @@ public struct PendingQuestion: Equatable, Sendable, Identifiable {
         kind = form.kind
         fields = form.fields.filter { $0.hidden != true }
         toolCallID = form.toolCallID
+        self.askedAt = askedAt
+    }
+
+    /// A question that did not come from an OpenCode server.
+    public init(id: String, session: SessionRef, title: String, fields: [FormField], askedAt: Date) {
+        self.id = id
+        self.session = session
+        self.title = title
+        kind = "question"
+        self.fields = fields
+        toolCallID = nil
         self.askedAt = askedAt
     }
 
@@ -243,6 +278,21 @@ public struct CockpitSession: Equatable, Sendable, Identifiable {
     public var model: ModelRef?
     public var parentID: String?
 
+    /// Which coding agent this is. Everything that is not OpenCode reports
+    /// itself through hooks or the generic API.
+    public var kind: AgentKind = .openCode
+    /// What the board may do with it; pages show only these actions.
+    public var capabilities: SessionCapabilities = .openCode
+    /// The computer it runs on, when that is not this one.
+    public var machine: String?
+    /// The agent's process, for noticing that it went away.
+    public var processID: Int32?
+    /// Waiting on the user somewhere the board cannot answer (the terminal),
+    /// e.g. "permission in the terminal". Shows as NEEDS YOU without a prompt.
+    public var waitingFor: String?
+    /// The session's process exited or it reported its end.
+    public var ended = false
+
     /// The server reports it executing.
     public var isRunning = false
     public var outcome: RunOutcome?
@@ -283,6 +333,12 @@ public struct CockpitSession: Equatable, Sendable, Identifiable {
     var usageKnown = false
     /// Inbox ids not yet delivered, with their delivery mode.
     var pendingInbox: [String: String] = [:]
+    /// Hook sessions: recently finished tool calls, so a late "tool started"
+    /// report does not bring a finished one back.
+    var finishedTools: [String] = []
+    /// Hook sessions: model message ids already counted, oldest first.
+    var usageSeen: Set<String> = []
+    var usageOrder: [String] = []
 
     public init(ref: SessionRef, createdAt: Date, updatedAt: Date? = nil) {
         self.ref = ref
@@ -291,7 +347,7 @@ public struct CockpitSession: Equatable, Sendable, Identifiable {
     }
 
     public var status: SessionStatus {
-        if !permissions.isEmpty || !questions.isEmpty { return .needsYou }
+        if !permissions.isEmpty || !questions.isEmpty || waitingFor != nil { return .needsYou }
         if isRunning { return retry == nil ? .running : .retrying }
         switch outcome {
         case .failed: return .failed
@@ -318,6 +374,8 @@ public struct CockpitSession: Equatable, Sendable, Identifiable {
     public var activityLine: String {
         if let permission = permissions.first { return "wants to \(permission.title.lowercased()): \(permission.detail)" }
         if let question = questions.first { return "asks: \(question.headline)" }
+        if let waitingFor { return "waiting: \(waitingFor)" }
+        if ended { return "ended" }
         if isRunning {
             if let retry {
                 return "retry #\(retry.attempt): \(retry.message)"
@@ -446,6 +504,7 @@ public struct CockpitState: Equatable, Sendable {
             let folded = rollup(child)
             result.permissions += folded.permissions
             result.questions += folded.questions
+            result.waitingFor = result.waitingFor ?? folded.waitingFor
             if folded.isRunning && !result.isRunning {
                 result.isRunning = true
                 result.runStartedAt = result.runStartedAt ?? folded.runStartedAt
@@ -464,6 +523,9 @@ public struct CockpitState: Equatable, Sendable {
         if sa.rank != sb.rank { return sa.rank < sb.rank }
         switch sa.rank {
         case 0:
+            // What the board can answer comes before a wait in a terminal.
+            let ra = !a.permissions.isEmpty || !a.questions.isEmpty, rb = !b.permissions.isEmpty || !b.questions.isEmpty
+            if ra != rb { return ra }
             let ta = a.attentionSince ?? a.updatedAt, tb = b.attentionSince ?? b.updatedAt
             if ta != tb { return ta < tb }
         case 1:
@@ -486,8 +548,13 @@ public struct CockpitState: Equatable, Sendable {
     }
 
     /// Number of things waiting on the user (permissions plus questions).
+    /// Every pending request, plus each hook session waiting for an answer
+    /// in its own terminal (the board cannot answer that one, but it needs you).
     public var attentionCount: Int {
-        sessions.values.reduce(0) { $0 + $1.permissions.count + $1.questions.count }
+        sessions.values.reduce(0) { total, s in
+            let asks = s.permissions.count + s.questions.count
+            return total + (asks == 0 && s.waitingFor != nil ? 1 : asks)
+        }
     }
 
     public var pendingPermissions: [PendingPermission] {
@@ -499,6 +566,13 @@ public struct CockpitState: Equatable, Sendable {
     }
 
     public var runningCount: Int { sessions.values.filter(\.isRunning).count }
+
+    /// The agent kinds present. Pages label sessions with their agent only
+    /// when there is something to tell apart.
+    public var agentKinds: Set<AgentKind> { Set(sessions.values.map(\.kind)) }
+
+    /// True when rows should say which agent each session is.
+    public var showsAgentKinds: Bool { agentKinds.contains { $0 != .openCode } }
 
     public func count(_ status: SessionStatus) -> Int { sessions.values.filter { $0.status == status }.count }
 
@@ -531,13 +605,13 @@ extension CockpitSession {
 enum PermissionText {
     static func title(for action: String) -> String {
         switch action {
-        case "shell", "bash": return "Run command"
-        case "edit", "write", "patch", "multiedit": return "Edit file"
+        case "shell", "bash", "exec_command", "write_stdin": return "Run command"
+        case "edit", "write", "patch", "multiedit", "apply_patch", "notebookedit": return "Edit file"
         case "read": return "Read file"
         case "webfetch", "fetch": return "Fetch URL"
         case "websearch": return "Search web"
         case "external_directory": return "Leave project"
-        case "subagent", "task": return "Start subagent"
+        case "subagent", "task", "agent", "spawn_agent": return "Start subagent"
         case "doom_loop": return "Keep looping"
         case "glob", "grep", "list": return "Search files"
         case "skill": return "Use skill"

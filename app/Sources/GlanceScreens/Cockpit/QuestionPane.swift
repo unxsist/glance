@@ -155,13 +155,16 @@ final class QuestionPane: CockpitPane {
         for (i, line) in lines.enumerated() {
             canvas.text(line, at: Point(panel.x, panel.y + 2 + i * 16), font: fonts.label, theme.text)
         }
-        let hint = nav.openURL != nil
+        let kind = state.session(question.session)?.kind ?? .openCode
+        let hint = nav.canOpen(question.session)
             ? "There is no keyboard here. Open the session on the Mac to type, or dismiss the question."
-            : "There is no keyboard here. Answer it in OpenCode on \(CockpitStyle.hostName(state, question.session.host)), or dismiss it."
+            : kind == .openCode
+                ? "There is no keyboard here. Answer it in OpenCode on \(CockpitStyle.hostName(state, question.session.host)), or dismiss it."
+                : "There is no keyboard here. Answer it in \(kind.displayName)'s terminal, or dismiss it."
         canvas.paragraph(hint, in: Rect(panel.x, panel.y + 56, panel.w, panel.h - 56), font: fonts.small, theme.textDim, maxLines: 4)
 
         var buttons: [CockpitStyle.BarButton] = [.init(id: "back", label: "Back", icon: "back", width: 46)]
-        if nav.openURL != nil { buttons.append(.init(id: "mac", label: "Open on Mac", tone: .accent2)) }
+        if nav.canOpen(question.session) { buttons.append(.init(id: "mac", label: "Open on Mac", tone: .accent2)) }
         buttons.append(.init(id: "skip", label: "Dismiss", tone: .danger, enabled: !sent))
         hits = CockpitStyle.actionBar(canvas, context, CockpitStyle.barRect, buttons, pressed: nav.pressed)
     }

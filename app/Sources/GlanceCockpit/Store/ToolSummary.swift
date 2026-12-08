@@ -5,7 +5,7 @@ import Foundation
 public enum ToolSummary {
     /// Keys worth showing, most telling first, for tools without a rule.
     static let preferredKeys = [
-        "command", "description", "path", "filePath", "file", "pattern", "query", "url", "prompt", "name", "text",
+        "command", "description", "path", "filePath", "file_path", "file", "pattern", "query", "url", "prompt", "name", "text",
     ]
 
     public static func summarize(tool: String, input: JSONValue?, directory: String? = nil, max: Int = 80) -> String {
@@ -21,10 +21,10 @@ public enum ToolSummary {
         switch tool {
         case "shell", "bash":
             summary = string("command").map(firstLine) ?? string("description")
-        case "read", "write", "edit", "multiedit", "list", "ls":
-            summary = path("path") ?? path("filePath") ?? path("file")
+        case "read", "write", "edit", "multiedit", "notebookedit", "list", "ls":
+            summary = path("path") ?? path("filePath") ?? path("file_path") ?? path("notebook_path") ?? path("file")
         case "patch", "apply_patch":
-            summary = path("path") ?? patchFiles(string("patch") ?? string("patchText"))
+            summary = path("path") ?? patchFiles(string("patch") ?? string("patchText") ?? string("command") ?? string("input"))
         case "grep":
             let pattern = string("pattern")
             let scope = path("path") ?? string("include")
@@ -35,7 +35,7 @@ public enum ToolSummary {
             summary = string("url").map(shortURL)
         case "websearch":
             summary = string("query")
-        case "subagent", "task":
+        case "subagent", "task", "agent", "spawn_agent":
             let agent = string("agent") ?? string("subagent_type")
             let description = string("description")
             summary = [agent, description].compactMap { $0 }.joined(separator: " · ")

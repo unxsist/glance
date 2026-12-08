@@ -47,12 +47,12 @@ enum CockpitStyle {
 
     static func toolIcon(_ tool: String) -> String {
         switch tool {
-        case "shell", "bash": return "shell"
-        case "edit", "write", "patch", "multiedit": return "edit"
+        case "shell", "bash", "exec_command", "write_stdin": return "shell"
+        case "edit", "write", "patch", "multiedit", "apply_patch", "notebookedit": return "edit"
         case "read": return "read"
         case "grep", "glob", "list", "search": return "search"
         case "webfetch", "websearch", "fetch": return "web"
-        case "subagent", "task": return "task"
+        case "subagent", "task", "agent", "spawn_agent": return "task"
         case "question": return "needs-you"
         default: return "bolt"
         }
@@ -94,6 +94,48 @@ enum CockpitStyle {
 
     static func hostName(_ state: CockpitState, _ id: String) -> String {
         state.host(id)?.name ?? id
+    }
+
+    /// Spend for the row: dollars when the agent reports them, else tokens.
+    static func spend(_ session: CockpitSession) -> String {
+        if session.capabilities.contains(.reportsCost) || session.cost > 0 { return Format.cost(session.cost) }
+        let tokens = session.tokens.total
+        return tokens > 0 ? Format.tokens(tokens) + " tok" : "—"
+    }
+
+    /// Where it runs, for one line: project, and the machine when that is
+    /// not this one.
+    static func place(_ session: CockpitSession, _ state: CockpitState) -> String {
+        var meta = session.projectName
+        if let machine = session.machine {
+            meta += " @ " + machine.lowercased()
+        } else if state.host(session.host)?.isLocal != true {
+            meta += " @ " + hostName(state, session.host).lowercased()
+        }
+        return meta
+    }
+
+    /// A small plate on the bottom edge of a portrait naming the agent
+    /// (`CLAUDE`, `CODEX`, `OPENCODE`), so mixed lists stay readable.
+    static func agentPlate(_ canvas: Canvas, _ context: RenderContext, face: Rect, kind: AgentKind) {
+        let theme = context.theme
+        let font = context.fonts.tiny
+        let text = kind.tag
+        let w = font.width(of: text) + 4
+        let plate = Rect(face.midX - w / 2, face.maxY - 8, w, 9)
+        canvas.fill(plate, theme.background)
+        canvas.fill(Rect(plate.x, plate.y, plate.w, 1), kindTone(kind).color(theme).faded(0.8))
+        canvas.text(text, at: Point(plate.x + 2, plate.y + 1), font: font, kindTone(kind).color(theme))
+    }
+
+    /// A steady colour per agent kind (theme roles, so every theme works).
+    static func kindTone(_ kind: AgentKind) -> HUD.Tone {
+        switch kind {
+        case .openCode: return .accent
+        case .claude: return .warn
+        case .codex: return .ok
+        default: return .accent2
+        }
     }
 
     /// Up to `maxLines` wrapped lines; the last one ends in an ellipsis when
@@ -152,9 +194,11 @@ enum CockpitStyle {
             let side = 40
             let face = Rect(content.x - 3, rect.midY - side / 2, side, side)
             HUD.avatar(canvas, context, id: faceID(session.ref), face)
+            let plated = state.showsAgentKinds
+            if plated { agentPlate(canvas, context, face: face, kind: session.kind) }
             if status.isActive {
-                // A little live light on the portrait's bezel.
-                HUD.dot(canvas, context, center: Point(face.maxX - 5, face.maxY - 5), tone: tone, pulsing: true)
+                // A little live light on the portrait's bezel (above the plate).
+                HUD.dot(canvas, context, center: Point(face.maxX - 5, plated ? face.y + 5 : face.maxY - 5), tone: tone, pulsing: true)
             }
             _ = content.sliceLeft(side + 2)
         } else {
@@ -165,7 +209,7 @@ enum CockpitStyle {
 
         let top = content.y - 1
         // Line 1: title, cost on the right.
-        let cost = Format.cost(session.cost)
+        let cost = spend(session)
         let costWidth = fonts.labelBold.width(of: cost)
         canvas.text(cost, at: Point(content.maxX, top), font: fonts.labelBold, lit ? tone.color(theme) : theme.text, align: .right)
         canvas.text(session.displayTitle, at: Point(content.x, top), font: fonts.labelBold, theme.text, maxWidth: content.w - costWidth - 6)
@@ -178,8 +222,7 @@ enum CockpitStyle {
             canvas.fillChamfered(chipRect, cut: 3, tone.color(theme).faded(chipLevel))
         }
         canvas.text(status.label, at: Point(chipRect.x + 4, y2 + 2), font: fonts.tiny, theme.background)
-        var meta = session.projectName
-        if state.host(session.host)?.isLocal != true { meta += " @ " + hostName(state, session.host).lowercased() }
+        var meta = place(session, state)
         if children > 0 { meta += " +\(children) sub" }
         let timeText: String
         if let run = session.runDuration(at: state.now) {

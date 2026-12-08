@@ -1,0 +1,128 @@
+import Foundation
+import GlanceCockpit
+import GlanceControl
+
+typealias ControlJSON = GlanceControl.JSONValue
+
+/// The `/v1/agents` API: how Claude Code and Codex hooks (`glancectl hook`)
+/// and any other agent put their sessions into the cockpit. See
+/// `docs/agents.md`.
+enum AgentRoutes {
+    static func handle(_ request: HTTPRequest, authorized: Bool, hub: AgentHub) -> HTTPResponse? {
+        let s = request.segments
+        guard s.count >= 2, s[0] == "v1", s[1] == "agents" else { return nil }
+        guard authorized else {
+            var response = HTTPResponse.error(401, "missing or wrong bearer token")
+            response.headers.append(("WWW-Authenticate", "Bearer realm=\"glance\""))
+            return response
+        }
+        let rest = Array(s.dropFirst(2))
+        let route = request.method + " " + (rest.first ?? "") + "/\(rest.count)"
+        switch route {
+        case "POST report/1", "POST sessions/1":
+            return report(request, hub: hub)
+        case "GET requests/2":
+            let wait = request.query["wait"].flatMap(Double.init) ?? 0
+            return .json(statusJSON(hub.poll(rest[1], wait: wait), id: rest[1]))
+        case "DELETE requests/2":
+            hub.withdraw(rest[1], inTerminal: request.query["terminal"] == "1")
+            return .json(.object([("id", .string(rest[1])), ("status", .string("withdrawn"))]))
+        case "GET sessions/1":
+            return .json(.object([("sessions", .array(hub.sessions.map(sessionJSON)))]))
+        case "DELETE sessions/3":
+            guard hub.remove(kind: AgentKind(rest[1]), session: rest[2]) else { return .error(404, "no such session") }
+            return .json(.object([("removed", .string(rest[2]))]))
+        default:
+            return .error(404, "unknown agents endpoint \(request.method) \(request.path)")
+        }
+    }
+
+    static func report(_ request: HTTPRequest, hub: AgentHub) -> HTTPResponse {
+        let report: AgentReport
+        do {
+            report = try AgentReport.decode(request.body)
+        } catch {
+            return .error(400, "bad report: \(describe(error))")
+        }
+        guard !report.session.isEmpty, report.session.count <= 200 else { return .error(400, "session must be 1 to 200 characters") }
+        let result = hub.report(report)
+        return .json(.object([
+            ("session", .string(result.session.id)), ("host", .string(result.session.host)),
+            ("status", .string(result.status)), ("request", result.request.map { .string($0) }),
+            ("expires", result.expires.map { .number($0.timeIntervalSince1970.rounded()) }),
+        ]))
+    }
+
+    static func statusJSON(_ status: AgentHub.Status, id: String) -> ControlJSON {
+        switch status {
+        case .pending:
+            return .object([("id", .string(id)), ("status", .string("pending"))])
+        case .unknown:
+            return .object([("id", .string(id)), ("status", .string("unknown"))])
+        case .done(let outcome):
+            var pairs: [(String, ControlJSON?)] = [("id", .string(id)), ("status", .string(outcome.name))]
+            switch outcome {
+            case .answered(let answers):
+                var map: [String: ControlJSON] = [:]
+                for (key, labels) in answers { map[key] = .array(labels.map { .string($0) }) }
+                pairs.append(("answers", .object(map)))
+            case .denied(let message):
+                pairs.append(("message", message.map { .string($0) }))
+            default:
+                break
+            }
+            return .object(pairs)
+        }
+    }
+
+    static func sessionJSON(_ s: CockpitSession) -> ControlJSON {
+        .object([
+            ("agent", .string(s.kind.rawValue)), ("session", .string(s.ref.id)), ("host", .string(s.host)),
+            ("status", .string(s.ended ? "ended" : s.status.rawValue)), ("title", s.title.map { .string($0) }),
+            ("project", .string(s.projectName)), ("directory", s.directory.map { .string($0) }),
+            ("activity", .string(s.activityLine)), ("model", s.model.map { .string($0.id) }),
+            ("machine", s.machine.map { .string($0) }), ("cost", .number(s.cost)), ("tokens", .number(s.tokens.total)),
+            ("capabilities", .array(s.capabilities.names.map { .string($0) })),
+            ("pending", .number(Double(s.permissions.count + s.questions.count))),
+            ("updated", .number(s.updatedAt.timeIntervalSince1970.rounded())),
+        ])
+    }
+
+    static func describe(_ error: Error) -> String {
+        if let error = error as? DecodingError {
+            switch error {
+            case .keyNotFound(let key, _): return "missing \(key.stringValue)"
+            case .typeMismatch(_, let context), .valueNotFound(_, let context):
+                return "wrong type at \(context.codingPath.map(\.stringValue).joined(separator: "."))"
+            case .dataCorrupted(let context):
+                return context.codingPath.isEmpty ? "not JSON" : "bad value at \(context.codingPath.map(\.stringValue).joined(separator: "."))"
+            @unknown default: return "\(error)"
+            }
+        }
+        return "\(error)"
+    }
+}
+
+extension GlanceEngine {
+    /// The hub behind `/v1/agents`. Its requests are offered only while a
+    /// live board has the cockpit page.
+    func makeAgentHub() -> AgentHub {
+        let hub = AgentHub(store: cockpit)
+        hub.audience = { [weak self] in
+            guard let self else { return false }
+            return self.boards.contains { board in
+                board.status == .live && board.pages.contains { $0.id == "cockpit" }
+            }
+        }
+        hub.log = { [weak self] line in self?.options.log?(line) }
+        return hub
+    }
+
+    /// The agents API first, then `next` (the web studio).
+    func agentRoutes(then next: (@Sendable (HTTPRequest, Bool) -> HTTPResponse?)?) -> @Sendable (HTTPRequest, Bool) -> HTTPResponse? {
+        let hub = agents
+        return { request, authorized in
+            AgentRoutes.handle(request, authorized: authorized, hub: hub) ?? next?(request, authorized)
+        }
+    }
+}

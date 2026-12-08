@@ -140,7 +140,7 @@ final class OverviewPane: CockpitPane {
         let text = Rect(panel.x + 80, panel.y + 4, panel.w - 84, panel.h)
         canvas.text("NO AGENTS YET", at: Point(text.x, text.y), font: fonts.title, theme.text, maxWidth: text.w)
         canvas.paragraph(
-            "Launch one from the LAUNCH page, or start opencode on this Mac or a paired host.",
+            "Launch one from the LAUNCH page, start opencode, or run claude or codex with Glance's hooks.",
             in: Rect(text.x, text.y + 22, text.w, 50), font: fonts.small, theme.textDim, maxLines: 4)
         // Which hosts are being watched, so an empty list is clearly not a
         // broken connection.

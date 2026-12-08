@@ -175,6 +175,12 @@ public final class CockpitStore: @unchecked Sendable {
         return CockpitStore(hosts: [host], backends: [LiveBackend(hostID: id) { endpoint }])
     }
 
+    /// Adds (or replaces) the backend for its host, e.g. agents that report
+    /// through hooks and appear after the store started. Not started here.
+    public func addBackend(_ backend: CockpitBackend) {
+        withLock { backends[backend.hostID] = backend }
+    }
+
     // MARK: Lifecycle
 
     public func start() {
