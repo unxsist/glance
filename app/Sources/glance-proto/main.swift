@@ -12,6 +12,9 @@ import Darwin
 //
 //   glance-proto sizes [--frames N]                 encoded sizes of every gallery screen,
 //                                                   with RLE565 only and with DEFLATE565
+//   glance-proto timeline [--from PAGE] [--to PAGE] [--baud N] [--right] [--steps]
+//                                                   a page slide and small updates on a modelled
+//                                                   link: what the panel shows and when
 //   glance-proto conformance --out DIR              write test streams for scripts/test-protocol.sh
 //   glance-proto replay STREAM OUT.fb               feed a stream to a VirtualBoard, write its framebuffer
 //   glance-proto monitor PORT [--seconds N] [--screen ID]
@@ -118,6 +121,9 @@ case "sizes":
     }
     encodeSeconds.sort()
     print(String(format: "encoding a full frame with DEFLATE565 on this machine: median %.1f ms, slowest %.1f ms", encodeSeconds[encodeSeconds.count / 2] * 1000, (encodeSeconds.last ?? 0) * 1000))
+
+case "timeline":
+    timelineCommand()
 
 case "conformance":
     guard let out = option("--out") else { fail("usage: glance-proto conformance --out DIR") }
@@ -299,6 +305,7 @@ enum Conformance {
 
         cases += jpegCases(rng: &rng, seq: &seq)
         cases += deflateCases(rng: &rng, seq: &seq)
+        cases += scrollCases(seq: &seq)
         return cases
     }
 
@@ -425,7 +432,11 @@ enum Conformance {
         ring += Packet.frameEnd(seq: seq).encoded()
         cases.append(Case(name: "deflate-ring", stream: ring, expected: flat))
 
-        // DEFLATE565 DRAWs that must be refused whole, over a known picture.
+        // DEFLATE565 DRAWs the board counts as bad, over a known picture.
+        // Firmware 0.5 draws while it inflates, so a stream may have put
+        // whole 4096-byte windows on the panel before its fault shows.
+        // These either fail before their first window is full or (a byte
+        // too many, a row less) fill one with the pixels already there.
         let rect = Rect(20, 30, 64, 32)
         let good = deflater.deflate(bytes(base, rect))
         var bad = hello + frameStream([base], seq: &seq)
@@ -446,12 +457,19 @@ enum Conformance {
         bad += draw(type3, rect)                                       // block type 3
         bad += draw([], rect)                                          // no data
         bad += draw([0x01, 0x02, 0x00, 0xFD, 0xFE, 0x00, 0x00], Rect(0, 0, 1, 1))  // stored block, wrong length check
-        bad += draw(farStream, Rect(0, 0, 100, 60))                    // matches beyond the window
         bad += draw(good, Rect(300, 30, 64, 32))                       // out of bounds
         bad += draw(Array(good.prefix(good.count / 2)), rect)          // cut in half
         seq &+= 1
         bad += Packet.frameEnd(seq: seq).encoded()
         cases.append(Case(name: "deflate-rejects", stream: bad, expected: base))
+        // A match that reaches beyond the window comes after 5000 bytes of
+        // new pixels: the first window of those is drawn (2048 pixels),
+        // the DRAW is counted, and the host's repaint puts it right.
+        var beyond = hello + frameStream([base], seq: &seq) + draw(farStream, Rect(0, 0, 100, 60))
+        seq &+= 1
+        beyond += Packet.frameEnd(seq: seq).encoded()
+        cases.append(Case(name: "deflate-far-match", stream: beyond, expected: nil))
+        cases.append(Case(name: "deflate-far-match-repaired", stream: beyond + frameStream([base], encoder: deflateEncoder(), seq: &seq), expected: base))
 
         // Random damage inside DEFLATE565 packets (the CRC is made after
         // it): each must be refused or drawn identically by both decoders.

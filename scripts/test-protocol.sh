@@ -10,6 +10,9 @@
 # sanitizers (FUZZ_ROUNDS, FUZZ_SEED). The C DEFLATE decoder is tested and
 # fuzzed against zlib, from the DEFLATE565 DRAWs of the streams, and timed.
 #
+# Page slides (SCROLL) are streams a real session wrote; the scroll offset
+# is one of the counters.
+#
 #   scripts/test-protocol.sh            (needs swift, gcc or cc, and zlib's headers)
 set -euo pipefail
 
@@ -37,8 +40,11 @@ lib="$root/firmware/lib/glance_proto/src"
 
 echo "== Swift: build glance-proto and write streams"
 cd "$root/app"
-swift build --scratch-path .build-proto --product glance-proto 2>&1 | grep -Ev '^(\[|Building|Compiling|Write|Emitting|Linking|Planning)' || true
-proto="$(swift build --scratch-path .build-proto --show-bin-path)/glance-proto"
+# GLANCE_PROTO_BUILD: another SwiftPM build directory (one of your own
+# when several people or agents build in the same checkout).
+scratch="${GLANCE_PROTO_BUILD:-.build-proto}"
+swift build --scratch-path "$scratch" --product glance-proto 2>&1 | grep -Ev '^(\[|Building|Compiling|Write|Emitting|Linking|Planning)' || true
+proto="$(swift build --scratch-path "$scratch" --show-bin-path)/glance-proto"
 "$proto" conformance --out "$work/cases" > "$work/swift.log"
 
 echo "== Replay every stream through the C decoder"
