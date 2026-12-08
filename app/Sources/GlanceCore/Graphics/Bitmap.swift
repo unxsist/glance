@@ -6,6 +6,10 @@ public final class Bitmap: @unchecked Sendable {
     public let width: Int
     public let height: Int
     public var pixels: [UInt32]
+    /// Areas that hold photographs or video, which the link to a board may
+    /// send with lossy (JPEG) coding; everything else stays pixel-exact
+    /// unless it looks photographic by itself. Set with `Canvas.markPhoto`.
+    public var photoRegions: [Rect] = []
 
     public init(width: Int, height: Int, fill: Color = .clear) {
         self.width = max(0, width)
@@ -28,7 +32,9 @@ public final class Bitmap: @unchecked Sendable {
     }
 
     public func copy() -> Bitmap {
-        Bitmap(width: width, height: height, pixels: pixels)
+        let b = Bitmap(width: width, height: height, pixels: pixels)
+        b.photoRegions = photoRegions
+        return b
     }
 
     public func cropped(_ rect: Rect) -> Bitmap {

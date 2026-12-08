@@ -1,9 +1,11 @@
 import Foundation
 import GlanceCore
 
-/// A slideshow of the PNG, QOI and GIF files in a folder. Tap or swipe up
-/// for the next picture, swipe down for the previous one, hold to switch
-/// between fit, fill and the posterised holo look. Animated GIFs play.
+/// A slideshow of the PNG, QOI, GIF and JPEG files in a folder. Tap or
+/// swipe up for the next picture, swipe down for the previous one, hold to
+/// switch between fit, fill and the posterised holo look. Animated GIFs
+/// play, and so do video files when ffmpeg is installed (`VideoPlayer`):
+/// playback pauses while the page is not shown.
 public final class MediaScreen: Screen {
     public let id = "media"
     public let title = "MEDIA"
@@ -36,8 +38,16 @@ public final class MediaScreen: Screen {
         fit = settings.integer(MediaScreen.fitKey).flatMap(MediaFit.init(rawValue:)) ?? .fit
     }
 
+    // Video: the player for the current file and its playback clock, which
+    // only runs while the page is drawn.
+    private var player: VideoPlayer?
+    private var playerKey = ""
+    private(set) var playClock = 0.0
+    private var lastDrawn: Double?
+
     public var framesPerSecond: Int {
         if let shownAt, now - shownAt < MediaScreen.revealTime + 0.1 { return 12 }
+        if let player, currentFile.map(MediaScreen.isVideo) == true { return max(1, Int(player.fps.rounded())) }
         if let item = currentPrepared(), case .success(let media) = item, media.isAnimated { return 12 }
         return 1
     }
@@ -76,7 +86,12 @@ public final class MediaScreen: Screen {
         index = ((index + steps) % n + n) % n
         previous = lastFrame
         shownAt = time
+        playClock = 0
+        player?.stop()
+        player = nil
     }
+
+    static func isVideo(_ url: URL) -> Bool { VideoReader.extensions.contains(url.pathExtension.lowercased()) }
 
     // MARK: Loading
 
@@ -152,6 +167,14 @@ public final class MediaScreen: Screen {
         if shownAt == nil || context.time < shownAt! { shownAt = context.time }
         let shown = context.time - shownAt!
         let theme = context.theme
+        let gap = lastDrawn.map { context.time - $0 } ?? 0
+        lastDrawn = context.time
+        if MediaScreen.isVideo(url) {
+            // The clock stands still while the page is away.
+            playClock += max(0, min(gap, 0.25))
+            drawVideo(url, canvas, context, shown: shown)
+            return
+        }
 
         switch load(url, theme: theme) {
         case .failure:
@@ -166,6 +189,9 @@ public final class MediaScreen: Screen {
             if fit == .fit { HUD.backplate(canvas, context, idle: true, tone: .dim) }
             let frame = media.frame(at: shown)
             canvas.draw(frame, at: media.origin)
+            // Photographs may reach a board as JPEG. The posterised holo look
+            // and pixel art (a small picture blown up) stay exact.
+            if fit != .holo, !media.isPixelArt { canvas.markPhoto(Rect(media.origin.x, media.origin.y, frame.width, frame.height)) }
             // Opaque pictures need no blending; a transparent GIF frame
             // shows the theme background behind it.
 
@@ -179,15 +205,9 @@ public final class MediaScreen: Screen {
 
             // Caption for a few seconds after a change.
             if shown < MediaScreen.captionTime {
-                let n = library.files.count
-                var text = "\(index % n + 1)/\(n)  \(media.name.uppercased())  \(fit.label)"
+                var text = "\(media.name.uppercased())  \(fit.label)"
                 if media.slowdown > 1.05 { text += String(format: "  %.1fX SLOWER FOR LINK", media.slowdown) }
-                let font = context.fonts.tiny
-                let w = min(canvas.width - 12, font.width(of: text) + 10)
-                let r = Rect(6, canvas.height - 22, w, 14)
-                canvas.fillChamfered(r, cut: 3, theme.background.alpha(225), corners: [.topLeft, .bottomRight])
-                canvas.strokeChamfered(r, cut: 3, theme.accent.faded(0.7), corners: [.topLeft, .bottomRight])
-                canvas.text(text, at: Point(r.x + 5, r.y + 3), font: font, theme.text, maxWidth: r.w - 8)
+                caption(text, canvas, context)
             }
 
             // Keep a copy of the screen for the next reveal.
@@ -197,6 +217,59 @@ public final class MediaScreen: Screen {
             if shown >= hold, library.files.count > 1 { advance(by: 1, at: context.time) }
             prefetchNext(theme: theme)
         }
+    }
+
+    /// Index, name and `text` in a small plate at the bottom left, kept
+    /// sharp on the board.
+    private func caption(_ text: String, _ canvas: Canvas, _ context: RenderContext) {
+        let theme = context.theme
+        let n = library.files.count
+        let text = "\(index % n + 1)/\(n)  \(text)"
+        let font = context.fonts.tiny
+        let w = min(canvas.width - 12, font.width(of: text) + 10)
+        let r = Rect(6, canvas.height - 22, w, 14)
+        canvas.fillChamfered(r, cut: 3, theme.background.alpha(225), corners: [.topLeft, .bottomRight])
+        canvas.strokeChamfered(r, cut: 3, theme.accent.faded(0.7), corners: [.topLeft, .bottomRight])
+        canvas.text(text, at: Point(r.x + 5, r.y + 3), font: font, theme.text, maxWidth: r.w - 8)
+        canvas.markExact(r)
+    }
+
+    private func drawVideo(_ url: URL, _ canvas: Canvas, _ context: RenderContext, shown: Double) {
+        let theme = context.theme
+        let key = "\(url.path)|\(fit == .fill ? 1 : 0)"
+        if player == nil || playerKey != key {
+            player?.stop()
+            player = VideoPlayer(url: url, placement: fit == .fill ? .fill : .fit)
+            playerKey = key
+        }
+        guard let player else {
+            HUD.background(canvas, context)
+            HUD.icon(canvas, context, "failed", center: Point(160, 96), size: 24, tone: .danger)
+            let reason = VideoReader.ffmpegPath() == nil ? "VIDEO NEEDS FFMPEG" : "CAN'T READ THIS VIDEO"
+            canvas.text(reason, at: Point(160, 116), font: context.fonts.labelBold, theme.danger, align: .center)
+            canvas.text(url.lastPathComponent, at: Point(160, 136), font: context.fonts.small, theme.textDim, align: .center, maxWidth: 290)
+            if shown > 4 { advance(by: 1, at: context.time) }
+            return
+        }
+        canvas.clear(.black)
+        if var frame = player.frame(at: playClock) {
+            if fit == .holo { frame = Poster.holo(frame, theme: theme) }
+            // Video frames come marked as photo regions; holo frames are not.
+            canvas.draw(frame, at: Point(0, 0))
+        } else {
+            canvas.text("LOADING", at: Point(160, 116), font: context.fonts.labelBold, theme.textDim, align: .center)
+        }
+        if shown < MediaScreen.revealTime, let previous {
+            let y = Int(Double(canvas.height) * shown / MediaScreen.revealTime)
+            canvas.withClip(Rect(0, y, canvas.width, canvas.height - y)) { canvas.draw(previous, at: Point(0, 0)) }
+            canvas.fill(Rect(0, y, canvas.width, 2), theme.accent)
+        }
+        if shown < MediaScreen.captionTime { caption("\(url.lastPathComponent.uppercased())  \(fit.label)", canvas, context) }
+        lastFrame = canvas.bitmap.copy()
+        // Long videos play once, short ones loop for at least 10 s.
+        let d = player.info.duration
+        let hold = d <= 0 ? 60 : (d >= 10 ? d : MediaScreen.animationHold(d))
+        if playClock >= hold, library.files.count > 1 { advance(by: 1, at: context.time) }
     }
 
     /// Whole loops of an animation lasting at least 10 s (at most 30 s).
@@ -213,7 +286,7 @@ public final class MediaScreen: Screen {
         HUD.backplate(canvas, context, idle: true, tone: .dim)
         HUD.emblem(canvas, context, Rect(130, 26, 60, 60), tone: .dim)
         canvas.text("NO PICTURES YET", at: Point(160, 96), font: fonts.titleLarge, theme.accent, align: .center)
-        canvas.text("Drop PNG, GIF or QOI files in", at: Point(160, 126), font: fonts.small, theme.textDim, align: .center)
+        canvas.text("Drop pictures, GIFs or videos in", at: Point(160, 126), font: fonts.small, theme.textDim, align: .center)
         let path = library.directory.map { MediaScreen.displayPath($0) } ?? "the media folder (Glance settings)"
         canvas.text(path, at: Point(160, 142), font: fonts.body, theme.text, align: .center, maxWidth: 296)
         canvas.text("They appear here within ten seconds.", at: Point(160, 164), font: fonts.small, theme.textDim, align: .center)

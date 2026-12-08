@@ -26,7 +26,7 @@ public final class VirtualBoard: @unchecked Sendable {
         }
     }
 
-    public static let firmwareVersion: (UInt8, UInt8, UInt8) = (0, 1, 0)
+    public static let firmwareVersion: (UInt8, UInt8, UInt8) = (0, 2, 0)
 
     public let width = Wire.width
     public let height = Wire.height
@@ -34,9 +34,17 @@ public final class VirtualBoard: @unchecked Sendable {
     public let touchKind: TouchKind
     /// Seconds without a valid packet before the idle screen. Firmware: 5.
     public var idleTimeout: Double
+    /// Advertise and decode the JPEG encoding (firmware 0.2.0 and later).
+    public var supportsJPEG = true
+    /// Fastest line rate offered to SPEED, as firmware 0.2 offers it; 0
+    /// behaves like older firmware: no max_baud in INFO, SPEED ignored.
+    public var maxBaud = 2_000_000
 
     /// Bytes the board sends to the host. Called outside the lock.
     public var onSend: ((Data) -> Void)?
+    /// Like `onSend`, with the line rate the bytes went out at (the
+    /// transport needs the rate to model a mismatch). Both are called.
+    public var onSendAtBaud: ((Data, Int) -> Void)?
     /// Called after the framebuffer or visible state changed.
     public var onChange: (() -> Void)?
 
@@ -58,6 +66,15 @@ public final class VirtualBoard: @unchecked Sendable {
     private var timeSync: (unix: UInt32, tz: Int16, at: Double)?
     private var idleMinute = -1
     private var outbox: [UInt8] = []
+    /// Earlier output at another line rate, not yet flushed.
+    private var sentBefore: [(bytes: [UInt8], baud: Int)] = []
+    // Line speed, as glance_proto's gp_speed_t: see docs/protocol.md section 9.
+    private var _baud = Wire.baudRate
+    private var switchedAt = 0.0
+    private var onProbation = false
+    public static let speedProbation = 1.5
+    public static let speedSilence = 2.5
+    public static let offeredRates = [Wire.baudRate, 1_500_000, 2_000_000]
 
     /// - Parameters:
     ///   - uid: six bytes like an ESP32 MAC; random if nil.
@@ -81,6 +98,8 @@ public final class VirtualBoard: @unchecked Sendable {
     /// The screen as a bitmap, for showing the virtual board.
     public func snapshot() -> Bitmap { Pixels.bitmap(framebuffer, width: width, height: height) }
     public var stats: Stats { locked { _stats } }
+    /// The rate the board's UART runs at.
+    public var baudRate: Int { locked { _baud } }
     public var isIdle: Bool { locked { _isIdle } }
     public var backlight: UInt8 { locked { _backlight } }
     public var led: (r: UInt8, g: UInt8, b: UInt8) { locked { _led } }
@@ -129,6 +148,7 @@ public final class VirtualBoard: @unchecked Sendable {
     /// Runs under the lock. Returns true if the screen changed.
     private func handle(_ packet: Packet) -> Bool {
         lastValid = clock()
+        onProbation = false
         switch packet {
         case .hello(let version):
             _stats.hellos += 1
@@ -136,7 +156,9 @@ public final class VirtualBoard: @unchecked Sendable {
             errorsSinceAck = 0
             sendInfo()
         case .draw(let d):
-            guard !incompatibleHost, Pixels.validate(d, width: width, height: height) else {
+            // Decoded in full before anything is drawn, as the firmware does.
+            guard !incompatibleHost, supportsJPEG || d.encoding != .jpeg,
+                  let px = Pixels.decode(d, width: width, height: height) else {
                 _stats.badDraws += 1
                 errorsSinceAck += 1
                 return false
@@ -146,7 +168,7 @@ public final class VirtualBoard: @unchecked Sendable {
                 for i in fb.indices { fb[i] = 0 }
                 sendInfo(extra: .idle)
             }
-            Pixels.apply(d, to: &fb, width: width)
+            Pixels.paste(px, into: &fb, at: d.rect, width: width)
             _stats.draws += 1
             return true
         case .frameEnd(let seq):
@@ -181,7 +203,18 @@ public final class VirtualBoard: @unchecked Sendable {
         case .bye:
             _stats.other += 1
             enterIdle()
+            if _baud != Wire.baudRate { switchBaud(Wire.baudRate) }
             return true
+        case .speed(let baud) where maxBaud > 0:
+            _stats.other += 1
+            let ok = VirtualBoard.offeredRates.contains(Int(baud)) && Int(baud) <= max(maxBaud, Wire.baudRate)
+            send(.speedReply(baud: baud, status: ok ? 0 : 1))
+            if ok {
+                // The reply leaves at the old rate, then the UART switches.
+                switchBaud(Int(baud))
+                onProbation = Int(baud) != Wire.baudRate
+                switchedAt = clock()
+            }
         default:
             _stats.other += 1
         }
@@ -199,6 +232,8 @@ public final class VirtualBoard: @unchecked Sendable {
     }
 
     private func rebootLocked() {
+        if _baud != Wire.baudRate { switchBaud(Wire.baudRate) }
+        onProbation = false
         framer = PacketFramer()
         framerErrorsSeen = 0
         errorsSinceAck = 0
@@ -218,6 +253,13 @@ public final class VirtualBoard: @unchecked Sendable {
         var changed = false
         locked {
             let now = clock()
+            if _baud != Wire.baudRate {
+                let late = onProbation ? now - switchedAt >= VirtualBoard.speedProbation : now - lastValid >= VirtualBoard.speedSilence
+                if late {
+                    switchBaud(Wire.baudRate)
+                    onProbation = false
+                }
+            }
             if !_isIdle, now - lastValid >= idleTimeout {
                 enterIdle()
                 changed = true
@@ -304,6 +346,8 @@ public final class VirtualBoard: @unchecked Sendable {
         info.panel = PanelKind.virtual.rawValue
         info.touch = touchKind.rawValue
         info.uid = uid
+        info.encodings = supportsJPEG ? 0b111 : 0b011
+        info.maxBaud = UInt32(max(0, maxBaud))
         var flags = extra
         if _isIdle { flags.insert(.idle) }
         if bootFlagPending { flags.insert(.boot) }
@@ -320,12 +364,33 @@ public final class VirtualBoard: @unchecked Sendable {
         packet.encode(into: &outbox)
     }
 
+    /// Changes the UART rate: output so far goes at the old rate, and a
+    /// half-received packet is lost.
+    private func switchBaud(_ baud: Int) {
+        if !outbox.isEmpty { sentBefore.append((outbox, _baud)) }
+        outbox.removeAll()
+        _baud = baud
+        framer = PacketFramer()
+    }
+
     private func flush() {
-        let data: [UInt8] = locked {
-            defer { outbox.removeAll(keepingCapacity: true) }
-            return outbox
+        let chunks: [(bytes: [UInt8], baud: Int)] = locked {
+            defer {
+                outbox.removeAll(keepingCapacity: true)
+                sentBefore.removeAll()
+            }
+            return sentBefore + (outbox.isEmpty ? [] : [(outbox, _baud)])
         }
-        if !data.isEmpty { onSend?(Data(data)) }
+        for c in chunks where !c.bytes.isEmpty {
+            onSendAtBaud?(Data(c.bytes), c.baud)
+            onSend?(Data(c.bytes))
+        }
+    }
+
+    /// Feeds bytes that arrived on the line at `baud`: at another rate than
+    /// the board's they arrive as garbage, as on a real UART.
+    public func receive(_ bytes: Data, atBaud baud: Int) {
+        if baud == baudRate { receive(bytes) } else { receive(VirtualBoardTransport.garble(bytes)) }
     }
 
     private func locked<T>(_ body: () -> T) -> T {
@@ -344,27 +409,44 @@ public final class VirtualBoard: @unchecked Sendable {
     }
 }
 
-/// A `ByteTransport` whose far end is a `VirtualBoard`.
-public final class VirtualBoardTransport: ByteTransport, @unchecked Sendable {
+/// A `ByteTransport` whose far end is a `VirtualBoard`. It models the line
+/// rate: bytes sent at one rate and received at another arrive as garbage,
+/// and `faults` make chosen rates unusable, to test speed negotiation.
+public final class VirtualBoardTransport: BaudSwitchable, @unchecked Sendable {
+    /// Rates the modelled cable and USB bridge cannot carry.
+    public struct Faults: Sendable {
+        /// Above this rate bytes in both directions arrive damaged.
+        public var maxWorkingBaud: Int?
+        /// Above this rate only bytes from the board arrive damaged.
+        public var maxWorkingBaudToHost: Int?
+        /// `setBaudRate` throws for rates above this (a driver that refuses).
+        public var maxHostBaud: Int?
+        public init() {}
+    }
+
     public var onReceive: ((Data) -> Void)?
     public var onClose: ((Error?) -> Void)?
     public let board: VirtualBoard
+    public var faults = Faults()
     private let queue: DispatchQueue?
     private var timer: DispatchSourceTimer?
-    private var toBoard: [Data] = []
-    private var toHost: [Data] = []
+    private var toBoard: [(Data, Int)] = []
+    private var toHost: [(Data, Int)] = []
     private var closed = false
+    private var hostBaud = Wire.baudRate
     private let lock = NSLock()
+
+    public struct RateRefused: Error {}
 
     init(board: VirtualBoard, queue: DispatchQueue?) {
         self.board = board
         self.queue = queue
-        board.onSend = { [weak self] data in
+        board.onSendAtBaud = { [weak self] data, baud in
             guard let self else { return }
             if let queue = self.queue {
-                queue.async { if !self.isClosed { self.onReceive?(data) } }
+                queue.async { if !self.isClosed { self.deliverToHost(data, baud) } }
             } else {
-                self.lock.lock(); self.toHost.append(data); self.lock.unlock()
+                self.lock.lock(); self.toHost.append((data, baud)); self.lock.unlock()
             }
         }
         if let queue {
@@ -381,12 +463,47 @@ public final class VirtualBoardTransport: ByteTransport, @unchecked Sendable {
         return closed
     }
 
+    public var baudRate: Int {
+        lock.lock(); defer { lock.unlock() }
+        return hostBaud
+    }
+
+    public func setBaudRate(_ rate: Int) throws {
+        if let max = faults.maxHostBaud, rate > max { throw RateRefused() }
+        lock.lock(); hostBaud = rate; lock.unlock()
+    }
+
+    /// What a UART makes of bytes sent at the wrong rate: no valid packet.
+    static func garble(_ data: Data) -> Data {
+        var out = Data()
+        out.reserveCapacity(data.count)
+        for (i, b) in data.enumerated() where i % 3 != 2 { out.append(b ^ 0x5A) }
+        return out
+    }
+
+    private func damaged(_ data: Data, sentAt baud: Int, toHost: Bool) -> Bool {
+        if let max = faults.maxWorkingBaud, baud > max { return true }
+        if toHost, let max = faults.maxWorkingBaudToHost, baud > max { return true }
+        return false
+    }
+
+    private func deliverToHost(_ data: Data, _ sentAt: Int) {
+        let ok = sentAt == baudRate && !damaged(data, sentAt: sentAt, toHost: true)
+        onReceive?(ok ? data : VirtualBoardTransport.garble(data))
+    }
+
+    private func deliverToBoard(_ data: Data, _ sentAt: Int) {
+        let line = damaged(data, sentAt: sentAt, toHost: false) ? VirtualBoardTransport.garble(data) : data
+        board.receive(line, atBaud: sentAt)
+    }
+
     public func write(_ data: Data) {
         guard !isClosed else { return }
+        let baud = baudRate
         if let queue {
-            queue.async { [board] in board.receive(data) }
+            queue.async { [weak self] in self?.deliverToBoard(data, baud) }
         } else {
-            lock.lock(); toBoard.append(data); lock.unlock()
+            lock.lock(); toBoard.append((data, baud)); lock.unlock()
         }
     }
 
@@ -401,8 +518,8 @@ public final class VirtualBoardTransport: ByteTransport, @unchecked Sendable {
             toBoard.removeAll(); toHost.removeAll()
             lock.unlock()
             if down.isEmpty && up.isEmpty { break }
-            for d in down { board.receive(d) }
-            for d in up where !isClosed { onReceive?(d) }
+            for (d, b) in down { deliverToBoard(d, b) }
+            for (d, b) in up where !isClosed { deliverToHost(d, b) }
             delivered += down.count + up.count
         }
         return delivered
@@ -416,7 +533,7 @@ public final class VirtualBoardTransport: ByteTransport, @unchecked Sendable {
         guard !wasClosed else { return }
         timer?.cancel()
         timer = nil
-        board.onSend = nil
+        board.onSendAtBaud = nil
         onClose?(nil)
     }
 }

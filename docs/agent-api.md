@@ -137,6 +137,7 @@ draw [FILE|-] [--no-focus]
 image FILE [--title T] [--caption C] [--canvas] [--fit contain|cover|stretch|none]
 screenshot [--out FILE] [--scale N]
 page PAGE        tap X Y [--long]        swipe DIR        dismiss ID        clear
+play FILE|- [--fps N] [--fill] [--loop] [--seconds S] [--keep] [--capture DIR [--every S]]
 serve --sim ...  mcp                     gallery [--out DIR] [--scale N]
 ```
 
@@ -174,6 +175,10 @@ Every endpoint lives under `/v1` and takes `Authorization: Bearer <token>`. The 
 | `GET /v1/boards/{id}/screenshot?scale=N` | | `image/png`, 320x240 times N (1-4) |
 | `POST /v1/boards/{id}/page` | `{"page": "feed"/"canvas"/id}` | `{"page"}`; 404 lists the pages |
 | `POST /v1/boards/{id}/touch` | `{"gesture": "tap"/"long"/"swipe", "x", "y", "direction"}` | `{"page"}`; injects touch events exactly as a board reports them |
+| `POST /v1/boards/{id}/video/frame?w=W&h=H&format=rgb24\|rgba[&focus=1]` | raw pixels, row by row (W, H up to 1920; shown fitted on the canvas page) | `{"board", "visible", "linkFPS", "frames"}`, see Video |
+| `GET /v1/boards/{id}/video` | | the same, without sending a frame |
+| `DELETE /v1/boards/{id}/video` | | `{"board", "stopped": true}`; the canvas shows its drawing again |
+| `GET /v1/boards/{id}/screenshot?from=board&scale=N` | | `image/png` of the board's own pixels, what the link delivered, JPEG artefacts included (virtual boards only; 404 otherwise) |
 
 **Card fields**: `title` (required for a new card), `body`, `tone` (`accent`, `accent2`, `ok`, `warn`, `danger`, `dim`; synonyms like `success`, `error` and `info` work too), `source` (e.g. `"claude · api"`), `icon` (an asset name; unknown names show the initial letter), `id`, `detail`, `value`, `values`, `append`, `unit`, `chart`, `focus`. Wrong fields are reported in `issues` and the rest is applied. A board keeps at most 32 cards; the oldest ones that are not questions drop off first.
 
@@ -185,6 +190,35 @@ curl -s -H "Authorization: Bearer $TOKEN" -d '{"title":"Hello","tone":"ok"}' loc
 curl -s -H "Authorization: Bearer $TOKEN" -d '{"prompt":"Deploy?","options":["Go","Wait"],"timeout":60}' localhost:47474/v1/ask
 curl -s -H "Authorization: Bearer $TOKEN" localhost:47474/v1/boards/default/screenshot?scale=2 -o shot.png
 ```
+
+### Video
+
+`glancectl play` plays a video file on the canvas page. ffmpeg (on `PATH`, or
+`$GLANCE_FFMPEG`) decodes and scales it to fit 320x240 (`--fill` crops
+instead), and the frames go up as raw RGB to `POST .../video/frame`. The
+engine sends them to the board as JPEG (firmware 0.2+; exactly to older
+boards, slowly), lowering JPEG quality to keep about 10 frames/s.
+
+```sh
+glancectl play ~/Movies/clip.mp4                  # until the end, then the canvas drawing returns
+glancectl play clip.mp4 --loop --fill --fps 12    # cropped to the screen, looping, at most 12 frames/s
+ffmpeg -i in.mkv -f matroska - | glancectl play - # anything ffmpeg can read, through stdin
+glancectl --board Left play clip.mp4 --seconds 30 --keep   # leave the last frame up
+glancectl play clip.mp4 --capture /tmp/cap --every 1        # virtual board: board vs source PNGs, PSNR
+```
+
+Pacing: frames are due at their time in the video, by the wall clock. A
+frame is skipped when the upload is behind, or when it would come sooner
+than the link can carry: every reply carries `linkFPS`, the frames per
+second the board's link has been delivering for frames of this size (null
+until measured). When someone swipes away from the canvas page, replies say
+`"visible": false` and `play` pauses (the video's clock stops too), resuming
+where it was when the page is back; `focus=1` on the first frame brings the
+page up. Ctrl-C stops and clears the video (unless `--keep`). The summary
+line gives frames sent, skipped, pauses and the link rate.
+
+Other clients can do the same with the three routes above: send frames no
+faster than `linkFPS`, stop while `visible` is false, `DELETE` at the end.
 
 ## Draw commands
 

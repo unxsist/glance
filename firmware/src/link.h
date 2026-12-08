@@ -5,6 +5,9 @@
 #include <stdint.h>
 
 #define LINK_BAUD 921600
+// Fastest rate a host may switch to with SPEED (docs/protocol.md, section 9).
+// The CH340 on the usual boards does 2 Mbaud; the host picks the rate.
+#define LINK_MAX_BAUD 2000000
 
 // Opens the port. Text printed with link_log before link_begin goes out as
 // plain text (the boot log); after it, as LOG packets.

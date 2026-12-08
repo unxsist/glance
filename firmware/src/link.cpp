@@ -8,6 +8,7 @@
 #include "config.h"
 #include "device.h"
 #include "display.h"
+#include "glance_jpeg.h"
 #include "glance_proto.h"
 #include "settings.h"
 #include "touch.h"
@@ -18,11 +19,24 @@ static uint8_t tx[GP_MAX_ENCODED + 1];
 // Pixels are copied here before going to the panel: runs inside a packet can
 // start at odd addresses, and LovyanGFX reads them 16 bits at a time.
 static uint16_t aligned[GP_MAX_PAYLOAD / 2];
+// A JPEG DRAW is decoded whole into this before anything reaches the panel
+// (a bad one is refused without drawing). 32 KB.
+static uint16_t jpeg_pixels[GJ_MAX_PIXELS];
+static gp_speed_t speed;
 
 void link_open() {
     Serial.setRxBufferSize(16384);
     Serial.setTxBufferSize(1024);
     Serial.begin(LINK_BAUD);
+    gp_framer_init(&framer);
+    gp_speed_init(&speed, LINK_MAX_BAUD);
+}
+
+// Changes the line rate. Whatever half-packet the framer holds is from the
+// old rate, so it is dropped.
+static void set_baud(uint32_t baud) {
+    Serial.flush();
+    Serial.updateBaudRate(baud);
     gp_framer_init(&framer);
 }
 
@@ -71,7 +85,8 @@ void link_send_info(uint8_t extra_flags) {
     if (settings.has_calibration) flags |= GP_INFO_TOUCH_CALIBRATED;
     if (settings.flipped) flags |= GP_INFO_FLIPPED;
     info.flags = flags;
-    info.encodings = (1 << GP_ENC_RAW565) | (1 << GP_ENC_RLE565);
+    info.encodings = (1 << GP_ENC_RAW565) | (1 << GP_ENC_RLE565) | (1 << GP_ENC_JPEG);
+    info.max_baud = LINK_MAX_BAUD;
     info.panel_id = display_info.id04;
     info.reset_reason = (uint8_t)esp_reset_reason();
     info.uptime_ms = millis();
@@ -100,11 +115,45 @@ static void sink_pixels(void *, const uint8_t *be, size_t n) {
 
 static void sink_fill(void *, uint16_t rgb565, size_t n) { lcd.writeColor(rgb565, (uint32_t)n); }
 
+// The JPEG buffer is aligned already.
+static void sink_jpeg(void *, const uint8_t *be, size_t n) {
+    lcd.writePixels((const lgfx::swap565_t *)be, (int32_t)n);
+}
+
 static void handle_draw(const gp_packet_t &p) {
     gp_draw_t d;
     if (dev.incompatible_host || !gp_parse_draw(p.payload, p.len, &d)) {
         dev.bad_draws++;
         dev.errors_since_ack++;
+        return;
+    }
+    if (d.encoding == GP_ENC_JPEG) {
+        // Decode first; only a DRAW that decoded completely is drawn.
+        // Decode and panel time are summed and logged every 100 JPEG DRAWs,
+        // for measuring a real board (glance-proto monitor shows LOG lines).
+        static uint32_t n_draws = 0, n_pixels = 0, us_decode = 0, us_push = 0;
+        uint8_t *buf = (uint8_t *)jpeg_pixels;
+        uint32_t t0 = micros();
+        if (!gj_decode_wire(d.data, d.len, d.w, d.h, buf)) {
+            dev.bad_draws++;
+            dev.errors_since_ack++;
+            return;
+        }
+        uint32_t t1 = micros();
+        if (dev.idle) app_leave_idle();
+        lcd.startWrite();
+        lcd.setWindow(d.x, d.y, d.x + d.w - 1, d.y + d.h - 1);
+        sink_jpeg(nullptr, buf, (size_t)d.w * d.h);
+        lcd.endWrite();
+        dev.draws++;
+        us_decode += t1 - t0;
+        us_push += micros() - t1;
+        n_pixels += (uint32_t)d.w * d.h;
+        if (++n_draws == 100) {
+            link_log(0, "jpeg: 100 draws, %lu px, decode %lu us, panel %lu us", (unsigned long)n_pixels,
+                     (unsigned long)us_decode, (unsigned long)us_push);
+            n_draws = n_pixels = us_decode = us_push = 0;
+        }
         return;
     }
     if (dev.idle) {
@@ -122,6 +171,7 @@ static void handle_draw(const gp_packet_t &p) {
 
 static void handle(const gp_packet_t &p) {
     dev.last_valid_ms = millis();
+    gp_speed_valid_packet(&speed, dev.last_valid_ms);
     const uint8_t *b = p.payload;
     switch (p.type) {
     case GP_HELLO:
@@ -216,13 +266,28 @@ static void handle(const gp_packet_t &p) {
         break;
     case GP_BYE:
         app_enter_idle();
+        if (gp_speed_bye(&speed)) set_baud(GP_DEFAULT_BAUD);
         break;
+    case GP_SPEED: {
+        if (p.len < GP_SPEED_SIZE) { dev.errors_since_ack++; break; }
+        uint32_t baud = gp_rd32(b);
+        uint8_t reply[GP_SPEED_REPLY_SIZE];
+        gp_wr32(reply, baud);
+        reply[4] = gp_speed_request(&speed, baud);
+        link_send(GP_SPEED_REPLY, reply, sizeof reply);
+        // The reply goes out at the old rate; then switch (set_baud flushes).
+        uint32_t to = gp_speed_take_switch(&speed, millis());
+        if (to) set_baud(to);
+        break;
+    }
     default:
         break;  // unknown types are ignored
     }
 }
 
 void link_poll() {
+    // A faster line that stopped carrying valid packets falls back.
+    if (gp_speed_poll(&speed, millis())) set_baud(GP_DEFAULT_BAUD);
     // Bounded so touches and buttons still get a turn under a full frame.
     uint8_t chunk[256];
     size_t budget = 16384;

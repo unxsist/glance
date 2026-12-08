@@ -5,7 +5,7 @@ import GlanceCore
 /// The image files in a folder, in the order a person would expect
 /// (`img2` before `img10`), re-read every few seconds so new files appear.
 public final class MediaLibrary {
-    public static let extensions: Set<String> = ["png", "gif", "qoi"]
+    public static let extensions: Set<String> = Set(["png", "gif", "qoi", "jpg", "jpeg"]).union(VideoReader.extensions)
 
     public let directory: URL?
     public private(set) var files: [URL] = []
@@ -82,6 +82,9 @@ public struct PreparedMedia {
     public var slowdown: Double = 1
 
     public var isAnimated: Bool { frames.count > 1 }
+    /// Drawn at 1.5 times its size or more: pixel art rather than a photo,
+    /// so it is kept pixel-exact on the link.
+    public var isPixelArt: Bool { 2 * min(frames[0].width, frames[0].height) >= 3 * max(1, min(sourceSize.w, sourceSize.h)) }
     public var duration: TimeInterval { delays.reduce(0, +) }
 
     public func frame(at seconds: TimeInterval) -> Bitmap {
@@ -107,7 +110,7 @@ public enum MediaLoader {
     /// ImageIO). The built-in PNG, QOI and GIF decoders do not need it.
     public nonisolated(unsafe) static var extraDecoders: [String: (Data) throws -> (frames: [Bitmap], delays: [TimeInterval])] = [:]
 
-    /// Decodes a PNG, QOI or GIF file into frames with delays.
+    /// Decodes a PNG, QOI, GIF or JPEG file into frames with delays.
     public static func decode(_ url: URL) throws -> (frames: [Bitmap], delays: [TimeInterval]) {
         guard let data = try? Data(contentsOf: url, options: .mappedIfSafe) else { throw MediaError.unreadable }
         return try decode(data, ext: url.pathExtension.lowercased())
@@ -120,6 +123,14 @@ public enum MediaLoader {
         case "gif":
             let gif = try GIFDecoder.decode(data)
             return (gif.frames.map(\.bitmap), gif.frames.map(\.delay))
+        case "jpg", "jpeg":
+            // The host's decoder (ImageIO on the Mac) when there is one,
+            // else the built-in baseline decoder, else ffmpeg (progressive
+            // and 4:2:2 files).
+            if let decode = extraDecoders[ext] { return try decode(data) }
+            if let bitmap = JPEGDecoder.decodeFile([UInt8](data)) { return ([bitmap], [0]) }
+            if let bitmap = VideoReader.still(data) { return ([bitmap], [0]) }
+            throw MediaError.unsupported(ext)
         default:
             if let decode = extraDecoders[ext] { return try decode(data) }
             throw MediaError.unsupported(ext)
@@ -152,7 +163,7 @@ public enum MediaLoader {
         }
         var media = PreparedMedia(frames: scaled, delays: delays, origin: Point(visible.x, visible.y), sourceSize: (first.width, first.height), name: name)
         if scaled.count > 1 {
-            media.slowdown = linkSlowdown(frames: scaled, delays: delays, budget: linkBudget)
+            media.slowdown = linkSlowdown(frames: scaled, delays: delays, budget: linkBudget, jpeg: jpegLink && fit != .holo && !media.isPixelArt)
             media.delays = delays.map { $0 * media.slowdown }
         }
         return media
@@ -161,14 +172,21 @@ public enum MediaLoader {
     /// Bytes per second an animation may use on the serial link.
     public static var linkBudget = 30_000.0
 
+    /// Boards take photographic updates as JPEG (firmware 0.2 and later), so
+    /// animations are priced at what that costs. Off, they are priced exact.
+    public nonisolated(unsafe) static var jpegLink = true
+
     /// Estimated bytes to update the board from frame `a` to frame `b`:
     /// for each row, the span between the first and last changed pixel,
     /// coded as runs (3 bytes) and literals (2 bytes a pixel), as the
     /// frame encoder roughly does.
-    public static func updateCost(from a: Bitmap, to b: Bitmap) -> Int {
+    /// With `jpeg`, the changed area is priced as the frame encoder's JPEG
+    /// when that is less than half the exact cost, as the encoder decides.
+    public static func updateCost(from a: Bitmap, to b: Bitmap, jpeg: Bool = false) -> Int {
         guard a.width == b.width, a.height == b.height else { return b.width * b.height * 2 }
         var bytes = 0
         let w = b.width
+        var top = Int.max, bottom = -1, left = Int.max, right = -1
         for y in 0..<b.height {
             let row = y * w
             var lo = -1, hi = -1
@@ -177,6 +195,7 @@ public enum MediaLoader {
                 hi = x
             }
             guard lo >= 0 else { continue }
+            top = min(top, y); bottom = y; left = min(left, lo); right = max(right, hi)
             var x = lo
             while x <= hi {
                 var run = 1
@@ -186,16 +205,22 @@ public enum MediaLoader {
             }
             bytes += 8  // per-band overhead
         }
-        return bytes
+        guard jpeg, bottom >= 0 else { return bytes }
+        // The encoder works in 16x16 tiles.
+        let x0 = left / 16 * 16, y0 = top / 16 * 16
+        let rect = Rect(x0, y0, min(w, (right / 16 + 1) * 16) - x0, min(b.height, (bottom / 16 + 1) * 16) - y0)
+        let c = JPEGEncoder.transform(pixels: b.pixels, stride: w, rect: rect, mode: .subsampled, lumaQuality: 70, chromaQuality: 70)
+        let lossy = JPEGEncoder.scan(c).count + 16 * (rect.w * rect.h / JPEG.maxWirePixels + 1)
+        return lossy * 2 <= bytes ? lossy : bytes
     }
 
     /// The factor (1 or more) to stretch an animation's delays by so one
     /// loop's updates fit `budget` bytes per second.
-    public static func linkSlowdown(frames: [Bitmap], delays: [TimeInterval], budget: Double) -> Double {
+    public static func linkSlowdown(frames: [Bitmap], delays: [TimeInterval], budget: Double, jpeg: Bool = false) -> Double {
         guard frames.count > 1, budget > 0 else { return 1 }
         var bytes = 0
         for i in 0..<frames.count {
-            bytes += updateCost(from: frames[(i + frames.count - 1) % frames.count], to: frames[i])
+            bytes += updateCost(from: frames[(i + frames.count - 1) % frames.count], to: frames[i], jpeg: jpeg)
         }
         let duration = delays.reduce(0, +)
         guard duration > 0 else { return 1 }

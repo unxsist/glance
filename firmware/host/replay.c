@@ -15,6 +15,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "../lib/glance_proto/src/glance_jpeg.h"
 #include "../lib/glance_proto/src/glance_proto.h"
 
 typedef struct {
@@ -69,7 +70,16 @@ static int replay(const char *in_path, const char *out_path) {
             dev.w = d.w;
             dev.h = d.h;
             dev.cursor = 0;
-            gp_decode_draw(&d, &sink);
+            if (d.encoding == GP_ENC_JPEG) {
+                /* Decoded whole before anything is drawn, as link.cpp does. */
+                static uint8_t buf[GJ_MAX_PIXELS * 2];
+                if (!gp_decode_jpeg_draw(&d, buf, &sink)) {
+                    bad_draws++;
+                    break;
+                }
+            } else {
+                gp_decode_draw(&d, &sink);
+            }
             draws++;
             break;
         }
@@ -168,8 +178,84 @@ static int selftest(void) {
         CHECK(!gp_parse_draw(d, 12, &dr));
         gp_wr16(d, 319); d[9] = 0x80; /* out of bounds */
         CHECK(!gp_parse_draw(d, 12, &dr));
-        gp_wr16(d, 318); d[8] = GP_ENC_JPEG;
+        gp_wr16(d, 318); d[8] = GP_ENC_JPEG; /* mode 0x80 does not exist */
         CHECK(!gp_parse_draw(d, 12, &dr));
+    }
+
+    /* A JPEG DRAW: one 8x8 4:4:4 block per component, every coefficient
+     * zero, so mid grey. Bits: Y DC 00, Y EOB 1010, Cb DC 00, Cb EOB 00,
+     * Cr DC 00, Cr EOB 00, then 1s to the byte. */
+    {
+        static device_t dev;
+        uint8_t d[9 + 5];
+        gp_draw_t dr;
+        gp_sink_t sink = {&dev, sink_pixels, sink_fill};
+        static uint8_t buf[GJ_MAX_PIXELS * 2];
+        gp_wr16(d, 10); gp_wr16(d + 2, 20); gp_wr16(d + 4, 8); gp_wr16(d + 6, 8);
+        d[8] = GP_ENC_JPEG;
+        d[9] = GJ_MODE_444; d[10] = 50; d[11] = 50; d[12] = 0x28; d[13] = 0x03;
+        CHECK(gp_parse_draw(d, sizeof d, &dr));
+        dev.x = 10; dev.y = 20; dev.w = 8; dev.h = 8; dev.cursor = 0;
+        CHECK(gp_decode_jpeg_draw(&dr, buf, &sink));
+        CHECK(dev.cursor == 64);
+        CHECK(dev.fb[(20 * GP_WIDTH + 10) * 2] == 0x84 && dev.fb[(27 * GP_WIDTH + 17) * 2 + 1] == 0x10);
+        /* Damaged: a trailing byte too many, a missing byte, a bad quality,
+         * too many pixels. Nothing reaches the sink. */
+        dev.cursor = 0;
+        CHECK(gp_parse_draw(d, sizeof d - 1, &dr) && !gp_decode_jpeg_draw(&dr, buf, &sink));
+        d[13] = 0xFF;
+        CHECK(!gp_parse_draw(d, sizeof d, &dr) || !gp_decode_jpeg_draw(&dr, buf, &sink));
+        d[13] = 0x03; d[10] = 0;
+        CHECK(!gp_parse_draw(d, sizeof d, &dr));
+        d[10] = 50; gp_wr16(d + 4, 160); gp_wr16(d + 6, 160);
+        CHECK(!gp_parse_draw(d, sizeof d, &dr));
+        CHECK(dev.cursor == 0);
+    }
+
+    /* Line speed: accepted rates, probation, silence, BYE. */
+    {
+        gp_speed_t sp;
+        gp_speed_init(&sp, 2000000);
+        CHECK(sp.baud == GP_DEFAULT_BAUD && gp_speed_poll(&sp, 100000) == 0);
+        CHECK(gp_speed_request(&sp, 3000000) == GP_SPEED_UNSUPPORTED && sp.pending == 0);
+        CHECK(gp_speed_request(&sp, 1234567) == GP_SPEED_UNSUPPORTED);
+        CHECK(gp_speed_take_switch(&sp, 0) == 0);
+        /* Switch, then nothing arrives: back to the default after probation. */
+        CHECK(gp_speed_request(&sp, 2000000) == GP_SPEED_OK);
+        CHECK(gp_speed_take_switch(&sp, 1000) == 2000000 && sp.baud == 2000000 && sp.on_probation);
+        CHECK(gp_speed_poll(&sp, 1000 + GP_SPEED_PROBATION_MS - 1) == 0);
+        CHECK(gp_speed_poll(&sp, 1000 + GP_SPEED_PROBATION_MS) == GP_DEFAULT_BAUD && sp.baud == GP_DEFAULT_BAUD);
+        CHECK(gp_speed_poll(&sp, 99999) == 0);
+        /* Switch, a packet arrives: kept while packets keep coming. */
+        CHECK(gp_speed_request(&sp, 1500000) == GP_SPEED_OK);
+        CHECK(gp_speed_take_switch(&sp, 5000) == 1500000);
+        gp_speed_valid_packet(&sp, 5100);
+        CHECK(!sp.on_probation);
+        for (uint32_t t = 5100; t < 20000; t += 1000) {
+            gp_speed_valid_packet(&sp, t);
+            CHECK(gp_speed_poll(&sp, t + 999) == 0);
+        }
+        /* Then silence: back to the default. */
+        CHECK(gp_speed_poll(&sp, 19100 + GP_SPEED_SILENCE_MS - 1) == 0);
+        CHECK(gp_speed_poll(&sp, 19100 + GP_SPEED_SILENCE_MS) == GP_DEFAULT_BAUD);
+        /* BYE at a fast rate switches back at once; at the default it is a no-op. */
+        CHECK(gp_speed_request(&sp, 2000000) == GP_SPEED_OK && gp_speed_take_switch(&sp, 30000) == 2000000);
+        CHECK(gp_speed_bye(&sp) == GP_DEFAULT_BAUD && sp.baud == GP_DEFAULT_BAUD && gp_speed_bye(&sp) == 0);
+        /* The default is always accepted, also without a faster rate on offer;
+         * the millisecond clock may wrap. */
+        gp_speed_init(&sp, 0);
+        CHECK(gp_speed_request(&sp, 2000000) == GP_SPEED_UNSUPPORTED);
+        CHECK(gp_speed_request(&sp, GP_DEFAULT_BAUD) == GP_SPEED_OK);
+        gp_speed_init(&sp, 2000000);
+        CHECK(gp_speed_request(&sp, 2000000) == GP_SPEED_OK && gp_speed_take_switch(&sp, 0xFFFFFF00u) == 2000000);
+        CHECK(gp_speed_poll(&sp, 0x100) == 0);
+        CHECK(gp_speed_poll(&sp, 0xFFFFFF00u + GP_SPEED_PROBATION_MS) == GP_DEFAULT_BAUD);
+        /* INFO carries max_baud at offset 34. */
+        gp_info_t info = {0};
+        uint8_t raw[GP_INFO_SIZE];
+        info.max_baud = 2000000;
+        gp_write_info(&info, raw);
+        CHECK(GP_INFO_SIZE == 38 && gp_rd32(raw + 34) == 2000000);
     }
 
     if (failures) {

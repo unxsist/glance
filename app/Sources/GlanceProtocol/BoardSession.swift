@@ -29,6 +29,9 @@ public final class BoardSession {
         public var handshakes = 0
         public var rxErrors = 0
         public var boardErrors = 0
+        /// Line speed switches that held, and attempts that fell back.
+        public var speedSwitches = 0
+        public var speedFallbacks = 0
     }
 
     /// Timing, from docs/protocol.md section 8.
@@ -41,6 +44,15 @@ public final class BoardSession {
         public var silenceTimeout = 5.0
         /// Timer period when `start()` runs one.
         public var tickInterval = 0.01
+        /// SPEED: how long to wait for the board's reply.
+        public var speedReplyTimeout = 0.5
+        /// After switching: how long the board has to answer HELLO at the
+        /// new rate before the host goes back to 921600.
+        public var speedVerifyTimeout = 1.0
+        /// At a fast rate, how long resync HELLOs go unanswered before the
+        /// host falls back to 921600 (the board falls back by itself after
+        /// 2.5 s without a valid packet).
+        public var speedResyncTimeout = 1.5
         public init() {}
     }
 
@@ -63,6 +75,14 @@ public final class BoardSession {
         return (UInt32(clamping: Int64(now.timeIntervalSince1970)), Int16(clamping: TimeZone.current.secondsFromGMT(for: now) / 60))
     }
     public var timing = Timing()
+    /// Send photographic regions as JPEG when the board can decode it.
+    public var allowJPEG = true
+    /// Line rates to try after the handshake, fastest first (docs/protocol.md
+    /// section 9). Empty: stay at 921600. Only rates the board offers are
+    /// tried, and only on a transport that can switch.
+    public var fasterRates: [Int] = []
+    /// Failed attempts before the session stops trying faster rates.
+    public var maxSpeedStrikes = 2
 
     // MARK: State
 
@@ -86,9 +106,36 @@ public final class BoardSession {
     private var lastHeartbeat = -Double.infinity
     private var lastHeard = 0.0
     private var seq: UInt16 = 0
-    private var inFlight: (seq: UInt16, deadline: Double, full: Bool)?
+    private var inFlight: (seq: UInt16, deadline: Double, full: Bool, sentAt: Double, frame: EncodedFrame)?
     private var lastFrame: Bitmap?
     private var needsFull = true
+
+    /// Where speed negotiation stands.
+    enum SpeedPhase: Equatable {
+        /// Nothing going on (at whatever rate `lineRate` says).
+        case idle
+        /// SPEED sent at the default rate; waiting for SPEED_REPLY.
+        case requested(baud: Int, deadline: Double)
+        /// Both ends switched; HELLO sent at the new rate, waiting for INFO.
+        case verifying(baud: Int, deadline: Double, nextHello: Double)
+    }
+    private(set) var speedPhase = SpeedPhase.idle
+    private var speedStrikes = 0
+    /// Rates already tried on this connection (failed or refused).
+    private var ratesTried: Set<Int> = []
+    private var connectingSince = 0.0
+    /// The line rate both ends agreed on.
+    public private(set) var lineRate = Wire.baudRate
+    /// Recent frame size (bytes, not counting refinements), smoothed.
+    private var frameBytes: Double?
+
+    /// Frames per second the link could carry for frames like the recent
+    /// ones, from the measured delivery rate; nil until measured. A source
+    /// of moving pictures need not produce frames faster than this.
+    public var capacityFPS: Double? {
+        guard let rate = encoder.linkRate, let size = frameBytes, size > 0 else { return nil }
+        return rate / size
+    }
 
     /// - Parameters:
     ///   - queue: serial queue for transport callbacks and the timer; nil to
@@ -134,8 +181,30 @@ public final class BoardSession {
         case .closed:
             return
         case .connecting:
+            if lineRate != Wire.baudRate, now - connectingSince >= timing.speedResyncTimeout {
+                speedFailed("no answer at \(lineRate) baud")
+            }
             if now - lastHello >= timing.helloInterval { sendHello() }
         case .ready:
+            switch speedPhase {
+            case .idle:
+                break
+            case .requested(let baud, let deadline):
+                if now >= deadline {
+                    // No reply: the board may have switched anyway and will
+                    // come back by itself; frames resume at the default rate.
+                    speedFailed("no reply to SPEED \(baud)")
+                }
+                return
+            case .verifying(let baud, let deadline, let nextHello):
+                if now >= deadline {
+                    speedFailed("no INFO at \(baud) baud")
+                } else if now >= nextHello {
+                    speedPhase = .verifying(baud: baud, deadline: deadline, nextHello: now + timing.helloInterval / 2)
+                    sendHello()
+                }
+                return
+            }
             if let f = inFlight, now >= f.deadline {
                 stats.timeouts += 1
                 log("no ACK for frame \(f.seq); resyncing")
@@ -189,6 +258,7 @@ public final class BoardSession {
     /// Tells the board to show its idle screen, then closes the transport.
     public func close() {
         guard state != .closed else { return }
+        // The board goes back to 921600 on BYE.
         send(.bye)
         transport.close()
         closed()
@@ -211,6 +281,7 @@ public final class BoardSession {
     }
 
     private func resync() {
+        if state != .connecting { connectingSince = clock() }
         state = .connecting
         inFlight = nil
         needsFull = true
@@ -244,6 +315,17 @@ public final class BoardSession {
         case .info(let info):
             self.info = info
             onInfo?(info)
+            if case .verifying(let baud, _, _) = speedPhase {
+                // The board answered at the new rate: both ends agree.
+                speedPhase = .idle
+                lineRate = baud
+                stats.speedSwitches += 1
+                log("line now at \(baud) baud")
+                if !info.flags.contains(.boot) {
+                    pumpFrame()
+                    return
+                }
+            }
             if info.protocolVersion != Wire.protocolVersion {
                 log("board speaks protocol \(info.protocolVersion), this host \(Wire.protocolVersion); update the firmware")
                 state = .connecting
@@ -263,6 +345,7 @@ public final class BoardSession {
             guard state == .ready, let f = inFlight, f.seq == seq else { return }
             stats.acks += 1
             inFlight = nil
+            encoder.noteDelivered(f.frame, seconds: clock() - f.sentAt)
             if errors > 0 {
                 stats.boardErrors += Int(errors)
                 needsFull = true
@@ -276,6 +359,26 @@ public final class BoardSession {
             onLight?(level)
         case .log(_, let text):
             log(text)
+        case .speedReply(let baud, let status):
+            guard case .requested(let wanted, _) = speedPhase, Int(baud) == wanted else { return }
+            if status != 0 {
+                log("board does not offer \(baud) baud")
+                ratesTried.insert(wanted)
+                speedPhase = .idle
+                if !requestFasterRate() { pumpFrame() }
+                return
+            }
+            // The board has switched (its reply was the last thing at the
+            // old rate). Follow, and check with HELLO at the new rate.
+            do {
+                try (transport as? BaudSwitchable)?.setBaudRate(wanted)
+            } catch {
+                speedFailed("this port cannot run at \(wanted) baud")
+                return
+            }
+            let now = clock()
+            speedPhase = .verifying(baud: wanted, deadline: now + timing.speedVerifyTimeout, nextHello: now + timing.helloInterval / 2)
+            sendHello()
         default:
             break
         }
@@ -284,6 +387,7 @@ public final class BoardSession {
     private func becomeReady(_ info: BoardInfo) {
         stats.handshakes += 1
         encoder.allowRLE = info.supports(.rle565)
+        encoder.allowJPEG = allowJPEG && info.supports(.jpeg)
         inFlight = nil
         needsFull = true
         encoder.invalidate()
@@ -293,26 +397,71 @@ public final class BoardSession {
         send(.backlight(backlight))
         send(.led(r: led.r, g: led.g, b: led.b))
         if let flipped { send(.rotate(flipped: flipped)) }
-        pumpFrame()
+        if !requestFasterRate() { pumpFrame() }
+    }
+
+    // MARK: - Line speed
+
+    /// Asks the board for the fastest rate left to try. False when there is
+    /// none (frames go on at the current rate).
+    @discardableResult
+    private func requestFasterRate() -> Bool {
+        guard speedPhase == .idle, state == .ready, inFlight == nil, lineRate == Wire.baudRate,
+              speedStrikes < maxSpeedStrikes, let info, info.maxBaud > 0,
+              transport is BaudSwitchable else { return false }
+        guard let rate = fasterRates.first(where: { $0 > Wire.baudRate && $0 <= Int(info.maxBaud) && !ratesTried.contains($0) }) else {
+            return false
+        }
+        ratesTried.insert(rate)
+        speedPhase = .requested(baud: rate, deadline: clock() + timing.speedReplyTimeout)
+        log("asking the board for \(rate) baud")
+        send(.speed(baud: UInt32(rate)))
+        return true
+    }
+
+    /// An attempt (or a fast line) failed: back to 921600 on this end, a
+    /// strike, and a fresh handshake. The board returns to 921600 on its own
+    /// once it stops receiving valid packets.
+    private func speedFailed(_ why: String) {
+        speedStrikes += 1
+        stats.speedFallbacks += 1
+        speedPhase = .idle
+        if lineRate != Wire.baudRate { ratesTried.insert(lineRate) }
+        lineRate = Wire.baudRate
+        try? (transport as? BaudSwitchable)?.setBaudRate(Wire.baudRate)
+        log("\(why); back to \(Wire.baudRate) baud" + (speedStrikes >= maxSpeedStrikes ? ", not trying faster rates again" : ""))
+        resync()
     }
 
     private func pumpFrame() {
-        guard state == .ready, inFlight == nil else { return }
+        guard state == .ready, inFlight == nil, speedPhase == .idle else { return }
         let now = clock()
         var bitmap = nextFrame?(now)
         if bitmap == nil, needsFull { bitmap = lastFrame }
-        guard let bitmap else { return }
-        lastFrame = bitmap
-        if needsFull { encoder.invalidate() }
-        let wasFull = encoder.lastSent == nil
         let nextSeq = seq &+ 1
-        guard let frame = encoder.encodeFrame(bitmap, seq: nextSeq) else { return }
+        var frame: EncodedFrame?
+        var wasFull = false
+        if let bitmap {
+            lastFrame = bitmap
+            if needsFull { encoder.invalidate() }
+            wasFull = encoder.lastSent == nil
+            frame = encoder.encodeFrame(bitmap, seq: nextSeq, time: now)
+        }
+        if frame == nil {
+            // Nothing new to show: sharpen pictures that stopped moving.
+            frame = encoder.refinementFrame(seq: nextSeq, time: now)
+        }
+        guard let frame else { return }
+        if !frame.isRefinement {
+            let n = Double(frame.bytes.count)
+            frameBytes = frameBytes.map { $0 * 0.7 + n * 0.3 } ?? n
+        }
         seq = nextSeq
         needsFull = false
         if wasFull { stats.fullFrames += 1 }
         stats.framesSent += 1
         stats.bytesSent += frame.bytes.count
-        inFlight = (nextSeq, now + timing.ackMargin + frame.transferTime, wasFull)
+        inFlight = (nextSeq, now + timing.ackMargin + frame.transferTime, wasFull, now, frame)
         transport.write(Data(frame.bytes))
     }
 

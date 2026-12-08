@@ -10,7 +10,10 @@ first.
 ## 1. Link
 
 - USB serial through the board's CH340 bridge, **921600 baud, 8N1**, no flow
-  control. That is 92160 bytes/s of payload at best.
+  control. That is 92160 bytes/s of payload at best. Every connection starts
+  at 921600; after the handshake a host may ask for a faster rate (`SPEED`,
+  section 9), and both ends fall back to 921600 by themselves when that rate
+  does not work.
 - Opening the port toggles DTR/RTS, which on these boards (classic ESP32
   auto-reset circuit) may reset the ESP32. The ROM bootloader then prints at
   115200 baud, which reads as garbage at 921600, followed by the firmware's
@@ -67,7 +70,8 @@ COBS( type:u8 | payload:0..4096 bytes | crc:u16 big-endian ) 0x00
 | 0x08 | `TOUCH_CAL` | six `i32`: `ax bx cx ay by cy` (see 6). All zero restores the default. Persisted. |
 | 0x09 | `CONFIG` | `key:u8 value:i32` (see 7). Persisted; most keys apply after `REBOOT`. |
 | 0x0A | `REBOOT` | optional `mode:u8`. Absent or 0: the device restarts after flushing its output. 1 (firmware 0.1.1+): a full chip reset through the RTC watchdog, which re-reads the boot pins: a host holding GPIO0 low (DTR asserted, RTS not) gets the ROM's download mode without timing the reset lines. |
-| 0x0B | `BYE` | none. The host is going away: the device shows its idle screen now. |
+| 0x0B | `BYE` | none. The host is going away: the device shows its idle screen now, and goes back to 921600 baud if it was faster. |
+| 0x0C | `SPEED` | `baud:u32`. Firmware 0.2+: asks the device to switch line rates (see 9). |
 
 ### Device to host
 
@@ -79,8 +83,10 @@ COBS( type:u8 | payload:0..4096 bytes | crc:u16 big-endian ) 0x00
 | 0x84 | `BUTTON` | `button:u8` (0 = BOOT), `event:u8` (0 down, 1 up, 2 short press, 3 long press) |
 | 0x85 | `LIGHT` | `level:u16` raw 12-bit ADC reading of the light sensor |
 | 0x86 | `LOG` | `level:u8` (0 info, 1 warning, 2 error), UTF-8 text |
+| 0x87 | `SPEED_REPLY` | `baud:u32 status:u8` (0 switching now, 1 rate not offered), the answer to `SPEED` (see 9) |
 
-`INFO` (34 bytes in version 1):
+`INFO` (34 bytes up to firmware 0.1, 38 from 0.2; hosts treat missing
+trailing fields as zero):
 
 | Offset | Field | Notes |
 |---|---|---|
@@ -98,6 +104,7 @@ COBS( type:u8 | payload:0..4096 bytes | crc:u16 big-endian ) 0x00
 | 25 | `reserved:u8` | 0 |
 | 26 | `uptimeMs:u32` | |
 | 30 | `freeHeap:u32` | |
+| 34 | `maxBaud:u32` | fastest rate `SPEED` may ask for; absent or 0: none (stay at 921600) |
 
 ## 4. Pixels and encodings
 
@@ -119,7 +126,7 @@ the host splits large areas into bands that fit in one payload.
 |---|---|---|
 | 0 | `RAW565` | `w * h` pixels, 2 bytes each |
 | 1 | `RLE565` | a sequence of runs, see below |
-| 2 | `JPEG` | reserved, not implemented in version 1 (`encodings` bit 2 is clear) |
+| 2 | `JPEG` | baseline JPEG scan with fixed tables, see 4.1 (firmware 0.2+: `encodings` bit 2) |
 
 `RLE565` is PackBits over 16-bit pixels. Each run starts with a control byte
 `c`:
@@ -130,6 +137,75 @@ the host splits large areas into bands that fit in one payload.
 
 Runs may cross row boundaries (the Swift encoder happens not to). The runs
 must add up to exactly `w * h`.
+
+### 4.1 JPEG
+
+RAW565 and RLE565 are exact. JPEG is lossy and only meant for photographic
+content (photos, video, rendered art), where it is 5 to 20 times smaller. A
+host must never send flat UI (text, icons, HUD panels) as JPEG; section 5
+says how the Swift host decides. The data of a JPEG `DRAW` is
+
+```
+mode:u8 | qY:u8 | qC:u8 | scan…
+```
+
+- `mode`: 0 = 4:2:0 (one 16x16 MCU is four Y blocks, then one Cb, one Cr),
+  1 = 4:4:4 (one 8x8 MCU is Y, Cb, Cr). Anything else is an error.
+- `qY`, `qC` (1 to 100): IJG quality of the luma and chroma quantisation
+  tables. Each is the ITU T.81 Annex K example table (K.1 for luma, K.2 for
+  chroma) scaled the IJG way: `scale = q < 50 ? 5000 / q : 200 - 2q`, each
+  entry `(base * scale + 50) / 100` in integer arithmetic, clamped to 1..255.
+- `scan`: the entropy-coded segment of one baseline, sequential, Huffman
+  coded JPEG scan of exactly `w x h` pixels, three components in the order Y,
+  Cb, Cr, interleaved MCU by MCU, left to right, top to bottom; no markers
+  and no restart intervals. Huffman tables are the Annex K.3 standard
+  tables (DC and AC luma for Y, DC and AC chroma for Cb and Cr). DC
+  predictors start at 0 for every `DRAW`. A 0xFF byte in the data must be
+  followed by a stuffed 0x00. The last byte is padded with 1 bits (the
+  device accepts any padding bits, but nothing beyond the last byte that
+  holds scan bits: trailing data is an error).
+- Partial MCUs at the right and bottom edge are coded whole; the pixels
+  outside `w x h` are discarded (the Swift encoder fills them by repeating
+  the edge pixels).
+- `w * h` must be at most **16384** pixels (`GJ_MAX_PIXELS`): the device
+  decodes a whole JPEG `DRAW` into a 32 KB buffer and only then draws it, so
+  a malformed one draws nothing at all.
+
+Decoding is part of the protocol, so that the virtual board shows exactly
+what a real one does. Both `firmware/lib/glance_proto/src/glance_jpeg.c` and
+`GlanceCore`'s `JPEGDecoder` do, operation for operation:
+
+1. Dequantise: coefficient = value x table entry, clamped to -2048..2047.
+   A DC difference category above 11, an AC size above 10, a run past
+   coefficient 63, a code not in the table, or a DC value outside
+   -2048..2047 makes the `DRAW` an error.
+2. Inverse DCT: the IJG "islow" integer algorithm as written in stb_image
+   (12-bit constants, `(x + 512) >> 10` after the column pass,
+   `(x + 65536 + (128 << 17)) >> 17` after the row pass, clamped to 0..255;
+   a column whose AC coefficients are all zero is `DC * 4`). See
+   `idct_block` in `glance_jpeg.c` for the exact constants.
+3. Upsample 4:2:0 chroma by repetition (each chroma sample covers 2x2
+   pixels; no smoothing).
+4. Colour: JFIF in 16.16 fixed point, with `cb, cr` minus 128:
+   `R = Y + ((91881 cr + 32768) >> 16)`,
+   `G = Y + ((-22554 cb - 46802 cr + 32768) >> 16)`,
+   `B = Y + ((116130 cb + 32768) >> 16)`, each clamped to 0..255, then
+   RGB565 by truncation as above.
+
+Every `DRAW` decodes on its own: a host cuts a picture at MCU rows (and, for
+a very wide picture, at MCU columns) into pieces that each fit one payload
+and the 16384-pixel buffer, and codes each piece as its own scan.
+
+`scripts/test-protocol.sh` checks all of this: `glance-proto conformance`
+writes byte streams (photos, video, refinement, insets in UI, damaged and
+malformed JPEG `DRAW`s) with the pixels the Swift `VirtualBoard` shows for
+each, and the firmware's own parser and decoder, compiled for the host
+(`firmware/host/replay.c`), must produce the same pixels bit for bit. It
+also has both decoders read the same JFIF files, and fuzzes the C decoder
+under AddressSanitizer and UndefinedBehaviorSanitizer (`FUZZ_ROUNDS`,
+default 200000). Independently, `JPEGTests` (GlanceCoreTests) checks the
+Swift encoder's tables byte for byte against libjpeg's (through ImageMagick)
+and decodes in both directions against ImageMagick, when installed.
 
 ## 5. Frames and flow control
 
@@ -142,6 +218,20 @@ The host:
 
 - keeps a copy of the last frame it sent and sends only what changed (dirty
   rectangles; per band the smaller of RAW565 and RLE565);
+- may send photographic regions as JPEG (4.1). The Swift host decides per
+  16x16 tile and per frame: a changed tile is a candidate if at least half
+  of it lies in a region the screen marked as a photo (`Canvas.markPhoto`;
+  the media page and video do), or if it looks photographic by itself (at
+  least 64 distinct RGB565 colours and at least 150 of its 240 horizontal
+  neighbours differing) inside a connected area of at least 24 such tiles.
+  Candidate tiles are merged into rectangles; a rectangle goes as JPEG only
+  if that costs at most half its exact form, and everything else goes
+  exactly. A lossy tile that changes again is resent whole (its "unchanged"
+  pixels on the board are only approximate). Once lossy tiles have been
+  still for 0.4 s the host resends them at quality 90 (or exactly, when that
+  is cheap), at most about 14 KB per frame. Quality for moving pictures
+  follows the measured ACK times, between 30 and 85, aiming at 10 frames/s.
+  A host that never sends JPEG is fully conforming;
 - has at most one frame in flight: it sends the next frame only after the
   `ACK` for the previous one. Frames rendered meanwhile are simply never sent;
   the next frame is diffed against what was last sent, so nothing is lost;
@@ -232,9 +322,66 @@ Host (`BoardSession`):
 ```
 
 Every time the host enters READY it sends `TIME`, then its current
-`BACKLIGHT`, `LED` and `ROTATE` settings, then a full frame.
+`BACKLIGHT`, `LED` and `ROTATE` settings, then (if it wants a faster line,
+see 9) `SPEED`, then a full frame.
 
-## 9. Sizes and speed
+## 9. Line speed
+
+921600 baud carries a full colour frame in a second at worst. The CH340 and
+the ESP32's UART both run faster, but whether a given cable, hub and USB
+port do is only known by trying, so a faster rate is negotiated after every
+handshake, tried, and abandoned automatically. A board with firmware 0.2+
+lists `maxBaud` in `INFO`; the rates are **921600, 1500000 and 2000000**
+(the firmware offers up to 2000000). Nothing is persisted: every reset,
+reconnect and `BYE` starts at 921600 again.
+
+Exchange (host `H`, device `D`):
+
+```
+H: HELLO                          (921600)
+D: INFO  maxBaud=2000000          (921600)
+H: TIME, BACKLIGHT, ...           (921600)
+H: SPEED 2000000                  (921600, nothing else in flight)
+D: SPEED_REPLY 2000000, status 0  (921600, flushed out) then switches
+H: switches, HELLO                (2000000)
+D: INFO                           (2000000)  -> the host commits
+H: full frame ...                 (2000000)
+```
+
+Device rules:
+
+- `SPEED` with a rate it does not offer (not in the list above, or above
+  its own `maxBaud`): `SPEED_REPLY(baud, 1)`, nothing changes.
+- Otherwise `SPEED_REPLY(baud, 0)` at the old rate, wait until it has left
+  the UART, switch, and drop any half-received frame.
+- **Probation**: if no valid packet arrives within **1.5 s** of the switch,
+  go back to 921600.
+- After that, **2.5 s** without a valid packet (a host heartbeat comes
+  every second), or `BYE`, or a reset: back to 921600.
+
+Host rules (`BoardSession`):
+
+- Only after a handshake, with no frame in flight, on a port that can change
+  rates, and only for rates the device offers and the user allowed
+  (fastest first). The default host setting is not to try at all (see
+  `docs/serial.md`, "A faster line").
+- No `SPEED_REPLY` within **0.5 s**: give up (the device, if it did switch,
+  falls back by itself).
+- Status 1: try the next slower rate, if any.
+- Status 0: switch the port, send `HELLO` at the new rate (and again every
+  0.25 s); the rate counts only once an `INFO` arrives at it. No `INFO` within
+  **1.0 s**: back to 921600.
+- Later, at the fast rate, a lost link resyncs as usual (section 8); if
+  `HELLO`s at the fast rate go unanswered for **1.5 s**, back to 921600.
+- Every fallback is a strike: the port goes back to 921600, the failed rate
+  is not tried again on this connection, and the host handshakes afresh
+  (the device is back at 921600 within 2.5 s and answers). After **two
+  strikes** the host stops trying faster rates on this connection.
+
+Frames are never lost in a fallback, only delayed: the handshake that
+follows repaints fully. `docs/serial.md` has the timings the tests check.
+
+## 10. Sizes and speed
 
 At 921600 baud the link carries about 92 KB/s. Measured with
 `glance-proto sizes` (wire bytes including framing):
@@ -250,3 +397,16 @@ At 921600 baud the link carries about 92 KB/s. Measured with
 Small animations are cheap; anything that moves the whole screen (page
 slides, scrolling, gradients that shift) costs a full frame each time and is
 naturally dropped to a few frames per second by the ACK pacing.
+
+With JPEG (`glance-sim linkcost`, 921600 baud, 10 s at 10 frames/s asked):
+
+| Content | Exact | With JPEG |
+|---|---|---|
+| Photo slideshow (media page, 3 s a photo), first frame | 61.6 KB, 0.67 s | 8.2 KB, 0.09 s |
+| Video, camera pan (`desk-pan`) | 1.4 frames/s, 66 KB a frame | 10 frames/s (the target), 4.8 KB a frame |
+| Video, busy fractal zoom (`mandel`) | 1.0 frames/s, 99 KB a frame | 9.7 frames/s, 8.8 KB a frame |
+| Scrolling UI (a mirrored window) | 2.6 frames/s, 35 KB a frame | the same: UI stays exact |
+| Every HUD page (`glance-sim cost all`) | | byte for byte the same |
+
+At 2000000 baud the scrolling window gets 5.7 frames/s and the fractal
+video 10.

@@ -10,7 +10,9 @@ import GlanceScreens
 //   glance-sim render <id|all> [--out DIR] [--time SECONDS] [--theme NAME] [--scale N] [--attention N]
 //   glance-sim sheet [--out FILE] [--theme NAME] [--scale N] [--prefix ID]   (contact sheet of screens whose id starts with ID)
 //   glance-sim frames <id> [--out DIR] [--fps N] [--seconds N] [--scale N]   (numbered PNGs for a GIF)
-//   glance-sim cost [id|all] [--theme NAME]   (full-frame size over the serial link, PackBits on RGB565)
+//   glance-sim cost [id|all] [--theme NAME]   (full-frame size over the serial link, exact and with JPEG)
+//   glance-sim linkcost <id> | --video FILE | --slideshow DIR [--hold S] | --scroll IMAGE [--speed PX/S]
+//                       [--fps N] [--seconds N] [--baud N] [--save DIR] [--holo] [--no-hints]   (frame rate the link gives, before and after JPEG)
 
 /// Every screen from every library, with sample data.
 let galleryEntries: [Gallery.Entry] = Gallery.all + ScreensGallery.all + ControlGallery.galleryEntries
@@ -24,11 +26,21 @@ func option(_ name: String) -> String? {
     return value
 }
 
+func flag(_ name: String) -> Bool {
+    guard let i = arguments.firstIndex(of: name) else { return false }
+    arguments.remove(at: i)
+    return true
+}
+
 func fail(_ message: String) -> Never {
     FileHandle.standardError.write(Data((message + "\n").utf8))
     exit(1)
 }
 
+let holoLook = flag("--holo")
+/// --no-hints: drop photo regions so only auto-detection picks JPEG, as for
+/// a screen mirror, whose captures carry no hints.
+let noHints = flag("--no-hints")
 let command = arguments.isEmpty ? "list" : arguments.removeFirst()
 let scale = max(1, Int(option("--scale") ?? "2") ?? 2)
 let time = Double(option("--time") ?? "1.0") ?? 1.0
@@ -103,66 +115,143 @@ case "sheet":
     print(out.path)
 
 case "cost":
-    // A full repaint is sent as RGB565 pixels run-length coded with PackBits
-    // over 16-bit units; the link carries about 90 KB/s.
+    // A full repaint through the real frame encoder: exact (RLE565/RAW565,
+    // what a board without JPEG gets) and with JPEG for photographic areas.
     let target = arguments.first ?? "all"
     let entries = target == "all" ? galleryEntries : galleryEntries.filter { $0.id == target }
     if entries.isEmpty { fail("no screen named \(target); try `glance-sim list`") }
-    print("screen\tbytes\tKB\tms@90KB/s\t(theme \(theme.name), raw \(Display.width * Display.height * 2) bytes)")
+    print("screen\texact KB\tms\twith JPEG KB\tms\tJPEG area\t(theme \(theme.name), link 92 KB/s)")
     for entry in entries {
-        let bytes = packBitsCost(render(entry, at: time))
-        let flag = bytes > 45_000 ? "\tOVER 45 KB" : ""
-        print("\(entry.id)\t\(bytes)\t\(String(format: "%.1f", Double(bytes) / 1000))\t\(Int(Double(bytes) / 90.0))\(flag)")
+        let bitmap = render(entry, at: time)
+        let exact = FrameEncoder.encodedSize(of: bitmap)
+        let encoder = FrameEncoder()
+        encoder.allowJPEG = true
+        let frame = encoder.encodeFrame(bitmap, seq: 0)
+        let jpeg = frame?.bytes.count ?? 0
+        let area = frame?.commands.filter { $0.encoding == .jpeg }.reduce(0) { $0 + $1.w * $1.h } ?? 0
+        let flag = jpeg > 45_000 ? "\tOVER 45 KB" : ""
+        func kb(_ b: Int) -> String { String(format: "%.1f", Double(b) / 1000) }
+        func ms(_ b: Int) -> String { "\(Int(Wire.transferTime(bytes: b) * 1000))" }
+        print("\(entry.id)\t\(kb(exact))\t\(ms(exact))\t\(kb(jpeg))\t\(ms(jpeg))\t\(area * 100 / (Display.width * Display.height))%\(flag)")
     }
 
 case "linkcost":
-    // What an animated screen costs on the wire: runs it through the real
-    // frame encoder at a frame rate and reports bytes per second. The link
-    // carries about 90 KB/s, shared with everything else on the page.
-    guard let target = arguments.first, let entry = galleryEntries.first(where: { $0.id == target }) else {
-        fail("usage: glance-sim linkcost <id> [--fps N] [--seconds N]")
-    }
+    // What moving content costs on the wire and what frame rate the link
+    // then gives, before (exact only) and after (JPEG where it pays), with
+    // the session's flow control: one frame in flight, frames rendered
+    // meanwhile dropped, refinement when nothing new is waiting.
     let fps = Double(option("--fps") ?? "10") ?? 10
-    let seconds = Double(option("--seconds") ?? "5") ?? 5
-    let deck = Deck(screens: [entry.make()], theme: theme)
-    deck.attention = attention
-    let encoder = FrameEncoder()
-    var first = 0, rest = 0, largest = 0, frames = 0
-    for frame in 0..<Int(fps * seconds) {
-        let t = Double(frame) / fps
-        let canvas = Canvas(width: Display.width, height: Display.height)
-        deck.render(into: canvas, time: t, date: fixedDate.addingTimeInterval(t))
-        let bytes = encoder.encodeFrame(canvas.bitmap, seq: UInt16(frame & 0xFFFF))?.bytes.count ?? 0
-        if frame == 0 { first = bytes } else { rest += bytes; largest = max(largest, bytes); frames += 1 }
+    let seconds = Double(option("--seconds") ?? "10") ?? 10
+    let baud = Double(option("--baud") ?? "921600") ?? 921_600
+    let source: LinkSource
+    var label: String
+    if let video = option("--video") {
+        source = .video(URL(fileURLWithPath: video))
+        label = "video \(URL(fileURLWithPath: video).lastPathComponent)"
+    } else if let dir = option("--slideshow") {
+        let hold = Double(option("--hold") ?? "3") ?? 3
+        source = .slideshow(URL(fileURLWithPath: dir), hold: hold)
+        label = "slideshow \(dir), \(hold) s a picture"
+    } else if let image = option("--scroll") {
+        let speed = Double(option("--speed") ?? "40") ?? 40
+        source = .scroll(URL(fileURLWithPath: image), pixelsPerSecond: speed)
+        label = "scrolling \(URL(fileURLWithPath: image).lastPathComponent) at \(Int(speed)) px/s"
+    } else {
+        guard let target = arguments.first, let entry = galleryEntries.first(where: { $0.id == target }) else {
+            fail("usage: glance-sim linkcost <id> | --video FILE | --slideshow DIR [--hold S] | --scroll IMAGE [--speed PX/S]  [--holo] [--no-hints] [--fps N] [--seconds N] [--baud N]")
+        }
+        source = .screen(entry)
+        label = target
     }
-    let perSecond = Double(rest) / max(0.001, seconds - 1 / fps)
-    print("\(target): first frame \(first) B, then \(frames) frames at \(Int(fps)) fps: avg \(rest / max(1, frames)) B, max \(largest) B, \(String(format: "%.1f", perSecond / 1000)) KB/s (\(Int(perSecond / 900))% of the link)")
+    let save = option("--save")
+    print("\(label): \(Int(fps)) fps for \(Int(seconds)) s on a \(Int(baud)) baud link")
+    for jpeg in [false, true] {
+        var sim = LinkSimulator(bytesPerSecond: baud / 10, jpeg: jpeg)
+        sim.turnaround = 0.004
+        let plain = source.renderer(theme: theme, fps: fps)
+        // --holo: the screen mirror's posterised look, which is never JPEG.
+        let render: (Double) -> Bitmap? = holoLook ? { t in plain(t).map { Poster.holo($0, theme: theme) } }
+            : noHints ? { t in plain(t).map { b in b.photoRegions = []; return b } } : plain
+        let r = sim.run(seconds: seconds, fps: fps, render: render)
+        let name = jpeg ? "with JPEG" : "exact    "
+        var line = String(format: "  %@  first frame %.1f KB (%.2f s), then %.1f frames/s, %.1f KB a frame, %.1f KB/s (%d%% of the link)",
+                          name, Double(r.firstFrameBytes) / 1000, r.firstFrameSeconds, r.framesPerSecond,
+                          Double(r.bytes) / Double(max(1, r.frames + r.refinements)) / 1000, r.bytesPerSecond / 1000,
+                          Int(r.bytesPerSecond * 100 / (baud / 10)))
+        if jpeg, r.lossyBytes > 0 {
+            line += String(format: ", JPEG %d%% of bytes, mean quality %.0f, %d refinements", r.lossyBytes * 100 / max(1, r.bytes), r.meanQuality, r.refinements)
+        }
+        print(line)
+        if let save {
+            let url = URL(fileURLWithPath: save).appendingPathComponent(jpeg ? "board-jpeg.png" : "board-exact.png")
+            try PNG.write(upscaled(Pixels.bitmap(r.shown, width: Display.width, height: Display.height)), to: url)
+            print("  board at the end: \(url.path)")
+        }
+    }
 
 default:
     fail("unknown command \(command); use list, render, frames, sheet, cost or linkcost")
 }
 
-/// Bytes to send `bitmap` as PackBits over RGB565 pixels: a run of 2...128
-/// equal pixels costs a header byte plus one pixel, a literal stretch of up to
-/// 128 pixels a header byte plus its pixels.
-func packBitsCost(_ bitmap: Bitmap) -> Int {
-    let pixels = bitmap.pixels.map { Color(packed: $0).rgb565 }
-    var bytes = 0
-    var i = 0
-    var literal = 0
-    while i < pixels.count {
-        var run = 1
-        while i + run < pixels.count, run < 128, pixels[i + run] == pixels[i] { run += 1 }
-        if run >= 2 {
-            if literal > 0 { bytes += 1 + literal * 2; literal = 0 }
-            bytes += 3
-            i += run
-        } else {
-            literal += 1
-            if literal == 128 { bytes += 1 + 256; literal = 0 }
-            i += 1
+/// Moving content for `linkcost`.
+enum LinkSource {
+    case screen(Gallery.Entry)
+    case video(URL)
+    case slideshow(URL, hold: Double)
+    case scroll(URL, pixelsPerSecond: Double)
+
+    /// A frame source for `LinkSimulator`: nil when nothing changed.
+    func renderer(theme: Theme, fps: Double) -> (Double) -> Bitmap? {
+        switch self {
+        case .screen(let entry):
+            let deck = Deck(screens: [entry.make()], theme: theme)
+            return { t in
+                guard deck.needsFrame(at: t) else { return nil }
+                let canvas = Canvas(width: Display.width, height: Display.height)
+                deck.render(into: canvas, time: t, date: fixedDate.addingTimeInterval(t))
+                return canvas.bitmap
+            }
+        case .video(let url):
+            guard let info = VideoReader.probe(url) else { fail("cannot read \(url.path) (is ffmpeg installed?)") }
+            let reader: VideoReader
+            do { reader = try VideoReader(url: url, sourceFPS: info.fps, loop: true) } catch { fail("\(error)") }
+            return { t in
+                // Frames for the time that passed; the latest one is shown.
+                var newest: Bitmap?
+                while reader.position <= t, let f = reader.next() { newest = f }
+                newest?.photoRegions = [Rect(0, 0, Display.width, Display.height)]
+                return newest
+            }
+        case .slideshow(let dir, let hold):
+            let screen = MediaScreen(directory: dir, settings: MemoryPageSettings())
+            screen.stillDuration = hold
+            screen.prefetch = false
+            let deck = Deck(screens: [screen], theme: theme)
+            return { t in
+                guard deck.needsFrame(at: t) else { return nil }
+                let canvas = Canvas(width: Display.width, height: Display.height)
+                deck.render(into: canvas, time: t, date: fixedDate.addingTimeInterval(t))
+                return canvas.bitmap
+            }
+        case .scroll(let url, let speed):
+            guard let data = try? Data(contentsOf: url), let image = try? MediaLoader.decode(data, ext: url.pathExtension.lowercased()).frames[0] else {
+                fail("cannot read \(url.path)")
+            }
+            // Shown 1:1 in width like a mirrored window, scrolled down and back.
+            let scaled = image.width > Display.width
+                ? image.scaled(width: Display.width, height: max(Display.height, image.height * Display.width / image.width))
+                : image
+            let travel = max(1, scaled.height - Display.height)
+            var last = -1
+            return { t in
+                let p = Int(t * speed) % (2 * travel)
+                let y = p < travel ? p : 2 * travel - p
+                guard y != last else { return nil }
+                last = y
+                let canvas = Canvas(width: Display.width, height: Display.height, fill: .black)
+                canvas.draw(scaled, at: Point(0, -y))
+                return canvas.bitmap
+            }
         }
     }
-    if literal > 0 { bytes += 1 + literal * 2 }
-    return bytes
 }

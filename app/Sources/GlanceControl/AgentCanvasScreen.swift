@@ -2,7 +2,9 @@ import Foundation
 import GlanceCore
 
 /// Shows the latest drawing an agent sent. The drawing owns the whole
-/// 320x240 page; it starts on the HUD backdrop unless it clears it.
+/// 320x240 page; it starts on the HUD backdrop unless it clears it. Video
+/// frames pushed through the control API (`glancectl play`) show here too,
+/// over the drawing, until the video stops.
 public final class AgentCanvasScreen: Screen {
     public static let screenID = "agent-canvas"
     public let id = AgentCanvasScreen.screenID
@@ -15,6 +17,11 @@ public final class AgentCanvasScreen: Screen {
 
     // Drawings are re-executed only when the theme changes; the result is cached.
     private var cache: (theme: String, bitmap: Bitmap)?
+    /// The latest video frame, marked as a photo region so it may travel as
+    /// JPEG. Nil when no video plays.
+    public private(set) var videoFrame: Bitmap?
+    /// Video frames received since the video started.
+    public private(set) var videoFrames = 0
 
     public init(program: DrawProgram? = nil, source: String? = nil) {
         self.program = program
@@ -39,6 +46,27 @@ public final class AgentCanvasScreen: Screen {
         updated = nil
     }
 
+    /// Shows a video frame (fitted to the screen, black bars).
+    public func showVideoFrame(_ frame: Bitmap) {
+        var f = frame
+        if f.width != Display.width || f.height != Display.height {
+            f = f.fitted(width: Display.width, height: Display.height, allowUpscale: true)
+        }
+        let placed = Bitmap(width: Display.width, height: Display.height, fill: .black)
+        let c = Canvas(placed)
+        let at = Point((Display.width - f.width) / 2, (Display.height - f.height) / 2)
+        c.draw(f, at: at)
+        c.markPhoto(Rect(at.x, at.y, f.width, f.height))
+        videoFrame = c.bitmap
+        videoFrames += 1
+    }
+
+    /// Ends the video; the drawing (or the empty page) shows again.
+    public func stopVideo() {
+        videoFrame = nil
+        videoFrames = 0
+    }
+
     private func render(_ program: DrawProgram, _ context: RenderContext) -> (Bitmap, [DrawIssue]) {
         let canvas = Canvas(width: Display.width, height: Display.height)
         HUD.background(canvas, context)
@@ -47,6 +75,11 @@ public final class AgentCanvasScreen: Screen {
     }
 
     public func draw(_ canvas: Canvas, _ context: RenderContext) {
+        if let videoFrame {
+            canvas.clear(.black)
+            canvas.draw(videoFrame, at: Point(0, 0))
+            return
+        }
         guard let program else {
             drawEmpty(canvas, context)
             return

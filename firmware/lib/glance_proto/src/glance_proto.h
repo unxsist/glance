@@ -38,6 +38,7 @@ enum {
     GP_CONFIG = 0x09,
     GP_REBOOT = 0x0A,
     GP_BYE = 0x0B,
+    GP_SPEED = 0x0C,
 };
 
 /* Device to host. */
@@ -48,6 +49,7 @@ enum {
     GP_BUTTON = 0x84,
     GP_LIGHT = 0x85,
     GP_LOG = 0x86,
+    GP_SPEED_REPLY = 0x87,
 };
 
 enum { GP_ENC_RAW565 = 0, GP_ENC_RLE565 = 1, GP_ENC_JPEG = 2 };
@@ -60,7 +62,8 @@ enum {
     GP_INFO_FLIPPED = 1 << 4,
 };
 
-#define GP_INFO_SIZE 34
+/* INFO is 34 bytes up to firmware 0.1; 0.2 appends max_baud (u32). */
+#define GP_INFO_SIZE 38
 
 /* ---- primitives ---------------------------------------------------------- */
 
@@ -130,8 +133,15 @@ typedef struct {
  * count). Returns false for anything that must not be drawn. */
 bool gp_parse_draw(const uint8_t *payload, size_t len, gp_draw_t *out);
 
-/* Streams a DRAW validated by gp_parse_draw into the sink. */
+/* Streams a RAW565 or RLE565 DRAW validated by gp_parse_draw into the sink. */
 void gp_decode_draw(const gp_draw_t *d, const gp_sink_t *sink);
+
+/* A JPEG DRAW (validated by gp_parse_draw, which checks only its header and
+ * size) is decoded in full into `buf` (GJ_MAX_PIXELS * 2 bytes, see
+ * glance_jpeg.h) and handed to the sink's `pixels` only if every byte of it
+ * was valid. Returns false, with nothing sent to the sink, otherwise: the
+ * device then counts a bad DRAW and leaves the screen alone. */
+bool gp_decode_jpeg_draw(const gp_draw_t *d, uint8_t *buf, const gp_sink_t *sink);
 
 /* ---- sending -------------------------------------------------------------- */
 
@@ -152,10 +162,56 @@ typedef struct {
     uint32_t panel_id;
     uint8_t reset_reason;
     uint32_t uptime_ms, free_heap;
+    uint32_t max_baud; /* fastest line rate SPEED may ask for, 0: none */
 } gp_info_t;
 
 /* Writes GP_INFO_SIZE bytes. */
 void gp_write_info(const gp_info_t *info, uint8_t *out);
+
+/* ---- line speed (docs/protocol.md, section 9) ---------------------------- */
+
+/* Every connection starts at GP_DEFAULT_BAUD. A host may ask for a faster
+ * rate with SPEED; the device answers at the old rate, switches, and keeps
+ * the new rate only while valid packets keep arriving:
+ *   - none within GP_SPEED_PROBATION_MS of the switch: back to the default;
+ *   - later, none for GP_SPEED_SILENCE_MS: back to the default;
+ *   - BYE or a reset: back to the default (the rate is never stored).
+ * So a failed attempt, a vanished host or a host that gave up costs at most
+ * a few seconds; the board is always reachable at the default rate. */
+#define GP_DEFAULT_BAUD 921600u
+#define GP_SPEED_PROBATION_MS 1500u
+#define GP_SPEED_SILENCE_MS 2500u
+
+enum { GP_SPEED_OK = 0, GP_SPEED_UNSUPPORTED = 1 };
+
+typedef struct {
+    uint32_t max_baud;   /* fastest rate offered, GP_DEFAULT_BAUD for none */
+    uint32_t baud;       /* rate the port runs at */
+    uint32_t pending;    /* rate to switch to once the reply is out, 0 none */
+    uint32_t switched_ms;
+    uint32_t last_valid_ms;
+    bool on_probation;   /* switched, no valid packet at the new rate yet */
+} gp_speed_t;
+
+/* Rates a device may offer: the default and these. */
+bool gp_speed_supported(const gp_speed_t *s, uint32_t baud);
+void gp_speed_init(gp_speed_t *s, uint32_t max_baud);
+/* A SPEED request: returns the status to reply with (in a SPEED_REPLY,
+ * sent at the current rate). On GP_SPEED_OK, call gp_speed_take_switch
+ * once the reply has left the UART. */
+uint8_t gp_speed_request(gp_speed_t *s, uint32_t baud);
+/* The rate to switch the port to now, or 0. Starts probation. */
+uint32_t gp_speed_take_switch(gp_speed_t *s, uint32_t now_ms);
+/* Every packet that passed its CRC, of any type. */
+void gp_speed_valid_packet(gp_speed_t *s, uint32_t now_ms);
+/* BYE: the host is leaving. Returns the rate to switch to, or 0. */
+uint32_t gp_speed_bye(gp_speed_t *s);
+/* Call often. Returns GP_DEFAULT_BAUD when the port must fall back now, else 0. */
+uint32_t gp_speed_poll(gp_speed_t *s, uint32_t now_ms);
+
+/* SPEED payload (host to device): baud u32. SPEED_REPLY: baud u32, status u8. */
+#define GP_SPEED_SIZE 4
+#define GP_SPEED_REPLY_SIZE 5
 
 #ifdef __cplusplus
 }

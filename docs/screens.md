@@ -70,11 +70,14 @@ A pomodoro timer. The ring empties clockwise; minute ticks around it. Ready, run
 
 ![Holo](img/screens/media-holo.png) ![Empty](img/screens/media-empty.png)
 
-A slideshow of the PNG, QOI and GIF files in the environment's media folder (`~/Pictures/Glance` when none is set), in natural order, rescanned every ten seconds. New pictures scan in from the top over the old one. Stills stay 15 s; animations play whole loops for at least 10 s.
+A slideshow of the PNG, QOI, GIF, JPEG and video files in the environment's media folder (`~/Pictures/Glance` when none is set), in natural order, rescanned every ten seconds. New pictures scan in from the top over the old one. Stills stay 15 s; animations play whole loops for at least 10 s.
 
 - **Fit** letterboxes inside the painted frame, **fill** crops to the screen.
-- **Holo** posterises into five theme colours cut at luminance quantiles (so dark photos still use the whole ramp), median-filtered, with a light scanline. A photo that costs 71 to 127 KB in colour costs 8 to 15 KB in holo, and it looks like the rest of the HUD.
-- Animated GIFs are decoded by `GIFDecoder` (pure Swift: LZW, interlacing, local tables, transparency, all disposal methods; tested frame by frame against ImageMagick's `-coalesce`). When preparing a GIF the page estimates what each frame change costs on the link and slows playback just enough to stay under 30 KB/s; the caption says so (`1.9X SLOWER FOR LINK`).
+- **Holo** posterises into five theme colours cut at luminance quantiles (so dark photos still use the whole ramp), median-filtered, with a light scanline. It looks like the rest of the HUD.
+- **Colour** pictures are marked as photos (`Canvas.markPhoto`), so boards with firmware 0.2+ get them as JPEG (protocol.md 4.1) and sharpened to quality 90 once they hold still; the caption stays exact. A photo that costs 71 to 127 KB exactly costs 8 to 12 KB (`glance-sim cost media`, `media-fill`, `media-noise`), against 8 to 15 KB in holo. Pixel art (a picture drawn at 1.5 times its size or more) is never sent as JPEG. Older boards, or `"link": {"jpeg": false}` (runtime.md), get everything exactly as before.
+- **JPEG** files are decoded by the built-in baseline decoder (`JPEGDecoder`, the same one the virtual board uses); progressive JPEGs and other formats fall back to ffmpeg when it is installed.
+- **Video** (`mp4`, `mov`, `mkv`, `webm` and other formats ffmpeg reads; ffmpeg must be installed, on `PATH` or as `$GLANCE_FFMPEG`) plays without sound, scaled to fit or fill. Videos of 10 s or more play once, shorter ones loop for at least 10 s. A background thread decodes a few frames ahead; the playback clock only runs while the page is drawn, so swiping away pauses the video and coming back resumes it (ffmpeg is stopped after a while away and restarted at the same point). At 921600 baud a video gets about 10 frames/s as JPEG against 1 to 2 exactly (`glance-sim linkcost --video FILE`). To play one on demand from a script, see `glancectl play` (agent-api.md).
+- Animated GIFs are decoded by `GIFDecoder` (pure Swift: LZW, interlacing, local tables, transparency, all disposal methods; tested frame by frame against ImageMagick's `-coalesce`). When preparing a GIF the page estimates what each frame change costs on the link (as JPEG for colour GIFs that are not pixel art) and slows playback just enough to stay under 30 KB/s; the caption says so (`1.9X SLOWER FOR LINK`).
 
 Sample media for the simulator is in `img/screens/sample-media/`.
 

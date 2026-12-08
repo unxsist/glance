@@ -102,6 +102,8 @@ public struct GlanceConfig: Equatable, Sendable {
     public var widgetRuntime: String?
     public var night = NightSettings()
     public var lightSensor = LightSensorSettings()
+    /// How frames travel to serial boards (JPEG, a faster line).
+    public var link = LinkSettings()
     /// Top-level fields this version does not know.
     public var extra: [String: JSONValue] = [:]
 
@@ -189,6 +191,7 @@ public struct GlanceConfig: Equatable, Sendable {
             if let e = n["end"]?.string.flatMap(GlanceConfig.parseClock) { night.end = e }
             if let l = n["level"]?.double { night.level = max(0, min(1, l)) }
         }
+        if let l = take("link") { link = LinkSettings(json: l) }
         if let l = take("lightSensor") {
             if let d = l["dark"]?.int { lightSensor.dark = d }
             if let b = l["bright"]?.int { lightSensor.bright = b }
@@ -224,6 +227,7 @@ public struct GlanceConfig: Equatable, Sendable {
             "level": .number(night.level),
         ])
         o["lightSensor"] = .object(["dark": JSONValue(lightSensor.dark), "bright": JSONValue(lightSensor.bright), "minimum": .number(lightSensor.minimum)])
+        if link != LinkSettings() { o["link"] = link.json }
         return .object(o)
     }
 

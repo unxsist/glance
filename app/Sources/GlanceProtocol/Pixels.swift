@@ -87,8 +87,24 @@ public enum Pixels {
         return size
     }
 
+    /// The pixels a DRAW paints, row by row, or nil when the board would
+    /// refuse it (the firmware's `gp_parse_draw`, then `gj_decode_wire` for
+    /// JPEG): out of bounds, an unknown encoding, not exactly `w * h` pixels.
+    public static func decode(_ d: DrawCommand, width: Int = Wire.width, height: Int = Wire.height) -> [UInt16]? {
+        guard d.w > 0, d.h > 0, d.x + d.w <= width, d.y + d.h <= height else { return nil }
+        if d.encoding == .jpeg { return JPEGDecoder.decodeWire(d.data, width: d.w, height: d.h) }
+        guard validate(d, width: width, height: height) else { return nil }
+        var out = [UInt16](repeating: 0, count: d.w * d.h)
+        var shifted = d
+        shifted.x = 0
+        shifted.y = 0
+        apply(shifted, to: &out, width: d.w)
+        return out
+    }
+
     /// Checks a DRAW exactly like the firmware's `gp_parse_draw`: in bounds,
-    /// a known encoding, exactly `w * h` pixels.
+    /// a known encoding, exactly `w * h` pixels. JPEG data is decoded to
+    /// find out (`decode` does that once and keeps the pixels).
     public static func validate(_ d: DrawCommand, width: Int = Wire.width, height: Int = Wire.height) -> Bool {
         guard d.w > 0, d.h > 0, d.x + d.w <= width, d.y + d.h <= height else { return false }
         let total = d.w * d.h
@@ -107,6 +123,8 @@ public enum Pixels {
                 count += n
             }
             return count == total
+        case .jpeg:
+            return JPEGDecoder.decodeWire(d.data, width: d.w, height: d.h) != nil
         default:
             return false
         }
@@ -114,6 +132,11 @@ public enum Pixels {
 
     /// Paints a validated DRAW into a row-major RGB565 framebuffer.
     public static func apply(_ d: DrawCommand, to fb: inout [UInt16], width: Int = Wire.width) {
+        if d.encoding == .jpeg {
+            guard let px = JPEGDecoder.decodeWire(d.data, width: d.w, height: d.h) else { return }
+            paste(px, into: &fb, at: d.rect, width: width)
+            return
+        }
         var cursor = 0
         func put(_ v: UInt16) {
             fb[(d.y + cursor / d.w) * width + d.x + cursor % d.w] = v
@@ -138,6 +161,14 @@ public enum Pixels {
                 i += 2
                 for _ in 0..<Int(c & 0x7F) + 2 { put(v) }
             }
+        }
+    }
+
+    /// Copies a `rect`-sized block of pixels into a framebuffer.
+    public static func paste(_ px: [UInt16], into fb: inout [UInt16], at rect: Rect, width: Int = Wire.width) {
+        for row in 0..<rect.h {
+            let dst = (rect.y + row) * width + rect.x
+            fb.replaceSubrange(dst..<dst + rect.w, with: px[(row * rect.w)..<((row + 1) * rect.w)])
         }
     }
 }

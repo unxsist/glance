@@ -12,3 +12,13 @@ public protocol ByteTransport: AnyObject {
     var onClose: ((Error?) -> Void)? { get set }
     func close()
 }
+
+/// A transport whose line speed can change while open: a serial port, or
+/// the link to a virtual board. `BoardSession` uses it to move a board to a
+/// faster rate after the handshake (docs/protocol.md, section 9).
+public protocol BaudSwitchable: ByteTransport {
+    /// The rate the host end runs at.
+    var baudRate: Int { get }
+    /// Changes the host end's rate. Call while nothing is being sent.
+    func setBaudRate(_ rate: Int) throws
+}

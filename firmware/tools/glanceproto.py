@@ -49,3 +49,51 @@ class Reader:
             if body and len(body) >= 3 and crc16(body[:-2]) == (body[-2] << 8 | body[-1]):
                 found.append((body[0], body[1:-2]))
         return found
+
+DEFAULT_BAUD = 921600
+SPEED_REPLY = 0x87
+BYE_PACKET = packet(0x0B)
+
+class SpeedFollower:
+    """Keeps a bridge's own port at the rate the board is at (protocol.md 9).
+
+    The host's rate changes do not reach a port behind a pipe, so the bridge
+    watches the traffic: it switches up after passing on an accepted
+    SPEED_REPLY, and back to 921600 after BYE or when the board has gone
+    quiet long enough to have fallen back by itself (it sends LIGHT every
+    2 s). `set_baud(rate)` changes the real port.
+    """
+    def __init__(self, set_baud, clock):
+        self.set_baud, self.clock = set_baud, clock
+        self.reader = Reader()
+        self.baud = DEFAULT_BAUD
+        self.heard = clock()
+        self.tail = b""
+
+    def from_board(self, data):
+        """Call after passing `data` on to the host."""
+        now = self.clock()
+        for kind, payload in self.reader.feed(data):
+            self.heard = now
+            if kind == SPEED_REPLY and len(payload) >= 5 and payload[4] == 0:
+                self._switch(int.from_bytes(payload[:4], "little"))
+
+    def from_host(self, data):
+        """Call after writing `data` to the board."""
+        seen = self.tail + data
+        self.tail = seen[-(len(BYE_PACKET) - 1):]
+        if self.baud != DEFAULT_BAUD and BYE_PACKET[1:] in seen:
+            self._switch(DEFAULT_BAUD)
+
+    def poll(self):
+        """Call often: falls back when the board has been silent for 3 s."""
+        if self.baud != DEFAULT_BAUD and self.clock() - self.heard > 3.0:
+            self._switch(DEFAULT_BAUD)
+
+    def _switch(self, baud):
+        if baud == self.baud:
+            return
+        self.baud = baud
+        self.heard = self.clock()
+        self.reader = Reader()
+        self.set_baud(baud)

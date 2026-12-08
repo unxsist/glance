@@ -265,6 +265,10 @@ private struct BoardInspector: View {
                 if board.status == .live {
                     Fact(key: "Link", value: String(format: "%.0f fps · %.1f KB/s · %d frames", board.link.framesPerSecond,
                                                      board.link.bytesPerSecond / 1024, board.link.framesSent))
+                    if board.link.lineRate != 921_600 || board.link.speedFallbacks > 0 || board.link.jpegBytes > 0 {
+                        Fact(key: "Line", value: String(format: "%.2f Mbaud · %d fallbacks · %d KB as JPEG", Double(board.link.lineRate) / 1e6,
+                                                        board.link.speedFallbacks, board.link.jpegBytes / 1024))
+                    }
                     if board.link.timeouts + board.link.receiveErrors + board.link.boardErrors > 0 {
                         Fact(key: "Errors", value: "\(board.link.timeouts) timeouts · \(board.link.receiveErrors) rx · \(board.link.boardErrors) board", tone: .warn)
                     }

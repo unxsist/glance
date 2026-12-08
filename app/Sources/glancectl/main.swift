@@ -27,6 +27,7 @@ let usage = """
       draw [FILE|-] [--no-focus]           draw commands (JSON) from a file or stdin
       image FILE [--title T] [--caption C] [--canvas] [--fit contain|cover|stretch|none]
       screenshot [--out FILE] [--scale N]  save what the board shows as PNG
+    \(playUsage)
       page PAGE                            switch page: feed, canvas or a page id
       tap X Y [--long]                     inject a touch, as if the board was tapped
       swipe up|down|left|right             inject a swipe
@@ -256,6 +257,8 @@ case "screenshot":
     } catch {
         fail("\(error)")
     }
+
+case "play": playVideo()
 
 case "page":
     let page = positional("PAGE")
