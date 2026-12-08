@@ -24,6 +24,7 @@ Start with the [project README](../README.md) for what Glance is and how to get 
 | [hud-kit.md](hud-kit.md) | The painted HUD widget kit every page is built from, the three themes, and the art pipeline |
 | [protocol.md](protocol.md) | The USB serial wire protocol between host and board, byte by byte |
 | [serial.md](serial.md) | Serial ports, auto-reset, discovery, the pure-Swift ESP32 flasher, and how to test on a real board |
+| [wireless.md](wireless.md) | Boards on Wi-Fi: setting one up over USB, discovery, pairing and encryption, the threat model, troubleshooting |
 
 ## Pictures
 

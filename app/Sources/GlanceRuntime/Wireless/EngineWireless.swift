@@ -239,6 +239,15 @@ extension GlanceEngine {
     /// NET_QUERY whenever a board with Wi-Fi firmware becomes ready (reports
     /// sent before the board was known on this link are dropped).
     func attachWireless(_ link: BoardLink) {
+        if link.isWireless {
+            // Wi-Fi stalls for a few hundred ms now and then (retries,
+            // interference, the access point's own housekeeping): a missing
+            // ACK waits longer before forcing a full repaint than on USB.
+            // A link that is really gone is closed by SecureTransport's
+            // watchdog (`deadAfter`).
+            link.session.timing.ackMargin = 2.5
+            link.session.timing.silenceTimeout = 6
+        }
         link.session.onOtherPacket = { [weak self, weak link] packet in
             guard let self, let status = packet.netStatus, let c = link?.board else { return }
             self.wirelessStatusArrived(c.id, status)

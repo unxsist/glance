@@ -32,6 +32,8 @@
     <true/>
     <key>NSHighResolutionCapable</key>
     <true/>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>Glance finds the display boards you set up for Wi-Fi on your local network and streams their screens to them.</string>
     <key>NSPrincipalClass</key>
     <string>NSApplication</string>
 </dict>

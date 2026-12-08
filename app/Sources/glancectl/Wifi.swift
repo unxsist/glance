@@ -11,12 +11,12 @@ import Darwin
 // (docs/wireless.md). Talks to the engine's /v1/wireless API.
 
 let wifiUsage = """
-      wifi [status]                        Wi-Fi state of every board and of this host's listener
-      wifi setup --ssid NAME [--hint ADDR ...] [--open | --password-stdin]
-                                           pair the board (connected over USB) with this host and give it
-                                           the network; asks for the password unless --open or --password-stdin
-      wifi forget                          the board forgets its network and pairing key; Wi-Fi off
-      wifi unpair                          this host forgets the board's key (a lost board can no longer connect)
+  wifi [status]                        Wi-Fi state of every board, and of this host's listener
+  wifi setup --ssid NAME [--hint ADDR]... [--open | --password-stdin]
+                                       pair the board (on USB) with this host and give it the network;
+                                       asks for the password (or $GLANCE_WIFI_PASSWORD) unless --open
+  wifi forget                          the board forgets its network and pairing key; Wi-Fi off
+  wifi unpair                          this host forgets the board's key (a lost board cannot connect)
 """
 
 func wifiCommand() {
