@@ -63,6 +63,8 @@ public final class BoardSession {
         return (UInt32(clamping: Int64(now.timeIntervalSince1970)), Int16(clamping: TimeZone.current.secondsFromGMT(for: now) / 60))
     }
     public var timing = Timing()
+    /// Send photographic regions as JPEG when the board can decode it.
+    public var allowJPEG = true
 
     // MARK: State
 
@@ -86,7 +88,7 @@ public final class BoardSession {
     private var lastHeartbeat = -Double.infinity
     private var lastHeard = 0.0
     private var seq: UInt16 = 0
-    private var inFlight: (seq: UInt16, deadline: Double, full: Bool)?
+    private var inFlight: (seq: UInt16, deadline: Double, full: Bool, sentAt: Double, frame: EncodedFrame)?
     private var lastFrame: Bitmap?
     private var needsFull = true
 
@@ -263,6 +265,7 @@ public final class BoardSession {
             guard state == .ready, let f = inFlight, f.seq == seq else { return }
             stats.acks += 1
             inFlight = nil
+            encoder.noteDelivered(f.frame, seconds: clock() - f.sentAt)
             if errors > 0 {
                 stats.boardErrors += Int(errors)
                 needsFull = true
@@ -284,6 +287,7 @@ public final class BoardSession {
     private func becomeReady(_ info: BoardInfo) {
         stats.handshakes += 1
         encoder.allowRLE = info.supports(.rle565)
+        encoder.allowJPEG = allowJPEG && info.supports(.jpeg)
         inFlight = nil
         needsFull = true
         encoder.invalidate()
@@ -301,18 +305,27 @@ public final class BoardSession {
         let now = clock()
         var bitmap = nextFrame?(now)
         if bitmap == nil, needsFull { bitmap = lastFrame }
-        guard let bitmap else { return }
-        lastFrame = bitmap
-        if needsFull { encoder.invalidate() }
-        let wasFull = encoder.lastSent == nil
         let nextSeq = seq &+ 1
-        guard let frame = encoder.encodeFrame(bitmap, seq: nextSeq) else { return }
+        let frame: EncodedFrame
+        var wasFull = false
+        if let bitmap {
+            lastFrame = bitmap
+            if needsFull { encoder.invalidate() }
+            wasFull = encoder.lastSent == nil
+            guard let f = encoder.encodeFrame(bitmap, seq: nextSeq, time: now) else { return }
+            frame = f
+        } else if let f = encoder.refinementFrame(seq: nextSeq, time: now) {
+            // Nothing new to show: sharpen pictures that stopped moving.
+            frame = f
+        } else {
+            return
+        }
         seq = nextSeq
         needsFull = false
         if wasFull { stats.fullFrames += 1 }
         stats.framesSent += 1
         stats.bytesSent += frame.bytes.count
-        inFlight = (nextSeq, now + timing.ackMargin + frame.transferTime, wasFull)
+        inFlight = (nextSeq, now + timing.ackMargin + frame.transferTime, wasFull, now, frame)
         transport.write(Data(frame.bytes))
     }
 

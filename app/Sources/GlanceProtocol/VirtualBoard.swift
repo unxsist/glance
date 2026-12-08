@@ -26,7 +26,7 @@ public final class VirtualBoard: @unchecked Sendable {
         }
     }
 
-    public static let firmwareVersion: (UInt8, UInt8, UInt8) = (0, 1, 0)
+    public static let firmwareVersion: (UInt8, UInt8, UInt8) = (0, 2, 0)
 
     public let width = Wire.width
     public let height = Wire.height
@@ -34,6 +34,8 @@ public final class VirtualBoard: @unchecked Sendable {
     public let touchKind: TouchKind
     /// Seconds without a valid packet before the idle screen. Firmware: 5.
     public var idleTimeout: Double
+    /// Advertise and decode the JPEG encoding (firmware 0.2.0 and later).
+    public var supportsJPEG = true
 
     /// Bytes the board sends to the host. Called outside the lock.
     public var onSend: ((Data) -> Void)?
@@ -136,7 +138,9 @@ public final class VirtualBoard: @unchecked Sendable {
             errorsSinceAck = 0
             sendInfo()
         case .draw(let d):
-            guard !incompatibleHost, Pixels.validate(d, width: width, height: height) else {
+            // Decoded in full before anything is drawn, as the firmware does.
+            guard !incompatibleHost, supportsJPEG || d.encoding != .jpeg,
+                  let px = Pixels.decode(d, width: width, height: height) else {
                 _stats.badDraws += 1
                 errorsSinceAck += 1
                 return false
@@ -146,7 +150,7 @@ public final class VirtualBoard: @unchecked Sendable {
                 for i in fb.indices { fb[i] = 0 }
                 sendInfo(extra: .idle)
             }
-            Pixels.apply(d, to: &fb, width: width)
+            Pixels.paste(px, into: &fb, at: d.rect, width: width)
             _stats.draws += 1
             return true
         case .frameEnd(let seq):
@@ -304,6 +308,7 @@ public final class VirtualBoard: @unchecked Sendable {
         info.panel = PanelKind.virtual.rawValue
         info.touch = touchKind.rawValue
         info.uid = uid
+        info.encodings = supportsJPEG ? 0b111 : 0b011
         var flags = extra
         if _isIdle { flags.insert(.idle) }
         if bootFlagPending { flags.insert(.boot) }

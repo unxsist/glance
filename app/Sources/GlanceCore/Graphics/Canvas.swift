@@ -34,6 +34,29 @@ public final class Canvas {
         self.init(Bitmap(width: width, height: height, fill: fill))
     }
 
+    /// Marks `rect` (within the clip) as a photograph or video, so the link
+    /// may send it lossy. See `Bitmap.photoRegions`.
+    public func markPhoto(_ rect: Rect) {
+        let r = rect.intersection(clip)
+        if !r.isEmpty { bitmap.photoRegions.append(r) }
+    }
+
+    /// Takes `rect` out of the photo regions again, e.g. for text drawn over
+    /// a picture, which should stay sharp.
+    public func markExact(_ rect: Rect) {
+        guard !bitmap.photoRegions.isEmpty else { return }
+        var out: [Rect] = []
+        for r in bitmap.photoRegions {
+            let cut = r.intersection(rect)
+            guard !cut.isEmpty else { out.append(r); continue }
+            // What is left of r around the cut: above, below, left, right.
+            let pieces = [Rect(r.x, r.y, r.w, cut.y - r.y), Rect(r.x, cut.maxY, r.w, r.maxY - cut.maxY),
+                          Rect(r.x, cut.y, cut.x - r.x, cut.h), Rect(cut.maxX, cut.y, r.maxX - cut.maxX, cut.h)]
+            out += pieces.filter { !$0.isEmpty }
+        }
+        bitmap.photoRegions = out
+    }
+
     /// Runs `body` with drawing limited to `rect` (intersected with the current clip).
     public func withClip(_ rect: Rect, _ body: () -> Void) {
         let saved = clip
@@ -86,6 +109,7 @@ public final class Canvas {
     // MARK: Rectangles and lines
 
     public func clear(_ color: Color = .black) {
+        markExact(clip)
         let packed = color.packed
         for y in clip.y..<clip.maxY {
             for x in clip.x..<clip.maxX { bitmap.pixels[y * bitmap.width + x] = packed }
@@ -298,6 +322,9 @@ public final class Canvas {
         let y0 = max(0, clip.y - point.y), y1 = min(src.h, clip.maxY - point.y)
         let x0 = max(0, clip.x - point.x), x1 = min(src.w, clip.maxX - point.x)
         guard y0 < y1, x0 < x1 else { return }
+        for r in image.photoRegions {
+            markPhoto(Rect(r.x - src.x + point.x, r.y - src.y + point.y, r.w, r.h).intersection(Rect(point.x, point.y, src.w, src.h)))
+        }
         for row in y0..<y1 {
             for col in x0..<x1 {
                 let p = image.pixels[(src.y + row) * image.width + src.x + col]
