@@ -25,6 +25,8 @@ public final class WidgetManager: @unchecked Sendable {
     private var _hosts: [String: WidgetHost] = [:]
     private var signatures: [String: Signature] = [:]
     private var supportSignature: [String: Signature] = [:]
+    /// Files already logged as refused, so the log says it once.
+    private var refused = Set<String>()
     private var timer: DispatchSourceTimer?
 
     struct Signature: Equatable {
@@ -104,9 +106,17 @@ public final class WidgetManager: @unchecked Sendable {
         let entries = (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey, .isRegularFileKey], options: [])) ?? []
         var widgets: [String: (URL, Signature)] = [:]
         var support: [String: Signature] = [:]
+        // A widget runs as you: like ssh with its config, refuse a folder or
+        // file that someone else owns or may write (a shared machine, a
+        // loose umask). The deck file gets the same check.
+        let folderProblem = WidgetFiles.trustProblem(folder: folder)
         for url in entries.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
             let values = try? url.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey, .isRegularFileKey])
             guard values?.isRegularFile == true else { continue }
+            if let problem = folderProblem ?? WidgetFiles.trustProblem(file: url) {
+                if refused.insert(url.path + problem).inserted { log?("widget \(url.lastPathComponent) not run: \(problem)") }
+                continue
+            }
             let executable = fm.isExecutableFile(atPath: url.path)
             let sig = Signature(modified: values?.contentModificationDate, size: values?.fileSize ?? 0, executable: executable)
             if WidgetFiles.isWidget(url, isExecutable: executable) {
@@ -158,5 +168,31 @@ public final class WidgetManager: @unchecked Sendable {
             listChanged = true
         }
         if listChanged { onListChanged?() }
+    }
+}
+
+#if canImport(Glibc)
+import Glibc
+#elseif canImport(Darwin)
+import Darwin
+#endif
+
+extension WidgetFiles {
+    /// Why widgets in `folder` must not run, or nil.
+    public static func trustProblem(folder: URL) -> String? {
+        var info = stat()
+        guard stat(folder.path, &info) == 0 else { return nil }
+        if info.st_uid != getuid() && info.st_uid != 0 { return "the widget folder is owned by another user" }
+        if info.st_mode & 0o022 != 0 && info.st_mode & 0o1000 == 0 { return "the widget folder is writable by others (chmod go-w)" }
+        return nil
+    }
+
+    /// Why this widget file must not run, or nil.
+    public static func trustProblem(file: URL) -> String? {
+        var info = stat()
+        guard stat(file.path, &info) == 0 else { return nil }
+        if info.st_uid != getuid() { return "it is owned by another user" }
+        if info.st_mode & 0o022 != 0 { return "others may write it (chmod go-w)" }
+        return nil
     }
 }

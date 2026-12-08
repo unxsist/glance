@@ -154,7 +154,8 @@ extension Bitmap {
             Int(bytes[i]) << 24 | Int(bytes[i + 1]) << 16 | Int(bytes[i + 2]) << 8 | Int(bytes[i + 3])
         }
         let w = be32(4), h = be32(8)
-        guard w > 0, h > 0, w * h <= 16_000_000 else { throw QOIError.notQOI }
+        // Each side first: two 32-bit sides multiplied overflow and trap.
+        guard w > 0, h > 0, w <= 1 << 16, h <= 1 << 16, w * h <= 16_000_000 else { throw QOIError.notQOI }
 
         var out = [UInt32](repeating: 0, count: w * h)
         var index = [UInt32](repeating: 0, count: 64)

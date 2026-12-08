@@ -179,6 +179,27 @@ final class WidgetTests: XCTestCase {
 
     // MARK: The folder
 
+    /// Like the deck file and ssh's config: code that someone else could
+    /// have written does not run as you.
+    func testWidgetsOthersCouldWriteDoNotRun() throws {
+        let manager = WidgetManager(folder: dir, pollInterval: 3600)
+        let file = try script("shared.sh", #"echo '[{"op":"background"}]'; sleep 30"# + "\n")
+        defer { manager.stop() }
+        chmod(file.path, 0o666)
+        manager.scanNow()
+        XCTAssertEqual(manager.hosts.map(\.pageID), [], "a widget file others may write")
+        chmod(file.path, 0o644)
+        chmod(dir.path, 0o777)
+        defer { chmod(dir.path, 0o755) }
+        manager.scanNow()
+        XCTAssertEqual(manager.hosts.map(\.pageID), [], "a widget folder others may write")
+        chmod(dir.path, 0o1777)
+        manager.scanNow()
+        XCTAssertEqual(manager.hosts.map(\.pageID), ["widget:shared"], "the sticky bit keeps others from replacing the file")
+        manager.stop()
+        chmod(dir.path, 0o755)
+    }
+
     func testManagerHotReloadsAddsAndRemoves() throws {
         let manager = WidgetManager(folder: dir, pollInterval: 3600)
         let lists = Locked(0)

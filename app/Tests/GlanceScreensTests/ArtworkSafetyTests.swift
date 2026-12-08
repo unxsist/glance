@@ -25,6 +25,13 @@ final class ArtworkSafetyTests: XCTestCase {
         XCTAssertNotNil(JPEGDecoder.decodeFile([UInt8](Data(base64Encoded: Self.tinyJPEG)!)), "an ordinary JPEG still decodes")
     }
 
+    /// A QOI header with two 32-bit sides: multiplying them trapped.
+    func testAQOIWithHugeSidesIsRefusedWithoutTrapping() {
+        var b: [UInt8] = [0x71, 0x6F, 0x69, 0x66, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 4, 0]
+        b += [UInt8](repeating: 0, count: 7) + [1]
+        XCTAssertThrowsError(try MediaLoader.decode(Data(b), ext: "qoi"))
+    }
+
     func testDevicesAndFIFOsAreNotRead() async {
         let started = Date()
         let zero = await Artwork.fetch("file:///dev/zero")
