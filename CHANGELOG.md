@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.4.0 (unreleased)
+
+- **OpenCode in a plain terminal, like Claude Code and Codex:** `glancectl
+  hooks install opencode` (or Install under Agent hooks in the app) writes one
+  small plugin file into OpenCode's `plugins` folder; nothing else of
+  OpenCode's is changed, and removing deletes that file. From then on every
+  session of that OpenCode shows up in the app and on the boards with its
+  title, project, model, what it is doing and what it costs (dollars and
+  tokens, OpenCode's own count). Permission requests open on the board with
+  ALLOW, ALWAYS (when OpenCode offers a pattern) and DENY, questions with
+  their choices; OpenCode's own dialog stays up and the first answer wins.
+  This reaches sessions the server path does not: OpenCode on another
+  machine, or a server Glance did not find. A session that Glance already
+  follows through OpenCode's server still shows once and keeps reply, stop
+  and open, which sessions known only through the plugin do not have.
+  Checked against OpenCode 2.4.5 with a stub model, including a test that
+  drives the real `opencode`. **Not yet tried with a logged-in OpenCode
+  session, on a Mac or on a real board.** Details: docs/agents.md.
+
 ## 0.3.5
 
 - **Now Playing on a Mac, the actual bug:** with the permission given (0.3.4's

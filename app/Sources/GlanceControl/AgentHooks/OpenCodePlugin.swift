@@ -13,7 +13,7 @@ public enum OpenCodePlugin {
     public static let fileName = "glance.js"
     /// Marks the file as ours; only a file carrying it is replaced or removed.
     public static let marker = "glancectl hooks install opencode"
-    /// The plugin id OpenCode lists it under (`opencode plugin list`).
+    /// The id the plugin gives itself inside OpenCode.
     public static let id = "glance"
 
     /// OpenCode events the plugin passes on. Streaming deltas and anything

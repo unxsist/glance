@@ -32,7 +32,7 @@ What you will not find elsewhere for these boards:
 
 <img src="docs/img/readme/feature-agents.png" width="880" alt="Two boards. Left: the agent list with an OpenCode session asking a question, a Codex session asking to run npm test, and Claude Code sessions running, each with a plate naming its agent. Right: the Codex permission prompt with Allow and Deny and a 56 second countdown.">
 
-Claude Code and Codex report to Glance through their hooks; OpenCode through its server. All of them land in one list, most urgent first, with what each is doing and what it costs. A permission request opens on the board: tap ALLOW or DENY and the agent gets the answer, or answer in the terminal as usual. Nothing is ever approved without a tap. [docs/agents.md](docs/agents.md)
+Claude Code and Codex report to Glance through their hooks; OpenCode through its server, or from a plain `opencode` in any terminal through a small plugin. All of them land in one list, most urgent first, with what each is doing and what it costs. A permission request opens on the board: tap ALLOW or DENY and the agent gets the answer, or answer in the terminal as usual. Nothing is ever approved without a tap. [docs/agents.md](docs/agents.md)
 
 ```sh
 glancectl hooks install claude      # shows the exact change to settings.json and asks first
@@ -117,7 +117,7 @@ An Apple Silicon Mac on macOS 26 or later can run the menu bar app: it finds boa
 
 ### Headless, on Linux or macOS
 
-`glanced run` is the same engine without a window: boards on USB (and on Wi-Fi once paired), your local OpenCode server, hooks from Claude Code and Codex, widgets, and the browser studio. On Linux a board shows up as `/dev/ttyUSB0`; your user needs to be in the `dialout` or `uucp` group. Settings live in `~/.config/glance/config.json`. [docs/runtime.md](docs/runtime.md)
+`glanced run` is the same engine without a window: boards on USB (and on Wi-Fi once paired), your local OpenCode server, hooks from Claude Code, Codex and OpenCode, widgets, and the browser studio. On Linux a board shows up as `/dev/ttyUSB0`; your user needs to be in the `dialout` or `uucp` group. Settings live in `~/.config/glance/config.json`. [docs/runtime.md](docs/runtime.md)
 
 ```sh
 .build/release/glanced run
@@ -133,7 +133,7 @@ What has run on real hardware, and what has not:
 - **Firmware 0.3.2** (JPEG, faster line, Wi-Fi, a search for a serial speed the host can do) builds, and its JPEG decoding, networking and cryptography code runs on the desktop against the real engine: conformance tests, fuzzing, and a stand-in board over loopback. Firmware 0.3.0 was flashed to the real board from a Mac and started; that Mac could not reach it at 921600 baud, which is what 0.3.2 addresses. **No 0.3 firmware has shown a picture on a real board yet**; the web flasher offers it as a preview next to the stable image.
 - **The wall** has only run on virtual boards.
 - **The Wi-Fi cryptography** is implemented in this project (C on the board, Swift on the host), tested against the RFC vectors and OpenSSL, and **not audited**. [Threat model](docs/wireless.md#threat-model).
-- **Run for real on Linux:** the engine, virtual boards, the browser studio, the agent hooks against the real Claude Code and Codex CLIs, the deck, and making pages with both CLIs.
+- **Run for real on Linux:** the engine, virtual boards, the browser studio, the agent hooks against the real Claude Code and Codex CLIs and the real OpenCode (with a stub model), the deck, and making pages with both CLIs.
 - **The Mac app** is built, tested and screenshotted in macOS CI; it has not been used on a person's Mac with a real board.
 - Not yet tried on hardware at all: a capacitive (C) board, an ILI9341 panel, the Swift flasher against a real chip.
 
@@ -158,7 +158,7 @@ Every page is drawn on the computer into a 320x240 bitmap by pure-Swift code wit
 
 | | |
 |---|---|
-| [Agents](docs/agents.md) | Claude Code, Codex and other agents in the cockpit through hooks; the safety model |
+| [Agents](docs/agents.md) | Claude Code, Codex, OpenCode and other agents in the cockpit through hooks; the safety model |
 | [Cockpit](docs/cockpit.md) | The agent pages on the board: list, detail, permissions, questions, replies, launcher |
 | [OpenCode](docs/opencode.md) | Following OpenCode servers; pairing other machines; presets and replies |
 | [Agent API](docs/agent-api.md) | MCP tools, `glancectl`, the HTTP API, draw commands, video |

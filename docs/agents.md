@@ -1,6 +1,8 @@
-# Claude Code, Codex and other agents in the cockpit
+# Claude Code, Codex, OpenCode and other agents in the cockpit
 
 The cockpit follows OpenCode through its server (see [opencode.md](opencode.md)). Claude Code and Codex have no such server. Instead they run **hooks**: small commands they start at each step of their work. `glancectl hook claude|codex` is that command. It reports each step to the running engine, and for permission requests it can wait for a tap on the board. Any other agent or script can do the same through `glancectl agent` or the HTTP API.
+
+OpenCode can report this way too, through a small **plugin** that runs `glancectl hook opencode`. That covers a plain `opencode` in a terminal wherever it runs, also where the cockpit has no way to its server (see [OpenCode](#opencode-through-its-plugin-checked-with-245)).
 
 Hook sessions share the store with OpenCode sessions, so they show up on every page that reads the cockpit: overview, detail, radar, burn, pulse, clock and the attention marker. When agents are mixed, a small plate under each portrait names the agent (`CLAUDE`, `CODEX`, `OPENCODE`). With only OpenCode sessions the plate is hidden and the pages look as before.
 
@@ -8,21 +10,22 @@ Hook sessions share the store with OpenCode sessions, so they show up on every p
 |---|---|
 | ![Mixed agents](img/agents/cockpit-agents.png) | ![Codex permission](img/agents/cockpit-agents-permission-codex.png) |
 | ![Claude Code session](img/agents/cockpit-agents-claude.png) | ![Waiting in the terminal](img/agents/cockpit-agents-terminal.png) |
+| ![OpenCode session from its plugin](img/agents/cockpit-agents-opencode.png) | ![OpenCode permission](img/agents/cockpit-agents-permission-opencode.png) |
 
 ## What each agent can do from the board
 
-| | OpenCode | Claude Code | Codex |
-|---|---|---|---|
-| Sessions, status, current tool, project, model | yes | yes | yes |
-| Title | yes | yes (its own AI title, else the first prompt) | first prompt |
-| Spend | dollars and tokens | tokens while it runs, dollars once it ends (Claude Code writes its total to the transcript only at the end) | tokens only (Codex reports no price) |
-| Allow / deny a permission | yes | yes | yes, within 20 s |
-| "Always" | yes | when Claude Code itself offers an allow rule | no |
-| Answer a question | yes | yes (`AskUserQuestion`) | no (hooks cannot answer) |
-| Reply, quick replies, stop, launch | yes | no | no |
-| Open on the Mac | yes | no | no |
+| | OpenCode (server) | OpenCode (plugin) | Claude Code | Codex |
+|---|---|---|---|---|
+| Sessions, status, current tool, project, model | yes | yes | yes | yes |
+| Title | yes | yes (OpenCode's own title) | yes (its own AI title, else the first prompt) | first prompt |
+| Spend | dollars and tokens | dollars and tokens (OpenCode's own running totals) | tokens while it runs, dollars once it ends (Claude Code writes its total to the transcript only at the end) | tokens only (Codex reports no price) |
+| Allow / deny a permission | yes | yes | yes | yes, within 20 s |
+| "Always" | yes | when OpenCode offers a pattern to remember | when Claude Code itself offers an allow rule | no |
+| Answer a question | yes | yes, when every question has choices | yes (`AskUserQuestion`) | no (hooks cannot answer) |
+| Reply, quick replies, stop, launch | yes | no | no | no |
+| Open on the Mac | yes | no | no | no |
 
-The rows with "no" are protocol limits, not missing work. A hook can report and can answer a permission request while it runs. It cannot type into the agent, interrupt it, start a session or bring its terminal forward. The board therefore shows only what a session supports. For a hook session the detail page has **Back** and, when something waits, **Answer**. When nothing can be done from the board, the bar says **Watch only**. When the agent waits for an answer that the board cannot give, the bar says **In terminal**, and the row says `waiting: approve in terminal`.
+For Claude Code and Codex the rows with "no" are protocol limits, not missing work. A hook can report and can answer a permission request while it runs. It cannot type into the agent, interrupt it, start a session or bring its terminal forward. For the OpenCode plugin they are a choice: OpenCode's plugin interface could send a prompt or stop a run, but a report only travels from the agent to Glance, and Glance has no way to send a command back to a reporter. Sessions the cockpit follows over OpenCode's server have all of it. The board therefore shows only what a session supports. For a hook session the detail page has **Back** and, when something waits, **Answer**. When nothing can be done from the board, the bar says **Watch only**. When the agent waits for an answer that the board cannot give, the bar says **In terminal**, and the row says `waiting: approve in terminal`.
 
 ### Claude Code (checked with 2.1.337)
 
@@ -44,21 +47,44 @@ Codex runs the `PermissionRequest` hook **before** it shows its own approval pro
 
 Codex hooks can only allow or deny. There is no "always", and questions cannot be answered from a hook. A hook allow also works in `codex exec`, which otherwise rejects every approval.
 
+### OpenCode through its plugin (checked with 2.4.5)
+
+OpenCode has no command hooks. It loads every `.js` file in the `plugins` folder of its configuration, and a plugin there can listen to everything the server does. Glance's plugin is one such file, `glance.js`. It runs inside the OpenCode server: the background service that a plain `opencode` uses, a `--standalone` one, or `opencode serve`. For each event worth showing it starts `glancectl hook opencode` with the event on stdin. All decisions about what to show are in glancectl; the plugin only passes events on.
+
+For a permission request or a question, OpenCode shows its own dialog in the terminal and the plugin keeps one `glancectl` waiting for the board. Whichever answers first wins:
+
+- **Tap on the board.** The plugin gives the answer to OpenCode (`once`, `always` or `reject`), the dialog closes and the run goes on.
+- **Answer in the terminal.** OpenCode says so, and the plugin stops the waiting glancectl, which takes the request off the board.
+
+The board offers a request for up to 10 minutes. **Always** appears when OpenCode offers a pattern to remember, such as `npm run *`. The prompt shows the pattern, and OpenCode saves exactly that. A question from the question tool appears on the board as a question, and the options you tap go back as its answers. SKIP on the board cancels the question in OpenCode. A question with a field to type into shows as `waiting`, to be answered in the terminal.
+
+Spend comes from OpenCode's own count: dollars and tokens, as running totals for the session. The title is the one OpenCode gives the session.
+
+**With the server path at the same time.** On the Mac, the cockpit usually follows the local OpenCode server already (see [opencode.md](opencode.md)), and then the same session would arrive twice. The server copy can do more (reply, stop, open), so it wins: when a report comes in for a session that a connected OpenCode server already shows, the engine answers `elsewhere` and drops its own copy. Every session shows once. The plugin is what makes sessions appear that the server path does not reach: OpenCode on another machine reporting to this engine (`GLANCE_HOST`, `GLANCE_TOKEN`), a server that is not registered in `service.json`, or an engine that runs with `--cockpit none`.
+
+Limits:
+- No reply, quick replies, stop, launch or open on the Mac for a session that only the plugin reports (see the table above).
+- The plugin starts one `glancectl` per event it passes on (about 6 ms each, one at a time, and OpenCode does not wait for them). A run with one tool call is about ten events. Text is passed on once per finished block, not while it streams.
+- Checked with OpenCode 2.4.5, against a local stub model. A newer OpenCode that renames events shows less, or nothing, until the plugin follows; it does not get in OpenCode's way.
+
 ## Install and remove
 
 ```sh
 glancectl hooks install claude      # shows the exact change, then asks
 glancectl hooks install codex
+glancectl hooks install opencode
 glancectl hooks status
 glancectl hooks uninstall claude
 glancectl hooks uninstall codex
+glancectl hooks uninstall opencode
 ```
 
-Every command prints a diff of each file it would change and asks before writing. `--dry-run` only shows the diff. `--yes` applies it without asking (and is required when there is no terminal). Running a command again changes nothing. Each file that is changed keeps its permissions and gets a copy of the previous version next to it, named `<file>.glance-backup`. Writes are atomic.
+Every command prints a diff of each file it would change and asks before writing. `--dry-run` only shows the diff. `--yes` applies it without asking (and is required when there is no terminal). Running a command again changes nothing. Each file that is changed keeps its permissions and gets a copy of the previous version next to it, named `<file>.glance-backup` (not for OpenCode's plugin file, which is wholly Glance's). Writes are atomic.
 
 Options:
 - `--settings FILE` installs into another Claude Code settings file (default `$CLAUDE_CONFIG_DIR/settings.json`, else `~/.claude/settings.json`). For a project, use `.claude/settings.local.json`.
 - `--codex-home DIR` uses another Codex home (default `$CODEX_HOME`, else `~/.codex`).
+- `--opencode-config DIR` uses another OpenCode configuration folder (default `$OPENCODE_CONFIG_DIR`, else `$XDG_CONFIG_HOME/opencode`, else `~/.config/opencode`). For a project, use its `.opencode` folder.
 - `--command PATH` sets the glancectl to call. The default is the glancectl you ran.
 - `--no-trust` (Codex) skips the trust entries, so Codex asks you to review the hooks under `/hooks`.
 
@@ -78,11 +104,14 @@ Options:
 
 Codex runs only hooks you trust. So `config.toml` gets one `[hooks.state."<hooks.json path>:<event>:<group>:<handler>"]` table per hook, holding the `trusted_hash` that Codex computes for it. The tables follow a comment line, `# Glance (glancectl hooks install codex)`. Nothing else in `config.toml` changes. If your `config.toml` already defines `hooks` inline, the installer stops and asks you to use `--no-trust`.
 
-**Removing** takes out exactly those entries: in Claude Code, handlers whose command is glancectl with `hook claude`; in Codex, handlers whose command ends in `hook codex`, plus their trust tables and the comment. A `hooks.json` that only had Glance's hooks is left as `{}`.
+**OpenCode: what changes.** One file is written: `plugins/glance.js` in OpenCode's configuration folder (the `plugins` folder is created if missing). It holds the path of glancectl and the list of events it passes on, and its first lines say what it is and how to remove it. `opencode.json` is not touched, and neither is anything else of OpenCode's: OpenCode finds the file by itself. (`opencode plugin list` does not name it; in 2.4.5 it says "No plugins found" for a file in that folder.) If a `glance.js` is already there that Glance did not write, the installer stops and leaves it alone.
+
+**Removing** takes out exactly those entries: in Claude Code, handlers whose command is glancectl with `hook claude`; in Codex, handlers whose command ends in `hook codex`, plus their trust tables and the comment. A `hooks.json` that only had Glance's hooks is left as `{}`. For OpenCode the plugin file is deleted, and only if it is the one Glance wrote.
 
 **Sessions already running.**
 - Claude Code picks up hooks when it reloads its settings.
 - Codex picks them up only for new sessions.
+- OpenCode loads the plugin into a running server right away, and unloads it within a few seconds once the file is removed. A session that was already open shows up at its next event, with OpenCode's title and totals for it.
 
 A session that started before the install shows up at its next hook, with whatever its transcript says. If every open session fires hooks at once right after installing, that is fine: 200 hooks at the same moment took 0.4 s in total, about 50 ms each, and the agents never wait for the background ones.
 
@@ -92,7 +121,7 @@ The rule is simple: **when in doubt, no decision.** "No decision" means the hook
 
 - **No auto-approve.** Only a tap on ALLOW, ALWAYS or DENY on a board makes a decision. Glance has no rules, no defaults and no "approve when idle". A hook that cannot reach a board decides nothing.
 - **No hanging.** Every wait has a deadline:
-  - the board window: 600 s for Claude Code, 20 s for Codex;
+  - the board window: 600 s for Claude Code and OpenCode, 20 s for Codex;
   - the engine's request expiry;
   - a watchdog in the hook, 15 s after its window, which exits whatever happens;
   - the agent's own hook timeout.
@@ -101,6 +130,7 @@ The rule is simple: **when in doubt, no decision.** "No decision" means the hook
 - **Engine down, board unplugged, cockpit page missing, Glance not set up:** the hook finds nothing to ask and returns at once. If the engine is up but no live board has the cockpit page, the session is marked as waiting in the terminal and the hook does not wait.
 - **The hook is killed** (Esc in Claude Code, or the agent shutting down): it takes its request off the board on the way out.
 - **Answered in the terminal:** the next event of the same tool, or the end of the run, takes the request off the board. The hook stops waiting and makes no decision. The agent already has its answer.
+- **The OpenCode plugin does only what the board decided.** It acts on one kind of output from glancectl: a reply to the very request it asked about, in that session. Anything else it ignores. It never throws into OpenCode: with Glance missing, down or slow, OpenCode runs as it would without the plugin. If reports pile up (200 waiting), new ones are dropped instead of queued.
 - **Malformed input or an unknown event:** ignored, no output.
 - **Stdout** holds only a decision, never anything else. This matters for Codex, which feeds the stdout of some hooks to the model. The exit code is always 0. Exit code 2 would mean "block" to both agents, so it is never used.
 - **The connection** is the engine's control API on localhost, with the bearer token from `control.json` (see [agent-api.md](agent-api.md)). Requests without the token are refused.
@@ -116,7 +146,7 @@ The rule is simple: **when in doubt, no decision.** "No decision" means the hook
 So **anyone holding the control token can answer permission requests**. On one machine that means any program running as you: the token is in `control.json`, which you can read. That includes a command your agent runs, if the agent's own sandbox lets it reach `127.0.0.1` (this was not tested against real agents). A process that already runs as you could do the harm directly anyway, but an agent's sandbox can be weaker on network and reading than on running commands. If you rely on the agent's sandbox, deny it read access to `~/.config/glance/control.json` and connections to the control port. With `--lan`, anyone who can read the plain-HTTP traffic gets the token.
 
 Kill switches:
-- `GLANCE_HOOK_DISABLE=1` makes the hook do nothing.
+- `GLANCE_HOOK_DISABLE=1` makes the hook do nothing. For OpenCode, set it in the environment of the OpenCode server; the plugin then does not start at all.
 - `GLANCE_HOOK_WAIT=0` keeps reporting but never offers requests on the board. Any other number sets the window in seconds.
 
 ## Sessions ageing out
@@ -124,7 +154,8 @@ Kill switches:
 Hook sessions have no server to ask whether they still exist, so the engine decides:
 
 - **SessionEnd** marks the session ended. It leaves the list 15 minutes later.
-- **The agent's process is gone.** The hook passes the agent's pid (Claude Code's `CLAUDE_PID`, or the `codex` ancestor process). On this machine, once that pid is gone, the session ends within about 5 seconds. This covers a closed terminal, a crash and `kill -9`.
+- **The agent's process is gone.** The hook passes the agent's pid (Claude Code's `CLAUDE_PID`, the `codex` ancestor process, or the OpenCode server). On this machine, once that pid is gone, the session ends within about 5 seconds. This covers a closed terminal, a crash and `kill -9`. OpenCode's background service keeps running after its terminal closes, so those sessions stay listed, idle, until they age out.
+- **OpenCode deletes or archives the session:** it ends at once.
 - **A run silent for 30 minutes** stops showing as running.
 - **A session silent for 2 hours** leaves the list (`ttl` in a report changes this).
 - Pending requests end when their run ends, when they expire, or when their hook stops polling.
@@ -154,7 +185,7 @@ Everything is under `/v1/agents`, on the control server (`url` and `token` in `c
 
 | Call | What it does |
 |---|---|
-| `POST /v1/agents/report` | Apply a report (below). Reply: `{session, host, status, request?, expires?}`. `status` is `ok`, `pending` (a board shows your request: poll it) or `unseen` (no board can show it, so ask some other way). |
+| `POST /v1/agents/report` | Apply a report (below). Reply: `{session, host, status, request?, expires?}`. `status` is `ok`, `pending` (a board shows your request: poll it), `unseen` (no board can show it, so ask some other way) or `elsewhere` (an OpenCode session the cockpit already follows over its server: nothing to do). |
 | `GET /v1/agents/requests/{id}?wait=S` | The request's status, long-polling up to `S` seconds (at most 60). `status` is one of `pending`, `allow`, `always`, `deny` (with `message`), `answered` (with `answers`: question text → chosen labels), `withdrawn`, `expired`, `unknown`. |
 | `DELETE /v1/agents/requests/{id}[?terminal=1]` | Take it off the board. With `terminal=1` the session shows as waiting in the terminal. |
 | `GET /v1/agents/sessions` | Sessions reported this way. |
@@ -216,6 +247,7 @@ Measured on the Linux dev box (8 vCPU), with a release build of glancectl and th
 | Claude Code `PreToolUse` reported | 6.8 ms | 8.1 ms |
 | Claude Code `PostToolUse` (reads the transcript tail for spend) | 8.8 ms | 10.3 ms |
 | Codex `PreToolUse` reported | 7.5 ms | 9.9 ms |
+| OpenCode tool event, Glance not set up (debug build) | 6.4 ms | 7.5 ms |
 | Glance not set up (no `control.json`) | 5.7 ms | 6.3 ms |
 | `GLANCE_HOOK_DISABLE=1` | 4.3 ms | 4.8 ms |
 | 200 hooks at the same moment | 48 ms | 90 ms (max) |
@@ -226,6 +258,7 @@ Almost all of it is process start. These hooks run in the background, so the age
 
 - `GLANCE_HOOK_LOG=/tmp/glance-hooks.log` makes each hook call append one line with its event, its time and what happened (`reported`, `decided: allow`, `engine unreachable: …`, `timed out`, `signal 15, request withdrawn`).
 - `glancectl hooks status` shows where the hooks are installed.
+- OpenCode sessions do not show up: check `glancectl hooks status`, then run `opencode service restart` so the server loads its plugins afresh. `GLANCE_HOOK_LOG` has to be in the environment of the OpenCode server, which the background service takes from the `opencode` that started it. Lines that say `no board: elsewhere` are sessions the cockpit already shows through OpenCode's server.
 - If Codex shows "Hooks need review" after an upgrade, its hashing changed. Review them under `/hooks`, or run `glancectl hooks install codex` again.
 - `glancectl agent list` shows what the engine knows.
 
@@ -234,7 +267,7 @@ Almost all of it is process start. These hooks run in the background, so the age
 | Piece | Where |
 |---|---|
 | Report format, reducer, requests, ageing | `app/Sources/GlanceCockpit/Agents/` (`AgentReport`, `AgentReducer`, `AgentHub`, `AgentKind`) |
-| Hook adapters, runner, installer | `app/Sources/GlanceControl/AgentHooks/` |
+| Hook adapters, runner, installer | `app/Sources/GlanceControl/AgentHooks/` (`OpenCodePlugin` is the plugin file, `OpenCodeHook` what happens to its events) |
 | `/v1/agents` routes | `app/Sources/GlanceRuntime/AgentRoutes.swift` |
 | Board side | `app/Sources/GlanceScreens/Cockpit/` (capabilities decide the buttons; `AgentSamples.swift` for the gallery) |
-| Tests | `AgentHookTests`, `AgentInstallerTests` (real captured payloads in `AgentFixtures.swift`), `AgentHubTests`, `AgentHookRoundTripTests` |
+| Tests | `AgentHookTests`, `AgentInstallerTests` (real captured payloads in `AgentFixtures.swift`), `AgentHubTests`, `AgentHookRoundTripTests`, `OpenCodeEndToEndTests` (the real `opencode` with a stub model; skipped where it is not installed) |

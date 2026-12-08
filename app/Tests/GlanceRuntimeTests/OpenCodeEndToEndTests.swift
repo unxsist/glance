@@ -22,6 +22,7 @@ final class OpenCodeEndToEndTests: XCTestCase {
     var stub: HTTPServer!
     var server: Process?
     var api: OpenCodeClient!
+    var installer: HookInstaller!
     /// What the stub model was told the tools returned.
     let toolResults = ToolResults()
 
@@ -67,7 +68,7 @@ final class OpenCodeEndToEndTests: XCTestCase {
             "permissions": [["action": "shell", "resource": "*", "effect": "ask"]],
         ]
         try settings.serialized().write(toFile: config + "/opencode.json", atomically: true, encoding: .utf8)
-        let installer = HookInstaller(agent: .opencode, executable: glancectl, environment: environment)
+        installer = HookInstaller(agent: .opencode, executable: glancectl, environment: environment)
         XCTAssertEqual(installer.place, config + "/plugins/glance.js")
         try HookInstaller.apply(try installer.plan())
 
@@ -191,6 +192,18 @@ final class OpenCodeEndToEndTests: XCTestCase {
         XCTAssertEqual(store.state.session(failing)?.lastError, "stub provider says no")
 
         XCTAssertEqual(store.state.sessions.keys.filter { $0.host == "opencode" }.count, 3)
+
+        // 4. Removed: OpenCode unloads the plugin by itself, and new sessions
+        //    stop arriving (its file watcher may take a moment).
+        try HookInstaller.apply(try installer.plan(remove: true))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: installer.place))
+        var quiet = false
+        for _ in 0..<15 where !quiet {
+            let probe = try await api.createSession(directory: project.path)
+            try? await Task.sleep(nanoseconds: 1_000_000_000)
+            quiet = store.state.session(SessionRef(host: "opencode", id: probe.id)) == nil
+        }
+        XCTAssertTrue(quiet, "OpenCode unloaded the plugin once its file was gone\n" + diagnostics())
     }
 
     // MARK: Helpers

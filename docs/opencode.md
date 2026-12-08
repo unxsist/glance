@@ -4,6 +4,8 @@
 
 Everything here was checked against OpenCode 2.4.5 (`opencode serve`, sandboxed) unless marked *spec only*.
 
+An OpenCode that this engine cannot follow over its server (on another machine without pairing, or not registered in `service.json`) can report through a plugin instead, the way Claude Code and Codex do through hooks: see [agents.md](agents.md#opencode-through-its-plugin-checked-with-245). A session that arrives both ways shows once, as the server copy described here.
+
 ## Layers
 
 | Layer | File | What it does |
