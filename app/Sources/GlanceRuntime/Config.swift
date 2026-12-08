@@ -27,6 +27,9 @@ public struct BoardSettings: Equatable, Sendable {
     /// The board's LED as a "needs you" light: dim amber while something
     /// waits, red for ten seconds after a run failed, off otherwise.
     public var attentionLED = false
+    /// Dim while the computer's screen is locked or its session is idle
+    /// (`GlanceConfig.away`). A waiting request lights the board all the same.
+    public var awayDim = false
     /// Fields this version does not know, kept so saving does not drop them.
     public var extra: [String: JSONValue] = [:]
 
@@ -60,6 +63,21 @@ public struct NightSettings: Equatable, Sendable {
         if start == end { return false }
         return start < end ? (minute >= start && minute < end) : (minute >= start || minute < end)
     }
+}
+
+/// What a board with `awayDim` does while nobody is at the computer.
+public struct AwaySettings: Equatable, Sendable {
+    public enum Locked: String, Sendable {
+        /// The night level.
+        case dim
+        /// Backlight off.
+        case off
+    }
+
+    /// While the screen is locked. An idle session always dims to the
+    /// night level.
+    public var locked = Locked.dim
+    public init() {}
 }
 
 /// How raw light-sensor readings map to ambient light. The CYD's LDR reads
@@ -112,6 +130,7 @@ public struct GlanceConfig: Equatable, Sendable {
     /// Preferred JavaScript runtime for widgets (`bun`, `deno`, `node`). Nil: the first installed.
     public var widgetRuntime: String?
     public var night = NightSettings()
+    public var away = AwaySettings()
     public var lightSensor = LightSensorSettings()
     /// How frames travel to serial boards (JPEG, a faster line).
     public var link = LinkSettings()
@@ -205,6 +224,7 @@ public struct GlanceConfig: Equatable, Sendable {
         }
         if let l = take("link") { link = LinkSettings(json: l) }
         if let l = take("limits"), let codex = l["codex"]?.bool { limits.codex = codex }
+        if let a = take("away"), let locked = a["locked"]?.string.flatMap(AwaySettings.Locked.init(rawValue:)) { away.locked = locked }
         if let l = take("lightSensor") {
             if let d = l["dark"]?.int { lightSensor.dark = d }
             if let b = l["bright"]?.int { lightSensor.bright = b }
@@ -242,6 +262,7 @@ public struct GlanceConfig: Equatable, Sendable {
         o["lightSensor"] = .object(["dark": JSONValue(lightSensor.dark), "bright": JSONValue(lightSensor.bright), "minimum": .number(lightSensor.minimum)])
         if link != LinkSettings() { o["link"] = link.json }
         if limits != LimitsSettings() { o["limits"] = .object(["codex": .bool(limits.codex)]) }
+        if away != AwaySettings() { o["away"] = .object(["locked": .string(away.locked.rawValue)]) }
         return .object(o)
     }
 
@@ -267,6 +288,7 @@ extension BoardSettings {
         if let a = take("autoDim")?.bool { autoDim = a }
         if let n = take("nightDim")?.bool { nightDim = n }
         if let l = take("attentionLED")?.bool { attentionLED = l }
+        if let a = take("awayDim")?.bool { awayDim = a }
         extra = o
     }
 
@@ -281,6 +303,7 @@ extension BoardSettings {
         o["autoDim"] = .bool(autoDim)
         o["nightDim"] = .bool(nightDim)
         if attentionLED { o["attentionLED"] = .bool(true) }
+        if awayDim { o["awayDim"] = .bool(true) }
         return .object(o)
     }
 }

@@ -64,10 +64,11 @@ Each board has a `Deck`: the configured catalog pages (`ScreenCatalog`), then th
 
 ### Backlight
 
-`brightness` (0...1, 0 is off) is multiplied by two optional factors:
+`brightness` (0...1, 0 is off) is multiplied by optional factors, of which the lowest wins:
 
 - **autoDim**: the board's light sensor, smoothed, mapped through `lightSensor` from raw reading to 0 (dark) ... 1 (bright), then to `minimum` ... 1.
 - **nightDim**: `night.level` between `night.start` and `night.end` (local time; the window may wrap midnight).
+- **awayDim**: `night.level` while the computer's screen is locked or its session is idle; with `"away": { "locked": "off" }` a locked screen turns the backlight off instead. A board on which something waits for you is not dimmed for this: it stays lit until the request is answered. The engine asks the host every five seconds, and only while a board has the switch on. On Linux it runs `loginctl show-session <id> -p LockedHint -p IdleHint` (its own session, or the user's display session when it runs as a service); whether those hints are set is up to the desktop's lock and idle programs, and when logind says nothing the board is left alone. On macOS it reads `ioreg` (the console's lock state, and ten minutes without input as idle); that part is written from Apple's key names and has not run on a Mac.
 
 The level is sent only when it moves by more than a few steps, so the screen does not flicker.
 
@@ -118,6 +119,7 @@ One JSON file, by default `~/.config/glance/config.json` (`$GLANCE_CONFIG`, or `
 | `boards.<id>.brightness` | 0...1. | 1 |
 | `boards.<id>.flipped` | Picture turned 180°. Missing: leave the board's own setting. | |
 | `boards.<id>.autoDim`, `nightDim` | See Backlight. | false |
+| `boards.<id>.awayDim` | Dim while the computer is locked or idle (see Backlight). Written only when on. | false |
 | `boards.<id>.attentionLED` | The LED as a "needs you" light: amber while something waits, red for ten seconds after a failure. Written only when on. | false |
 | `virtualBoards` | Virtual board ids to recreate (strings, or `{"id", "name"}`). | `[]` |
 | `control` | The control API: on/off, port, listen on the LAN (token still required). | on, 47474, local |
@@ -125,6 +127,7 @@ One JSON file, by default `~/.config/glance/config.json` (`$GLANCE_CONFIG`, or `
 | `mediaFolder` | Images for the media page. | |
 | `widgetRuntime` | `bun`, `deno` or `node` for `.ts`/`.js` widgets. | first installed |
 | `night` | Night window (`"HH:MM"`) and brightness factor. | 22:00-07:00, 0.25 |
+| `away.locked` | What a board with `awayDim` does while the screen is locked: `dim` (the night level) or `off`. Written only when not the default. | `dim` |
 | `limits.codex` | Ask the installed Codex for its plan limits, for the limits page (agents.md, "Plan limits"). `false` never starts `codex` for this. Written only when not the default. | `true` |
 | `link.jpeg` | Send photos and video as JPEG to boards that decode it (firmware 0.2+); flat UI is always exact. Written only when not the default. Applies on the next connection. | `true` |
 | `link.deflate` | Send exact pixels as DEFLATE565 to boards that decode it (firmware 0.4+), wherever that is smaller than RLE565: about a third of the bytes for a full screen (protocol.md, section 4.2). `false` keeps every board on RLE565. Written only when not the default. Applies on the next connection. | `true` |

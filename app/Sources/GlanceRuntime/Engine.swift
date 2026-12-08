@@ -66,6 +66,11 @@ public final class GlanceEngine: @unchecked Sendable {
         public var logInput = false
         /// Seconds; the clock decks render with. Nil: monotonic since start.
         public var clock: (() -> Double)?
+        /// Asks the host whether somebody is there (boards with `awayDim`).
+        /// Nil: `HostPresenceProbe.system()`.
+        public var presenceProbe: (@Sendable () async -> HostPresence)?
+        /// Seconds between two such questions.
+        public var presenceInterval = 5.0
         /// Wall clock for screens. Nil: `Date()`.
         public var date: (() -> Date)?
         /// Render loop period.
@@ -133,6 +138,10 @@ public final class GlanceEngine: @unchecked Sendable {
     var signals = SessionSignals()
     /// When a run last failed, on the engine's clock: the LED shows it.
     var lastFailureAt: Double?
+    /// Whether somebody is at the computer, as last probed (`awayDim`).
+    var hostPresence = HostPresence.active
+    var presenceProbing = false
+    var lastPresenceProbe = -Double.infinity
     private var environment: ScreenEnvironment
     private var watcher: PortWatcher?
     private var server: ControlServer?
@@ -487,6 +496,8 @@ public final class GlanceEngine: @unchecked Sendable {
     public func setNightDim(_ boardID: String, _ on: Bool) { updateBoard(boardID) { $0.nightDim = on } }
     /// The board's LED as a "needs you" light (off unless turned on).
     public func setAttentionLED(_ boardID: String, _ on: Bool) { updateBoard(boardID) { $0.attentionLED = on } }
+    /// Dim while the computer is locked or idle (off unless turned on).
+    public func setAwayDim(_ boardID: String, _ on: Bool) { updateBoard(boardID) { $0.awayDim = on } }
 
     /// Changes global settings (theme, default pages, control server, folders,
     /// night hours, light sensor). Takes effect at once and is saved.
@@ -838,6 +849,7 @@ public final class GlanceEngine: @unchecked Sendable {
     private func housekeep() {
         let t = time
         for link in links.values { link.sample(at: t) }
+        probePresence()
         for c in controllers.values {
             updateBacklight(c)
             updateLED(c)
@@ -946,7 +958,7 @@ public final class GlanceEngine: @unchecked Sendable {
             server = nil
             startControlServer()
         }
-        if old.night != new.night || old.lightSensor != new.lightSensor {
+        if old.night != new.night || old.lightSensor != new.lightSensor || old.away != new.away {
             for c in controllers.values { updateBacklight(c) }
         }
         if old.limits != new.limits { updateCodexPoll() }
@@ -961,6 +973,8 @@ public final class GlanceEngine: @unchecked Sendable {
         for c in controllers.values {
             updateAttention(c)
             updateLED(c)
+            // A new request lights a board that was dimmed for being alone.
+            updateBacklight(c)
             c.deck.invalidate()
         }
         limitsChanged(state)
@@ -972,6 +986,7 @@ public final class GlanceEngine: @unchecked Sendable {
         c.agentPending = count
         updateAttention(c)
         updateLED(c)
+        updateBacklight(c)
         emit(.cockpit)
         emit(.boards)
     }
@@ -1011,12 +1026,13 @@ public final class GlanceEngine: @unchecked Sendable {
 
     // MARK: Backlight
 
-    private func updateBacklight(_ c: BoardController, force: Bool = false) {
+    func updateBacklight(_ c: BoardController, force: Bool = false) {
         let date = now
         let comps = Calendar.current.dateComponents([.hour, .minute], from: date)
         let minute = (comps.hour ?? 12) * 60 + (comps.minute ?? 0)
         let level = Backlight.level(settings: c.settings, ambient: c.smoothedAmbient, minuteOfDay: minute,
-                                    night: config.night, sensor: config.lightSensor)
+                                    night: config.night, sensor: config.lightSensor,
+                                    presence: hostPresence, away: config.away, waiting: cockpitAttention + c.agentPending > 0)
         // Hysteresis: small sensor wobble does not resend.
         guard force || abs(Int(level) - Int(c.backlight)) >= 4 || (level == 0) != (c.backlight == 0) else { return }
         c.backlight = level

@@ -165,14 +165,21 @@ enum Backlight {
     /// - Parameters:
     ///   - ambient: smoothed ambient light 0...1, nil when unknown.
     ///   - minuteOfDay: local minutes after midnight.
+    ///   - presence: whether somebody is at the computer (for `awayDim`).
+    ///   - waiting: something waits for an answer on this board; a board
+    ///     that asks is not dimmed for being left alone.
     static func level(settings: BoardSettings, ambient: Double?, minuteOfDay: Int,
-                      night: NightSettings, sensor: LightSensorSettings) -> UInt8 {
+                      night: NightSettings, sensor: LightSensorSettings,
+                      presence: HostPresence = .active, away: AwaySettings = AwaySettings(), waiting: Bool = false) -> UInt8 {
         var factor = 1.0
         if settings.autoDim, let ambient {
             factor = sensor.minimum + (1 - sensor.minimum) * ambient
         }
         if settings.nightDim, night.contains(minute: minuteOfDay) {
             factor = min(factor, night.level)
+        }
+        if settings.awayDim, presence != .active, !waiting {
+            factor = presence == .locked && away.locked == .off ? 0 : min(factor, night.level)
         }
         let value = max(0, min(1, settings.brightness)) * factor
         if value <= 0 { return 0 }

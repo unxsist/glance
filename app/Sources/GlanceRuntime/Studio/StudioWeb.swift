@@ -682,6 +682,7 @@ enum StudioWeb {
     s.auto.classList.toggle('on', b.autoDim);
     s.night.classList.toggle('on', b.nightDim);
     s.led.classList.toggle('on', !!b.attentionLED);
+    s.away.classList.toggle('on', !!b.awayDim);
     if (!dragging) renderPages(s, b);
     s.info.replaceChildren(...[
       ['ID', b.id], ['KIND', b.kind === 'virtual' ? 'virtual (inside the engine)' : 'USB ' + (b.path || '')],
@@ -728,6 +729,7 @@ enum StudioWeb {
     refs.auto = toggle('AUTO-DIM', 'autoDim', 'autoDim');
     refs.night = toggle('NIGHT-DIM', 'nightDim', 'nightDim');
     refs.led = toggle('NEEDS-YOU LED', 'attentionLED', 'attentionLED');
+    refs.away = toggle('AWAY-DIM', 'awayDim', 'awayDim');
     refs.list = h('ol', { class: 'pagelist' });
     refs.add = h('div', { class: 'addlist' });
     refs.info = h('div', { class: 'kv' });
@@ -746,7 +748,7 @@ enum StudioWeb {
       h('label', { class: 'field-label', text: 'NAME' }), name,
       h('div', { class: 'field-label', text: 'THEME' }), h('div', { class: 'tabs' }, themes),
       h('div', { class: 'field-label', text: 'BRIGHTNESS' }), h('div', { class: 'slider' }, range, out),
-      h('div', { class: 'field-label', text: 'PANEL' }), h('div', { class: 'toggles' }, refs.flip, refs.auto, refs.night, refs.led),
+      h('div', { class: 'field-label', text: 'PANEL' }), h('div', { class: 'toggles' }, refs.flip, refs.auto, refs.night, refs.led, refs.away),
       h('div', { class: 'field-label', text: 'PAGES · DRAG TO REORDER' }), refs.list,
       h('div', { class: 'field-label', text: 'ADD A PAGE' }), refs.add,
       h('div', { class: 'actions' },
