@@ -91,8 +91,9 @@ public enum T3Discovery {
     }
 
     /// Places the `t3` command can be, best first: `$GLANCE_T3_CLI`, every
-    /// folder on `PATH`, `~/.local/bin` (where T3's installer and its
-    /// desktop app put it), then the versions T3 keeps in its home.
+    /// folder on `PATH`, `~/.local/bin` and `~/bin` (where T3's installer
+    /// and its desktop app put it; a GUI app's `PATH` has neither), then
+    /// the versions T3 keeps in its home.
     public static func commandCandidates(
         t3Home: URL,
         environment: [String: String] = ProcessInfo.processInfo.environment,
@@ -106,7 +107,9 @@ public enum T3Discovery {
         for folder in (environment["PATH"] ?? "").split(whereSeparator: { $0 == ":" || $0 == ";" }) where !folder.isEmpty {
             for name in names { out.append(URL(fileURLWithPath: String(folder)).appendingPathComponent(name)) }
         }
-        for name in names { out.append(home.appendingPathComponent(".local/bin").appendingPathComponent(name)) }
+        for folder in [".local/bin", "bin"] {
+            for name in names { out.append(home.appendingPathComponent(folder).appendingPathComponent(name)) }
+        }
         let versions = t3Home.appendingPathComponent("runtime/versions")
         let installed = ((try? FileManager.default.contentsOfDirectory(atPath: versions.path)) ?? []).sorted(by: >)
         for version in installed {

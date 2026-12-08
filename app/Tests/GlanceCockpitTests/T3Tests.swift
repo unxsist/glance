@@ -88,7 +88,8 @@ final class T3DiscoveryTests: XCTestCase {
         let local = try XCTUnwrap(candidates.firstIndex(of: home.path + "/.local/bin/t3"))
         let newest = try XCTUnwrap(candidates.firstIndex(of: t3.path + "/runtime/versions/0.1.8/t3"))
         let older = try XCTUnwrap(candidates.firstIndex(of: t3.path + "/runtime/versions/0.1.7/t3"))
-        XCTAssertTrue(candidates.firstIndex(of: "/bin/t3")! < local && local < newest && newest < older)
+        let own = try XCTUnwrap(candidates.firstIndex(of: home.path + "/bin/t3"))
+        XCTAssertTrue(candidates.firstIndex(of: "/bin/t3")! < local && local < own && own < newest && newest < older)
         // Windows separates PATH with semicolons.
         let windows = T3Discovery.commandCandidates(t3Home: t3, environment: ["PATH": "/a;/b"], home: home).map(\.path)
         XCTAssertTrue(windows.contains("/a/t3.exe") && windows.contains("/b/t3.cmd"))
