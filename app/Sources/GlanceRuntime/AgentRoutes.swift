@@ -30,7 +30,19 @@ enum AgentRoutes {
         case "GET sessions/1":
             return .json(.object([("sessions", .array(hub.sessions.map(sessionJSON)))]))
         case "GET sources/1":
-            return .json(.object([("sources", .array([t3JSON(hub.t3)]))]))
+            return .json(.object([("sources", .array([t3JSON(hub.t3?.status, attached: hub.t3 != nil)]))]))
+        case "POST sources/2":
+            // The one switch a source has: `{"enabled": false}`, kept in t3.json.
+            guard rest[1] == "t3" else { return .error(404, "no such source") }
+            guard let source = hub.t3 else { return .error(409, "this engine's cockpit does not read T3 Code") }
+            guard let enabled = (try? ControlJSON.parse(request.body))?["enabled"]?.bool else { return .error(400, "enabled must be true or false") }
+            do {
+                try T3Config.setEnabled(enabled, in: source.options.configDirectory)
+            } catch {
+                return .error(500, "could not write t3.json: \(error.localizedDescription)")
+            }
+            source.reload()
+            return .json(.object([("sources", .array([t3JSON(source.status, attached: true)]))]))
         case "DELETE sessions/3":
             guard hub.remove(kind: AgentKind(rest[1]), session: rest[2]) else { return .error(404, "no such session") }
             return .json(.object([("removed", .string(rest[2]))]))
@@ -94,8 +106,8 @@ enum AgentRoutes {
     /// T3 Code as a source of sessions, for a client's agents page: is it
     /// there, is it read, and which machines its threads come from. Unlike
     /// the hook agents nothing is installed for it; it is found by itself.
-    static func t3JSON(_ source: T3Source?) -> ControlJSON {
-        let status = source?.status ?? T3Status(state: "off")
+    static func t3JSON(_ status: T3Status?, attached: Bool) -> ControlJSON {
+        let status = status ?? T3Status(state: "off")
         let machines: [ControlJSON] = status.servers.flatMap { server in
             server.machines.map { m in
                 .object([
@@ -109,7 +121,7 @@ enum AgentRoutes {
             ("id", "t3"), ("name", .string(T3Reducer.appName)),
             // Found: a T3 server answers. Installed: T3 Code has run here.
             ("found", .bool(!status.servers.isEmpty)), ("installed", .bool(status.installed)),
-            ("enabled", .bool(source != nil && status.state != "off")), ("reports", "itself"),
+            ("enabled", .bool(attached && status.state != "off")), ("reports", "itself"),
             ("state", .string(status.state)), ("detail", status.detail.map { .string($0) }),
             ("servers", .array(status.servers.map { server in
                 .object([

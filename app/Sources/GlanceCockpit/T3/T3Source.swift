@@ -53,6 +53,23 @@ public struct T3Config: Equatable, Sendable, Decodable {
 
     public static func file(in directory: URL) -> URL { directory.appendingPathComponent("t3.json") }
 
+    /// Turns the source on or off in the file, keeping everything else in
+    /// it. Written privately: the file may hold pairing codes.
+    public static func setEnabled(_ enabled: Bool, in directory: URL) throws {
+        var fields: [String: JSONValue] = [:]
+        if let data = try? Data(contentsOf: file(in: directory)) {
+            guard let object = (try? JSONDecoder().decode(JSONValue.self, from: data))?.object else {
+                throw CocoaError(.fileReadCorruptFile, userInfo: [NSFilePathErrorKey: file(in: directory).path])
+            }
+            fields = object
+        }
+        fields["enabled"] = .bool(enabled)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try CockpitConfig.writePrivately(try encoder.encode(JSONValue.object(fields)), to: file(in: directory))
+    }
+
     /// Reads the file. Missing: the defaults. Broken: the defaults and what
     /// is wrong with it, so a typo does not silently turn the source on or off.
     public static func load(from directory: URL) -> (config: T3Config, problem: String?) {
@@ -88,6 +105,20 @@ public struct T3Status: Equatable, Sendable {
         public var state: String
         public var detail: String?
         public var machines: [Machine]
+
+        public init(
+            host: String, name: String, url: String, isLocal: Bool, version: String? = nil, state: String, detail: String? = nil,
+            machines: [Machine] = []
+        ) {
+            self.host = host
+            self.name = name
+            self.url = url
+            self.isLocal = isLocal
+            self.version = version
+            self.state = state
+            self.detail = detail
+            self.machines = machines
+        }
     }
 
     public struct Machine: Equatable, Sendable {
@@ -100,6 +131,16 @@ public struct T3Status: Equatable, Sendable {
         public var threads: Int
         public var running: Int
         public var needsYou: Int
+
+        public init(id: String, name: String, linked: Bool, status: String, threads: Int = 0, running: Int = 0, needsYou: Int = 0) {
+            self.id = id
+            self.name = name
+            self.linked = linked
+            self.status = status
+            self.threads = threads
+            self.running = running
+            self.needsYou = needsYou
+        }
     }
 
     public init(state: String, detail: String? = nil, installed: Bool = false, servers: [Server] = []) {
@@ -226,6 +267,13 @@ public final class T3Source: @unchecked Sendable {
         for endpoint in endpoints.values { endpoint.task = nil }
         lock.unlock()
         for task in tasks { task?.cancel() }
+    }
+
+    /// Reads the settings again now, e.g. right after they were changed,
+    /// instead of at the next look a few seconds on.
+    public func reload() {
+        let following = locked { supervisor != nil }
+        _ = reconcile(follow: following)
     }
 
     public var status: T3Status {

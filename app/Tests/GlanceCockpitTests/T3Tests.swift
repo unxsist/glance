@@ -674,7 +674,7 @@ final class T3SourceTests: XCTestCase {
         fake.resetCalls()
         clock.advance(2)
         await t3.pollOnce()
-        XCTAssertEqual(fake.calls, ["t3_thread_list", "t3_thread_list@env-b"], "a quiet round only lists what is active")
+        XCTAssertEqual(fake.calls.sorted(), ["t3_thread_list", "t3_thread_list@env-b"], "a quiet round only lists what is active")
 
         // One thread moves: it alone is read.
         var own = fake.own

@@ -55,6 +55,23 @@ final class AgentHookTests: XCTestCase {
         XCTAssertEqual(end.report["event"]?.string, "end")
     }
 
+    func testAnAgentStartedByT3CodeSaysWhichThreadItIs() throws {
+        // T3 Code puts the thread id in the environment of the agents it runs.
+        var env = attended
+        env["T3CODE_THREAD_ID"] = "mcp:6d1f0a52-0000-4000-8000-000000000001"
+        let start = try XCTUnwrap(try plan(ClaudeHook(), AgentFixtures.claudeSessionStart, env: env))
+        XCTAssertEqual(start.report["t3Thread"]?.string, "mcp:6d1f0a52-0000-4000-8000-000000000001")
+        let tool = try XCTUnwrap(try plan(ClaudeHook(), AgentFixtures.claudePreToolUse, env: env))
+        XCTAssertEqual(tool.report["t3Thread"]?.string, "mcp:6d1f0a52-0000-4000-8000-000000000001")
+        let codex = try XCTUnwrap(try plan(CodexHook(), AgentFixtures.codexSessionStart, env: env))
+        XCTAssertEqual(codex.report["t3Thread"]?.string, "mcp:6d1f0a52-0000-4000-8000-000000000001")
+
+        // In a plain terminal there is nothing to say.
+        XCTAssertNil(try plan(ClaudeHook(), AgentFixtures.claudeSessionStart, env: attended)?.report["t3Thread"])
+        XCTAssertNil(try plan(CodexHook(), AgentFixtures.codexSessionStart)?.report["t3Thread"])
+        XCTAssertNil(HookSupport.t3Thread(["T3CODE_THREAD_ID": ""]))
+    }
+
     func testClaudePermissionWaitsOnlyWhenSomeoneIsThere() throws {
         let claude = ClaudeHook()
         let ask = try XCTUnwrap(try plan(claude, AgentFixtures.claudePermissionBash, env: attended))
