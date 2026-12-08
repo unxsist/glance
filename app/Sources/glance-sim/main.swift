@@ -12,7 +12,7 @@ import GlanceScreens
 //   glance-sim frames <id> [--out DIR] [--fps N] [--seconds N] [--scale N]   (numbered PNGs for a GIF)
 //   glance-sim cost [id|all] [--theme NAME]   (full-frame size over the serial link, exact and with JPEG)
 //   glance-sim linkcost <id> | --video FILE | --slideshow DIR [--hold S] | --scroll IMAGE [--speed PX/S]
-//                       [--fps N] [--seconds N] [--baud N] [--save DIR]   (frame rate the link gives, before and after JPEG)
+//                       [--fps N] [--seconds N] [--baud N] [--save DIR] [--holo] [--no-hints]   (frame rate the link gives, before and after JPEG)
 
 /// Every screen from every library, with sample data.
 let galleryEntries: [Gallery.Entry] = Gallery.all + ScreensGallery.all + ControlGallery.galleryEntries
@@ -26,11 +26,21 @@ func option(_ name: String) -> String? {
     return value
 }
 
+func flag(_ name: String) -> Bool {
+    guard let i = arguments.firstIndex(of: name) else { return false }
+    arguments.remove(at: i)
+    return true
+}
+
 func fail(_ message: String) -> Never {
     FileHandle.standardError.write(Data((message + "\n").utf8))
     exit(1)
 }
 
+let holoLook = flag("--holo")
+/// --no-hints: drop photo regions so only auto-detection picks JPEG, as for
+/// a screen mirror, whose captures carry no hints.
+let noHints = flag("--no-hints")
 let command = arguments.isEmpty ? "list" : arguments.removeFirst()
 let scale = max(1, Int(option("--scale") ?? "2") ?? 2)
 let time = Double(option("--time") ?? "1.0") ?? 1.0
@@ -148,7 +158,7 @@ case "linkcost":
         label = "scrolling \(URL(fileURLWithPath: image).lastPathComponent) at \(Int(speed)) px/s"
     } else {
         guard let target = arguments.first, let entry = galleryEntries.first(where: { $0.id == target }) else {
-            fail("usage: glance-sim linkcost <id> | --video FILE | --slideshow DIR [--hold S] | --scroll IMAGE [--speed PX/S]  [--fps N] [--seconds N] [--baud N]")
+            fail("usage: glance-sim linkcost <id> | --video FILE | --slideshow DIR [--hold S] | --scroll IMAGE [--speed PX/S]  [--holo] [--no-hints] [--fps N] [--seconds N] [--baud N]")
         }
         source = .screen(entry)
         label = target
@@ -158,7 +168,10 @@ case "linkcost":
     for jpeg in [false, true] {
         var sim = LinkSimulator(bytesPerSecond: baud / 10, jpeg: jpeg)
         sim.turnaround = 0.004
-        let render = source.renderer(theme: theme, fps: fps)
+        let plain = source.renderer(theme: theme, fps: fps)
+        // --holo: the screen mirror's posterised look, which is never JPEG.
+        let render: (Double) -> Bitmap? = holoLook ? { t in plain(t).map { Poster.holo($0, theme: theme) } }
+            : noHints ? { t in plain(t).map { b in b.photoRegions = []; return b } } : plain
         let r = sim.run(seconds: seconds, fps: fps, render: render)
         let name = jpeg ? "with JPEG" : "exact    "
         var line = String(format: "  %@  first frame %.1f KB (%.2f s), then %.1f frames/s, %.1f KB a frame, %.1f KB/s (%d%% of the link)",

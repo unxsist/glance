@@ -33,8 +33,9 @@ struct MirrorSettings: Equatable {
     /// The region as fractions of the display (x, y, width, height).
     var x = 0.0, y = 0.0, w = 1.0, h = 1.0
     var look: Look = .holo
-    /// Captures per second. The link carries a colour frame of a photo in
-    /// about a second, a posterised one in a fraction of that.
+    /// Captures per second. The link carries a colour frame of UI in about
+    /// a third of a second (photos as JPEG in less), a posterised one in a
+    /// fraction of that.
     var fps = 4
 
     private static let key = "glance.mirror"
@@ -106,8 +107,13 @@ enum ScreenMirror {
 }
 
 /// Shows the captured region. Holo (the media page's posterised look in
-/// the board's theme) is the default because a colour photo costs about
-/// a second on the serial link; colour is there for text and diagrams.
+/// the board's theme) stays the default even with JPEG: a capture carries
+/// no photo hints, and most of a screen is UI, which is always sent exactly,
+/// so a scrolling window runs at 6 frames/s in holo against 2.6 in colour
+/// at 921600 baud (10 against 5.7 at 2 Mbaud; `glance-sim linkcost --scroll
+/// IMAGE [--holo]`). Busy photographic areas of a colour capture are found
+/// by the encoder and go as JPEG; smooth ones (dark gradients) stay exact.
+/// Colour is there for text, diagrams and photos.
 final class ScreenMirrorScreen: Screen {
     let id = ScreenMirror.pageID
     let title = "MIRROR"
@@ -115,7 +121,9 @@ final class ScreenMirrorScreen: Screen {
 
     var framesPerSecond: Int {
         let s = ScreenMirror.settings
-        return s.look == .holo ? s.fps : min(s.fps, 2)
+        // Colour UI frames are 35 KB or so: about 3 a second at 921600 baud,
+        // nearly 6 at 2 Mbaud. Asking for more only queues stale frames.
+        return s.look == .holo ? s.fps : min(s.fps, 4)
     }
 
     func draw(_ canvas: Canvas, _ context: RenderContext) {
