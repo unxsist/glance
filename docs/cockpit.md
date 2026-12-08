@@ -2,7 +2,7 @@
 
 Two deck pages turn a board into a cockpit for your OpenCode agents. Both read and drive a `CockpitStore` (see [opencode.md](opencode.md)). The code lives in `app/Sources/GlanceScreens/Cockpit/`.
 
-Claude Code and Codex sessions join the same pages through hooks, and so does an OpenCode that reports through its plugin instead of its server ([agents.md](agents.md)). They can be approved and (Claude Code, OpenCode) answered from the board, but not replied to, stopped or opened on the Mac, so their panes show only the buttons that work.
+Claude Code and Codex sessions join the same pages through hooks, and so does an OpenCode that reports through its plugin instead of its server ([agents.md](agents.md)). They can be approved and (Claude Code, OpenCode) answered from the board, but not replied to, stopped or opened on the Mac, so their panes show only the buttons that work. T3 Code's threads join them too, read from T3 itself and watch-only: a thread that waits for you says `approve in T3 Code` or `answer in T3 Code` ([t3.md](t3.md)).
 
 | Page id | Screen | What it is |
 |---|---|---|

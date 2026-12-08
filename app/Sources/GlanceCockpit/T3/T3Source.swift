@@ -458,7 +458,12 @@ public final class T3Source: @unchecked Sendable {
             if e.own == nil { e.own = try await client.environment() }
             guard let own = e.own else { return 10 }
             if e.linksAt.map({ now.timeIntervalSince($0) >= 15 }) ?? true {
-                e.links = try await client.links().filter { $0.environmentID != own.id }
+                do {
+                    e.links = try await client.links().filter { $0.environmentID != own.id }
+                } catch T3Error.tool {
+                    // The server answered, but not with its links: keep the
+                    // ones known and go on with its own threads.
+                }
                 e.linksAt = now
             }
 

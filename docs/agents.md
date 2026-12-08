@@ -1,6 +1,6 @@
 # Claude Code, Codex, OpenCode and other agents in the cockpit
 
-The cockpit follows OpenCode through its server (see [opencode.md](opencode.md)). Claude Code and Codex have no such server. Instead they run **hooks**: small commands they start at each step of their work. `glancectl hook claude|codex` is that command. It reports each step to the running engine, and for permission requests it can wait for a tap on the board. Any other agent or script can do the same through `glancectl agent` or the HTTP API.
+The cockpit follows OpenCode through its server (see [opencode.md](opencode.md)). It reads T3 Code's threads from T3 itself, with nothing to install (see [t3.md](t3.md)). Claude Code and Codex have no such server. Instead they run **hooks**: small commands they start at each step of their work. `glancectl hook claude|codex` is that command. It reports each step to the running engine, and for permission requests it can wait for a tap on the board. Any other agent or script can do the same through `glancectl agent` or the HTTP API.
 
 OpenCode can report this way too, through a small **plugin** that runs `glancectl hook opencode`. That covers a plain `opencode` in a terminal wherever it runs, also where the cockpit has no way to its server (see [OpenCode](#opencode-through-its-plugin-checked-with-245)).
 
@@ -190,8 +190,9 @@ Everything is under `/v1/agents`, on the control server (`url` and `token` in `c
 | `POST /v1/agents/report` | Apply a report (below). Reply: `{session, host, status, request?, expires?}`. `status` is `ok`, `pending` (a board shows your request: poll it), `unseen` (no board can show it, so ask some other way) or `elsewhere` (an OpenCode session the cockpit already follows over its server: nothing to do). |
 | `GET /v1/agents/requests/{id}?wait=S` | The request's status, long-polling up to `S` seconds (at most 60). `status` is one of `pending`, `allow`, `always`, `deny` (with `message`), `answered` (with `answers`: question text → chosen labels), `withdrawn`, `expired`, `unknown`. |
 | `DELETE /v1/agents/requests/{id}[?terminal=1]` | Take it off the board. With `terminal=1` the session shows as waiting in the terminal. |
-| `GET /v1/agents/sessions` | Sessions reported this way. |
+| `GET /v1/agents/sessions` | Sessions reported this way, and T3 Code's threads ([t3.md](t3.md)). A session inside T3 Code has `"via": "T3 Code"`; one that waits for you outside the board has `waitingFor`. |
 | `DELETE /v1/agents/sessions/{agent}/{session}` | Remove one. |
+| `GET /v1/agents/sources`, `POST /v1/agents/sources/t3` | T3 Code as a source that reports by itself: found or not, its machines, its switch. See [t3.md](t3.md#the-api). |
 
 A report is JSON. Only `agent` and `session` are required. Unknown fields and unknown events are ignored, so newer reporters work with older engines.
 
@@ -233,6 +234,7 @@ The fields:
 - **`at`** is when it happened, in seconds since 1970. Reports may arrive out of order, and a late `tool` does not revive a finished run.
 - **`machine`** is the computer's name. If it is not this one, the row shows `project @ machine`.
 - **`pid`** ends the session when that process goes away (local reports only).
+- **`t3Thread`** is the T3 Code thread the agent runs in. The hooks fill it from `T3CODE_THREAD_ID`. The cockpit then shows the session once, not also as the T3 thread ([t3.md](t3.md#a-thread-that-also-reports-through-hooks-shows-once)).
 - **`cost`** is the session total in dollars. Giving it shows dollars instead of tokens.
 - **`tokens`** is per call. With `cumulative: true` it is the session total instead. `messages` holds ids, so a repeated report counts once.
 - **`usage`** lists per-message usage, deduplicated by `id`.

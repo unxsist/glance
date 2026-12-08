@@ -156,9 +156,9 @@ final class FakeT3: @unchecked Sendable {
                     return result(.object(["content": .array([.object(["type": "text", "text": .string(text)])]), "structuredContent": value, "isError": false]))
                 } catch let failure as Failure {
                     if failure.missing {
-                        return json(.object(["jsonrpc": "2.0", "id": id, "error": .object(["code": -32602, "message": .string("Tool \(name) not found")])]))
+                        return json(.object(["jsonrpc": "2.0", "id": id, "error": .object(["code": -32602, "message": .string("Tool '\(name)' not found")])]))
                     }
-                    let text = #"{"message":"\#(failure.message)"}"#
+                    let text = #"{"_tag":"OrchestratorMcpFailure","code":"failed","message":"\#(failure.message)"}"#
                     return result(.object(["content": .array([.object(["type": "text", "text": .string(text)])]), "isError": true]))
                 } catch {
                     return Reply(status: 500)
