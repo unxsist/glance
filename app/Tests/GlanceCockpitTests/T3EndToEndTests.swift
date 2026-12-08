@@ -7,6 +7,18 @@ import FoundationNetworking
 
 @testable import GlanceCockpit
 
+// SOCK_STREAM is an enum on Linux and a plain number on macOS, and inside a
+// test case `bind` means NSObject's Cocoa binding there.
+#if canImport(Darwin)
+private let streamSocket = SOCK_STREAM
+#else
+private let streamSocket = Int32(SOCK_STREAM.rawValue)
+#endif
+
+private func bindSocket(_ fd: Int32, _ address: UnsafePointer<sockaddr>, _ length: socklen_t) -> Int32 {
+    bind(fd, address, length)
+}
+
 /// The T3 source against real T3 Code servers: two throwaway ones, each on
 /// its own data folder and port, started from the `t3` command found on
 /// this computer. Skipped where T3 Code is not installed.
@@ -46,7 +58,7 @@ final class T3EndToEndTests: XCTestCase {
     }
 
     func freePort() throws -> Int {
-        let fd = socket(AF_INET, Int32(SOCK_STREAM.rawValue), 0)
+        let fd = socket(AF_INET, streamSocket, 0)
         guard fd >= 0 else { throw XCTSkip("no socket") }
         defer { close(fd) }
         var address = sockaddr_in()
@@ -54,7 +66,7 @@ final class T3EndToEndTests: XCTestCase {
         address.sin_addr.s_addr = UInt32(0x7f00_0001).bigEndian
         var length = socklen_t(MemoryLayout<sockaddr_in>.size)
         let bound = withUnsafeMutablePointer(to: &address) { pointer in
-            pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(fd, $0, length) == 0 && getsockname(fd, $0, &length) == 0 }
+            pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) { bindSocket(fd, $0, length) == 0 && getsockname(fd, $0, &length) == 0 }
         }
         guard bound else { throw XCTSkip("no free port") }
         return Int(UInt16(bigEndian: address.sin_port))
