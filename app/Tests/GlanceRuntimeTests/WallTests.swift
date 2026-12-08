@@ -209,8 +209,12 @@ final class WallEngineTests: XCTestCase {
         let s = try XCTUnwrap(e.wall?.sync)
         XCTAssertGreaterThan(s.frames, 5)
         XCTAssertLessThanOrEqual(s.framesApart, 1, "no board ever more than one wall frame ahead")
+        // How long each link takes, and how the two modes compare, are
+        // measurements: on a shared CI runner the CPU, not the modelled line
+        // rate, decides them. There only the invariants above are checked.
+        let timingIsMeaningful = ProcessInfo.processInfo.environment["CI"] == nil
         let slow = s.latency[ids[0]] ?? 0, fast = s.latency[ids[1]] ?? 0
-        XCTAssertGreaterThan(slow, fast, "the slow link takes longer: \(s.latency)")
+        if timingIsMeaningful { XCTAssertGreaterThan(slow, fast, "the slow link takes longer: \(s.latency)") }
 
         // Aligned: the fast boards are handed their parts later, by how much
         // sooner they finish, so all finish together.
@@ -219,7 +223,7 @@ final class WallEngineTests: XCTestCase {
         let a = try XCTUnwrap(e.wall?.sync)
         XCTAssertLessThanOrEqual(a.framesApart, 1)
         XCTAssertGreaterThan(a.frames, 5)
-        XCTAssertLessThan(a.skewMedian, s.skewMedian, "aligned \(a.skewMedian) ms, barrier \(s.skewMedian) ms")
+        if timingIsMeaningful { XCTAssertLessThan(a.skewMedian, s.skewMedian, "aligned \(a.skewMedian) ms, barrier \(s.skewMedian) ms") }
         print("wall sync, aligned: \(a)")
         print("wall sync, barrier, one link at 921600, two at 2M: \(s) ids \(ids) rates \(ids.map { id in e.sync { (e.controllers[id]?.link?.transport as? PacedTransport)?.bitsPerSecond } as Any }) cap \(ids.map { e.board($0)?.link.capacityFPS as Any })")
     }

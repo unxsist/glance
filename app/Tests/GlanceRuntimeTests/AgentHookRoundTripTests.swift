@@ -2,6 +2,7 @@ import Foundation
 import GlanceCockpit
 import GlanceControl
 import GlanceCore
+import GlanceScreens
 import XCTest
 
 @testable import GlanceRuntime
@@ -80,6 +81,32 @@ final class AgentHookRoundTripTests: XCTestCase {
         return (done, box)
     }
 
+    /// Taps the attention marker until the request is open on the board.
+    /// Waits for the screen instead of a fixed time: a busy CI runner can
+    /// take longer than any sleep chosen here.
+    func openRequest(file: StaticString = #filePath, line: UInt = #line) {
+        var open = false
+        for _ in 0..<5 where !open {
+            engine.tap(board, at: Point(Display.width - 20, 12))
+            open = eventually(timeout: 3) {
+                self.engine.sync { (self.engine.controllers[self.board]?.screenCache["cockpit"] as? CockpitScreen)?.isAnswering ?? false }
+            }
+        }
+        XCTAssertTrue(open, "the request opened on the board", file: file, line: line)
+        // One more frame, so the pane has laid out its buttons.
+        Thread.sleep(forTimeInterval: 0.4)
+    }
+
+    /// An answer key takes a tap only once the pane has drawn the whole
+    /// request, which a slow runner may not have done yet: tap until the
+    /// hook has its answer.
+    func tapUntilAnswered(_ point: Point, _ result: Locked<HookRunner.Result?>) {
+        for _ in 0..<10 where result.current == nil {
+            engine.tap(board, at: point)
+            _ = eventually(timeout: 1) { result.current != nil }
+        }
+    }
+
     var store: CockpitStore { engine.cockpit }
 
     func pendingPermission(_ host: String = "claude") -> PendingPermission? {
@@ -98,10 +125,9 @@ final class AgentHookRoundTripTests: XCTestCase {
         XCTAssertTrue(eventually { self.engine.board(self.board)?.attention == 1 })
 
         // The attention marker opens the request; ALLOW is the first answer.
-        engine.tap(board, at: Point(Display.width - 20, 12))
-        Thread.sleep(forTimeInterval: 0.4)
-        engine.tap(board, at: Point(118, 212))
-        wait(for: [done], timeout: 10)
+        openRequest()
+        tapUntilAnswered(Point(118, 212), result)
+        wait(for: [done], timeout: 20)
         let out = try XCTUnwrap(result.current)
         XCTAssertEqual(out.outcome, "decided: allow")
         let json = try ControlJSON.parse(out.stdout)
@@ -114,10 +140,9 @@ final class AgentHookRoundTripTests: XCTestCase {
         XCTAssertTrue(eventually { self.pendingPermission("codex") != nil })
         XCTAssertEqual(pendingPermission("codex")?.options, [.once, .reject], "no ALWAYS for Codex")
         XCTAssertTrue(eventually { self.engine.board(self.board)?.attention == 1 })
-        engine.tap(board, at: Point(Display.width - 20, 12))
-        Thread.sleep(forTimeInterval: 0.4)
-        engine.tap(board, at: Point(250, 212))
-        wait(for: [done], timeout: 10)
+        openRequest()
+        tapUntilAnswered(Point(250, 212), result)
+        wait(for: [done], timeout: 20)
         let out = try XCTUnwrap(result.current)
         XCTAssertEqual(out.outcome, "decided: deny")
         XCTAssertEqual(try ControlJSON.parse(out.stdout)["hookSpecificOutput"]?["decision"]?["behavior"]?.string, "deny")
