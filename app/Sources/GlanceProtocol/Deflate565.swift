@@ -63,7 +63,9 @@ public final class Deflater {
 /// inflate is not used for it because it is more lenient: it follows
 /// matches further back than the board's 4 KB of history.
 ///
-/// Keep the two files in step.
+/// Keep the two files in step. (The C decoder builds the tables of the fixed
+/// code once and keeps them; this one makes a decoder per stream. That is
+/// speed, not behaviour.)
 public enum Inflate {
     /// The history a match may reach back into (`GZ_WINDOW`).
     public static let window = 4096
@@ -82,6 +84,25 @@ public enum Inflate {
             }
         }
         return ok ? out : nil
+    }
+
+    /// What a board draws of a DEFLATE565 stream. It inflates straight to
+    /// the panel, a window at a time (`gz_inflate` with firmware 0.5's one
+    /// pass), so a stream that turns out bad has by then drawn every full
+    /// window before the fault: `bytes` is those, `complete` false. A good
+    /// stream gives all `count` bytes.
+    public static func inflateDrawn(_ data: [UInt8], count: Int) -> (bytes: [UInt8], complete: Bool) {
+        guard count >= 0 else { return ([], false) }
+        var out = [UInt8](repeating: 0, count: count)
+        let (ok, produced): (Bool, Int) = data.withUnsafeBufferPointer { input in
+            out.withUnsafeMutableBufferPointer { output in
+                var decoder = Decoder(input: input, output: output)
+                let ok = decoder.run()
+                return (ok, decoder.produced)
+            }
+        }
+        if ok { return (out, true) }
+        return (Array(out[0..<(produced / window * window)]), false)
     }
 
     static let lengthBase: [UInt16] = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27,

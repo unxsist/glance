@@ -19,14 +19,16 @@ public final class VirtualBoard: @unchecked Sendable {
         public var frames = 0
         public var hellos = 0
         public var other = 0
+        /// Not a counter: the scroll offset the panel is at (SCROLL).
+        public var scroll = 0
 
         /// The line `replay` prints, so scripts can compare them.
         public var line: String {
-            "packets=\(packets) errors=\(errors) draws=\(draws) bad_draws=\(badDraws) frames=\(frames) hellos=\(hellos) other=\(other)"
+            "packets=\(packets) errors=\(errors) draws=\(draws) bad_draws=\(badDraws) frames=\(frames) hellos=\(hellos) other=\(other) scroll=\(scroll)"
         }
     }
 
-    public static let firmwareVersion: (UInt8, UInt8, UInt8) = (0, 4, 0)
+    public static let firmwareVersion: (UInt8, UInt8, UInt8) = (0, 5, 0)
 
     public let width = Wire.width
     public let height = Wire.height
@@ -40,6 +42,10 @@ public final class VirtualBoard: @unchecked Sendable {
     /// later). False behaves like older firmware: the bit is missing from
     /// INFO and a DEFLATE565 DRAW is a bad DRAW.
     public var supportsDeflate = true
+    /// Advertise and obey SCROLL (firmware 0.5.0 and later). False behaves
+    /// like older firmware: no feature bit in INFO, SCROLL ignored as an
+    /// unknown packet.
+    public var supportsScroll = true
     /// Fastest line rate offered to SPEED, as firmware 0.2 offers it; 0
     /// behaves like older firmware: no max_baud in INFO, SPEED ignored.
     public var maxBaud = 2_000_000
@@ -73,6 +79,8 @@ public final class VirtualBoard: @unchecked Sendable {
     private var _backlight: UInt8 = 255
     private var _led: (UInt8, UInt8, UInt8) = (0, 0, 0)
     private var _flipped = false
+    private var _scroll = 0
+    private var _panelClockMHz = 40
     private var _calibration: TouchCalibration?
     private var timeSync: (unix: UInt32, tz: Int16, at: Double)?
     private var idleMinute = -1
@@ -114,12 +122,40 @@ public final class VirtualBoard: @unchecked Sendable {
 
     // MARK: - State
 
+    /// The panel's frame memory, which DRAW addresses. It is what the panel
+    /// shows unless a SCROLL is in effect: see `displayed`.
     public var framebuffer: [UInt16] { locked { fb } }
     /// The framebuffer as the panel receives it: RGB565, high byte first.
     public var framebufferBytes: [UInt8] { Pixels.bigEndianBytes(framebuffer) }
+    /// The offset set by SCROLL: display column x shows memory column
+    /// `(x + scrollOffset) mod width`.
+    public var scrollOffset: Int { locked { _scroll } }
+    /// The panel clock a host set with CONFIG key 6 (a real board's SPI
+    /// bus; here only remembered).
+    public var panelClockMHz: Int { locked { _panelClockMHz } }
+    /// What the panel shows: frame memory, shifted sideways by the scroll offset.
+    public var displayed: [UInt16] { locked { VirtualBoard.rotated(fb, by: _scroll, width: width) } }
     /// The screen as a bitmap, for showing the virtual board.
-    public func snapshot() -> Bitmap { Pixels.bitmap(framebuffer, width: width, height: height) }
-    public var stats: Stats { locked { _stats } }
+    public func snapshot() -> Bitmap { Pixels.bitmap(displayed, width: width, height: height) }
+
+    /// `memory` as a panel shows it at scroll offset `offset`.
+    public static func rotated(_ memory: [UInt16], by offset: Int, width: Int) -> [UInt16] {
+        guard offset % width != 0 else { return memory }
+        var out = memory
+        let height = memory.count / width
+        for y in 0..<height {
+            let row = y * width
+            for x in 0..<width { out[row + x] = memory[row + (x + offset) % width] }
+        }
+        return out
+    }
+    public var stats: Stats {
+        locked {
+            var s = _stats
+            s.scroll = _scroll
+            return s
+        }
+    }
     /// The rate the board's UART runs at.
     public var baudRate: Int { locked { _baud } }
     /// The rate the board listens for a host at.
@@ -225,22 +261,45 @@ public final class VirtualBoard: @unchecked Sendable {
             _stats.hellos += 1
             incompatibleHost = version != Wire.protocolVersion
             errorsSinceAck = 0
+            // A host that starts afresh knows nothing of a slide under way.
+            let wasScrolled = _scroll != 0
+            _scroll = 0
             sendInfo()
+            return wasScrolled
         case .draw(let d):
-            // Decoded in full before anything is drawn, as the firmware does.
+            // RAW565, RLE565 and JPEG are decoded in full before anything is
+            // drawn, as the firmware does. DEFLATE565 is drawn as it
+            // inflates: a stream that goes wrong after its first window has
+            // drawn the windows before the fault (`Pixels.drawn`).
             guard !incompatibleHost, supportsJPEG || d.encoding != .jpeg, supportsDeflate || d.encoding != .deflate565,
-                  let px = Pixels.decode(d, width: width, height: height) else {
+                  let drawn = Pixels.drawn(d, width: width, height: height) else {
                 _stats.badDraws += 1
                 errorsSinceAck += 1
                 return false
             }
             if _isIdle {
                 _isIdle = false
+                _scroll = 0
                 for i in fb.indices { fb[i] = 0 }
                 sendInfo(extra: .idle)
             }
-            Pixels.paste(px, into: &fb, at: d.rect, width: width)
-            _stats.draws += 1
+            Pixels.paste(drawn.pixels, into: &fb, at: d.rect, width: width)
+            if drawn.complete {
+                _stats.draws += 1
+            } else {
+                _stats.badDraws += 1
+                errorsSinceAck += 1
+            }
+            return true
+        case .scroll(let offset) where supportsScroll:
+            _stats.other += 1
+            guard !incompatibleHost, offset < width else {
+                errorsSinceAck += 1
+                return false
+            }
+            // The board's own screens are never scrolled.
+            guard !_isIdle, offset != _scroll else { return false }
+            _scroll = offset
             return true
         case .frameEnd(let seq):
             _stats.frames += 1
@@ -266,6 +325,9 @@ public final class VirtualBoard: @unchecked Sendable {
         case .config(let key, let value):
             _stats.other += 1
             if key == ConfigKey.idleTimeout.rawValue, value >= 2, value <= 600 { idleTimeout = Double(value) }
+            if key == ConfigKey.spiMHz.rawValue {
+                if value == -1 { _panelClockMHz = 40 } else if value >= 10, value <= 80 { _panelClockMHz = Int(value) }
+            }
             send(.log(level: 0, text: "config \(key)=\(value) saved"))
         case .reboot:
             _stats.other += 1
@@ -389,6 +451,7 @@ public final class VirtualBoard: @unchecked Sendable {
     private func setFlippedLocked(_ flipped: Bool) -> Bool {
         guard flipped != _flipped else { return false }
         _flipped = flipped
+        _scroll = 0
         if _isIdle {
             drawIdleScreen()
         } else {
@@ -400,6 +463,7 @@ public final class VirtualBoard: @unchecked Sendable {
 
     private func enterIdle() {
         _isIdle = true
+        _scroll = 0
         drawIdleScreen()
     }
 
@@ -436,6 +500,7 @@ public final class VirtualBoard: @unchecked Sendable {
         info.touch = touchKind.rawValue
         info.uid = uid
         info.encodings = 0b0011 | (supportsJPEG ? 0b0100 : 0) | (supportsDeflate ? 0b1000 : 0)
+        info.features = supportsScroll ? [.scroll] : []
         info.maxBaud = UInt32(max(0, maxBaud))
         var flags = extra.union(extraInfoFlags)
         if _isIdle { flags.insert(.idle) }

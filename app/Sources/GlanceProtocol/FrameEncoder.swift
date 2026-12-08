@@ -91,6 +91,14 @@ public final class FrameEncoder {
     public var allowJPEG = false
     /// Exact rectangles may go as DEFLATE565 (the board supports it).
     public var allowDeflate = false
+    /// What inflating costs the board, in bytes of line time: DEFLATE565 is
+    /// chosen for a rectangle or band only when it is smaller than the
+    /// run-length form by more than `fixed + perPixel * pixels`. Zero (the
+    /// default) picks whatever is smaller on the wire. A session sets it
+    /// from the board's firmware and the line rate (`DeflateCost`), so that
+    /// a few pixels are not sent as a stream the board spends longer
+    /// setting up for than the bytes it saves take to arrive.
+    public var deflateHandicap: (fixed: Double, perPixel: Double) = (0, 0)
     public var lossy = LossySettings()
     /// What the board shows after the last encoded frame, as far as this
     /// encoder knows (the source pixels: lossy tiles show an approximation
@@ -151,9 +159,11 @@ public final class FrameEncoder {
     }
 
     /// The whole frame, framed and ready to write, or nil if nothing changed.
-    public func encodeFrame(_ bitmap: Bitmap, seq: UInt16, time: Double = 0) -> EncodedFrame? {
+    /// `before` are packets to send ahead of the frame's DRAWs (a SCROLL);
+    /// they travel only with a frame that has something to draw.
+    public func encodeFrame(_ bitmap: Bitmap, seq: UInt16, time: Double = 0, before: [Packet] = []) -> EncodedFrame? {
         let r = encodeDetailed(Pixels.rgb565(bitmap), source: bitmap.pixels, hints: bitmap.photoRegions, time: time)
-        return frame(r.commands, rects: r.rects, seq: seq)
+        return r.commands.isEmpty ? nil : frame(r.commands, rects: r.rects, seq: seq, before: before)
     }
 
     /// Bytes on the wire for sending `bitmap` as a full frame (all DRAW
@@ -167,10 +177,25 @@ public final class FrameEncoder {
         return encoder.encodeFrame(bitmap, seq: 0)?.bytes.count ?? 0
     }
 
-    func frame(_ commands: [DrawCommand], rects: [Rect], seq: UInt16, refinement: Bool = false) -> EncodedFrame? {
-        guard !commands.isEmpty else { return nil }
+    /// Forgets the board's contents and takes `bitmap` to be what it shows
+    /// now, exactly: the picture got there another way (a page slide wrote
+    /// it strip by strip). The next frame is diffed against it.
+    public func adopt(_ bitmap: Bitmap) {
+        precondition(bitmap.width == width && bitmap.height == height, "frame size does not match the encoder")
+        lastSent = Pixels.rgb565(bitmap)
+        lastSource = bitmap.pixels
+        for i in tileQuality.indices { tileQuality[i] = 0 }
+    }
+
+    /// Frames `commands` and FRAME_END, with `before` ahead of the DRAWs and
+    /// `after` between them and FRAME_END (SCROLL travels that way). Nil
+    /// when there is nothing to send.
+    func frame(_ commands: [DrawCommand], rects: [Rect], seq: UInt16, refinement: Bool = false,
+               before: [Packet] = [], after: [Packet] = []) -> EncodedFrame? {
+        guard !commands.isEmpty || !before.isEmpty || !after.isEmpty else { return nil }
         var bytes = [UInt8]()
-        bytes.reserveCapacity(commands.reduce(16) { $0 + $1.data.count + 32 })
+        bytes.reserveCapacity(commands.reduce(32) { $0 + $1.data.count + 32 })
+        for packet in before { packet.encode(into: &bytes) }
         var lossyBytes = 0
         for command in commands {
             let before = bytes.count
@@ -188,6 +213,7 @@ public final class FrameEncoder {
                 }
             }
         }
+        for packet in after { packet.encode(into: &bytes) }
         Packet.frameEnd(seq: seq).encode(into: &bytes)
         stats.frames += 1
         if refinement { stats.refinements += 1 }
@@ -644,6 +670,11 @@ public final class FrameEncoder {
         func cost(_ commands: [DrawCommand]) -> Int {
             commands.reduce(0) { $0 + Wire.framedSize(payload: Wire.drawHeader + $1.data.count) }
         }
+        // DEFLATE565 wins only by more than the board spends inflating it.
+        let handicap = deflateHandicap
+        func deflateWins(_ draw: DrawCommand, over exact: [DrawCommand]) -> Bool {
+            Double(cost([draw])) + handicap.fixed + handicap.perPixel * Double(draw.w * draw.h) < Double(cost(exact))
+        }
         return bytes.withUnsafeBytes { all -> [DrawCommand] in
             // Compressed bytes a row takes, to guess how many rows a
             // packet holds. A rectangle that may fit one packet is tried
@@ -654,7 +685,7 @@ public final class FrameEncoder {
                 let whole = deflater.deflate(all)
                 if whole.count <= maxData {
                     let draw = DrawCommand(x: rect.x, y: rect.y, w: rect.w, h: rect.h, encoding: .deflate565, data: whole)
-                    return cost([draw]) < cost(runLength) ? [draw] : runLength
+                    return deflateWins(draw, over: runLength) ? [draw] : runLength
                 }
                 bytesPerRow = Double(whole.count) / Double(rect.h)
             }
@@ -667,7 +698,7 @@ public final class FrameEncoder {
                 if let band {
                     bytesPerRow = Double(band.data.count) / Double(rows)
                     let draw = DrawCommand(x: rect.x, y: rect.y + row, w: rect.w, h: rows, encoding: .deflate565, data: band.data)
-                    if cost([draw]) < cost(exact) { out.append(draw) } else { out += exact }
+                    if deflateWins(draw, over: exact) { out.append(draw) } else { out += exact }
                 } else {
                     out += exact
                 }
@@ -762,5 +793,40 @@ public final class FrameEncoder {
             y += rows
         }
         return out
+    }
+}
+
+/// What a DEFLATE565 DRAW costs a board beyond its bytes, measured on a real
+/// one (ESP32 at 240 MHz, ST7789, 767 samples of 100 DRAWs each, least
+/// squares over pixels): firmware 0.4 checks every stream and then inflates
+/// it, 0.75 ms a DRAW and 0.284 us a pixel; firmware 0.5 inflates once and
+/// keeps the tables of the fixed code, an estimated 0.06 ms a DRAW and
+/// 0.175 us a pixel. RLE565 and RAW565 cost next to nothing to decode. The
+/// panel's share is the same for every encoding and not counted here.
+public struct DeflateCost: Sendable, Equatable {
+    /// Seconds per DRAW, whatever its size.
+    public var fixed: Double
+    /// Seconds per pixel.
+    public var perPixel: Double
+
+    public init(fixed: Double, perPixel: Double) {
+        self.fixed = fixed
+        self.perPixel = perPixel
+    }
+
+    /// Firmware before 0.5: `gz_check`, then `gz_inflate`.
+    public static let twoPass = DeflateCost(fixed: 0.000_749, perPixel: 0.284e-6)
+    /// Firmware 0.5 and later: one pass, fixed tables kept. The fixed part
+    /// is an estimate until a board has logged it.
+    public static let onePass = DeflateCost(fixed: 0.000_06, perPixel: 0.175e-6)
+
+    public static func of(firmware: (UInt8, UInt8, UInt8)) -> DeflateCost {
+        firmware.0 > 0 || firmware.1 >= 5 ? .onePass : .twoPass
+    }
+
+    /// The cost as bytes of line time at `bytesPerSecond`, for
+    /// `FrameEncoder.deflateHandicap`.
+    public func handicap(bytesPerSecond: Double) -> (fixed: Double, perPixel: Double) {
+        (fixed * bytesPerSecond, perPixel * bytesPerSecond)
     }
 }

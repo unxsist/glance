@@ -15,6 +15,7 @@ public enum MessageType {
     public static let reboot: UInt8 = 0x0A
     public static let bye: UInt8 = 0x0B
     public static let speed: UInt8 = 0x0C
+    public static let scroll: UInt8 = 0x10
 
     public static let info: UInt8 = 0x81
     public static let ack: UInt8 = 0x82
@@ -87,6 +88,16 @@ public struct BoardInfo: Equatable, Sendable {
         public static let flipped = Flags(rawValue: 1 << 4)
     }
 
+    /// What a board does beyond the first version of the protocol (INFO's
+    /// `features` byte, zero before firmware 0.5).
+    public struct Features: OptionSet, Hashable, Sendable {
+        public let rawValue: UInt8
+        public init(rawValue: UInt8) { self.rawValue = rawValue }
+        /// Takes SCROLL: the panel shows its frame memory shifted sideways,
+        /// which is how a page slide is done (docs/protocol.md, section 5.1).
+        public static let scroll = Features(rawValue: 1 << 0)
+    }
+
     public var protocolVersion: UInt8 = Wire.protocolVersion
     public var firmwareVersion: (UInt8, UInt8, UInt8) = (0, 0, 0)
     public var width = Wire.width
@@ -103,6 +114,7 @@ public struct BoardInfo: Equatable, Sendable {
     public var encodings: UInt8 = 0b011
     public var panelID: UInt32 = 0
     public var resetReason: UInt8 = 0
+    public var features: Features = []
     public var uptimeMs: UInt32 = 0
     public var freeHeap: UInt32 = 0
     /// Fastest line rate the board may be switched to with SPEED; 0 when it
@@ -135,7 +147,7 @@ public struct BoardInfo: Equatable, Sendable {
         w.u16(UInt16(maxPayload))
         w.u8(flags.rawValue); w.u8(encodings)
         w.u32(panelID)
-        w.u8(resetReason); w.u8(0)
+        w.u8(resetReason); w.u8(features.rawValue)
         w.u32(uptimeMs); w.u32(freeHeap)
         if maxBaud != 0 { w.u32(maxBaud) }
         return w.bytes
@@ -146,7 +158,7 @@ public struct BoardInfo: Equatable, Sendable {
         guard let version = r.u8(), let major = r.u8(), let minor = r.u8(), let patch = r.u8(),
               let width = r.u16(), let height = r.u16(), let panel = r.u8(), let touch = r.u8(),
               let uid = r.take(6), let maxPayload = r.u16(), let flags = r.u8(), let encodings = r.u8(),
-              let panelID = r.u32(), let reset = r.u8(), let _ = r.u8(), let uptime = r.u32(), let heap = r.u32()
+              let panelID = r.u32(), let reset = r.u8(), let features = r.u8(), let uptime = r.u32(), let heap = r.u32()
         else { return nil }
         protocolVersion = version
         firmwareVersion = (major, minor, patch)
@@ -158,6 +170,7 @@ public struct BoardInfo: Equatable, Sendable {
         self.encodings = encodings
         self.panelID = panelID
         resetReason = reset
+        self.features = Features(rawValue: features)
         uptimeMs = uptime
         freeHeap = heap
         maxBaud = r.u32() ?? 0
@@ -225,6 +238,9 @@ public struct TouchCalibration: Equatable, Sendable {
 /// Keys for `Packet.config`. See docs/protocol.md section 7.
 public enum ConfigKey: UInt8, Sendable, CaseIterable {
     case panelDriver = 1, touch = 2, panelInvert = 3, panelColorOrder = 4, ledPins = 5, spiMHz = 6, idleTimeout = 7
+    /// Firmware 0.5: hardware scrolling the other way round (bit 0 in the
+    /// normal rotation, bit 1 when flipped).
+    case scrollReverse = 8
 }
 
 /// One message of the Glance wire protocol, either direction.
@@ -244,6 +260,10 @@ public enum Packet: Equatable, Sendable {
     case bye
     /// Asks the board to switch the line to `baud` (docs/protocol.md section 9).
     case speed(baud: UInt32)
+    /// Firmware 0.5: display column x shows frame memory column
+    /// `(x + offset) mod 320`; 0 is the normal picture (docs/protocol.md,
+    /// section 5.1).
+    case scroll(offset: Int)
     // Device to host.
     case info(BoardInfo)
     case ack(seq: UInt16, errors: UInt16)
@@ -275,6 +295,7 @@ public enum Packet: Equatable, Sendable {
         case .reboot: return MessageType.reboot
         case .bye: return MessageType.bye
         case .speed: return MessageType.speed
+        case .scroll: return MessageType.scroll
         case .speedReply: return MessageType.speedReply
         case .info: return MessageType.info
         case .ack: return MessageType.ack
@@ -304,6 +325,7 @@ public enum Packet: Equatable, Sendable {
         case .config(let key, let value): w.u8(key); w.i32(value)
         case .reboot, .bye: break
         case .speed(let baud): w.u32(baud)
+        case .scroll(let offset): w.u16(UInt16(clamping: max(0, offset)))
         case .speedReply(let baud, let status): w.u32(baud); w.u8(status)
         case .info(let info): w.bytes = info.payload
         case .ack(let seq, let errors): w.u16(seq); w.u16(errors)
@@ -375,6 +397,10 @@ public enum Packet: Equatable, Sendable {
         case MessageType.speed:
             guard let baud = r.u32() else { return nil }
             return .speed(baud: baud)
+        case MessageType.scroll:
+            // An offset off the screen is the board's to refuse.
+            guard let offset = r.u16() else { return nil }
+            return .scroll(offset: Int(offset))
         case MessageType.speedReply:
             guard let baud = r.u32(), let status = r.u8() else { return nil }
             return .speedReply(baud: baud, status: status)

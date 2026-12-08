@@ -87,17 +87,18 @@ public enum Pixels {
         return size
     }
 
-    /// The pixels of a DEFLATE565 DRAW's data, or nil when the board would
-    /// refuse the stream (`gz_check` in the firmware).
+    /// The pixels of a DEFLATE565 DRAW's data, or nil when the stream is not
+    /// a good one (the firmware's `gz_inflate` returns false).
     public static func inflate565(_ data: [UInt8], width: Int, height: Int) -> [UInt16]? {
         guard !data.isEmpty, let bytes = Inflate.inflate(data, count: width * height * 2) else { return nil }
         return (0..<width * height).map { UInt16(bytes[2 * $0]) << 8 | UInt16(bytes[2 * $0 + 1]) }
     }
 
     /// The pixels a DRAW paints, row by row, or nil when the board would
-    /// refuse it (the firmware's `gp_parse_draw`, then `gj_decode_wire` for
-    /// JPEG and `gz_check` for DEFLATE565): out of bounds, an unknown
-    /// encoding, not exactly `w * h` pixels.
+    /// count it as bad (the firmware's `gp_parse_draw`, then `gj_decode_wire`
+    /// for JPEG and `gz_inflate` for DEFLATE565): out of bounds, an unknown
+    /// encoding, not exactly `w * h` pixels. See `drawn` for what such a
+    /// DRAW leaves on the panel.
     public static func decode(_ d: DrawCommand, width: Int = Wire.width, height: Int = Wire.height) -> [UInt16]? {
         guard d.w > 0, d.h > 0, d.x + d.w <= width, d.y + d.h <= height else { return nil }
         if d.encoding == .jpeg { return JPEGDecoder.decodeWire(d.data, width: d.w, height: d.h) }
@@ -109,6 +110,21 @@ public enum Pixels {
         shifted.y = 0
         apply(shifted, to: &out, width: d.w)
         return out
+    }
+
+    /// What a DRAW puts on the panel: its pixels in row-major order, and
+    /// whether the board took it. Nil when it draws nothing (out of bounds,
+    /// an unknown encoding, not exactly `w * h` pixels, a bad JPEG). The
+    /// one case with pixels and `complete` false is a DEFLATE565 stream
+    /// that goes wrong after its first window: firmware 0.5 draws while it
+    /// inflates, so the windows before the fault are on the panel
+    /// (`Inflate.inflateDrawn`); the board counts the DRAW as bad all the same.
+    public static func drawn(_ d: DrawCommand, width: Int = Wire.width, height: Int = Wire.height) -> (pixels: [UInt16], complete: Bool)? {
+        guard d.encoding == .deflate565 else { return decode(d, width: width, height: height).map { ($0, true) } }
+        guard d.w > 0, d.h > 0, d.x + d.w <= width, d.y + d.h <= height, !d.data.isEmpty else { return nil }
+        let r = Inflate.inflateDrawn(d.data, count: d.w * d.h * 2)
+        if r.bytes.isEmpty { return nil }
+        return ((0..<r.bytes.count / 2).map { UInt16(r.bytes[2 * $0]) << 8 | UInt16(r.bytes[2 * $0 + 1]) }, r.complete)
     }
 
     /// Checks a DRAW exactly like the firmware's `gp_parse_draw`: in bounds,
@@ -180,8 +196,13 @@ public enum Pixels {
         }
     }
 
-    /// Copies a `rect`-sized block of pixels into a framebuffer.
+    /// Copies a `rect`-sized block of pixels into a framebuffer, or the
+    /// first part of one (row by row, the last row possibly cut short).
     public static func paste(_ px: [UInt16], into fb: inout [UInt16], at rect: Rect, width: Int = Wire.width) {
+        if px.count < rect.w * rect.h {
+            for (k, v) in px.enumerated() { fb[(rect.y + k / rect.w) * width + rect.x + k % rect.w] = v }
+            return
+        }
         for row in 0..<rect.h {
             let dst = (rect.y + row) * width + rect.x
             fb.replaceSubrange(dst..<dst + rect.w, with: px[(row * rect.w)..<((row + 1) * rect.w)])

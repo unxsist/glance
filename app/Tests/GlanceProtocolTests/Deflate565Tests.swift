@@ -253,9 +253,11 @@ final class Deflate565Tests: XCTestCase {
         XCTAssertEqual(commands.last?.encoding, .deflate565)
     }
 
-    /// DEFLATE565 DRAWs a board refuses whole: the screen stays as it was
-    /// and the next ACK reports them.
-    func testBoardRefusesBadStreams() {
+    /// DEFLATE565 DRAWs a board counts as bad, and the next ACK reports.
+    /// Firmware 0.5 draws while it inflates: a stream that goes wrong after
+    /// a full 4096-byte window has that window on the panel, and nothing
+    /// else of a bad stream ever is.
+    func testBoardCountsBadStreams() {
         let board = VirtualBoard(uid: [1, 2, 3, 4, 5, 6])
         let base = Screens.frames(Gallery.all[1], count: 1)[0]
         let frame = Pixels.rgb565(base)
@@ -281,12 +283,27 @@ final class Deflate565Tests: XCTestCase {
             DrawCommand(x: rect.x, y: rect.y, w: rect.w, h: rect.h, encoding: .deflate565, data: []),
             DrawCommand(x: 300, y: rect.y, w: rect.w, h: rect.h, encoding: .deflate565, data: good),
         ]
-        for d in bad {
+        // The rectangle is exactly one window. Two of the streams fill one
+        // before their fault shows: the one with a byte after its end, and
+        // the one too short for a rectangle a row taller. Both leave 64 x 32
+        // white pixels on the panel.
+        let partial: Set<Int> = [1, 3]
+        var expected = frame
+        for (i, d) in bad.enumerated() {
             XCTAssertNil(Pixels.decode(d))
             XCTAssertFalse(Pixels.validate(d))
+            let drawn = Pixels.drawn(d)
+            if partial.contains(i) {
+                XCTAssertEqual(drawn?.complete, false)
+                XCTAssertEqual(drawn?.pixels, [UInt16](repeating: 0xFFFF, count: rect.w * rect.h))
+                for y in rect.y..<rect.maxY { for x in rect.x..<rect.maxX { expected[y * 320 + x] = 0xFFFF } }
+            } else {
+                XCTAssertNil(drawn, "bad stream \(i) draws nothing")
+            }
             board.receive(Packet.draw(d).encoded())
+            XCTAssertTrue(board.framebuffer == expected, "after bad stream \(i)")
         }
-        XCTAssertTrue(board.framebuffer == frame, "nothing was drawn")
+        XCTAssertTrue(expected != frame)
         board.receive(Packet.frameEnd(seq: 2).encoded())
         XCTAssertEqual(acks.last, .ack(seq: 2, errors: UInt16(bad.count)))
         XCTAssertEqual(board.stats.badDraws, bad.count)
@@ -314,7 +331,7 @@ final class Deflate565Tests: XCTestCase {
         let new = info { _ in }
         XCTAssertEqual(new?.encodings, 0b1111)
         XCTAssertEqual(new?.supports(.deflate565), true)
-        XCTAssertEqual(new?.firmwareString, "0.4.0")
+        XCTAssertEqual(new?.firmwareString, "0.5.0")
         let old = info { $0.supportsDeflate = false; $0.reportedFirmware = (0, 3, 2) }
         XCTAssertEqual(old?.encodings, 0b0111)
         XCTAssertEqual(old?.supports(.deflate565), false)
