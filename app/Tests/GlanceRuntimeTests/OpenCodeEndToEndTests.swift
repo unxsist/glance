@@ -131,8 +131,11 @@ final class OpenCodeEndToEndTests: XCTestCase {
         let ready = await untilAsync(timeout: 90) { (try? await self.api.info()) != nil }
         XCTAssertTrue(ready, "opencode serve came up\n" + diagnostics())
         guard ready else { return }
+        // A project per session: OpenCode runs one plugin instance per open
+        // project, and an answer has to go through the right one.
         let project = dir.appendingPathComponent("shop")
-        try FileManager.default.createDirectory(at: project, withIntermediateDirectories: true)
+        let site = dir.appendingPathComponent("site"), tools = dir.appendingPathComponent("tools"), notes = dir.appendingPathComponent("notes")
+        for folder in [project, site, tools, notes] { try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
 
         // 1. A tool call that needs permission: shown on the board, allowed
         //    there, and OpenCode runs it.
@@ -173,7 +176,7 @@ final class OpenCodeEndToEndTests: XCTestCase {
         XCTAssertTrue(eventually(timeout: 20) { self.store.state.session(ref)?.title == "Stub title" }, "the name OpenCode gave it: \(store.state.session(ref)?.title ?? "")")
 
         // 2. A question: answered on the board, and OpenCode gets the answer.
-        let second = try await api.createSession(directory: project.path)
+        let second = try await api.createSession(directory: site.path)
         try await api.prompt(sessionID: second.id, text: "ASK me something")
         XCTAssertTrue(eventually(timeout: 60) { self.pendingQuestion() != nil }, "the question reached Glance\n" + diagnostics())
         let question = try XCTUnwrap(pendingQuestion())
@@ -185,15 +188,26 @@ final class OpenCodeEndToEndTests: XCTestCase {
         XCTAssertTrue(toolResults.current.contains { $0.contains("jest") }, "OpenCode got the board's answer: \(toolResults.current)")
 
         // 3. The provider refuses: the session shows as failed, with the reason.
-        let third = try await api.createSession(directory: project.path)
+        let third = try await api.createSession(directory: tools.path)
         try await api.prompt(sessionID: third.id, text: "FAIL please")
         let failing = SessionRef(host: "opencode", id: third.id)
         XCTAssertTrue(eventually(timeout: 60) { self.store.state.session(failing)?.status == .failed }, "the failure reached Glance\n" + diagnostics())
         XCTAssertEqual(store.state.session(failing)?.lastError, "stub provider says no")
 
-        XCTAssertEqual(store.state.sessions.keys.filter { $0.host == "opencode" }.count, 3)
+        // 4. Answered in OpenCode itself (as its terminal dialog does): the
+        //    request leaves the board and the run goes on.
+        let fourth = try await api.createSession(directory: notes.path)
+        try await api.prompt(sessionID: fourth.id, text: "RUN it once more")
+        XCTAssertTrue(eventually(timeout: 60) { self.pendingPermission()?.session.id == fourth.id }, "the second request reached Glance\n" + diagnostics())
+        let asked = try await api.permissions(sessionID: fourth.id)
+        try await api.replyPermission(sessionID: fourth.id, requestID: try XCTUnwrap(asked.first?.id), decision: .once)
+        XCTAssertTrue(eventually(timeout: 20) { self.pendingPermission() == nil }, "taken off the board\n" + diagnostics())
+        XCTAssertTrue(eventually(timeout: 60) { self.store.state.session(SessionRef(host: "opencode", id: fourth.id))?.status == .done })
 
-        // 4. Removed: OpenCode unloads the plugin by itself, and new sessions
+        XCTAssertEqual(store.state.sessions.keys.filter { $0.host == "opencode" }.count, 4)
+        XCTAssertEqual(Set(store.state.sessions.filter { $0.key.host == "opencode" }.map(\.value.projectName)), ["shop", "site", "tools", "notes"])
+
+        // 5. Removed: OpenCode unloads the plugin by itself, and new sessions
         //    stop arriving (its file watcher may take a moment).
         try HookInstaller.apply(try installer.plan(remove: true))
         XCTAssertFalse(FileManager.default.fileExists(atPath: installer.place))

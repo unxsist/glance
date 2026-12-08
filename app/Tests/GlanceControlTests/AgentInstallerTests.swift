@@ -329,6 +329,25 @@ final class AgentInstallerTests: XCTestCase {
         XCTAssertTrue(OpenCodePlugin.isOurs(OpenCodePlugin.source(executable: "/x/glancectl")))
     }
 
+    /// The plugin is JavaScript inside a Swift string: let a JavaScript
+    /// engine read it, where one is installed.
+    func testOpenCodePluginIsJavaScriptThatParses() throws {
+        let path = (ProcessInfo.processInfo.environment["PATH"] ?? "").split(separator: ":").map { String($0) + "/node" }
+        guard let node = path.first(where: { FileManager.default.isExecutableFile(atPath: $0) }) else { throw XCTSkip("no node on PATH") }
+        let source = file("glance.mjs")
+        try OpenCodePlugin.source(executable: "/opt/Glance \"beta\"/it's/glancectl").write(toFile: source, atomically: true, encoding: .utf8)
+        let process = Process()
+        let errors = Pipe()
+        process.executableURL = URL(fileURLWithPath: node)
+        process.arguments = ["--check", source]
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = errors
+        try process.run()
+        process.waitUntilExit()
+        let said = String(decoding: errors.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        XCTAssertEqual(process.terminationStatus, 0, said)
+    }
+
     func testOpenCodeConfigFolderFollowsOpenCodesOwnRules() {
         let home = ["HOME": "/home/dev"]
         XCTAssertEqual(HookInstaller.defaultTarget(.opencode, environment: home), "/home/dev/.config/opencode")
