@@ -24,7 +24,7 @@ public struct CodexHook: HookAdapter {
         var fields: [(String, JSONValue?)] = [
             ("agent", .string(kind)), ("session", .string(session)), ("at", Report.now()),
             ("directory", Report.string(p["cwd"]?.string)), ("machine", .string(HookSupport.machine)),
-            ("model", Report.string(p["model"]?.string)),
+            ("model", Report.string(p["model"]?.string)), ("t3Thread", HookSupport.t3Thread(env)),
         ]
         if event == "SessionStart" || event == "UserPromptSubmit" {
             // Hooks run through a login shell; find Codex itself.

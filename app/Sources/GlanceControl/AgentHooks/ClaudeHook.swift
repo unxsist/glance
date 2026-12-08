@@ -39,6 +39,7 @@ public struct ClaudeHook: HookAdapter {
             ("directory", Report.string(env["CLAUDE_PROJECT_DIR"] ?? p["cwd"]?.string)),
             ("machine", .string(HookSupport.machine)),
             ("pid", Report.number(env["CLAUDE_PID"].flatMap(Double.init) ?? HookSupport.ancestor(named: ["claude"]).map(Double.init))),
+            ("t3Thread", HookSupport.t3Thread(env)),
         ]
         func tool() -> JSONValue? {
             guard let name = p["tool_name"]?.string else { return nil }

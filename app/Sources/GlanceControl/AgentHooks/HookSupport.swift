@@ -39,6 +39,14 @@ public enum HookSupport {
         return name.split(separator: ".").first.map(String.init) ?? name
     }
 
+    /// The T3 Code thread the agent runs in, which T3 puts in its
+    /// environment. Glance also reads T3's threads itself; with this the
+    /// two reports of one thread become one session (`docs/t3.md`).
+    public static func t3Thread(_ environment: [String: String]) -> JSONValue? {
+        guard let thread = environment["T3CODE_THREAD_ID"], !thread.isEmpty, thread.count <= 400 else { return nil }
+        return .string(thread)
+    }
+
     // MARK: Processes
 
     /// Name and parent of a process, or nil if it does not exist.

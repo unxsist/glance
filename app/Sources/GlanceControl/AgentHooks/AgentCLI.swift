@@ -247,6 +247,7 @@ public enum AgentCLI {
                 }
             }
             if report["machine"] == nil { report["machine"] = .string(HookSupport.machine) }
+            if report["t3Thread"] == nil, let thread = HookSupport.t3Thread(ProcessInfo.processInfo.environment) { report["t3Thread"] = thread }
             if report["directory"] == nil { report["directory"] = .string(FileManager.default.currentDirectoryPath) }
             if let extra = args.first { return fail("unknown argument \(extra)") }
             guard report["agent"]?.string != nil, report["session"]?.string != nil else { return fail("--agent and --session are required") }
