@@ -24,6 +24,8 @@ extension HUD {
         "play", "pause", "next", "previous", "volume", "mute", "mic", "mic-off", "camera", "camera-off", "music", "shuffle",
         "lamp", "power", "home", "browser", "git", "deploy", "timer", "folder", "code", "keyboard", "monitor", "brightness",
         "repeat", "record", "bug", "coffee", "chat", "mail", "calendar", "fan", "plug", "bulb", "headphones", "test",
+        // 3D printing (icons_g)
+        "printer", "nozzle", "bed", "chamber", "spool", "layers",
     ]
 
     /// Draws icon `name` with its top-left at `point`. `size` is 24 (default)

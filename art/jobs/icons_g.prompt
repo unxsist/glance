@@ -1,0 +1,17 @@
+Look at ref_icons_c.png first: it is a sheet from the EXISTING approved icon set, and the new icons must be indistinguishable from it when shown side by side: the same near-white solid face, the same thin mid-grey bevel rim lit from the top-left, the same stroke weight, the same size in the cell, the same restraint. Then look at ref_mockup_b.jpg for the UI they live in. GREYSCALE ONLY, on a TRANSPARENT background.
+
+ICON SHEET RULES:
+- Each image is a sheet of icons laid out in an exact, evenly spaced grid (columns x rows given per item), reading left to right, top to bottom in the order listed. Each icon is centred in its own grid cell and fills about 62 percent of the cell; generous empty space between icons; nothing crosses a cell boundary. Do NOT draw grid lines, cell borders, labels or numbers.
+- These icons are shown at 24 px and 16 px on a tiny screen, so each one is a BOLD, CHUNKY, instantly readable SILHOUETTE: one simple symbol, at most two or three large interior cut-outs, no thin lines (no stroke thinner than 1/10 of the icon size), no small text, no tiny details. Think of the best game HUD glyphs (Destiny, Cyberpunk 2077, Mass Effect) simplified further.
+- Finish, identical on every icon and identical to ref_icons_c.png: a solid emissive glyph: a near-white (90 to 100 percent grey) bright core face, a thin darker mid-grey (45 percent) bevel rim around the silhouette lit from the top-left, and a very short soft glow hugging the shape. Flat front view, perfectly symmetric where the symbol is symmetric.
+- Every icon on every sheet must look like the same artist made it on the same day: same stroke weight, same bevel, same glow, same size in its cell.
+- No brand marks, no logos, no lettering of any kind: these are generic symbols.
+
+Items:
+1. icons_g.png (1536x1024): a 3 x 2 grid (3 columns, 2 rows) of 3D PRINTING icons, in this order:
+   printer (a generic desktop 3D printer seen from the front: a thick square frame open in the middle, a thick horizontal gantry bar across its upper third with a short nozzle block hanging from the middle of the bar, and a thick flat build plate along the bottom of the opening),
+   nozzle (a 3D printer hot end seen from the front: a wide solid rectangular heater block on top that narrows below into a short solid cone ending in a small flat tip pointing down, with one small round drop just below the tip),
+   bed (a heated build plate seen from the side: one thick wide flat slab at the bottom and three short thick wavy heat lines rising above it),
+   chamber (a heated enclosure: a thick square outline with chamfered corners and, in its middle, a bold thermometer with a round bulb at the bottom),
+   spool (a filament spool seen face-on: a wide SOLID bright ring of wound filament that is the largest area of the icon, with a thin separate outer rim around it and a round hole in the centre),
+   layers (three wide flat slabs stacked on top of each other with a clear gap between them, each slab a thick solid diamond-like parallelogram seen from above at an angle, the classic "layers" symbol).
