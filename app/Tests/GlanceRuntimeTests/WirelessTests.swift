@@ -8,8 +8,11 @@ import XCTest
 
 #if canImport(Glibc)
 import Glibc
+private let testSendFlags = Int32(MSG_NOSIGNAL)
 #elseif canImport(Darwin)
 import Darwin
+/// No MSG_NOSIGNAL on Darwin; the engine ignores SIGPIPE.
+private let testSendFlags: Int32 = 0
 #endif
 
 /// A stand-in wireless board with a USB cable (a pseudo-terminal the engine
@@ -486,7 +489,7 @@ final class WirelessEngineTests: XCTestCase {
             case 2: d = hello1; d[Int.random(in: 0..<d.count, using: &rng)] ^= 0x10
             default: d = []
             }
-            if !d.isEmpty { _ = d.withUnsafeBytes { send(fd, $0.baseAddress, $0.count, Int32(MSG_NOSIGNAL)) } }
+            if !d.isEmpty { _ = d.withUnsafeBytes { send(fd, $0.baseAddress, $0.count, testSendFlags) } }
             if i % 4 == 3 { idle.append(fd) } else { close(fd) }
         }
         XCTAssertTrue(e.wirelessHostStatus.running, "the host survived")
@@ -581,7 +584,7 @@ final class RecordingProxy: @unchecked Sendable {
     private func blockingSend(_ fd: Int32, _ bytes: [UInt8]) {
         var off = 0
         while off < bytes.count {
-            let n = bytes[off...].withUnsafeBytes { send(fd, $0.baseAddress, $0.count, Int32(MSG_NOSIGNAL)) }
+            let n = bytes[off...].withUnsafeBytes { send(fd, $0.baseAddress, $0.count, testSendFlags) }
             if n > 0 { off += n } else if errno == EAGAIN || errno == EINTR {
                 var p = pollfd(fd: fd, events: Int16(POLLOUT), revents: 0)
                 _ = poll(&p, 1, 100)
