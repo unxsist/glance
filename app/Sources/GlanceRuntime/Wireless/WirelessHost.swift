@@ -83,9 +83,26 @@ public final class PairingStore: @unchecked Sendable {
         guard let data = try? JSONSerialization.data(withJSONObject: json, options: [.prettyPrinted, .sortedKeys]) else { return }
         let dir = url.deletingLastPathComponent()
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-        // Written to a private temporary file, then renamed: never readable by others, never half written.
+        // Written to a private temporary file, then renamed: never readable by
+        // others, never half written. Created 0600 by open(2) itself:
+        // FileManager.createFile creates the file with the umask's mode (0644)
+        // and only then applies the attributes, so the key was readable by
+        // other users for a moment.
         let tmp = dir.appendingPathComponent(".\(url.lastPathComponent).\(getpid()).tmp")
-        guard FileManager.default.createFile(atPath: tmp.path, contents: data, attributes: [.posixPermissions: 0o600]) else { return }
+        unlink(tmp.path)
+        let fd = open(tmp.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0o600)
+        guard fd >= 0 else { return }
+        let ok = data.withUnsafeBytes { raw -> Bool in
+            var off = 0
+            while off < raw.count {
+                let n = write(fd, raw.baseAddress! + off, raw.count - off)
+                if n <= 0 { return false }
+                off += n
+            }
+            return fsync(fd) == 0
+        }
+        close(fd)
+        guard ok else { unlink(tmp.path); return }
         _ = rename(tmp.path, url.path)
     }
 }

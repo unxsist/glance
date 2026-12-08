@@ -494,6 +494,35 @@ final class WirelessEngineTests: XCTestCase {
     }
 }
 
+final class PairingStoreTests: XCTestCase {
+    /// The keys file is never readable by other users, not even for a moment
+    /// while it is being written (another local user polling the folder).
+    func testTheKeysFileIsNeverWorldReadableWhileWritten() throws {
+        let dir = temporaryDirectory("glance-keys")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        chmod(dir.path, 0o755)  // a folder others can list, like ~/.config/glance
+        let store = PairingStore(url: dir.appendingPathComponent("wireless-keys.json"))
+        let watching = Locked(true)
+        let exposed = Locked<[String]>([])
+        let watcher = Thread {
+            while watching.current {
+                for name in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] {
+                    var st = stat()
+                    if stat(dir.appendingPathComponent(name).path, &st) == 0, st.st_mode & 0o077 != 0 {
+                        exposed.mutate { $0.append("\(name) \(String(st.st_mode & 0o777, radix: 8))") }
+                    }
+                }
+            }
+        }
+        watcher.start()
+        for i in 0..<150 { _ = store.newKey(for: String(format: "02770000%04x", i), ssid: "ExampleNet") }
+        watching.mutate { $0 = false }
+        Thread.sleep(forTimeInterval: 0.05)
+        XCTAssertEqual(exposed.current.prefix(3), [], "seen with group or other bits")
+        XCTAssertEqual(PairingStore(url: store.url).boardIDs.count, 150)
+    }
+}
+
 /// True once the peer closed (or the socket broke).
 private func readsEOF(_ fd: Int32) -> Bool {
     var p = pollfd(fd: fd, events: Int16(POLLIN), revents: 0)
