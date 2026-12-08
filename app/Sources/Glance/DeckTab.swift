@@ -244,7 +244,7 @@ private struct KeyGridPanel: View {
                 }
             }
             HStack(spacing: 8) {
-                Text(deck.file.path.replacingOccurrences(of: NSHomeDirectory(), with: "~")).font(HUDFont.mono(11)).foregroundStyle(palette.dim)
+                Text(AppPaths.shown(deck.file.path)).font(HUDFont.mono(11)).foregroundStyle(palette.dim)
                     .lineLimit(1).truncationMode(.middle)
                 Spacer()
                 Button("Open the file") { deck.openFile() }.buttonStyle(HUDButtonStyle(tone: .dim, compact: true))

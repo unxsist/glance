@@ -30,7 +30,7 @@ struct WidgetsTab: View {
             .scrollIndicators(.hidden)
             VStack(alignment: .leading, spacing: 16) {
                 HUDPanel(title: "Folder") {
-                    Text(folder.path.replacingOccurrences(of: NSHomeDirectory(), with: "~")).font(HUDFont.mono(12)).textSelection(.enabled)
+                    Text(AppPaths.shown(folder.path)).font(HUDFont.mono(12)).textSelection(.enabled)
                     HStack {
                         Button("Open folder") {
                             try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -103,11 +103,11 @@ private struct WidgetRow: View {
                     if let onBoard { Chip(text: "on \(onBoard)", tone: .accent) }
                     Chip(text: label, tone: tone)
                 }
-                Text(widget.path.replacingOccurrences(of: NSHomeDirectory(), with: "~")).font(HUDFont.mono(11)).foregroundStyle(palette.dim)
+                Text(AppPaths.shown(widget.path)).font(HUDFont.mono(11)).foregroundStyle(palette.dim)
                 Text("\(widget.runs) run\(widget.runs == 1 ? "" : "s") · \(widget.frames) frame\(widget.frames == 1 ? "" : "s")\(detail.map { " · \($0)" } ?? "")")
                     .font(HUDFont.label(11)).foregroundStyle(palette.dim)
                 if case .failed(let why, _) = widget.state {
-                    Text(why).font(HUDFont.label(12)).foregroundStyle(palette.danger)
+                    Text(AppPaths.shown(why)).font(HUDFont.label(12)).foregroundStyle(palette.danger)
                 }
                 if !widget.lastStderr.isEmpty, isFailed {
                     CodeBlock(text: widget.lastStderr.suffix(6).joined(separator: "\n"))

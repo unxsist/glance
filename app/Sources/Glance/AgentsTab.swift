@@ -92,10 +92,20 @@ private struct AttentionRow: View {
                         Chip(text: p.title, tone: .warn)
                         Text(p.action).font(HUDFont.mono(11)).foregroundStyle(palette.dim)
                     }
-                    CodeBlock(text: p.detail)
+                    // As on the board: what is approved must be what is seen, so a
+                    // request with hidden characters can only be denied here.
+                    let shown = Self.visible(p.detail)
+                    let whole = shown == p.detail && p.savePatterns.allSatisfy { Self.visible($0) == $0 }
+                    CodeBlock(text: shown)
+                    if !whole {
+                        Text("This request hides characters (shown as ?). Deny it here, or allow it in the terminal where it is shown whole.")
+                            .font(HUDFont.label(11)).foregroundStyle(palette.warn)
+                    }
                     HStack(spacing: 8) {
                         Button("Allow") { reply(p, .once) }.buttonStyle(HUDButtonStyle(tone: .ok, compact: true))
+                            .disabled(!whole)
                         Button("Always") { reply(p, .always) }.buttonStyle(HUDButtonStyle(tone: .accent, compact: true))
+                            .disabled(!whole)
                             .help(p.savePatterns.isEmpty ? "Allow and remember" : "Allow and remember: \(p.savePatterns.joined(separator: ", "))")
                         Button("Deny") { reply(p, .reject) }.buttonStyle(HUDButtonStyle(tone: .danger, compact: true))
                         if busy { ProgressView().controlSize(.small) }
@@ -131,6 +141,21 @@ private struct AttentionRow: View {
     }
 
     private func hostName(_ id: String) -> String { model.cockpit.host(id)?.name ?? id }
+
+    /// Control, format (zero-width, bidi) and separator characters other than
+    /// the newline as `?`, the same rule the board's permission pane uses.
+    static func visible(_ text: String) -> String {
+        var out = String.UnicodeScalarView()
+        for scalar in text.unicodeScalars {
+            switch scalar.properties.generalCategory {
+            case .control where scalar != "\n", .format, .lineSeparator, .paragraphSeparator, .privateUse, .unassigned, .surrogate:
+                out.append("?")
+            default:
+                out.append(scalar)
+            }
+        }
+        return String(out)
+    }
 
     private func reply(_ p: PendingPermission, _ decision: PermissionDecision) {
         busy = true

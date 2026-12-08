@@ -82,7 +82,7 @@ private struct WirelessBoardsPanel: View {
                             if let s = info.status {
                                 Fact(key: "State", value: s.state.label, tone: s.state == .online ? .ok : s.state == .rejected ? .danger : .dim)
                                 if !s.ssid.isEmpty { Fact(key: "Network", value: s.ssid) }
-                                if let address = info.address ?? (s.address.isEmpty ? nil : s.address) { Fact(key: "Address", value: address, mono: true) }
+                                if let address = info.address ?? (s.address.isEmpty ? nil : s.address) { Fact(key: "Address", value: Demo.shownAddress(address), mono: true) }
                                 if let error = s.lastErrorText { Fact(key: "Last error", value: error, tone: .warn) }
                                 if s.connects > 0 { Fact(key: "Connects", value: "\(s.connects) · \(s.drops) dropped") }
                             }

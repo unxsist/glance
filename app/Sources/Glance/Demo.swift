@@ -54,16 +54,35 @@ enum WidgetExamples {
 /// earlier and one waiting for approval, and the example widgets.
 /// Everything lives in a throwaway folder; nothing under the user's
 /// config, `~/.claude` or `~/.codex` is read or written.
+extension AppPaths {
+    /// A path as the studio shows it: the home folder as `~`, and in the
+    /// demo the throwaway folder as the config folder it stands in for.
+    static func shown(_ path: String) -> String {
+        var path = path
+        if let dir = Demo.dir?.path {
+            for prefix in ["/private" + dir, dir] where path.hasPrefix(prefix) {
+                path = "~/.config/glance" + path.dropFirst(prefix.count)
+                break
+            }
+        }
+        return path.replacingOccurrences(of: NSHomeDirectory(), with: "~")
+    }
+}
+
 enum Demo {
     static var dir: URL?
     static var standIn: WirelessStandIn?
     static let wifiUID: [UInt8] = [0x24, 0x0a, 0xc4, 0x5e, 0x77, 0x31]
+    /// The demo's Wi-Fi board talks over loopback; show it as a board on a home network would be.
+    static func shownAddress(_ address: String) -> String { dir != nil && address == "127.0.0.1" ? "192.168.1.47" : address }
     static let makePrompt = "how long this Mac has been up, its load, and how full the disk is"
     static let madePrompt = "a calm clock with the week number"
 
     static func widgetFolder(in dir: URL) -> URL {
         let folder = dir.appendingPathComponent("widgets")
         _ = try? WidgetExamples.install(to: folder)
+        // These two need a git checkout and a GitHub sign-in, which the demo has not.
+        for name in ["git-status.ts", "github-actions.ts"] { try? FileManager.default.removeItem(at: folder.appendingPathComponent(name)) }
         return folder
     }
 

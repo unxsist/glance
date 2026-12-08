@@ -56,7 +56,7 @@ Drop a picture (PNG, JPEG, HEIC, GIF, ...) or a video (MP4, MOV) on a mirror to 
 
 ![Wi-Fi](img/mac/studio-wifi.png)
 
-**Agents.** Shows every session from OpenCode, Claude Code and Codex (each marked with its agent), the hosts, and a **Needs you** list. From that list you can allow, always allow or deny a permission, or open a question in OpenCode. **Agent hooks** shows whether the `claude` and `codex` CLIs are installed and whether Glance's hooks are in their settings; **Install…** and **Remove…** show the exact change to `~/.claude/settings.json` or `~/.codex` as a diff before writing it, keep the rest of your settings and leave a backup next to each file. To pair another machine, start OpenCode there with `opencode service set hostname 0.0.0.0`, get a code with `glance-watch pair-code`, and enter the address and code here.
+**Agents.** Shows every session from OpenCode, Claude Code and Codex (each marked with its agent), the hosts, and a **Needs you** list. From that list you can allow, always allow or deny a permission, or open a question in OpenCode. The whole request is shown; one that hides characters (bidi overrides, zero-width or control characters, shown as `?`) can only be denied here, as on the board. **Agent hooks** shows whether the `claude` and `codex` CLIs are installed and whether Glance's hooks are in their settings; **Install…** and **Remove…** show the exact change to `~/.claude/settings.json` or `~/.codex` as a diff before writing it, keep the rest of your settings and leave a backup next to each file. To pair another machine, start OpenCode there with `opencode service set hostname 0.0.0.0`, get a code with `glance-watch pair-code`, and enter the address and code here.
 
 | | |
 |---|---|
@@ -82,7 +82,7 @@ Drop a picture (PNG, JPEG, HEIC, GIF, ...) or a video (MP4, MOV) on a mirror to 
 
 ![Agent access](img/mac/studio-access.png)
 
-**Widgets.** Lists each widget with its state and its last error (with the script's stderr). You can show a widget on a board or reveal its file. The tab also shows the folder (with **Open folder**), the runtimes it found (bun, node, deno, python3), and the widget contract. **Install examples** copies the bundled examples into your folder. See [widgets.md](widgets.md).
+**Widgets.** Lists each widget with its state and its last error (with the script's stderr); a script that other users can write to does not run and says so. You can show a widget on a board or reveal its file. The tab also shows the folder (with **Open folder**), the runtimes it found (bun, node, deno, python3), and the widget contract. **Install examples** copies the bundled examples into your folder. See [widgets.md](widgets.md).
 
 ![Widgets](img/mac/studio-widgets.png)
 

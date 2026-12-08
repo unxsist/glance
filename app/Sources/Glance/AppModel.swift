@@ -206,7 +206,13 @@ final class AppModel: ObservableObject {
 
     func pageName(_ id: String?) -> String {
         guard let id else { return "—" }
-        return pages.first { $0.id == id }?.name ?? id
+        if let name = pages.first(where: { $0.id == id })?.name { return name }
+        // A page being made shows its draft on the boards it was asked for.
+        if id.hasPrefix("make:") {
+            let job = makeJobs.first { id == "make:\($0.id)" }
+            return "Draft: " + (job?.title ?? "new page")
+        }
+        return id
     }
 
     // MARK: Actions
