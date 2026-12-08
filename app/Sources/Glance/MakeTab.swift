@@ -284,6 +284,25 @@ private struct ReadyPanel: View {
                     }
                 }
                 Spacer(minLength: 0)
+                VStack(alignment: .leading, spacing: 8) {
+                    if trust?.needsCare == true {
+                        Toggle(isOn: $readIt) {
+                            Text("I have read the code and accept what it does").font(HUDFont.label(12, bold: true)).foregroundStyle(palette.danger)
+                        }
+                        .toggleStyle(.checkbox)
+                    }
+                    HStack(spacing: 10) {
+                        Button("Install") { install() }
+                            .buttonStyle(HUDButtonStyle(tone: .ok))
+                            .disabled(trust == nil || (trust?.needsCare == true && !readIt))
+                        Button("Discard") { try? model.engine.maker.discard(job.id); model.refreshMake() }
+                            .buttonStyle(HUDButtonStyle(tone: .danger))
+                    }
+                    Text("Installing is the approval: this exact code then runs as you, \(trust?.schedule.lowercased() ?? "as a page"), on every board that shows it.")
+                        .font(HUDFont.label(11)).foregroundStyle(palette.dim)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(width: 300)
             }
             HStack {
                 Button(showSource ? "Hide the code" : "Read the code (\(trust?.lines ?? 0) lines)") { showSource.toggle() }
@@ -296,21 +315,6 @@ private struct ReadyPanel: View {
                     CodeBlock(text: source.text)
                 }
                 .frame(maxHeight: 260)
-            }
-            if trust?.needsCare == true {
-                Toggle(isOn: $readIt) {
-                    Text("I have read the code and accept what it does").font(HUDFont.label(12, bold: true)).foregroundStyle(palette.danger)
-                }
-                .toggleStyle(.checkbox)
-            }
-            HStack(spacing: 10) {
-                Button("Install") { install() }
-                    .buttonStyle(HUDButtonStyle(tone: .ok))
-                    .disabled(trust == nil || (trust?.needsCare == true && !readIt))
-                Button("Discard") { try? model.engine.maker.discard(job.id); model.refreshMake() }
-                    .buttonStyle(HUDButtonStyle(tone: .danger))
-                Text("Installing is the approval: this exact code then runs as you, \(trust?.schedule.lowercased() ?? "as a page"), on every board that shows it.")
-                    .font(HUDFont.label(11)).foregroundStyle(palette.dim)
             }
             if let error { Text(error).font(HUDFont.label(12)).foregroundStyle(palette.danger) }
         }

@@ -327,6 +327,8 @@ final class WallEngineTests: XCTestCase {
         e.tap(ids[2], at: Point(5, 120))
         XCTAssertTrue(eventually { e.sync { (e.wallState.members[ids[2]]?.lastTouch ?? -.infinity) > -.infinity } })
         try askPermission(e, session: "s1")
+        // The wall lights up (briefly: checked first, a slow machine may take longer than the sweep).
+        XCTAssertTrue(eventually { e.sync { e.wallState.alert != nil } })
         // It shows on the board next to where they were, not under their hand.
         XCTAssertTrue(eventually { self.role(e, ids[1]) == "prompt" }, "roles \(String(describing: e.wall?.boards.map(\.role)))")
         XCTAssertEqual(e.board(ids[1])?.page, "cockpit")
@@ -334,8 +336,7 @@ final class WallEngineTests: XCTestCase {
         XCTAssertTrue(e.sync { cockpit.isAnswering })
         // The wall carries on over the other two, and lights up.
         XCTAssertEqual(e.wall?.mode, "span")
-        XCTAssertNotNil(e.sync { e.wallState.alert })
-        XCTAssertEqual(e.sync { e.wallState.active?.boards }, [ids[0], ids[2]])
+        XCTAssertTrue(eventually { e.sync { e.wallState.active?.boards } == [ids[0], ids[2]] }, "\(String(describing: e.sync { e.wallState.active?.boards }))")
         // Answered: the board goes back to the wall.
         let permission = try XCTUnwrap(store.state.pendingPermissions.first)
         let done = expectation(description: "answered")
@@ -354,7 +355,7 @@ final class WallEngineTests: XCTestCase {
         XCTAssertTrue(eventually { self.role(e, ids[2]) == "pinned" })
         try askPermission(e, session: "s2")
         // Nobody touched anything: the far end of the wall that is free.
-        XCTAssertTrue(eventually { self.role(e, ids[1]) == "prompt" })
+        XCTAssertTrue(eventually { self.role(e, ids[1]) == "prompt" }, "roles \(String(describing: e.wall?.boards.map(\.role)))")
         XCTAssertEqual(e.board(ids[2])?.page, e.board(ids[2])?.pages.first?.id, "the pinned board stays put")
 
         // No wall: the request waits on the marker, no page changes.

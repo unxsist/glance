@@ -121,27 +121,45 @@ extension SelfTest {
         try? Data("{}\n".utf8).write(to: settings)
         let env = ["GLANCE_HOST": "127.0.0.1:\(port)", "GLANCE_TOKEN": "doctor",
                    "GLANCE_CONTROL_CONFIG": dir.appendingPathComponent("no-control.json").path, "GLANCE_HOOK_WAIT": "0"]
-        let install = run(tool, ["hooks", "install", "claude", "--settings", settings.path, "--yes", "--command", tool], environment: env)
-        let status = run(tool, ["hooks", "status", "--settings", settings.path, "--codex-home", dir.appendingPathComponent("codex-home").path], environment: env)
+        let install = runSpinning(tool, ["hooks", "install", "claude", "--settings", settings.path, "--yes", "--command", tool], environment: env)
+        let status = runSpinning(tool, ["hooks", "status", "--settings", settings.path, "--codex-home", dir.appendingPathComponent("codex-home").path], environment: env)
         let text = (try? String(contentsOf: settings, encoding: .utf8)) ?? ""
-        line(install.status == 0 && text.contains("hook claude") ? .ok : .fail, "hooks",
-             "glancectl hooks install claude --settings FIXTURE: exit \(install.status), \(text.components(separatedBy: "hook claude").count - 1) hook entries; status says: "
+        let entries = text.components(separatedBy: "\"\(tool)\"").count - 1
+        line(install.status == 0 && entries > 0 ? .ok : .fail, "hooks",
+             "glancectl hooks install claude --settings FIXTURE: exit \(install.status), \(entries) hook entries; status says: "
              + (status.output.split(separator: "\n").first.map(String.init) ?? "?"))
 
         let session = "doctor-\(getpid())"
         let start = #"{"hook_event_name": "SessionStart", "session_id": "\#(session)", "cwd": "/tmp/doctor-project", "source": "startup"}"#
         let prompt = #"{"hook_event_name": "UserPromptSubmit", "session_id": "\#(session)", "cwd": "/tmp/doctor-project", "prompt": "check the self-test"}"#
         let t = Date()
-        let a = run(tool, ["hook", "claude"], environment: env, input: Data(start.utf8))
-        let b = run(tool, ["hook", "claude"], environment: env, input: Data(prompt.utf8))
-        let list = run(tool, ["agent", "list"], environment: env)
+        let a = runSpinning(tool, ["hook", "claude"], environment: env, input: Data(start.utf8))
+        let b = runSpinning(tool, ["hook", "claude"], environment: env, input: Data(prompt.utf8))
+        let list = runSpinning(tool, ["agent", "list"], environment: env)
         let row = list.output.split(separator: "\n").first { $0.contains(session) }.map(String.init)
         line(a.status == 0 && b.status == 0 && row != nil ? .ok : .fail, "hooks",
              "glancectl hook claude (SessionStart, UserPromptSubmit) reached the engine in \(ms(since: t)): "
              + (row.map { $0.replacingOccurrences(of: "\t", with: " | ") } ?? "session NOT listed (\(list.output.prefix(200)))"))
-        let remove = run(tool, ["hooks", "uninstall", "claude", "--settings", settings.path, "--yes"], environment: env)
+        let remove = runSpinning(tool, ["hooks", "uninstall", "claude", "--settings", settings.path, "--yes"], environment: env)
         let after = (try? String(contentsOf: settings, encoding: .utf8)) ?? ""
-        line(remove.status == 0 && !after.contains("hook claude") ? .ok : .fail, "hooks", "glancectl hooks uninstall: exit \(remove.status), \(after.contains("hook claude") ? "hooks LEFT" : "hooks gone")")
+        let left = after.contains("\"\(tool)\"")
+        line(remove.status == 0 && !left ? .ok : .fail, "hooks", "glancectl hooks uninstall: exit \(remove.status), \(left ? "hooks LEFT" : "hooks gone")")
+    }
+
+    /// Runs a tool while the main thread keeps turning: the engine answers
+    /// agent reports through the main queue, as it does in the app.
+    func runSpinning(_ tool: String, _ args: [String], environment: [String: String]? = nil, input: Data? = nil) -> (status: Int32, output: String) {
+        let box = DoctorBox<(status: Int32, output: String)>()
+        let lock = NSLock()
+        DispatchQueue.global().async {
+            let r = self.run(tool, args, environment: environment, input: input)
+            lock.lock(); box.value = r; lock.unlock()
+        }
+        while true {
+            lock.lock(); let r = box.value; lock.unlock()
+            if let r { return r }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.02))
+        }
     }
 
     // MARK: Pictures (ImageIO)
@@ -420,7 +438,8 @@ extension SelfTest {
                 line(wireless && link.framesSent > 0 ? .ok : .fail, "wifi",
                      "board found by \(how) and live over Wi-Fi in \(ms(since: t)): \(link.framesSent) frames, \(link.bytesSent / 1024) KB encrypted, link \(info?.link.rawValue ?? "?"), key \(info?.keyMatches == true ? "matches" : "unknown")")
             } else {
-                line(how == "broadcast" ? .warn : .fail, "wifi", "board using \(how) did not connect within 15 s (status \(engine.board(board.id)?.status.label ?? "never seen"))")
+                line(how == "broadcast" ? .warn : .fail, "wifi", "board using \(how) did not connect within 15 s (status \(engine.board(board.id)?.status.label ?? "never seen"))"
+                     + (how == "broadcast" ? "; a broadcast from this Mac may not come back to it, so this proves nothing about boards on the network" : ""))
                 dumpLog(log)
             }
             board.stop()

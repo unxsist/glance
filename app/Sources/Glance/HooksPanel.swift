@@ -80,6 +80,8 @@ struct HooksPanel: View {
     }
 
     private func shortPath(_ path: String) -> String {
+        // The demo writes throwaway copies; show where the real ones live.
+        if let dir = Demo.dir?.path, path.hasPrefix(dir) { return path.contains("claude") ? "~/.claude/settings.json" : "~/.codex" }
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         return path.hasPrefix(home) ? "~" + path.dropFirst(home.count) : path
     }

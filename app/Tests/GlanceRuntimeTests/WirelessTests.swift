@@ -328,6 +328,11 @@ final class WirelessEngineTests: XCTestCase {
     }
 
     func testFindsTheHostAgainAfterItsAddressChanged() throws {
+        #if os(macOS)
+        // Rediscovery here goes by broadcast on 127.255.255.255; macOS's
+        // loopback interface carries no broadcasts.
+        throw XCTSkip("no broadcast on the macOS loopback interface")
+        #endif
         // The host listens on 127.0.0.1 only; the board remembers it at
         // 127.0.0.7 (where nothing answers now) and must rediscover it.
         let port = try freePort()

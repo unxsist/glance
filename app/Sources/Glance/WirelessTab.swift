@@ -190,6 +190,7 @@ private struct SetUpPanel: View {
                     HUDIcon(name: "usb", tone: .dim, size: 26)
                     Text("Plug a board in by USB-C to set it up. Virtual boards have no Wi-Fi.")
                         .font(HUDFont.label(12, bold: true)).foregroundStyle(palette.text)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 .padding(.vertical, 6)
             } else {

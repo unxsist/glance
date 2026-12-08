@@ -163,20 +163,9 @@ private struct BoardHotspot: View {
 
     var body: some View {
         let r = board.rect
-        ZStack(alignment: .bottomLeading) {
-            Rectangle()
-                .strokeBorder(selected ? palette.accent : SwiftUI.Color.clear, lineWidth: 2)
-                .contentShape(Rectangle())
-            HStack(spacing: 4) {
-                Text(board.name.uppercased()).font(HUDFont.label(10, bold: true)).tracking(0.8)
-                if board.flipped { Text("↻").font(HUDFont.label(10, bold: true)) }
-                if board.pinned { Text("PINNED").font(HUDFont.label(9, bold: true)).foregroundStyle(palette.warn) }
-            }
-            .foregroundStyle(palette.text)
-            .padding(.horizontal, 6).padding(.vertical, 2)
-            .background(SwiftUI.Color.black.opacity(0.65))
-            .offset(y: 22)
-        }
+        Rectangle()
+            .fill(SwiftUI.Color.white.opacity(0.001))
+            .contentShape(Rectangle())
         .frame(width: CGFloat(r.w) * scale, height: CGFloat(r.h) * scale)
         .offset(x: CGFloat(r.x) * scale, y: CGFloat(r.y) * scale)
         .onTapGesture { model.selectedBoard = board.id }
@@ -221,8 +210,8 @@ private struct WallPagesPanel: View {
                                 Spacer()
                                 if on { Chip(text: "showing", tone: .accent) }
                             }
-                            Text((names[id]?.name ?? id).uppercased()).font(HUDFont.display(12, .heavy)).tracking(1)
-                                .foregroundStyle(on ? palette.accent : palette.text).lineLimit(1)
+                            Text((names[id]?.name ?? id).uppercased()).font(HUDFont.display(12, .heavy)).tracking(0.6)
+                                .foregroundStyle(on ? palette.accent : palette.text).lineLimit(1).minimumScaleFactor(0.7)
                             Text(names[id]?.summary ?? "").font(HUDFont.label(10)).foregroundStyle(palette.dim).lineLimit(2)
                                 .frame(maxWidth: .infinity, minHeight: 26, alignment: .topLeading)
                         }
