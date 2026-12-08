@@ -73,6 +73,10 @@ public final class WirelessBoard: @unchecked Sendable {
         public var rejectedRetry = 30.0
         /// A host talking over USB within this many seconds keeps Wi-Fi in standby.
         public var usbActiveWindow = 5.0
+        /// The id this board claims in discovery and the handshake, when it
+        /// is not its own: models a hostile board that holds another board's
+        /// pairing key (tests only). nil: `board.uid`, as the firmware does.
+        public var linkUID: [UInt8]?
         public init() {}
     }
 
@@ -339,12 +343,14 @@ public final class WirelessBoard: @unchecked Sendable {
         }
     }
 
+    private var linkUID: [UInt8] { options.linkUID ?? board.uid }
+
     private func sendQueries(_ s: Stored) {
         if queries % 3 == 0 {
             prevNonce = nonce
             nonce = GlanceCrypto.secureRandomBytes(8)
         }
-        let query = WirelessWire.Query(uid: board.uid, nonce: nonce, keyID: WirelessWire.keyID(s.keyBytes)).bytes
+        let query = WirelessWire.Query(uid: linkUID, nonce: nonce, keyID: WirelessWire.keyID(s.keyBytes)).bytes
         var targets = options.discoveryTargets + s.hints
         if let last = s.lastHost { targets.append(last) }
         for t in targets {
@@ -356,8 +362,8 @@ public final class WirelessBoard: @unchecked Sendable {
 
     private func datagram(_ bytes: [UInt8], from: SocketAddress) {
         guard state == .seeking, let s = stored else { return }
-        guard let port = WirelessWire.checkOffer(bytes, key: s.keyBytes, uid: board.uid, nonce: nonce)
-                ?? WirelessWire.checkOffer(bytes, key: s.keyBytes, uid: board.uid, nonce: prevNonce) else {
+        guard let port = WirelessWire.checkOffer(bytes, key: s.keyBytes, uid: linkUID, nonce: nonce)
+                ?? WirelessWire.checkOffer(bytes, key: s.keyBytes, uid: linkUID, nonce: prevNonce) else {
             log("wifi: ignored a datagram from \(from) that is not an offer for this board")
             return
         }
@@ -390,7 +396,7 @@ public final class WirelessBoard: @unchecked Sendable {
             startSeeking(fresh: false)
         case .success(let fd):
             let conn = StreamConnection(fd: fd)
-            let (ch, hello1) = SecureChannel.board(key: s.keyBytes, uid: board.uid)
+            let (ch, hello1) = SecureChannel.board(key: s.keyBytes, uid: linkUID)
             connection = conn
             channel = ch
             conn.onReceive = { [weak self, weak conn] bytes in

@@ -63,6 +63,8 @@ An optional comment in the first 30 lines, in any comment style (`//`, `#`, `--`
 | `.sh` | `sh` |
 | anything else that is executable | run directly (use a shebang) |
 
+A widget runs as you, with your rights and unconfined. So, as ssh does with its config, Glance does not run a widget file that another user owns or that others may write, and runs nothing from a widget folder that another user owns or that others may write without the sticky bit (`chmod go-w` fixes either; the log says which file was refused). Note that support files in the folder (`_lib.ts`, `glance.ts`) are not checked one by one: keep the folder your own.
+
 Not pages: files starting with `.` or `_`, `glance.ts`, `*.d.ts`, `README*`, data files (`.json`, `.md`, ...) and anything in subfolders. Put shared code in `_lib.ts` or a subfolder; a change to a non-page file in the folder restarts every widget.
 
 Scripts run with the widget folder as working directory. Glance searches the usual install locations (`~/.bun/bin`, `~/.deno/bin`, mise shims, Homebrew, `/usr/local/bin`) as well as `PATH`, and gives the script that search path as its `PATH`, so tools like `gh` and `git` are found even when the Mac app was started from the Dock.

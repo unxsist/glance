@@ -92,7 +92,8 @@ enum Demo {
         DeskServices.shared = DeskServices(platform: currentDeskPlatform(), runner: runner, nowPlaying: NowPlayingMonitor.platform(runner: runner),
                                            deckFile: deck, approvals: approvals)
         // Making pages with a scripted agent: the check, pictures and approval are real.
-        o.makeStateDirectory = dir.appendingPathComponent("make")
+        // Outside the config's folder: the check hides that folder from drafts.
+        o.makeStateDirectory = dir.deletingLastPathComponent().appendingPathComponent(dir.lastPathComponent + "-make")
         o.makeDriver = ScriptedMakeDriver(scripts: [
             .init(keyword: "disk", fileName: "widget.sh", source: thisMacWidget,
                   manifest: #"{"feasible": true, "name": "this-mac", "title": "This Mac", "summary": "Uptime, load and how full the start-up disk is, every minute.", "data": "uptime and df"}"#),

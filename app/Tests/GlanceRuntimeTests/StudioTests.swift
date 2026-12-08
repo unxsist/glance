@@ -84,6 +84,17 @@ final class StudioTests: XCTestCase {
         XCTAssertEqual(try http("GET", "/v1/health").status, 200)
     }
 
+    /// Art needs no token, so any web page can request it through an <img>.
+    /// Each made-up tone or ramp used to be rendered and cached for good:
+    /// a page looping over them grew the engine until it was killed.
+    func testArtWithUnknownTonesOrRampsIsNotRenderedOrCached() throws {
+        XCTAssertEqual(try http("GET", "/studio/art/panel.png?tone=warn&ramp=glyph").status, 200)
+        XCTAssertEqual(try http("GET", "/studio/art/panel.png?tone=none").status, 200)
+        XCTAssertEqual(try http("GET", "/studio/art/panel.png?tone=made-up-1").status, 404)
+        XCTAssertEqual(try http("GET", "/studio/art/panel.png?tone=warn&ramp=made-up-2").status, 404)
+        XCTAssertEqual(try http("GET", "/studio/asset/icon-lock-24.png?ramp=x").status, 404)
+    }
+
     func testSocketNeedsTheTokenFirst() throws {
         let wrong = try StudioSocket(port: port)
         wrong.ws.send(text: #"{"op":"auth","token":"nope"}"#)

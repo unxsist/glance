@@ -145,6 +145,35 @@ final class ConfigTests: XCTestCase {
         XCTAssertEqual((attributes[.posixPermissions] as? NSNumber)?.intValue, 0o600)
     }
 
+    /// Foundation's atomic write creates its temporary file with the
+    /// umask's mode and only then is it chmodded: another local user
+    /// watching the folder could read the passwords in that moment.
+    func testHostPasswordsAreNeverOnDiskReadableByOthers() throws {
+        let dir = config.hostsFile.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let done = NSLock()
+        var finished = false
+        var exposed = 0
+        let watcher = Thread {
+            while true {
+                done.lock(); let stop = finished; done.unlock()
+                if stop { break }
+                for name in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] {
+                    let path = dir.appendingPathComponent(name).path
+                    if let mode = (try? FileManager.default.attributesOfItem(atPath: path))?[.posixPermissions] as? NSNumber,
+                       mode.intValue & 0o077 != 0, name.contains("hosts") || name.hasSuffix(".tmp") || name.hasPrefix(".") {
+                        exposed += 1
+                    }
+                }
+            }
+        }
+        watcher.start()
+        for i in 0..<300 { try config.saveHost(HostConfig(id: "a", url: "http://a:\(i)", password: "secret")) }
+        done.lock(); finished = true; done.unlock()
+        Thread.sleep(forTimeInterval: 0.05)
+        XCTAssertEqual(exposed, 0, "a file holding the passwords was readable by others")
+    }
+
     func testTokenExpiry() {
         XCTAssertEqual(HostPairing.tokenExpiry("1799261011.N6Mm"), Date(timeIntervalSince1970: 1_799_261_011))
         XCTAssertNil(HostPairing.tokenExpiry("plain-password"))

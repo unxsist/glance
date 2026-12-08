@@ -220,7 +220,7 @@ public final class PageMaker: @unchecked Sendable {
         let job = MakeJob(id: id, request: req, agent: kind, model: request.model ?? s.model, directory: dir, maxAttempts: s.maxAttempts)
         do {
             let machine = options.machine?() ?? MachineFacts.probe(finder: options.finder)
-            try MakeBrief.prepare(dir, request: briefRequest, machine: machine, glanced: glanced)
+            try MakeBrief.prepare(dir, request: briefRequest, machine: machine, glanced: glanced, hidden: options.check.hidden)
         } catch {
             throw MakeError(500, "Could not prepare the job folder \(dir.path): \(error)")
         }

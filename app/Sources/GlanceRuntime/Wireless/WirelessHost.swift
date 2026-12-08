@@ -83,9 +83,26 @@ public final class PairingStore: @unchecked Sendable {
         guard let data = try? JSONSerialization.data(withJSONObject: json, options: [.prettyPrinted, .sortedKeys]) else { return }
         let dir = url.deletingLastPathComponent()
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-        // Written to a private temporary file, then renamed: never readable by others, never half written.
+        // Written to a private temporary file, then renamed: never readable by
+        // others, never half written. Created 0600 by open(2) itself:
+        // FileManager.createFile creates the file with the umask's mode (0644)
+        // and only then applies the attributes, so the key was readable by
+        // other users for a moment.
         let tmp = dir.appendingPathComponent(".\(url.lastPathComponent).\(getpid()).tmp")
-        guard FileManager.default.createFile(atPath: tmp.path, contents: data, attributes: [.posixPermissions: 0o600]) else { return }
+        unlink(tmp.path)
+        let fd = open(tmp.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0o600)
+        guard fd >= 0 else { return }
+        let ok = data.withUnsafeBytes { raw -> Bool in
+            var off = 0
+            while off < raw.count {
+                let n = write(fd, raw.baseAddress! + off, raw.count - off)
+                if n <= 0 { return false }
+                off += n
+            }
+            return fsync(fd) == 0
+        }
+        close(fd)
+        guard ok else { unlink(tmp.path); return }
         _ = rename(tmp.path, url.path)
     }
 }
@@ -107,8 +124,10 @@ public final class WirelessHost: @unchecked Sendable {
         public var maxPending = 16
         /// A link with no data from the board for this long is closed.
         public var deadAfter = 8.0
-        /// Offers per board per second, at most.
+        /// Offers per second, at most, for one query (board, nonce, source).
         public var offersPerSecond = 4.0
+        /// Offers per second, at most, in all.
+        public var maxOffersPerSecond = 256
         public init() {}
     }
 
@@ -134,7 +153,11 @@ public final class WirelessHost: @unchecked Sendable {
     private var listener: TCPListener?
     private var running = false
     private var _stats = Stats()
+    /// When each (board, nonce, source) was last answered. Keyed by all
+    /// three, not by board: queries are broadcast, so anyone can send copies
+    /// from elsewhere, and those must not use up the board's own offers.
     private var lastOffer: [String: Double] = [:]
+    private var offerWindow = (start: -1e9, count: 0)
     private var quietUntil: [UInt32: (until: Double, strikes: Int)] = [:]
     private var loggedUnknown: [String: Double] = [:]
     private let clock: () -> Double
@@ -323,9 +346,15 @@ public final class WirelessHost: @unchecked Sendable {
             return
         }
         let now = clock()
+        let slot = id + q.nonce.map { String(format: "%02x", $0) }.joined() + "@\(from)"
         let tooSoon: Bool = lock.withLock {
-            if let last = lastOffer[id], now - last < 1 / options.offersPerSecond { return true }
-            lastOffer[id] = now
+            let gap = 1 / options.offersPerSecond
+            if let last = lastOffer[slot], now - last < gap { return true }
+            if now - offerWindow.start >= 1 { offerWindow = (now, 0) }
+            guard offerWindow.count < options.maxOffersPerSecond else { return true }
+            offerWindow.count += 1
+            if lastOffer.count >= 4096 { lastOffer = lastOffer.filter { now - $0.value < gap } }
+            lastOffer[slot] = now
             return false
         }
         guard !tooSoon, let port = lock.withLock({ listener?.address.port }) else { return }

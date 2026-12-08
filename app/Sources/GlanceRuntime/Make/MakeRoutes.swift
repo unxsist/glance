@@ -177,6 +177,12 @@ extension GlanceEngine {
         let state = self.options.makeStateDirectory
             ?? env["GLANCE_MAKE_DIR"].flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0) } ?? PageMaker.defaultStateDirectory
         var options = PageMaker.Options(stateDirectory: state, settingsURL: configURL.deletingLastPathComponent().appendingPathComponent("make.json"))
+        // What the draft and the agent's commands may not read: the control
+        // token (with it they could approve their own page) and the config
+        // with wireless keys and deck approvals. Folders too where that is safe.
+        let secrets = [configURL] + (self.options.controlConfigURL.map { [$0] } ?? [])
+        options.check.hidden = secrets + secrets.map { $0.deletingLastPathComponent() }
+        // Demos and tests: another agent driver and agent list.
         if let driver = self.options.makeDriver { options.driver = driver }
         if let agents = self.options.makeAgents { options.agents = agents }
         var host = PageMaker.Host(widgetFolder: { [weak self] in self?.widgetManager.folder ?? URL(fileURLWithPath: "/nonexistent") })

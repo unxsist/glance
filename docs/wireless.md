@@ -114,8 +114,9 @@ The board does not need to know where the host is; addresses change.
    *offer*: its TCP port, and a tag (HMAC-SHA256 under the pairing key over
    the query's nonce, the board id and the port) that proves it holds the
    key. The board dials the offer's source address. Hosts ignore queries
-   from boards they did not pair, and offer to one board at most four times
-   a second.
+   from boards they did not pair, answer one query (board, nonce, source
+   address) at most four times a second, and send at most 256 offers a
+   second in all.
 
 | Query (board to host, UDP) | Bytes |
 |---|---|
@@ -234,7 +235,9 @@ What they **cannot** do, short of obtaining a pairing key:
 - **Pose as a board** (to receive screens or send touches), even knowing its
   id and key id (both visible in queries): the host only opens a link after
   the board proves the key. Failed handshakes back off that address (2 s,
-  doubling to 60 s).
+  doubling to 60 s). A link is bound to the id proven in the handshake: a
+  board whose INFO packet then claims another id is disconnected, so the key
+  of one board cannot be used to pose as another.
 - **Pose as the host** (to show a board their own content or lure it away):
   offers are tagged with the key, and the board checks the host's proof
   before it sends anything.
@@ -248,9 +251,23 @@ What they **can** do:
 
 - **Deny service.** Jam or deauthenticate Wi-Fi, reset TCP connections, flood
   the port. The host bounds the damage (16 pending handshakes, 5 s each, the
-  oldest dropped first; per-address backoff; at most 4 offers a second per
-  board), and a board keeps retrying, but nothing on a shared network can
-  guarantee delivery.
+  oldest dropped first; per-address backoff after a failed handshake; offers
+  limited per query and in all), and a board keeps retrying, but nothing on
+  a shared network can guarantee delivery. Some of it needs no flood:
+  - The address a board dials is the offer's source address, which the
+    offer's tag does not cover. An attacker who copies a valid offer can
+    make a board dial them and relay the connection to the real host: they
+    still cannot read or change anything (the handshake is end to end), but
+    they can drop the link when they like, and the board remembers their
+    address as the host's until it next fails to dial it.
+  - The host's "unknown board" and "refused" answers in HELLO2 carry no tag
+    (the host may not hold the key to make one). Anyone who can answer a
+    board's dial can make it show HOST REJECTED BOARD and wait 30 s.
+  - The 16 pending handshakes are shared by every address: a single
+    address that keeps opening connections and never speaks can push a
+    board's handshake out. On loopback a board still got through such a
+    flood (the board's HELLO1 arrives before 16 new connections do); on a
+    slow Wi-Fi link it may not.
 - **Watch traffic patterns**: when screens change and roughly how much
   (sizes and timing are not hidden), and that a Glance host and board are
   there (board id and key id in queries, the open port).
@@ -263,11 +280,16 @@ Outside the network attacker:
   someone can decrypt traffic they recorded earlier (there is no forward
   secrecy: no Diffie-Hellman, which would cost the board a bignum library
   and a few hundred milliseconds per connection) and impersonate that board
-  or the host to that board. Anyone holding a board can also re-pair it over
-  USB: possession is ownership. If a board is lost: `glancectl wifi unpair`
+  (only that one) or the host to that board. A board's taps are trusted
+  like a USB board's: whoever holds a paired board, or its key, can tap
+  APPROVE on an agent permission prompt that board shows, from anywhere on
+  the network. Anyone holding a board can also re-pair it over USB:
+  possession is ownership. If a board is lost: `glancectl wifi unpair`
   (it can no longer connect), and change the Wi-Fi password.
 - **The host's key file** is readable by any process running as you, like
-  the control API token next to it. It is created with mode 0600.
+  the control API token next to it. It is written to a temporary file
+  created with mode 0600 by `open(2)` and renamed into place, so it is never
+  readable by other users, not even while it is written.
 - **The control API**: with `--lan`, a token holder elsewhere can forget or
   unpair boards, but not set one up (setup needs the request to come from
   the same machine, since it carries the Wi-Fi password).
@@ -277,9 +299,12 @@ ChaCha20-Poly1305 per RFC 8439), but the implementations are this project's
 own, in C for the board and in Swift for the host (no TLS library is
 available to a Foundation-only Swift package on Linux, and TLS would cost
 the board some 40 KB of heap per connection plus certificates). Both are
-tested against the RFC vectors and against Python's `hashlib`/`hmac` and
-OpenSSL on random inputs, and the board's parsers are fuzzed; they have not
-been audited. ChaCha20-Poly1305 was chosen over AES-GCM because it is
+tested against the RFC vectors, against Python's `hashlib`/`hmac` and
+OpenSSL on random inputs, and against a Poly1305 written with Python's
+integers on the edge cases where limb carries go wrong; the board's
+wireless state machine and its DRAW and JPEG decoders are fuzzed under
+ASan/UBSan, by mutation and with libFuzzer (`firmware/host/fuzz_*.c`).
+They have not been audited. ChaCha20-Poly1305 was chosen over AES-GCM because it is
 constant-time in plain C without table lookups and needs no hardware: the
 ESP32's AES unit would still leave GHASH in software, and the Swift side
 has no AES on Linux. Its cost on the board is small next to JPEG decoding
@@ -366,7 +391,8 @@ kill -USR2 %1            # pull the cable: the stand-in moves to Wi-Fi
 bound to the wildcard address).
 
 `scripts/test-wireless.sh` runs it all: the C under ASan/UBSan (RFC vectors,
-handshake and record attacks, fuzzing), both crypto implementations against
+handshake and record attacks, fuzzing, and libFuzzer for `FUZZ_SECONDS`
+when clang has it), both crypto implementations against
 OpenSSL, and `netboard` against a real `glanced` (pairing, the move to
 Wi-Fi, taps, a host restart, a stalled board while another keeps going,
 back to USB and off again, forgetting). The Swift tests

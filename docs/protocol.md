@@ -210,7 +210,10 @@ each, and the firmware's own parser and decoder, compiled for the host
 (`firmware/host/replay.c`), must produce the same pixels bit for bit. It
 also has both decoders read the same JFIF files, and fuzzes the C decoder
 under AddressSanitizer and UndefinedBehaviorSanitizer (`FUZZ_ROUNDS`,
-default 200000). Independently, `JPEGTests` (GlanceCoreTests) checks the
+default 200000), then runs libFuzzer on whole `DRAW` packets
+(`firmware/host/fuzz_draw.c`, `FUZZ_SECONDS`, default 20) when clang has
+it. The board decodes whatever the host it is linked to sends: a host is
+trusted with the board, over USB or an authenticated Wi-Fi link. Independently, `JPEGTests` (GlanceCoreTests) checks the
 Swift encoder's tables byte for byte against libjpeg's (through ImageMagick)
 and decodes in both directions against ImageMagick, when installed.
 
