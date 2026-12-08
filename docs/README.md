@@ -8,6 +8,7 @@ Start with the [project README](../README.md) for what Glance is and how to get 
 |---|---|
 | [cockpit.md](cockpit.md) | The agent pages on the board: the session list, session detail, permission and question prompts, quick replies, stop, the launcher |
 | [opencode.md](opencode.md) | How Glance follows OpenCode 2 servers; `hosts.json` and pairing other machines, `presets.json`, `replies.json`; the `glance-watch` terminal tool |
+| [agents.md](agents.md) | Claude Code, Codex and any other agent in the cockpit through hooks: what each can do from the board, `glancectl hooks install`, the safety model, the `/v1/agents` API |
 | [agent-api.md](agent-api.md) | Letting agents and scripts use the screen: MCP setup for OpenCode, Claude Code and Codex, `glancectl`, the HTTP API, draw commands |
 | [widgets.md](widgets.md) | Writing your own pages as scripts: the output contract, the header, touches, environment, the TypeScript helper |
 | [screens.md](screens.md) | The desk pages: clock faces, burn, vitals, matrix, life, focus, media, radar, pulse |

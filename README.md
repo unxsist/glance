@@ -34,7 +34,7 @@ If you have a board and try it, please open an issue with what you see, even if 
 
 <img src="docs/img/readme/cockpit.png" alt="Cockpit page listing agent sessions, and a permission prompt asking to run git push" width="880">
 
-Every OpenCode 2 session on this machine and on paired machines, most urgent first: who needs you, who is running, what each is doing right now, what it costs. Tap a session for its live output. When an agent asks for permission, **ALLOW**, **ALWAYS** and **DENY** are big enough for a thumb; questions from agents become tiles you tap. Quick replies ("run the tests", "commit it"), stop a run, and launch agents from presets are on the board too. A marker in the corner of every page counts what is waiting for you. [docs/cockpit.md](docs/cockpit.md), [docs/opencode.md](docs/opencode.md)
+Every OpenCode 2 session on this machine and on paired machines, most urgent first: who needs you, who is running, what each is doing right now, what it costs. Tap a session for its live output. When an agent asks for permission, **ALLOW**, **ALWAYS** and **DENY** are big enough for a thumb; questions from agents become tiles you tap. Quick replies ("run the tests", "commit it"), stop a run, and launch agents from presets are on the board too. A marker in the corner of every page counts what is waiting for you. Claude Code and Codex sessions join through hooks (`glancectl hooks install claude|codex`), with approvals by touch. [docs/cockpit.md](docs/cockpit.md), [docs/opencode.md](docs/opencode.md), [docs/agents.md](docs/agents.md)
 
 ### A screen your agents can use
 

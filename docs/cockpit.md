@@ -2,6 +2,8 @@
 
 Two deck pages turn a board into a cockpit for your OpenCode agents. Both read and drive a `CockpitStore` (see [opencode.md](opencode.md)). The code lives in `app/Sources/GlanceScreens/Cockpit/`.
 
+Claude Code and Codex sessions join the same pages through hooks ([agents.md](agents.md)). They can be approved and (Claude Code) answered from the board, but not replied to, stopped or opened on the Mac, so their panes show only the buttons that work.
+
 | Page id | Screen | What it is |
 |---|---|---|
 | `cockpit` | `CockpitScreen` | Every session, plus session detail, permission and question prompts, quick replies and stop, all inside this one page |

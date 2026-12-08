@@ -1,0 +1,230 @@
+# Claude Code, Codex and other agents in the cockpit
+
+The cockpit follows OpenCode through its server (see [opencode.md](opencode.md)). Claude Code and Codex have no such server. Instead they run **hooks**: small commands they start at each step of their work. `glancectl hook claude|codex` is that command. It reports each step to the running engine, and for permission requests it can wait for a tap on the board. Any other agent or script can do the same through `glancectl agent` or the HTTP API.
+
+Hook sessions share the store with OpenCode sessions, so they show up on every page that reads the cockpit: overview, detail, radar, burn, pulse, clock and the attention marker. When agents are mixed, a small plate under each portrait names the agent (`CLAUDE`, `CODEX`, `OPENCODE`). With only OpenCode sessions the plate is hidden and the pages look as before.
+
+| | |
+|---|---|
+| ![Mixed agents](img/agents/cockpit-agents.png) | ![Codex permission](img/agents/cockpit-agents-permission-codex.png) |
+| ![Claude Code session](img/agents/cockpit-agents-claude.png) | ![Waiting in the terminal](img/agents/cockpit-agents-terminal.png) |
+
+## What each agent can do from the board
+
+| | OpenCode | Claude Code | Codex |
+|---|---|---|---|
+| Sessions, status, current tool, project, model | yes | yes | yes |
+| Title | yes | yes (its own AI title, else the first prompt) | first prompt |
+| Spend | dollars and tokens | dollars (read from its transcript) and tokens | tokens only (Codex reports no price) |
+| Allow / deny a permission | yes | yes | yes, within 20 s |
+| "Always" | yes | when Claude Code itself offers an allow rule | no |
+| Answer a question | yes | yes (`AskUserQuestion`) | no (hooks cannot answer) |
+| Reply, quick replies, stop, launch | yes | no | no |
+| Open on the Mac | yes | no | no |
+
+The rows with "no" are protocol limits, not missing work. A hook can report and can answer a permission request while it runs. It cannot type into the agent, interrupt it, start a session or bring its terminal forward. The board therefore shows only what a session supports. For a hook session the detail page has **Back** and, when something waits, **Answer**. When nothing can be done from the board, the bar says **Watch only**. When the agent waits for an answer that the board cannot give, the bar says **In terminal**, and the row says `waiting: approve in terminal`.
+
+### Claude Code (checked with 2.1.337)
+
+Claude Code shows its permission dialog in the terminal and runs the `PermissionRequest` hook at the same time. Whichever answers first wins:
+
+- **Tap on the board.** The dialog closes and the tool runs, or is refused with "The user denied this on Glance."
+- **Answer in the terminal.** The tool's next hook takes the request off the board.
+- **Press Esc.** Claude Code kills the hook. The request goes away and the run shows as interrupted.
+
+The board offers the request for up to 10 minutes, as long as the dialog is likely to be up. For `AskUserQuestion`, the question appears on the board as a question, and the options you tap become Claude Code's answers.
+
+**Always** appears only when Claude Code suggests an allow rule, such as `Bash(npm test:*)`. The prompt shows that rule, and tapping **Always** adds that rule and nothing else. Claude Code's other suggestions, such as adding a directory or switching mode, are never applied from the board.
+
+`claude -p` and other headless runs that nobody watches are left alone. Claude Code settles their permissions itself.
+
+### Codex (checked with 0.174.0)
+
+Codex runs the `PermissionRequest` hook **before** it shows its own approval prompt. The prompt appears only if the hook makes no decision. So the board gets a short window: 20 seconds, with a countdown on the prompt. While the window is open, Codex shows *Waiting for Glance: tap the board, or answer here in 20 s*. If nobody taps in time, the hook steps aside and Codex asks in the terminal as usual. The row then says `waiting: approve in terminal`.
+
+Codex hooks can only allow or deny. There is no "always", and questions cannot be answered from a hook. A hook allow also works in `codex exec`, which otherwise rejects every approval.
+
+## Install and remove
+
+```sh
+glancectl hooks install claude      # shows the exact change, then asks
+glancectl hooks install codex
+glancectl hooks status
+glancectl hooks uninstall claude
+glancectl hooks uninstall codex
+```
+
+Every command prints a diff of each file it would change and asks before writing. `--dry-run` only shows the diff. `--yes` applies it without asking (and is required when there is no terminal). Running a command again changes nothing. Each file that is changed keeps its permissions and gets a copy of the previous version next to it, named `<file>.glance-backup`. Writes are atomic.
+
+Options:
+- `--settings FILE` installs into another Claude Code settings file (default `$CLAUDE_CONFIG_DIR/settings.json`, else `~/.claude/settings.json`). For a project, use `.claude/settings.local.json`.
+- `--codex-home DIR` uses another Codex home (default `$CODEX_HOME`, else `~/.codex`).
+- `--command PATH` sets the glancectl to call. The default is the glancectl you ran.
+- `--no-trust` (Codex) skips the trust entries, so Codex asks you to review the hooks under `/hooks`.
+
+**Claude Code: what changes.** In `settings.json`, every event below gets one more entry under `hooks`. Each entry is its own group with no matcher, and runs `<glancectl> hook claude`. Existing hooks and other keys stay as they were. The file is rewritten in Claude Code's own two-space format.
+
+| Event | Runs |
+|---|---|
+| SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, PostToolUseFailure, Notification, Stop, StopFailure, PreCompact | `async: true`, in the background, never delays the agent |
+| PermissionRequest | waits, `timeout: 660` |
+| SessionEnd | waits, `timeout: 2` |
+
+**Codex: what changes.** In `hooks.json` (created if missing), each of these events gets one more group running `<glancectl> hook codex`:
+- in the background: SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, Stop, Interrupt, PreCompact, PostModelRequest
+- waiting:
+  - PermissionRequest, with `timeout: 30` and the status message
+  - SessionEnd, with `timeout: 2`
+
+Codex runs only hooks you trust. So `config.toml` gets one `[hooks.state."<hooks.json path>:<event>:<group>:<handler>"]` table per hook, holding the `trusted_hash` that Codex computes for it. The tables follow a comment line, `# Glance (glancectl hooks install codex)`. Nothing else in `config.toml` changes. If your `config.toml` already defines `hooks` inline, the installer stops and asks you to use `--no-trust`.
+
+**Removing** takes out exactly those entries: in Claude Code, handlers whose command is glancectl with `hook claude`; in Codex, handlers whose command ends in `hook codex`, plus their trust tables and the comment. A `hooks.json` that only had Glance's hooks is left as `{}`.
+
+**Sessions already running.**
+- Claude Code picks up hooks when it reloads its settings.
+- Codex picks them up only for new sessions.
+
+A session that started before the install shows up at its next hook, with whatever its transcript says. If every open session fires hooks at once right after installing, that is fine: 200 hooks at the same moment took 0.4 s in total, about 50 ms each, and the agents never wait for the background ones.
+
+## Safety model
+
+The rule is simple: **when in doubt, no decision.** "No decision" means the hook prints nothing and exits 0. The agent then behaves exactly as it would without Glance.
+
+- **No auto-approve.** Only a tap on ALLOW, ALWAYS or DENY on a board makes a decision. Glance has no rules, no defaults and no "approve when idle". A hook that cannot reach a board decides nothing.
+- **No hanging.** Every wait has a deadline:
+  - the board window: 600 s for Claude Code, 20 s for Codex;
+  - the engine's request expiry;
+  - a watchdog in the hook, 15 s after its window, which exits whatever happens;
+  - the agent's own hook timeout.
+  A request whose hook stops polling for 45 s is taken off the board.
+- **No noticeable delay.** Reporting hooks run in the background (`async`). Only `PermissionRequest` waits, and only when there is a permission to answer. See [Overhead](#overhead).
+- **Engine down, board unplugged, cockpit page missing, Glance not set up:** the hook finds nothing to ask and returns at once. If the engine is up but no live board has the cockpit page, the session is marked as waiting in the terminal and the hook does not wait.
+- **The hook is killed** (Esc in Claude Code, or the agent shutting down): it takes its request off the board on the way out.
+- **Answered in the terminal:** the next event of the same tool, or the end of the run, takes the request off the board. The hook stops waiting and makes no decision. The agent already has its answer.
+- **Malformed input or an unknown event:** ignored, no output.
+- **Stdout** holds only a decision, never anything else. This matters for Codex, which feeds the stdout of some hooks to the model. The exit code is always 0. Exit code 2 would mean "block" to both agents, so it is never used.
+- **The connection** is the engine's control API on localhost, with the bearer token from `control.json` (see [agent-api.md](agent-api.md)). Requests without the token are refused.
+
+Kill switches:
+- `GLANCE_HOOK_DISABLE=1` makes the hook do nothing.
+- `GLANCE_HOOK_WAIT=0` keeps reporting but never offers requests on the board. Any other number sets the window in seconds.
+
+## Sessions ageing out
+
+Hook sessions have no server to ask whether they still exist, so the engine decides:
+
+- **SessionEnd** marks the session ended. It leaves the list 15 minutes later.
+- **The agent's process is gone.** The hook passes the agent's pid (Claude Code's `CLAUDE_PID`, or the `codex` ancestor process). On this machine, once that pid is gone, the session ends within about 5 seconds. This covers a closed terminal, a crash and `kill -9`.
+- **A run silent for 30 minutes** stops showing as running.
+- **A session silent for 2 hours** leaves the list (`ttl` in a report changes this).
+- Pending requests end when their run ends, when they expire, or when their hook stops polling.
+
+## The generic interface
+
+Any agent can appear in the cockpit. Pick a name for the agent (`aider`, `my-bot`) and a session id that stays the same for the whole session.
+
+### glancectl
+
+```sh
+glancectl agent report --agent aider --session "$ID" --event start --directory "$PWD" --title "Refactor CSS"
+glancectl agent report --agent aider --session "$ID" --event tool --activity "running tests"
+glancectl agent report --agent aider --session "$ID" --event done --message "All green" --cost 0.42
+glancectl agent permission --agent aider --session "$ID" --action bash --detail "npm publish" --timeout 60
+# prints allow or deny; exit 0 allow, 3 deny, 2 no answer, 4 Glance unreachable
+glancectl agent report --json report.json      # or --json - for stdin
+glancectl agent list
+glancectl agent remove aider "$ID"
+```
+
+In a script, treat any exit code other than 0 from `agent permission` as "ask the user some other way".
+
+### HTTP
+
+Everything is under `/v1/agents`, on the control server (`url` and `token` in `control.json`, sent as `Authorization: Bearer <token>`).
+
+| Call | What it does |
+|---|---|
+| `POST /v1/agents/report` | Apply a report (below). Reply: `{session, host, status, request?, expires?}`. `status` is `ok`, `pending` (a board shows your request: poll it) or `unseen` (no board can show it, so ask some other way). |
+| `GET /v1/agents/requests/{id}?wait=S` | The request's status, long-polling up to `S` seconds (at most 60). `status` is one of `pending`, `allow`, `always`, `deny` (with `message`), `answered` (with `answers`: question text → chosen labels), `withdrawn`, `expired`, `unknown`. |
+| `DELETE /v1/agents/requests/{id}[?terminal=1]` | Take it off the board. With `terminal=1` the session shows as waiting in the terminal. |
+| `GET /v1/agents/sessions` | Sessions reported this way. |
+| `DELETE /v1/agents/sessions/{agent}/{session}` | Remove one. |
+
+A report is JSON. Only `agent` and `session` are required. Unknown fields and unknown events are ignored, so newer reporters work with older engines.
+
+```json
+{
+  "agent": "aider",
+  "session": "b2f0c1",
+  "event": "tool",
+  "at": 1796688000.25,
+  "directory": "/Users/sam/code/site",
+  "title": "Tidy the CSS",
+  "model": "anthropic/claude-sonnet-5",
+  "machine": "studio",
+  "pid": 41234,
+  "tool": { "name": "bash", "id": "call_7", "input": { "command": "npm test" } },
+  "activity": "running tests",
+  "message": "last thing the agent said",
+  "cost": 0.42,
+  "tokens": { "input": 1200, "output": 300, "reasoning": 0, "cacheRead": 9000, "cacheWrite": 0, "cumulative": false, "messages": ["resp_1"] },
+  "usage": [{ "id": "msg_1", "input": 10, "output": 120, "cacheRead": 4000, "cacheWrite": 0 }],
+  "permission": { "action": "bash", "title": "Run a command", "detail": "npm publish", "input": {}, "always": ["Bash(npm publish)"] },
+  "question": { "questions": [{ "question": "Which one?", "header": "Pick", "options": [{ "label": "A" }, { "label": "B" }], "multiSelect": false }] },
+  "wait": true,
+  "timeout": 60,
+  "waitingFor": "approve in terminal",
+  "capabilities": ["approve", "answer"],
+  "ttl": 7200
+}
+```
+
+The fields:
+- **`event`** is one of:
+  - `start`, `prompt` (a run begins), `tool`, `toolDone`, `toolFailed`
+  - `thinking`, `writing`, `compacting`
+  - `waiting` (needs you, in its own UI: give `waitingFor`)
+  - `permission`, `question`
+  - `done`, `failed`, `interrupted`, `end`
+  - `update` (the default)
+- **`at`** is when it happened, in seconds since 1970. Reports may arrive out of order, and a late `tool` does not revive a finished run.
+- **`machine`** is the computer's name. If it is not this one, the row shows `project @ machine`.
+- **`pid`** ends the session when that process goes away (local reports only).
+- **`cost`** is the session total in dollars. Giving it shows dollars instead of tokens.
+- **`tokens`** is per call. With `cumulative: true` it is the session total instead. `messages` holds ids, so a repeated report counts once.
+- **`usage`** lists per-message usage, deduplicated by `id`.
+- **`permission` or `question` with `wait: true`** puts a request on the board for `timeout` seconds (default 600). Without `wait`, the session just shows what it waits for.
+- **`capabilities`** sets what the board offers: `approve`, `answer`. Hook sessions never get `reply`, `stop` or `openOnHost`.
+- **`ttl`** is how long a silent session stays listed.
+
+## Overhead
+
+Measured on the Linux dev box (8 vCPU), with a release build of glancectl and the engine running. The figures are per hook call, wall clock, including process start:
+
+| Case | Median | p90 |
+|---|---|---|
+| Claude Code `PreToolUse` reported | 6.8 ms | 8.1 ms |
+| Claude Code `PostToolUse` (reads the transcript tail for spend) | 8.8 ms | 10.3 ms |
+| Codex `PreToolUse` reported | 7.5 ms | 9.9 ms |
+| Glance not set up (no `control.json`) | 5.7 ms | 6.3 ms |
+| `GLANCE_HOOK_DISABLE=1` | 4.3 ms | 4.8 ms |
+| 200 hooks at the same moment | 48 ms | 90 ms (max) |
+
+Almost all of it is process start. These hooks run in the background, so the agent does not wait for them. Codex adds its own login shell around each hook. A `PermissionRequest` with no board, or with the engine down, returns in 1–2 ms after start. In the real runs, the hook log showed 1–3 ms of work per report.
+
+## Troubleshooting
+
+- `GLANCE_HOOK_LOG=/tmp/glance-hooks.log` makes each hook call append one line with its event, its time and what happened (`reported`, `decided: allow`, `engine unreachable: …`, `timed out`, `signal 15, request withdrawn`).
+- `glancectl hooks status` shows where the hooks are installed.
+- If Codex shows "Hooks need review" after an upgrade, its hashing changed. Review them under `/hooks`, or run `glancectl hooks install codex` again.
+- `glancectl agent list` shows what the engine knows.
+
+## Code
+
+| Piece | Where |
+|---|---|
+| Report format, reducer, requests, ageing | `app/Sources/GlanceCockpit/Agents/` (`AgentReport`, `AgentReducer`, `AgentHub`, `AgentKind`) |
+| Hook adapters, runner, installer | `app/Sources/GlanceControl/AgentHooks/` |
+| `/v1/agents` routes | `app/Sources/GlanceRuntime/AgentRoutes.swift` |
+| Board side | `app/Sources/GlanceScreens/Cockpit/` (capabilities decide the buttons; `AgentSamples.swift` for the gallery) |
+| Tests | `AgentHookTests`, `AgentInstallerTests` (real captured payloads in `AgentFixtures.swift`), `AgentHubTests`, `AgentHookRoundTripTests` |

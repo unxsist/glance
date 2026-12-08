@@ -91,7 +91,7 @@ public final class AgentHub: @unchecked Sendable {
     /// This computer's host name; reports from elsewhere show theirs.
     public var localMachine: String? = ProcessInfo.processInfo.hostName
     /// Whether a local process still exists.
-    public var processAlive: @Sendable (Int32) -> Bool = AgentHub.isAlive
+    public var processAlive: @Sendable (Int32) -> Bool = { AgentHub.isAlive($0) }
     /// Log lines for the engine's log.
     public var log: (@Sendable (String) -> Void)?
 
