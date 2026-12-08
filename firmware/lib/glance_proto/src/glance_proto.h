@@ -39,6 +39,11 @@ enum {
     GP_REBOOT = 0x0A,
     GP_BYE = 0x0B,
     GP_SPEED = 0x0C,
+    /* Wireless setup (firmware 0.3, docs/wireless.md). NET_JOIN is only
+     * accepted over USB; its payload is parsed by gn_parse_join. */
+    GP_NET_JOIN = 0x0D,
+    GP_NET_FORGET = 0x0E,
+    GP_NET_QUERY = 0x0F,
 };
 
 /* Device to host. */
@@ -50,6 +55,7 @@ enum {
     GP_LIGHT = 0x85,
     GP_LOG = 0x86,
     GP_SPEED_REPLY = 0x87,
+    GP_NET_STATUS = 0x88, /* payload: gn_net_write_status */
 };
 
 enum { GP_ENC_RAW565 = 0, GP_ENC_RLE565 = 1, GP_ENC_JPEG = 2 };
@@ -60,6 +66,8 @@ enum {
     GP_INFO_TIME_SYNCED = 1 << 2,
     GP_INFO_TOUCH_CALIBRATED = 1 << 3,
     GP_INFO_FLIPPED = 1 << 4,
+    GP_INFO_WIRELESS = 1 << 5,            /* firmware has Wi-Fi (0.3+) */
+    GP_INFO_WIRELESS_CONFIGURED = 1 << 6, /* a network and pairing key are stored */
 };
 
 /* INFO is 34 bytes up to firmware 0.1; 0.2 appends max_baud (u32). */

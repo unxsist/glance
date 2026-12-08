@@ -240,7 +240,9 @@ void gn_net_tcp_data(gn_net_t *n, const uint8_t *data, size_t len, uint32_t now)
     n->now = now;
     if (n->state != GN_NET_HANDSHAKE && n->state != GN_NET_ONLINE) return;
     gn_conn_io_t io = conn_io(n);
+    n->in_push = true;
     bool ok = gn_conn_push(&n->conn, data, len, &io);
+    n->in_push = false;
     if (!ok) {
         n->last_error = n->conn.error;
         if (n->conn.error == GN_ERR_UNKNOWN_BOARD || n->conn.error == GN_ERR_AUTH) {
@@ -287,7 +289,7 @@ bool gn_net_send(gn_net_t *n, const uint8_t *data, size_t len) {
     if (n->state != GN_NET_ONLINE) return false;
     gn_conn_io_t io = conn_io(n);
     if (!gn_conn_send(&n->conn, data, len, &io)) return false;
-    flush(n);
+    if (!n->in_push) flush(n);
     return true;
 }
 
@@ -397,4 +399,41 @@ bool gn_parse_join(const uint8_t *p, size_t len, gn_config_t *out) {
     *out = c;
     gn_wipe(&c, sizeof c);
     return true;
+}
+
+static uint8_t *put_ip(uint8_t *o, uint32_t ip) {
+    o[0] = (uint8_t)(ip >> 24);
+    o[1] = (uint8_t)(ip >> 16);
+    o[2] = (uint8_t)(ip >> 8);
+    o[3] = (uint8_t)ip;
+    return o + 4;
+}
+
+static uint8_t *put16(uint8_t *o, uint32_t v) {
+    if (v > 0xFFFF) v = 0xFFFF;
+    o[0] = (uint8_t)v;
+    o[1] = (uint8_t)(v >> 8);
+    return o + 2;
+}
+
+size_t gn_net_write_status(const gn_net_t *n, int8_t rssi, uint8_t *out) {
+    uint8_t *o = out;
+    bool linked = n->state == GN_NET_CONNECTING || n->state == GN_NET_HANDSHAKE || n->state == GN_NET_ONLINE;
+    *o++ = (uint8_t)n->state;
+    *o++ = n->configured ? 1 : 0;
+    *o++ = (uint8_t)(n->radio_up ? rssi : 0);
+    o = put_ip(o, n->radio_up ? n->ip : 0);
+    o = put_ip(o, linked ? n->host_ip : 0);
+    o = put16(o, linked ? n->host_port : 0);
+    if (n->configured) gn_key_id(n->cfg.key, o);
+    else memset(o, 0, GN_KEY_ID_SIZE);
+    o += GN_KEY_ID_SIZE;
+    *o++ = (uint8_t)n->last_error;
+    o = put16(o, n->connects);
+    o = put16(o, n->drops);
+    size_t len = n->configured ? strlen(n->cfg.ssid) : 0;
+    *o++ = (uint8_t)len;
+    memcpy(o, n->cfg.ssid, len);
+    o += len;
+    return (size_t)(o - out);
 }

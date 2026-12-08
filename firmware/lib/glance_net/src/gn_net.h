@@ -82,7 +82,10 @@ typedef struct {
     int (*tcp_write)(void *ctx, const uint8_t *data, size_t len);
     void (*tcp_close)(void *ctx);
     void (*random)(void *ctx, uint8_t *out, size_t len);
-    /* Glance protocol bytes from the host (docs/protocol.md stream). */
+    /* Glance protocol bytes from the host (docs/protocol.md stream). Called
+     * from inside gn_net_tcp_data; it may answer with gn_net_send (queued,
+     * flushed when gn_net_tcp_data returns) but must not call any other
+     * gn_net function. */
     void (*deliver)(void *ctx, const uint8_t *data, size_t len);
     /* The state, or anything shown on the idle screen, changed. */
     void (*changed)(void *ctx);
@@ -118,6 +121,7 @@ typedef struct {
     uint32_t backoff_ms;         /* wait before the next round (links that end at once) */
     uint8_t tx[GN_TX_BUFFER];
     size_t tx_len;
+    bool in_push;                /* inside gn_net_tcp_data: gn_net_send only queues */
     gn_error_t last_error;
     /* Counters for the idle screen and logs. */
     uint32_t connects, rejects, offers, bad_offers, drops;
@@ -158,6 +162,13 @@ void gn_ip_string(uint32_t ip, char out[16]);
  * a password over 64 bytes or of 1 to 7 bytes (WPA2 needs 8; empty means an
  * open network), a zero port, more than 4 hints, an all-zero key. */
 bool gn_parse_join(const uint8_t *payload, size_t len, gn_config_t *out);
+
+/* NET_STATUS's payload (docs/wireless.md, "Messages"): state, whether set
+ * up, signal, addresses, key id, last error, counters and the network name.
+ * Never the password. `rssi` is the radio's reading (ignored while down).
+ * Returns the length, at most GN_STATUS_MAX. */
+#define GN_STATUS_MAX (1 + 1 + 1 + 4 + 4 + 2 + GN_KEY_ID_SIZE + 1 + 2 + 2 + 1 + GN_SSID_MAX)
+size_t gn_net_write_status(const gn_net_t *n, int8_t rssi, uint8_t *out);
 
 #ifdef __cplusplus
 }

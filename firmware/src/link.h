@@ -1,4 +1,5 @@
-// The USB serial link to the host: framing, packet handling, replies.
+// The link to the host: USB serial, and Wi-Fi once set up (net.h). Framing,
+// packet handling, replies to whichever host is talking.
 #pragma once
 
 #include <stddef.h>
@@ -14,6 +15,10 @@
 void link_open();
 // Ends the plain-text boot log and announces the board with INFO.
 void link_begin();
+// Starts Wi-Fi when a network is stored (net.h). After link_begin.
+void link_net_begin();
+// Forget the network and pairing key (the board's own button), as NET_FORGET.
+void link_net_forget();
 // Reads and handles whatever arrived. Call every loop.
 void link_poll();
 
