@@ -187,6 +187,10 @@ final class Studio: @unchecked Sendable {
         let theme = GlanceConfig.theme(named: query["theme"] ?? engine?.configuration.theme)
         let tone = query["tone"] ?? "accent"
         let rampKind = query["ramp"] ?? "neon"
+        // These URLs need no token (an <img> on any web page can request
+        // them), so only known values may make a cache entry; otherwise
+        // made-up query strings grow the cache without bound.
+        guard tone == "none" || Studio.color(tone, theme) != nil, rampKind == "neon" || rampKind == "glyph" else { return nil }
         let key = "\(path)|\(theme.name)|\(tone)|\(rampKind)"
         artLock.lock()
         if let hit = artCache[key] {
