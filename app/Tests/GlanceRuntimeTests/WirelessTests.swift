@@ -256,6 +256,48 @@ final class WirelessEngineTests: XCTestCase {
         XCTAssertNil(e.board(stranger.id), "an unpaired board does not appear")
     }
 
+    /// A board that holds one pairing key (its own, read out of its flash,
+    /// or a lent board's) must not be able to pose as another board: its
+    /// identity is the id it proved in the handshake, not the id its INFO
+    /// packet claims.
+    func testAKeyForOneBoardCannotPoseAsAnother() throws {
+        let port = try freePort()
+        let e = try engine(port: port)
+        let a = board(0x0A, address: "127.0.0.10", bind: true)
+        let b = board(0x0B, address: "127.0.0.11", bind: true)
+        for x in [a, b] {
+            try x.plug()
+            x.start()
+            try pair(e, x)
+            x.unplug()
+        }
+        XCTAssertTrue(eventually { self.isOnWiFi(e, b) })
+        let stolen = try XCTUnwrap(a.wireless.storedSettings)
+        a.stop()
+
+        // A's key, A's id in the handshake, B's id in INFO.
+        let state = dir.appendingPathComponent("hostile.json")
+        var s = stolen
+        s.lastHost = "127.0.0.1"
+        s.lastPort = port
+        try JSONEncoder().encode(s).write(to: state)
+        let hostile = WirelessTestBoard(uid: b.board.uid, state: state, address: "127.0.0.66", bind: true) { o in
+            o.linkUID = a.board.uid
+        }
+        boards.append(hostile)
+        hostile.start()
+        XCTAssertTrue(eventually { self.logs.current.contains { $0.contains("claims to be board \(b.id)") } },
+                      "the engine notices the mismatch")
+        Thread.sleep(forTimeInterval: 1)
+        if case .wireless(let addr) = e.board(b.id)?.kind {
+            XCTAssertEqual(addr, "127.0.0.11", "B keeps its own link")
+        } else {
+            XCTFail("B is no longer on Wi-Fi: \(String(describing: e.board(b.id)))")
+        }
+        XCTAssertTrue(isOnWiFi(e, b))
+        XCTAssertTrue(framesMatch(e, b))
+    }
+
     func testRecordedSessionsCannotBeReplayedOrReordered() throws {
         // A proxy between board and host records what the board sends.
         let port = try freePort()
