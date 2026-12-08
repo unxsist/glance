@@ -139,6 +139,39 @@ final class AppleScriptSourceTests: XCTestCase {
         XCTAssertTrue(runner.commands.allSatisfy { $0.executable.hasSuffix("pgrep") }, "only pgrep runs: \(runner.commands)")
     }
 
+    /// AppleScript reserves short words such as `st`, `nd`, `rd`, `th`, `it`,
+    /// `me` and `my`: none may be a variable in the scripts.
+    func testScriptsUseNoReservedWordsAsVariables() {
+        let reserved: Set<String> = ["st", "nd", "rd", "th", "it", "me", "my", "its", "id", "at", "of", "in", "on", "to", "the", "a", "an"]
+        for id in ["spotify", "music"] {
+            let lines = stride(from: 1, to: AppleScriptSource.pollScript(id).count, by: 2).map { AppleScriptSource.pollScript(id)[$0] }
+            for line in lines where line.hasPrefix("set ") {
+                let name = String(line.dropFirst(4).prefix { $0 != " " })
+                XCTAssertFalse(reserved.contains(name), "\(name) in: \(line)")
+            }
+        }
+    }
+
+    #if os(macOS)
+    /// The Music script compiles on a Mac (Music is always installed; Spotify
+    /// is not, and its script differs only in three property names).
+    func testTheMusicScriptCompiles() throws {
+        let out = FileManager.default.temporaryDirectory.appendingPathComponent("glance-poll-\(UUID().uuidString).scpt")
+        defer { try? FileManager.default.removeItem(at: out) }
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/osacompile")
+        p.arguments = ["-o", out.path] + AppleScriptSource.pollScript("music")
+        let err = Pipe()
+        p.standardError = err
+        try p.run()
+        let deadline = Date().addingTimeInterval(30)
+        while p.isRunning, Date() < deadline { Thread.sleep(forTimeInterval: 0.1) }
+        if p.isRunning { p.terminate(); throw XCTSkip("osacompile did not finish") }
+        let text = String(decoding: err.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        XCTAssertEqual(p.terminationStatus, 0, text)
+    }
+    #endif
+
     /// macOS refusing the Apple event is said on the page, not swallowed.
     func testARefusalIsExplained() async {
         let refused = "36:54: execution error: Not authorized to send Apple events to Spotify. (-1743)"

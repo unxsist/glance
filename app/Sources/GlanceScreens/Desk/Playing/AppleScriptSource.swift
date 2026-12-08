@@ -137,16 +137,17 @@ public struct AppleScriptSource: NowPlayingSource {
     static func pollScript(_ id: String) -> [String] {
         let app = appName(id)
         // Spotify reports duration in milliseconds, Music in seconds.
-        let duration = id == "spotify" ? "((duration of t) / 1000)" : "(duration of t)"
-        let art = id == "spotify" ? "(artwork url of t)" : "\"\""
-        let trackID = id == "spotify" ? "(id of t)" : "(persistent ID of t)"
+        let duration = id == "spotify" ? "((duration of theTrack) / 1000)" : "(duration of theTrack)"
+        let art = id == "spotify" ? "(artwork url of theTrack)" : "\"\""
+        let trackID = id == "spotify" ? "(id of theTrack)" : "(persistent ID of theTrack)"
         let lines = [
             "set sep to (ASCII character 31)",
             "tell application \"\(app)\"",
-            "set st to (player state as text)",
-            "if st is \"stopped\" then return \"\(id)\" & sep & st",
-            "set t to current track",
-            "return \"\(id)\" & sep & st & sep & (name of t) & sep & (artist of t) & sep & (album of t) & sep & \(duration) & sep & player position & sep & \(art) & sep & sound volume & sep & \(trackID)",
+            // Not `st`: that is a reserved word in AppleScript (as in "1st").
+            "set stateText to (player state as text)",
+            "if stateText is \"stopped\" then return \"\(id)\" & sep & stateText",
+            "set theTrack to current track",
+            "return \"\(id)\" & sep & stateText & sep & (name of theTrack) & sep & (artist of theTrack) & sep & (album of theTrack) & sep & \(duration) & sep & player position & sep & \(art) & sep & sound volume & sep & \(trackID)",
             "end tell",
         ]
         return lines.flatMap { ["-e", $0] }

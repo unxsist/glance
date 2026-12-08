@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.5
+
+- **Now Playing on a Mac, the actual bug:** with the permission given (0.3.4's
+  question works), the query itself failed with "63:65: syntax error": the
+  script called a variable `st`, a reserved word in AppleScript. Renamed, with
+  a test that no script variable is a reserved word and, on a Mac, that the
+  Music script compiles.
+
 ## 0.3.4
 
 - **Now Playing on a Mac, second attempt:** 0.3.3 declared that Glance wants
