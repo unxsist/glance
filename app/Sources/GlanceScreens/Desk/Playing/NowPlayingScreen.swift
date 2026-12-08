@@ -349,15 +349,26 @@ private final class ControlQueue: @unchecked Sendable {
 
     var isBusy: Bool { lock.locked { running > 0 } }
 
+    /// Controls run one after another, in the order they were tapped.
+    private var tail: Task<Void, Never>?
+
     func run(_ work: @escaping @Sendable () async throws -> Void) {
-        lock.locked { running += 1 }
-        Task.detached { [self] in
-            var failure: String?
-            do { try await work() } catch { failure = "\(error)" }
-            lock.locked {
-                running -= 1
-                if let failure { failures.append(failure) }
+        lock.locked {
+            running += 1
+            let previous = tail
+            tail = Task.detached { [self] in
+                await previous?.value
+                await self.perform(work)
             }
+        }
+    }
+
+    private func perform(_ work: @escaping @Sendable () async throws -> Void) async {
+        var failure: String?
+        do { try await work() } catch { failure = "\(error)" }
+        lock.locked {
+            running -= 1
+            if let failure { failures.append(failure) }
         }
     }
 

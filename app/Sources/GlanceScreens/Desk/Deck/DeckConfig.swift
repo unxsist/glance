@@ -530,6 +530,14 @@ public enum DeckParser {
         case .launch(let p)?: return p
         case .app(let a)?: return a
         case .keys(let c)?: return c.description
+        case .open(let target)?:
+            // `https://github.com/x` -> `Github.com`, `~/Downloads` -> `Downloads`.
+            if let url = URL(string: target), let host = url.host, !host.isEmpty {
+                let name = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+                return name.prefix(1).uppercased() + name.dropFirst()
+            }
+            let last = (target as NSString).lastPathComponent
+            return last.isEmpty || last == "~" ? "Home" : last
         default: return "key"
         }
     }

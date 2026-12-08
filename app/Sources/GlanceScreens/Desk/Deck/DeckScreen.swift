@@ -19,8 +19,8 @@ public final class DeckScreen: Screen {
     let services: DeskServices
     public private(set) var pageIndex = 0
     private var pressed: Point?
-    private var hits: [(rect: Rect, slot: Int)] = []
-    private var sheetHits: [String: Rect] = [:]
+    private(set) var hits: [(rect: Rect, slot: Int)] = []
+    private(set) var sheetHits: [String: Rect] = [:]
     private var banner: Banner?
     private var time = 0.0
     private var shownErrors: String?

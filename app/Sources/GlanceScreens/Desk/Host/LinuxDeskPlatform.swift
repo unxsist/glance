@@ -130,7 +130,7 @@ public struct LinuxDeskPlatform: DeskPlatform {
         if out.hasPrefix("Volume:") {
             // wpctl: "Volume: 0.45" or "Volume: 0.45 [MUTED]"
             let muted = out.contains("[MUTED]")
-            let level = out.dropFirst(7).split(separator: " ").first.flatMap { Double($0) }
+            let level = out.dropFirst(7).split(whereSeparator: { $0 == " " || $0.isNewline }).first.flatMap { Double($0) }
             let percent = level.map { "\(Int(($0 * 100).rounded()))%" }
             switch probe {
             case .muted, .micMuted: return ProbeReading(lit: muted, value: muted ? "MUTED" : percent)

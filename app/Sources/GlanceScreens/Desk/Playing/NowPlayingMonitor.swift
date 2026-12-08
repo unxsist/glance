@@ -39,6 +39,7 @@ public final class NowPlayingMonitor: @unchecked Sendable {
     private var wantedUntil = Date.distantPast
     private var loop: Task<Void, Never>?
     private var wake: CheckedContinuation<Void, Never>?
+    private var sleepGeneration = 0
     private var loadingArtwork: String?
     private var artworkCache: [String: Bitmap] = [:]
     private var failedArtwork: Set<String> = []
@@ -140,10 +141,17 @@ public final class NowPlayingMonitor: @unchecked Sendable {
 
     private func sleep(_ seconds: TimeInterval) async {
         await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
-            lock.locked { wake = c }
+            let generation: Int = lock.locked {
+                sleepGeneration += 1
+                wake = c
+                return sleepGeneration
+            }
+            // The loop holds `self` while it sleeps, so a nil self means this
+            // sleep was already ended by a poke. A timer from an earlier
+            // sleep must not cut a later one short either.
             DispatchQueue.global().asyncAfter(deadline: .now() + seconds) { [weak self] in
-                guard let self else { return c.resume() }
-                self.lock.locked { self.pokeLocked() }
+                guard let self else { return }
+                self.lock.locked { if self.sleepGeneration == generation { self.pokeLocked() } }
             }
         }
     }
