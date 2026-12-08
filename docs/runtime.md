@@ -71,6 +71,10 @@ Each board has a `Deck`: the configured catalog pages (`ScreenCatalog`), then th
 
 The level is sent only when it moves by more than a few steps, so the screen does not flicker.
 
+### The LED as a "needs you" light
+
+With `attentionLED` on for a board, its LED is dim amber while something waits for you (the same count as the marker), red for ten seconds after a run failed, and off otherwise. It is off unless you turn it on: the LED is bare and bright, and not everyone wants a light on the desk. The engine turns it off when it stops. A board whose computer goes to sleep or loses power keeps the LED as it was, until firmware turns it off by itself when the host goes quiet. The levels (`AttentionLED` in `BoardController.swift`) were chosen on paper and have not been judged in a room or through a case.
+
 ## Configuration
 
 One JSON file, by default `~/.config/glance/config.json` (`$GLANCE_CONFIG`, or `$XDG_CONFIG_HOME/glance/config.json`). The engine writes it atomically whenever a setting changes, with sorted keys and two-space indents so it stays easy to edit by hand. Edit it while nothing runs, or the next change overwrites your edit.
@@ -114,6 +118,7 @@ One JSON file, by default `~/.config/glance/config.json` (`$GLANCE_CONFIG`, or `
 | `boards.<id>.brightness` | 0...1. | 1 |
 | `boards.<id>.flipped` | Picture turned 180°. Missing: leave the board's own setting. | |
 | `boards.<id>.autoDim`, `nightDim` | See Backlight. | false |
+| `boards.<id>.attentionLED` | The LED as a "needs you" light: amber while something waits, red for ten seconds after a failure. Written only when on. | false |
 | `virtualBoards` | Virtual board ids to recreate (strings, or `{"id", "name"}`). | `[]` |
 | `control` | The control API: on/off, port, listen on the LAN (token still required). | on, 47474, local |
 | `widgetFolder` | Where widget scripts live. | `~/.config/glance/widgets` |

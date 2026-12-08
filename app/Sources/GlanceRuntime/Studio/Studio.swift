@@ -418,7 +418,7 @@ final class Studio: @unchecked Sendable {
                 ("page", StudioJSON(b.page)), ("pages", .array(b.pages.map(page))),
                 ("customPages", .bool(s.pages != nil)), ("theme", StudioJSON(s.theme)), ("themeName", .string(b.themeName)),
                 ("brightness", .number(s.brightness)), ("flipped", .bool(s.flipped ?? false)), ("autoDim", .bool(s.autoDim)),
-                ("nightDim", .bool(s.nightDim)), ("backlight", StudioJSON(b.backlight)), ("light", b.light.map { StudioJSON($0) }),
+                ("nightDim", .bool(s.nightDim)), ("attentionLED", .bool(s.attentionLED)), ("backlight", StudioJSON(b.backlight)), ("light", b.light.map { StudioJSON($0) }),
                 ("attention", StudioJSON(b.attention)), ("identified", .bool(b.identified)),
                 ("firmware", b.firmware.map { f in
                     .object([("version", .string(f.version)), ("panel", .string(f.panel)), ("touch", .string(f.touch)), ("uid", .string(f.uid))])
@@ -577,6 +577,8 @@ final class Studio: @unchecked Sendable {
                 engine.setAutoDim(try board(), try flag())
             case "nightDim":
                 engine.setNightDim(try board(), try flag())
+            case "attentionLED":
+                engine.setAttentionLED(try board(), try flag())
             case "addBoard":
                 let name = json["name"]?.string.map { String($0.prefix(40)) }
                 let id = engine.addVirtualBoard(name: name?.isEmpty == true ? nil : name)

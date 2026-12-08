@@ -24,6 +24,9 @@ public struct BoardSettings: Equatable, Sendable {
     public var autoDim = false
     /// Dim to `GlanceConfig.night.level` during the night hours.
     public var nightDim = false
+    /// The board's LED as a "needs you" light: dim amber while something
+    /// waits, red for ten seconds after a run failed, off otherwise.
+    public var attentionLED = false
     /// Fields this version does not know, kept so saving does not drop them.
     public var extra: [String: JSONValue] = [:]
 
@@ -263,6 +266,7 @@ extension BoardSettings {
         if let f = take("flipped")?.bool { flipped = f }
         if let a = take("autoDim")?.bool { autoDim = a }
         if let n = take("nightDim")?.bool { nightDim = n }
+        if let l = take("attentionLED")?.bool { attentionLED = l }
         extra = o
     }
 
@@ -276,6 +280,7 @@ extension BoardSettings {
         if let flipped { o["flipped"] = .bool(flipped) }
         o["autoDim"] = .bool(autoDim)
         o["nightDim"] = .bool(nightDim)
+        if attentionLED { o["attentionLED"] = .bool(true) }
         return .object(o)
     }
 }

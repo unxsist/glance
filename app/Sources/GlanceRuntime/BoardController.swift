@@ -82,6 +82,8 @@ final class BoardController {
     var sentVersion = -1
     var light: Int?
     var backlight: UInt8 = 255
+    /// What the board's LED was last told to show.
+    var led: AttentionLED.Color = AttentionLED.off
     var smoothedAmbient: Double?
     var agentPending = 0
     var flashProgress: Double?
@@ -182,6 +184,29 @@ enum Backlight {
     static func smooth(_ previous: Double?, _ sample: Double) -> Double {
         guard let previous else { return sample }
         return previous + (sample - previous) * 0.3
+    }
+}
+
+/// The board's LED as a "needs you" light (`BoardSettings.attentionLED`).
+enum AttentionLED {
+    typealias Color = (r: UInt8, g: UInt8, b: UInt8)
+
+    static let off: Color = (0, 0, 0)
+    /// Dim on purpose: the LED is bright, bare, and in the corner of the eye
+    /// all day. Not judged in a room or through a case yet.
+    static let waiting: Color = (24, 9, 0)
+    static let failed: Color = (56, 0, 0)
+    /// How long a failure stays red.
+    static let failureSeconds = 10.0
+
+    /// - Parameters:
+    ///   - waiting: a request or question is open for this board.
+    ///   - sinceFailure: seconds since a run last failed, nil when none did.
+    static func color(enabled: Bool, waiting: Bool, sinceFailure: Double?) -> Color {
+        guard enabled else { return off }
+        // The newer, rarer news first; the amber is still there afterwards.
+        if let sinceFailure, sinceFailure >= 0, sinceFailure < failureSeconds { return failed }
+        return waiting ? AttentionLED.waiting : off
     }
 }
 

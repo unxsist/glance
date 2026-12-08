@@ -129,6 +129,10 @@ public final class GlanceEngine: @unchecked Sendable {
     private var portDeadRates: [String: Set<Int>] = [:]
     private var flashingPorts: Set<String> = []
     var cockpitAttention = 0
+    /// What changed for the person at the desk (a failure, a finished run).
+    var signals = SessionSignals()
+    /// When a run last failed, on the engine's clock: the LED shows it.
+    var lastFailureAt: Double?
     private var environment: ScreenEnvironment
     private var watcher: PortWatcher?
     private var server: ControlServer?
@@ -256,6 +260,8 @@ public final class GlanceEngine: @unchecked Sendable {
             cockpitObservation = nil
             stopLimits()
             stopWireless()
+            // The board keeps its LED as it is when the host leaves.
+            for c in controllers.values where c.led != AttentionLED.off { c.link?.session.setLED(r: 0, g: 0, b: 0) }
             for link in links.values { link.session.close() }
             links.removeAll()
             server?.stop()
@@ -479,6 +485,8 @@ public final class GlanceEngine: @unchecked Sendable {
     public func setFlipped(_ boardID: String, _ flipped: Bool) { updateBoard(boardID) { $0.flipped = flipped } }
     public func setAutoDim(_ boardID: String, _ on: Bool) { updateBoard(boardID) { $0.autoDim = on } }
     public func setNightDim(_ boardID: String, _ on: Bool) { updateBoard(boardID) { $0.nightDim = on } }
+    /// The board's LED as a "needs you" light (off unless turned on).
+    public func setAttentionLED(_ boardID: String, _ on: Bool) { updateBoard(boardID) { $0.attentionLED = on } }
 
     /// Changes global settings (theme, default pages, control server, folders,
     /// night hours, light sensor). Takes effect at once and is saved.
@@ -670,6 +678,7 @@ public final class GlanceEngine: @unchecked Sendable {
         // Settings the board keeps across handshakes.
         if let flipped = c.settings.flipped { link.session.setFlipped(flipped) }
         updateBacklight(c, force: true)
+        updateLED(c, force: true)
         log("board \(c.name) (\(id)) \(link.place), firmware \(info.firmwareString)")
         emit(.boards)
     }
@@ -829,7 +838,10 @@ public final class GlanceEngine: @unchecked Sendable {
     private func housekeep() {
         let t = time
         for link in links.values { link.sample(at: t) }
-        for c in controllers.values { updateBacklight(c) }
+        for c in controllers.values {
+            updateBacklight(c)
+            updateLED(c)
+        }
         // Retry ports that failed to open while they are still there.
         for (path, failure) in failedPorts where t - failure.at >= 5 {
             if let device = devices.first(where: { $0.path == path }) { openPort(device) }
@@ -896,6 +908,7 @@ public final class GlanceEngine: @unchecked Sendable {
         }
         if old.flipped != s.flipped, let f = s.flipped { c.link?.session.setFlipped(f) }
         updateBacklight(c, force: true)
+        updateLED(c)
         save()
         emit(.boards)
     }
@@ -943,8 +956,11 @@ public final class GlanceEngine: @unchecked Sendable {
 
     private func cockpitChanged(_ state: CockpitState) {
         cockpitAttention = state.attentionCount
+        let events = signals.observe(state)
+        if events.contains(.failed) { lastFailureAt = time }
         for c in controllers.values {
             updateAttention(c)
+            updateLED(c)
             c.deck.invalidate()
         }
         limitsChanged(state)
@@ -955,6 +971,7 @@ public final class GlanceEngine: @unchecked Sendable {
         guard let c = controllers[boardID] else { return }
         c.agentPending = count
         updateAttention(c)
+        updateLED(c)
         emit(.cockpit)
         emit(.boards)
     }
@@ -978,6 +995,18 @@ public final class GlanceEngine: @unchecked Sendable {
         }
         c.deck.invalidate()
         emit(.boards)
+    }
+
+    // MARK: LED
+
+    /// The LED follows what waits (`AttentionLED`); it is sent only when it
+    /// changes, and again after every handshake.
+    private func updateLED(_ c: BoardController, force: Bool = false) {
+        let color = AttentionLED.color(enabled: c.settings.attentionLED, waiting: cockpitAttention + c.agentPending > 0,
+                                       sinceFailure: lastFailureAt.map { time - $0 })
+        guard force || color != c.led else { return }
+        c.led = color
+        c.link?.session.setLED(r: color.r, g: color.g, b: color.b)
     }
 
     // MARK: Backlight
