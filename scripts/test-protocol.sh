@@ -74,6 +74,32 @@ echo "== Fuzz the C JPEG decoder${san:+ under ASan/UBSan} (${FUZZ_ROUNDS:=200000
 if [ ${#san[@]} -eq 0 ]; then echo "  (sanitizers not available with $cc; fuzzing without them)"; fi
 "$work/jpegtest" fuzz "${FUZZ_SEED:-1}" "$FUZZ_ROUNDS" "$work"/cases/corpus/seed-* || { fail=1; echo "  FAIL  fuzz"; }
 
+# Coverage-guided: whole DRAW payloads, framed with a valid CRC so that the
+# mutations reach the DRAW parser and the RLE, RAW and JPEG decoders.
+echo "== libFuzzer: DRAW packets as the board receives them (${FUZZ_SECONDS:=20} s)"
+lf_probe='int LLVMFuzzerTestOneInput(const unsigned char *d, unsigned long n) { (void)d; (void)n; return 0; }'
+if command -v clang >/dev/null && echo "$lf_probe" | clang -x c -fsanitize=fuzzer,address,undefined -o "$work/lf" - 2>/dev/null; then
+    clang -std=c99 -Wall -Wextra -O1 -g -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=undefined -I"$lib" \
+        -o "$work/fuzz_draw" "$root/firmware/host/fuzz_draw.c" "$lib/glance_proto.c" "$lib/glance_jpeg.c"
+    mkdir -p "$work/draw-seeds" "$work/draw-corpus"
+    # Each JPEG corpus file is "W H\n" + data: make it a DRAW payload at 0,0.
+    python3 -I -c '
+import os, sys
+out = sys.argv[1]
+for i, path in enumerate(sys.argv[2:]):
+    b = open(path, "rb").read(); nl = b.index(b"\n"); w, h = map(int, b[:nl].split())
+    open(os.path.join(out, "s%d" % i), "wb").write(bytes(4) + w.to_bytes(2, "little") + h.to_bytes(2, "little") + bytes([2]) + b[nl + 1:])
+' "$work/draw-seeds" "$work"/cases/corpus/seed-*
+    if "$work/fuzz_draw" -max_total_time="$FUZZ_SECONDS" -max_len=4096 -seed="${FUZZ_SEED:-1}" -artifact_prefix="$work/" \
+        "$work/draw-corpus" "$work/draw-seeds" > "$work/fuzz_draw.log" 2>&1; then
+        printf '  ok    %s\n' "$(grep -o 'Done [0-9]* runs' "$work/fuzz_draw.log")"
+    else
+        fail=1; tail -40 "$work/fuzz_draw.log"; echo "  FAIL  libFuzzer DRAW"
+    fi
+else
+    echo "  (clang with libFuzzer not available; skipped)"
+fi
+
 if [ "$fail" -ne 0 ]; then
     echo "protocol conformance FAILED"
     exit 1
