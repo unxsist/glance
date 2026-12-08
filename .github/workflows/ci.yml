@@ -180,3 +180,113 @@ jobs:
         run: |
           gh release create "$TAG" Glance.app.tar.gz --repo "$GITHUB_REPOSITORY" \
             --title "Glance $TAG" --generate-notes
+
+  # The cross-platform desktop app (desktop/, Tauri 2): unit tests, the front
+  # end against a real engine in a headless browser, and the bundle with the
+  # engine inside. Separate from the jobs above; nothing here feeds a release
+  # yet. There is no Windows leg because there is no engine for Windows.
+  desktop-linux:
+    name: Desktop app · Linux
+    runs-on: ubuntu-24.04
+    container: swift:6.4.1-noble
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: WebKitGTK, the tray library, Node and Rust
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq curl ca-certificates xz-utils file build-essential pkg-config zlib1g-dev libssl-dev \
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf \
+            libnss3 libgbm1 libasound2t64 > /dev/null
+          curl -fsSL https://deb.nodesource.com/setup_24.x | bash - > /dev/null
+          apt-get install -y -qq nodejs > /dev/null
+          curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal > /dev/null
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache@v6
+        with:
+          path: |
+            app/.build
+            desktop/src-tauri/target
+          key: desktop-linux-${{ hashFiles('app/Package.swift', 'desktop/src-tauri/Cargo.lock') }}-${{ github.sha }}
+          restore-keys: desktop-linux-${{ hashFiles('app/Package.swift', 'desktop/src-tauri/Cargo.lock') }}-
+      - name: Front end · packages, types, unit tests, build
+        working-directory: desktop
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+          npm run build
+      - name: Engine as side binaries (glanced, glancectl)
+        working-directory: desktop
+        run: npm run sidecar
+      - name: Front end against a real engine (headless Chrome)
+        working-directory: desktop
+        run: |
+          export CHROME="$(npx --yes @puppeteer/browsers install chrome@stable --path "$RUNNER_TEMP/chrome" | tail -1 | cut -d' ' -f2-)"
+          GLANCED="$PWD/../app/.build/release/glanced" npm run test:engine
+      - name: Build the app (.deb)
+        working-directory: desktop
+        run: npx tauri build --bundles deb
+      - name: The bundle carries the engine
+        run: |
+          deb=$(ls desktop/src-tauri/target/release/bundle/deb/*.deb)
+          dpkg-deb -c "$deb" | tee deb-contents.txt | grep -E 'bin/(glance-desktop|glanced|glancectl)$|Assets/fonts/'
+          grep -q 'bin/glanced$' deb-contents.txt && grep -q 'bin/glancectl$' deb-contents.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: glance-desktop-linux
+          path: desktop/src-tauri/target/release/bundle/deb/*.deb
+
+  desktop-macos:
+    name: Desktop app · macOS
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7
+      - name: Toolchain
+        run: |
+          swift --version
+          command -v node > /dev/null || brew install node
+          node --version
+          command -v cargo > /dev/null || curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache@v6
+        with:
+          path: |
+            app/.build
+            desktop/src-tauri/target
+          key: desktop-macos-${{ hashFiles('app/Package.swift', 'desktop/src-tauri/Cargo.lock') }}-${{ github.sha }}
+          restore-keys: desktop-macos-${{ hashFiles('app/Package.swift', 'desktop/src-tauri/Cargo.lock') }}-
+      - name: Front end · packages, types, unit tests, build
+        working-directory: desktop
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+          npm run build
+      - name: Engine as side binaries (glanced, glancectl)
+        working-directory: desktop
+        run: npm run sidecar
+      - name: Front end against a real engine (headless Chrome)
+        working-directory: desktop
+        run: |
+          export CHROME="$(npx --yes @puppeteer/browsers install chrome@stable --path "$RUNNER_TEMP/chrome" | tail -1 | cut -d' ' -f2-)"
+          GLANCED="$PWD/../app/.build/release/glanced" npm run test:engine
+      - name: Build the app (.app)
+        working-directory: desktop
+        run: npx tauri build --bundles app
+      - name: The bundle carries the engine
+        run: |
+          app=desktop/src-tauri/target/release/bundle/macos/Glance.app
+          find "$app" -maxdepth 3 | sort
+          test -x "$app/Contents/MacOS/glanced" && test -x "$app/Contents/MacOS/glancectl"
+          test -d "$app/Contents/Resources/Assets/fonts"
+          "$app/Contents/MacOS/glanced" pages | head -3
+          codesign --verify --deep --strict --verbose=2 "$app"
+          tar -czf Glance-desktop-macos.tar.gz -C "$(dirname "$app")" Glance.app
+      - uses: actions/upload-artifact@v7
+        with:
+          name: glance-desktop-macos
+          path: Glance-desktop-macos.tar.gz
