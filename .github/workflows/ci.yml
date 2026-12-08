@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, mac-app]
+    branches: [main]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
@@ -122,18 +122,50 @@ jobs:
             test-macos.log
           if-no-files-found: warn
       - uses: actions/upload-artifact@v7
-        if: success()
+        # On a tag the bundle job below provides the artifact of this name.
+        if: ${{ success() && !startsWith(github.ref, 'refs/tags/v') }}
         with:
           name: Glance.app
           path: dist/Glance.app.tar.gz
 
-  # Pushing a tag like v0.2.0 publishes the bundle the macOS job built and
-  # tested (natively compiled, ad-hoc signed) as that tag's release, which
-  # is what install.sh downloads.
+  # On a tag: only the app bundle, so the release is out in a few minutes
+  # instead of after the full macOS job (tests, self-test and screenshots
+  # take about 17). The other jobs still run and still turn the tag's run
+  # red when something fails; check them before announcing a release.
+  bundle:
+    name: macOS · app bundle for the release
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The bundle's build number is the commit count.
+          fetch-depth: 0
+      - uses: actions/cache/restore@v6
+        with:
+          path: app/.build
+          key: macos-xcode-27.2-${{ hashFiles('app/Package.swift') }}-${{ github.sha }}
+          restore-keys: macos-xcode-27.2-${{ hashFiles('app/Package.swift') }}-
+      - name: Build the app bundle (native toolchain)
+        run: scripts/build-app.sh
+      - name: Verify the bundle
+        run: |
+          codesign --verify --deep --strict --verbose=2 dist/Glance.app
+          file dist/Glance.app/Contents/MacOS/*
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Glance.app
+          path: dist/Glance.app.tar.gz
+
+  # Pushing a tag like v0.2.0 publishes the bundle (natively compiled,
+  # ad-hoc signed) as that tag's release, which is what install.sh downloads.
   release:
     name: Release · attach Glance.app.tar.gz
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [linux, macos]
+    needs: [bundle]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
