@@ -102,6 +102,11 @@ final class EndlessServer: @unchecked Sendable {
             while self.running {
                 let c = accept(fd, nil, nil)
                 guard c >= 0 else { return }
+                #if canImport(Darwin)
+                // The client hangs up mid-body; without this the write raises SIGPIPE.
+                var on: Int32 = 1
+                setsockopt(c, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
+                #endif
                 Thread.detachNewThread {
                     var buf = [UInt8](repeating: 0, count: 4096)
                     _ = read(c, &buf, buf.count)

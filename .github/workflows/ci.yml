@@ -81,7 +81,7 @@ jobs:
         run: swift build --package-path app
       - name: Loopback addresses for the wireless tests
         # Linux answers on all of 127.0.0.0/8; macOS only on 127.0.0.1 unless aliased.
-        run: for n in $(seq 2 40); do sudo ifconfig lo0 alias 127.0.0.$n up; done
+        run: for n in $(seq 2 80); do sudo ifconfig lo0 alias 127.0.0.$n up; done
       - name: Test
         run: swift test --package-path app 2>&1 | tee test-macos.log
         shell: bash -o pipefail {0}
