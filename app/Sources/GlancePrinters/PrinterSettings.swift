@@ -157,7 +157,7 @@ public enum PrinterFiles {
     }
 
     /// `/home/me/x` as `~/x`, so a configuration can move between machines.
-    static func abbreviate(_ path: String) -> String {
+    public static func abbreviate(_ path: String) -> String {
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         return path.hasPrefix(home + "/") ? "~" + path.dropFirst(home.count) : path
     }

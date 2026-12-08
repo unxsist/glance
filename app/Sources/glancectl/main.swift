@@ -43,6 +43,7 @@ let usage = """
       hooks | hook | agent ...             Claude Code, Codex and other agents in the cockpit: `glancectl hooks help`
       statusline install | remove | status Claude Code's plan limits for the limits page: `glancectl statusline help`
     \(wifiUsage)
+    \(printerUsage)
 
     Connection: --host/--token, else $GLANCE_HOST/$GLANCE_TOKEN, else ~/.config/glance/control.json
     (written by the Glance app or `glancectl serve`). Override that path with $GLANCE_CONTROL_CONFIG.
@@ -385,6 +386,8 @@ case "gallery":
     }
 
 case "wifi": wifiCommand()
+
+case "printer", "printers": printerCommand()
 
 case "hook", "hooks", "agent", "statusline":
     exit(AgentCLI.main(command: command, arguments: args, host: hostOption, token: tokenOption))
