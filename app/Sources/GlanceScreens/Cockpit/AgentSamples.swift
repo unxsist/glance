@@ -3,7 +3,8 @@ import GlanceCockpit
 import GlanceCore
 
 /// Gallery samples with Claude Code and Codex sessions (reported through
-/// hooks) next to the OpenCode sample fleet. They go through the real
+/// hooks) and OpenCode ones reported by its plugin, next to the OpenCode
+/// sample fleet (followed over its server). They go through the real
 /// `AgentHub`, so what shows is what the hooks would produce.
 enum AgentSamples {
     /// Keeps the sample hubs alive (their hosts' backends hold them weakly).
@@ -19,8 +20,10 @@ enum AgentSamples {
     static let codexRun = "019a4c1e-codex-run"
     static let codexAsk = "019a4c77-codex-ask"
     static let codexTerminal = "019a4d02-codex-terminal"
+    static let openCodeRun = "ses_e41b07c2ffe-opencode-run"
+    static let openCodeAsk = "ses_e41b3d90ffe-opencode-ask"
 
-    /// The OpenCode sample fleet plus six hook sessions in every state.
+    /// The OpenCode sample fleet plus eight hook sessions in every state.
     static func store() -> (CockpitStore, AgentHub) {
         let store = CockpitSamples.healthyStore()
         var options = AgentHub.Options()
@@ -92,6 +95,27 @@ enum AgentSamples {
         send(.codex, codexTerminal, .start, ago: 700) { $0.directory = "/srv/docs"; $0.model = "gpt-5.1-codex"; $0.machine = "buildbox" }
         send(.codex, codexTerminal, .prompt, ago: 650) { $0.prompt = "Regenerate the API reference" }
         send(.codex, codexTerminal, .waiting, ago: 120) { $0.waitingFor = "approve in terminal"; $0.tokens = .init(input: 22_000, output: 3_300) }
+
+        // OpenCode in a plain terminal, reported by its plugin: dollars and
+        // tokens from OpenCode's own count.
+        send(.openCode, openCodeRun, .start, ago: 380) { $0.directory = "/Users/sam/code/storefront" }
+        send(.openCode, openCodeRun, .prompt, ago: 370) { $0.prompt = "Add a wishlist to the product page" }
+        send(.openCode, openCodeRun, .thinking, ago: 368) { $0.model = "anthropic/claude-sonnet-5"; $0.mode = "build" }
+        send(.openCode, openCodeRun, .update, ago: 360) { $0.title = "Wishlist on the product page" }
+        send(.openCode, openCodeRun, .update, ago: 30) { $0.cost = 0.52; $0.tokens = .init(input: 28_400, output: 4_300, cacheRead: 402_000, cumulative: true) }
+        send(.openCode, openCodeRun, .tool, ago: 6) { $0.tool = .init(name: "shell", id: "call_41", input: bash("npm run test -- wishlist")) }
+
+        // The same, asking for permission: OpenCode offers a pattern to remember.
+        send(.openCode, openCodeAsk, .start, ago: 150) { $0.directory = "/Users/sam/code/mobile-app" }
+        send(.openCode, openCodeAsk, .prompt, ago: 140) { $0.prompt = "Update the dependencies and rebuild" }
+        send(.openCode, openCodeAsk, .thinking, ago: 138) { $0.model = "openai/gpt-5.1-codex"; $0.mode = "build" }
+        send(.openCode, openCodeAsk, .update, ago: 130) { $0.title = "Update dependencies and rebuild"; $0.cost = 0.09 }
+        send(.openCode, openCodeAsk, .tool, ago: 8) { $0.tool = .init(name: "shell", id: "call_12", input: bash("npm install --save-exact")) }
+        send(.openCode, openCodeAsk, .permission, ago: 7) {
+            $0.permission = .init(action: "shell", detail: "npm install --save-exact", always: ["npm install *"], key: "call_12")
+            $0.wait = true
+            $0.timeout = 600
+        }
         return (store, hub)
     }
 
@@ -114,12 +138,14 @@ enum AgentSamples {
     }
 
     static let entries: [Gallery.Entry] = [
-        Gallery.Entry("cockpit-agents", "Cockpit with Claude Code and Codex sessions among OpenCode ones") { overview() },
+        Gallery.Entry("cockpit-agents", "Cockpit with Claude Code, Codex and OpenCode sessions, hook-reported and followed") { overview() },
         Gallery.Entry("cockpit-agents-claude", "Claude Code session detail: watch only, dollars from its transcript") { detail(.claude, claudeRun) },
         Gallery.Entry("cockpit-agents-codex", "Codex session detail: tokens, no dollars, on another machine") { detail(.codex, codexRun) },
         Gallery.Entry("cockpit-agents-terminal", "Codex waiting for an answer in its own terminal") { detail(.codex, codexTerminal) },
         Gallery.Entry("cockpit-agents-permission-claude", "Claude Code permission by touch, with an always rule") { prompt(.claude, claudeAsk) },
         Gallery.Entry("cockpit-agents-permission-codex", "Codex permission: allow or deny within its window, no always") { prompt(.codex, codexAsk) },
         Gallery.Entry("cockpit-agents-question", "Claude Code question by touch") { prompt(.claude, claudeQuestion) },
+        Gallery.Entry("cockpit-agents-opencode", "OpenCode session reported by its plugin: watch, approve and answer") { detail(.openCode, openCodeRun) },
+        Gallery.Entry("cockpit-agents-permission-opencode", "OpenCode permission by touch, with the pattern it offers to remember") { prompt(.openCode, openCodeAsk) },
     ]
 }
