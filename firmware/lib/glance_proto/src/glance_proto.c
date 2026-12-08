@@ -193,4 +193,62 @@ void gp_write_info(const gp_info_t *in, uint8_t *o) {
     o[25] = 0;
     gp_wr32(o + 26, in->uptime_ms);
     gp_wr32(o + 30, in->free_heap);
+    gp_wr32(o + 34, in->max_baud);
+}
+
+/* ---- line speed ---------------------------------------------------------- */
+
+static const uint32_t gp_rates[] = {GP_DEFAULT_BAUD, 1500000u, 2000000u};
+
+bool gp_speed_supported(const gp_speed_t *s, uint32_t baud) {
+    for (size_t i = 0; i < sizeof gp_rates / sizeof gp_rates[0]; i++)
+        if (gp_rates[i] == baud && baud <= s->max_baud) return true;
+    return baud == GP_DEFAULT_BAUD;
+}
+
+void gp_speed_init(gp_speed_t *s, uint32_t max_baud) {
+    memset(s, 0, sizeof *s);
+    s->max_baud = max_baud < GP_DEFAULT_BAUD ? GP_DEFAULT_BAUD : max_baud;
+    s->baud = GP_DEFAULT_BAUD;
+}
+
+uint8_t gp_speed_request(gp_speed_t *s, uint32_t baud) {
+    if (!gp_speed_supported(s, baud)) return GP_SPEED_UNSUPPORTED;
+    s->pending = baud;
+    return GP_SPEED_OK;
+}
+
+uint32_t gp_speed_take_switch(gp_speed_t *s, uint32_t now_ms) {
+    uint32_t to = s->pending;
+    if (!to) return 0;
+    s->pending = 0;
+    s->baud = to;
+    s->switched_ms = now_ms;
+    s->last_valid_ms = now_ms;
+    s->on_probation = to != GP_DEFAULT_BAUD;
+    return to;
+}
+
+void gp_speed_valid_packet(gp_speed_t *s, uint32_t now_ms) {
+    s->last_valid_ms = now_ms;
+    s->on_probation = false;
+}
+
+uint32_t gp_speed_bye(gp_speed_t *s) {
+    s->pending = 0;
+    s->on_probation = false;
+    if (s->baud == GP_DEFAULT_BAUD) return 0;
+    s->baud = GP_DEFAULT_BAUD;
+    return GP_DEFAULT_BAUD;
+}
+
+uint32_t gp_speed_poll(gp_speed_t *s, uint32_t now_ms) {
+    if (s->baud == GP_DEFAULT_BAUD) return 0;
+    uint32_t limit = s->on_probation ? GP_SPEED_PROBATION_MS : GP_SPEED_SILENCE_MS;
+    uint32_t since = s->on_probation ? now_ms - s->switched_ms : now_ms - s->last_valid_ms;
+    if (since < limit) return 0;
+    s->baud = GP_DEFAULT_BAUD;
+    s->pending = 0;
+    s->on_probation = false;
+    return GP_DEFAULT_BAUD;
 }

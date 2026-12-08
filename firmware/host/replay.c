@@ -212,6 +212,52 @@ static int selftest(void) {
         CHECK(dev.cursor == 0);
     }
 
+    /* Line speed: accepted rates, probation, silence, BYE. */
+    {
+        gp_speed_t sp;
+        gp_speed_init(&sp, 2000000);
+        CHECK(sp.baud == GP_DEFAULT_BAUD && gp_speed_poll(&sp, 100000) == 0);
+        CHECK(gp_speed_request(&sp, 3000000) == GP_SPEED_UNSUPPORTED && sp.pending == 0);
+        CHECK(gp_speed_request(&sp, 1234567) == GP_SPEED_UNSUPPORTED);
+        CHECK(gp_speed_take_switch(&sp, 0) == 0);
+        /* Switch, then nothing arrives: back to the default after probation. */
+        CHECK(gp_speed_request(&sp, 2000000) == GP_SPEED_OK);
+        CHECK(gp_speed_take_switch(&sp, 1000) == 2000000 && sp.baud == 2000000 && sp.on_probation);
+        CHECK(gp_speed_poll(&sp, 1000 + GP_SPEED_PROBATION_MS - 1) == 0);
+        CHECK(gp_speed_poll(&sp, 1000 + GP_SPEED_PROBATION_MS) == GP_DEFAULT_BAUD && sp.baud == GP_DEFAULT_BAUD);
+        CHECK(gp_speed_poll(&sp, 99999) == 0);
+        /* Switch, a packet arrives: kept while packets keep coming. */
+        CHECK(gp_speed_request(&sp, 1500000) == GP_SPEED_OK);
+        CHECK(gp_speed_take_switch(&sp, 5000) == 1500000);
+        gp_speed_valid_packet(&sp, 5100);
+        CHECK(!sp.on_probation);
+        for (uint32_t t = 5100; t < 20000; t += 1000) {
+            gp_speed_valid_packet(&sp, t);
+            CHECK(gp_speed_poll(&sp, t + 999) == 0);
+        }
+        /* Then silence: back to the default. */
+        CHECK(gp_speed_poll(&sp, 19100 + GP_SPEED_SILENCE_MS - 1) == 0);
+        CHECK(gp_speed_poll(&sp, 19100 + GP_SPEED_SILENCE_MS) == GP_DEFAULT_BAUD);
+        /* BYE at a fast rate switches back at once; at the default it is a no-op. */
+        CHECK(gp_speed_request(&sp, 2000000) == GP_SPEED_OK && gp_speed_take_switch(&sp, 30000) == 2000000);
+        CHECK(gp_speed_bye(&sp) == GP_DEFAULT_BAUD && sp.baud == GP_DEFAULT_BAUD && gp_speed_bye(&sp) == 0);
+        /* The default is always accepted, also without a faster rate on offer;
+         * the millisecond clock may wrap. */
+        gp_speed_init(&sp, 0);
+        CHECK(gp_speed_request(&sp, 2000000) == GP_SPEED_UNSUPPORTED);
+        CHECK(gp_speed_request(&sp, GP_DEFAULT_BAUD) == GP_SPEED_OK);
+        gp_speed_init(&sp, 2000000);
+        CHECK(gp_speed_request(&sp, 2000000) == GP_SPEED_OK && gp_speed_take_switch(&sp, 0xFFFFFF00u) == 2000000);
+        CHECK(gp_speed_poll(&sp, 0x100) == 0);
+        CHECK(gp_speed_poll(&sp, 0xFFFFFF00u + GP_SPEED_PROBATION_MS) == GP_DEFAULT_BAUD);
+        /* INFO carries max_baud at offset 34. */
+        gp_info_t info = {0};
+        uint8_t raw[GP_INFO_SIZE];
+        info.max_baud = 2000000;
+        gp_write_info(&info, raw);
+        CHECK(GP_INFO_SIZE == 38 && gp_rd32(raw + 34) == 2000000);
+    }
+
     if (failures) {
         fprintf(stderr, "selftest: %d failures\n", failures);
         return 1;
