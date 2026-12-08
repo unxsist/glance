@@ -25,6 +25,7 @@ Costs below are from `glance-sim cost` (a full repaint, Neon; the other themes a
 | Radar | `radar` | tap a blip: read it out; tap elsewhere: next contact | 35 KB | 21 KB/s at 8 fps |
 | Pulse | `pulse` | none | 20 KB | 5.2 KB/s at 12 fps |
 | Plan limits | `limits` | tap: percent used or percent left (remembered) | 37 KB | 0.7 KB/s at 1 fps |
+| Pet | `pet` | tap while an agent waits: its request, with Allow and Deny; tap at other times: a salute and the counts; hold: its card | 36 KB (39 KB while it needs you) | idle 1.4 KB/s, working 4.5, three agents 14, waving 13, at 8 fps; asleep 1.9 at 2 fps |
 
 ## Clock
 
@@ -112,6 +113,39 @@ Where the numbers come from, and how to turn them on, is in [agents.md](agents.m
 
 ![Nothing reported yet](img/screens/limits-empty.png)
 
+## Pet (invented)
+
+![A day with the pet](img/screens/pet-day.gif)
+
+A small armoured character that is the face of your agents. What it does is what they do:
+
+![Idle](img/screens/pet.png) ![Three agents at work](img/screens/pet-busy-many.png)
+
+- **Idle**: arms crossed, a look left and right, a blink now and then.
+- **Working**: it taps on a tablet, faster with two agents; with three or more it works three floating panels at once.
+- **Needs you**: the page turns amber and it stares at you, taps its wrist and points at the line below. After thirty seconds it knocks on the glass, three times, and the panel flashes with each knock. After two minutes it waves with both arms first.
+- **Done**: two jumps and a salute, for eight seconds.
+- **Trouble**: it reels when a run fails and puts a hand to its visor; it sways for as long as a session retries.
+- **Asleep**: in the night hours of the configuration, after ten quiet minutes, and while there are no sessions at all. An agent that starts wakes it.
+
+![It knocks](img/screens/pet-attention-knock.png) ![One tap: the request](img/screens/pet-request.png)
+
+While an agent waits, one tap anywhere on the page opens its request with Allow and Deny, on this page; the answer brings you back to the pet, which thanks you. With several waiting, the one that waits longest comes first. A request that only the agent's own terminal can answer opens the session instead.
+
+The line under the pet says in words what the agents do: `claude is editing Engine.swift`, `waiting on you: codex wants to run command: rm -rf build`, `codex failed: docker build exited with code 1`, `quiet since 12:25. last: Webhook retries on the job queue`. The three counters are how many need you, how many run, and how many runs ended well today (from midnight; subagents are not counted). A tap on the running counter opens the session that leads.
+
+![Done](img/screens/pet-celebrate.png) ![A failed run](img/screens/pet-dizzy.png)
+
+A tap when nothing waits earns a salute and the counts in one line. Hold a finger on it for its card:
+
+![Asleep](img/screens/pet-sleep.png) ![Its card](img/screens/pet-card.png)
+
+Its name and unit number come from a hash of the computer's name (the name itself is not shown), so your pet is the same one tomorrow and another one on another computer. It grows a level with the tokens your agents write: level 2 at 100K, 3 at 300K, 4 at 600K, each level 100K further than the one before. The bar under its boots is the way to the next level. Tokens, answered requests and today's count are remembered in the page settings (`pet.fed`, `pet.answered`, `pet.done`, `pet.day`).
+
+The page is not on a board by default: add `pet` to the board's pages. The character is painted art (`art/jobs/pet.prompt`, 24 poses), tinted by the theme like every other picture; the code only picks a pose and moves it a few pixels, at eight looks a second, and a look that changes nothing costs nothing on the link.
+
+Why: a list of sessions has to be read; a figure that stares at you and knocks on the glass does not.
+
 ## Deck and Now playing
 
 Two pages that act on the computer rather than only show things. They live in `app/Sources/GlanceScreens/Desk/` and are registered in `DeskScreens.swift`; both are in the default page set, after the cockpit pages.
@@ -154,4 +188,5 @@ The track, artist and album, the artwork, elapsed and remaining time on an LCD, 
 - `ExtrasServices.settings` (`PageSettings`) is where the clock face, timer length and count, and media look are remembered. It defaults to `UserDefaults` (`glance.page.*`); replace it before building pages to store them elsewhere.
 - `ExtrasServices.defaultMediaDirectory` is used when `ScreenEnvironment.mediaDirectory` is nil.
 - `extraDefaultPages`: clock, radar, burn, vitals, pulse.
+- `PetServices.night` is the window in which the pet sleeps, in minutes after local midnight; the engine sets it from `night` in the configuration. `PetServices.hostName` replaces the computer name its identity is derived from.
 - `deskDefaultPages`: deck, playing. Their host access goes through `DeskServices.shared` (platform, command runner, HTTP, now-playing monitor, deck file, approvals); replace it before the engine builds pages to point them elsewhere. `ScreenEnvironment.showPage` lets a page switch pages on its own or another board (set by the engine).
