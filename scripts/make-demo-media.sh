@@ -3,14 +3,20 @@
 # what the renderer draws (glance-sim and glanced), composited into the painted
 # board bezel (app/Support/bezel.png) so it looks like the device.
 #
-#   scripts/make-demo-media.sh            build, then render everything
+#   scripts/make-demo-media.sh            build, then render everything (about 10 minutes)
 #   SKIP_BUILD=1 scripts/make-demo-media.sh
+#   SKIP_SHOWCASE=1 scripts/make-demo-media.sh   only the simulator stills, not the filmed media
 #   KEEP_WORK=1  scripts/make-demo-media.sh   keep the intermediate frames
 #
 # Needs: swift (Linux or macOS), ImageMagick 7 (`magick`), ffmpeg with libwebp,
-# python3 (for the example widget). Writes:
-#   docs/img/readme/   hero.gif, wall.png, the feature stills, social.png
-#   docs/site/media/   bezel, 1x screens and animated 1x loops for the website
+# libx264 and libvpx, python3, uv (Pillow for the compositing), and for the
+# filmed media bubblewrap (Linux) for the widget sandbox and deno, node or bun
+# for the TypeScript widget. Writes:
+#   docs/img/readme/   hero.gif (three boards as a wall, filmed from glanced),
+#                      feature-*.png|gif (scripts/media/showcase.sh), the
+#                      stills (cockpit, desk, widgets, themes, wall), social.jpg
+#   docs/site/media/   bezel, 1x screens, animated 1x loops and the filmed
+#                      MP4/WebM clips for the website
 #
 # Pixel art is only ever scaled by whole factors with nearest neighbour: the
 # screen is 320x240 and sits in the bezel at exactly 2x (bezel.json), or at 1x
@@ -32,6 +38,11 @@ done
 if [ -z "${SKIP_BUILD:-}" ]; then
   [ -f ~/.local/share/swiftly/env.sh ] && source ~/.local/share/swiftly/env.sh
   (cd "$root/app" && swift build --scratch-path "$scratch" --product glance-sim && swift build --scratch-path "$scratch" --product glanced)
+  if [ -z "${SKIP_SHOWCASE:-}" ]; then
+    # The filmed media need engines that keep up with paced links: release builds.
+    (cd "$root/app" && for p in glanced glancectl glance-sim; do swift build -c release --scratch-path "$scratch" --product $p; done \
+      && swift build --scratch-path "$scratch" --product glance-proto)
+  fi
 fi
 bin="$root/app/$scratch/debug"
 sim="$bin/glance-sim"
@@ -154,90 +165,6 @@ grid "$readme/wall.png" 4 0 \
   "$(lil burn)" "$(lil agent-canvas)" "$(lil matrix)" "$(lil vitals matrix)" \
   "$(lil launch)" "$(lil agent-feed-progress)" "$(lil focus-running)" "$(lil clock-orbital)"
 
-# --- Backdrop ------------------------------------------------------------------
-# The painted desk scene without a device (docs/site/media/desk.jpg, made with
-# GPT image), cropped around its middle, for the hero and the social card.
-desk="$site/desk.jpg"
-backdrop() {  # w h out
-  if [ -f "$desk" ]; then
-    magick "$desk" -resize "$1x$2^" -gravity center -extent "$1x$2" "$3"
-  else
-    magick -size "$1x$2" radial-gradient:'#16202a'-'#06080b' "$3"
-  fi
-}
-
-# --- Hero animation ------------------------------------------------------------
-# id:fps:seconds:warmup. fps is the page's own frame rate (framesPerSecond),
-# so motion is shown at the speed the board would show it.
-sequence=(
-  cockpit:8:3.2:0
-  cockpit-permission:6:2.4:0
-  radar:8:3.4:0
-  pulse:12:3.2:3
-  agent-feed-question:4:2.4:0
-  matrix:10:2.4:5
-  clock-orbital:4:2.2:0
-  life:6:3.0:12
-  agent-canvas-pixels:2:2.2:0
-)
-echo "hero frames"
-F="$work/f"; n=0
-frame_out() { printf "%s/%05d.png" "$F" "$n"; }
-prev=""
-for item in "${sequence[@]}"; do
-  IFS=: read -r id pfps secs warm <<<"$item"
-  dir="$work/seq/$id"
-  total=$(python3 -c "print($secs + $warm + 1)")
-  "$sim" frames "$id" --fps "$pfps" --seconds "$total" --scale 1 --attention $attention --out "$dir" >/dev/null
-  count=$(python3 -c "print(round($secs * $fps))")
-  first="$dir/$(python3 -c "import math; print('%04d' % math.floor($warm * $pfps))").png"
-  # Page change: the deck's ease-out slide (Deck.transitionTime 0.22 s).
-  if [ -n "$prev" ]; then
-    for k in 1 2 3 4; do
-      shift=$(python3 -c "p=$k/4.4; print(int(320*(1-(1-p)*(1-p))))")
-      magick -size 320x240 xc:black "$prev" -geometry -$shift+0 -composite "$first" -geometry +$((320 - shift))+0 -composite "$(frame_out)"
-      n=$((n + 1))
-    done
-  fi
-  for ((k = 0; k < count; k++)); do
-    idx=$(python3 -c "import math; print('%04d' % math.floor(($warm + $k / $fps) * $pfps + 1e-6))")
-    cp "$dir/$idx.png" "$(frame_out)"
-    prev="$dir/$idx.png"
-    n=$((n + 1))
-  done
-done
-echo "  $n frames"
-
-# 1x loop for the website (it draws the bezel itself and scales the screen
-# with image-rendering: pixelated).
-ffmpeg -v error -y -framerate $fps -i "$F/%05d.png" -c:v libwebp_anim -lossless 1 -loop 0 "$site/hero-loop.webp"
-
-# README hero: the board on the painted desk, every frame. The backdrop and
-# bezel do not move, so the GIF stores them once and then only the screen.
-hw=1360; hh=760
-bx=$(( (hw - 958) / 2 )); by=$(( (hh - 570) / 2 ))
-backdrop $hw $hh "$work/hero-bg.png"
-magick "$bezel" -background black -shadow 70x22+0+0 +repage "$work/hero-shadow.png"
-pad=$(( ($(magick identify -format %w "$work/hero-shadow.png") - 958) / 2 ))
-magick "$work/hero-bg.png" "$work/hero-shadow.png" -geometry +$((bx - pad))+$((by - pad + 22)) -composite "$work/hero-under.png"
-hx=$((bx + sx)); hy=$((by + sy))
-mkdir -p "$work/h"
-export work hx hy bx by bezel
-hero_frame() {
-  magick "$work/hero-under.png" \( "$1" -filter point -resize 200% \) -geometry +$hx+$hy -composite \
-    "$bezel" -geometry +$bx+$by -composite "$work/h/$(basename "$1")"
-}
-export -f hero_frame
-ls "$F"/*.png | xargs -P "$(nproc)" -I{} bash -c 'hero_frame {}'
-ffmpeg -v error -y -framerate $fps -i "$work/h/%05d.png" -vf \
-  "split[a][b];[a]palettegen=max_colors=256:stats_mode=full[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle" \
-  -loop 0 "$readme/hero.gif"
-
-# Social preview (GitHub: Settings, Social preview; 1280x640).
-backdrop 1280 640 "$work/social-bg.png"
-magick "$work/social-bg.png" \( "$B/cockpit-neon-s.png" -resize 50% \) -gravity center -geometry +0+0 -composite \
-  -quality 88 "$readme/social.jpg"
-
 # --- Website -------------------------------------------------------------------
 echo "site"
 magick "$bezel" -quality 90 -define webp:alpha-quality=100 "$site/bezel.webp"
@@ -300,3 +227,9 @@ for f in "$site"/screens/*.png; do optimise "$f"; done
 echo
 du -h "$readme"/* "$site"/*.webp "$site"/*.jpg 2>/dev/null | sort -k2
 du -sh "$site/screens"
+
+if [ -z "${SKIP_SHOWCASE:-}" ]; then
+  echo
+  echo "showcase (filmed from the engine)"
+  GLANCE_RELEASE_BIN="$root/app/$scratch/release" GLANCE_DEBUG_BIN="$bin" "$root/scripts/media/showcase.sh"
+fi

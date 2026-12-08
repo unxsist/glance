@@ -1,0 +1,11 @@
+$imagegen
+
+Paint the images below with GPT image and save each as a PNG in the current folder, with exactly the file name given. Skip any file that already exists (this job may be relaunched after a usage limit). Do not write any other files. These are FULL COLOUR scenes for the project's README and website (not UI parts): no text, no letters, no numbers, no logos, no brand names, no recognisable real people or real places, no watermarks.
+
+Shared look: premium cyberpunk, painted rather than photographed, rich but calm, the finish of a high-end game's key art. Deep blue-black shadows, cyan and magenta neon as the only strong colours, with a little warm amber. No film grain, no noise, no lens dirt.
+
+Items:
+
+1. city_pan.png (1536x1024, opaque): a wide painted scene of a rain-wet cyberpunk city street at night, seen from a low pedestrian viewpoint looking down the street: tall buildings on both sides covered in glowing signs made only of abstract shapes and light bars (no readable characters), puddles that reflect cyan and magenta light, steam rising from a grate, a parked futuristic car with glowing tail lights, overhead cables and a distant elevated train crossing a bridge. Lots of medium-sized detail spread over the WHOLE frame (this image will be filmed with a slow camera pan and zoom, so every region must be interesting), strong colour contrast, sharp edges.
+
+2. desk_wide.png (1536x640, opaque): a cinematic, moody backdrop for a product shot of several small screens standing side by side: the surface of a dark matte desk at night, seen slightly from above, with an empty, calm, dark middle band across the whole width where the screens will be placed later (nothing in the middle). Cyan light from the far left, magenta light from the far right, softly reflected on the desk surface; at the very left edge a blurred corner of a mechanical keyboard, at the very right edge a blurred corner of a laptop, both deep in soft focus with gentle bokeh. Mostly dark; the middle 70 percent of the width is nearly empty dark desk.
