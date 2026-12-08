@@ -135,7 +135,7 @@ private func printWall(_ r: JSONValue) {
         let place = "row \((b["row"]?.int ?? 0) + 1) col \((b["column"]?.int ?? 0) + 1)"
         let flags = [b["flipped"]?.bool == true ? "flipped" : nil, b["pinned"]?.bool == true ? "pinned" : nil].compactMap { $0 }
         let name = b["name"]?.string ?? ""
-        let pad = String(repeating: " ", count: max(1, 10 - name.count))
+        let pad = String(repeating: " ", count: max(1, 14 - name.count))
         print("  \(name)\(pad)\(place)  \(b["role"]?.string ?? "")\(b["page"]?.string.map { " (\($0))" } ?? "")\(flags.isEmpty ? "" : "  " + flags.joined(separator: ", "))")
     }
     if let s = w["sync"], (s["frames"]?.int ?? 0) > 0 {

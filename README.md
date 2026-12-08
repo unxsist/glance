@@ -70,6 +70,8 @@ The **Mac app** lives in the menu bar and opens a studio window: every board, re
 
 The **browser studio** is the same thing served by the engine itself, on any machine, phone included. `glanced demo` starts it with two virtual boards and sample agents, so you can try all of Glance with no board and no Mac. [docs/web-studio.md](docs/web-studio.md)
 
+**A wall of boards**: put two to four boards side by side, tap them in order, and one clock, pulse monitor, rain or video runs across all of them, lined up across the bezels; a permission request takes a free board while the rest carry on (`glanced demo --wall`). [docs/wall.md](docs/wall.md)
+
 <details>
 <summary>The whole range</summary>
 

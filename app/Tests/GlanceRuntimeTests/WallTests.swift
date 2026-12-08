@@ -183,13 +183,13 @@ final class WallEngineTests: XCTestCase {
     }
 
     func testASlowLinkKeepsTheWallInStep() throws {
-        // The first board on a quarter of the others' line speed.
+        // The first board at the base line rate, the others at 2 Mbaud.
         let made = Locked(0)
         let (e, ids) = wall(3, sync: .barrier) { o in
             o.virtualLineRate = { _ in
                 var n = 0
                 made.mutate { $0 += 1; n = $0 }
-                return n == 1 ? 230_400 : 921_600
+                return n == 1 ? 921_600 : 2_000_000
             }
         }
         // Rain falls on every board, so every link has work each frame.
@@ -210,7 +210,7 @@ final class WallEngineTests: XCTestCase {
         XCTAssertGreaterThan(a.frames, 5)
         XCTAssertLessThan(a.skewMedian, s.skewMedian, "aligned \(a.skewMedian) ms, barrier \(s.skewMedian) ms")
         print("wall sync, aligned: \(a)")
-        print("wall sync, barrier, one link at 230400: \(s) ids \(ids) rates \(ids.map { id in e.sync { (e.controllers[id]?.link?.transport as? PacedTransport)?.bitsPerSecond } as Any }) cap \(ids.map { e.board($0)?.link.capacityFPS as Any })")
+        print("wall sync, barrier, one link at 921600, two at 2M: \(s) ids \(ids) rates \(ids.map { id in e.sync { (e.controllers[id]?.link?.transport as? PacedTransport)?.bitsPerSecond } as Any }) cap \(ids.map { e.board($0)?.link.capacityFPS as Any })")
     }
 
     func testSwipesMoveTheWholeWall() throws {

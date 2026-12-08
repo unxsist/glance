@@ -2,7 +2,8 @@ import Foundation
 
 extension GlanceEngine {
     /// Line rate the demo's virtual boards are paced at, so the wall shows
-    /// the real links' limits (a serial line at 921600 baud).
+    /// the real links' limits (a serial line at 921600 baud, the rate every
+    /// board starts at; boards that switch to 2 Mbaud do better).
     public static let demoLineRate = 921_600
 
     /// `glanced demo --wall`: the virtual boards as one wall (a row of up

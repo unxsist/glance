@@ -9,9 +9,10 @@ import GlanceCore
 /// Bytes from the board pass straight through (they are a few bytes an ACK).
 public final class PacedTransport: BaudSwitchable, @unchecked Sendable {
     public let inner: ByteTransport
-    /// Bits per second on the modelled line. Changing the line rate through
-    /// `setBaudRate` scales it.
-    public private(set) var bitsPerSecond: Double
+    /// Bits per second on the modelled line. It stays put when the session
+    /// switches speed (the switch still reaches the board): this models a
+    /// board whose link carries this much, whatever was negotiated.
+    public let bitsPerSecond: Double
     private let queue = DispatchQueue(label: "glance.paced")
     private let lock = NSLock()
     private var busyUntil = DispatchTime.now()
@@ -46,9 +47,6 @@ public final class PacedTransport: BaudSwitchable, @unchecked Sendable {
     public var baudRate: Int { (inner as? BaudSwitchable)?.baudRate ?? Int(bitsPerSecond) }
 
     public func setBaudRate(_ rate: Int) throws {
-        guard let switchable = inner as? BaudSwitchable else { return }
-        let old = switchable.baudRate
-        try switchable.setBaudRate(rate)
-        if old > 0 { lock.withLock { bitsPerSecond *= Double(rate) / Double(old) } }
+        try (inner as? BaudSwitchable)?.setBaudRate(rate)
     }
 }
