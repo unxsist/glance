@@ -8,7 +8,7 @@ import GlanceCore
 ///          body: raw pixels, row by row. Shows the frame on the canvas page
 ///          (switching to it with focus=1). Replies {"visible", "linkFPS",
 ///          "frames"}: a client pauses while not visible and need not send
-///          faster than linkFPS.
+///          faster than linkFPS, the frames per second the link can carry.
 ///   GET    /v1/boards/{board}/video      the same status, without a frame
 ///   DELETE /v1/boards/{board}/video      stop: the canvas shows its drawing again
 ///   GET    /v1/boards/{board}/screenshot?from=board

@@ -59,8 +59,8 @@ public protocol ControlHubLink: ControlHub {
     /// What the board's panel holds now, as received over the link (JPEG
     /// artefacts included); nil when that is not known (a real board).
     func boardPixels(_ board: String) -> Bitmap?
-    /// Frames per second the link delivered to the board lately; nil when
-    /// the board is not connected.
+    /// Frames per second the board's link could carry for frames like the
+    /// recent ones; nil when not measured or not connected.
     func linkFramesPerSecond(_ board: String) -> Double?
 }
 

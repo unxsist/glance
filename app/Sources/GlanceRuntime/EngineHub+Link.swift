@@ -9,13 +9,14 @@ extension EngineHub: ControlHubLink {
         engine?.virtualBoard(board)?.snapshot()
     }
 
+    /// What the link could carry (`BoardSession.capacityFPS`).
     func linkFramesPerSecond(_ board: String) -> Double? {
         // Snapshots are not free; a video client asks every frame.
         let now = ProcessInfo.processInfo.systemUptime
         if let hit = LinkRateCache.shared.get(board, now: now) { return hit }
         guard let engine else { return nil }
         let snapshot = engine.boards.first { $0.id == board }
-        let fps = snapshot.flatMap { $0.status == .live ? $0.link.framesPerSecond : nil }
+        let fps = snapshot.flatMap { $0.status == .live ? $0.link.capacityFPS : nil }
         LinkRateCache.shared.set(board, fps, now: now)
         return fps
     }

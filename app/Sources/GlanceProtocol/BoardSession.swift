@@ -126,6 +126,16 @@ public final class BoardSession {
     private var connectingSince = 0.0
     /// The line rate both ends agreed on.
     public private(set) var lineRate = Wire.baudRate
+    /// Recent frame size (bytes, not counting refinements), smoothed.
+    private var frameBytes: Double?
+
+    /// Frames per second the link could carry for frames like the recent
+    /// ones, from the measured delivery rate; nil until measured. A source
+    /// of moving pictures need not produce frames faster than this.
+    public var capacityFPS: Double? {
+        guard let rate = encoder.linkRate, let size = frameBytes, size > 0 else { return nil }
+        return rate / size
+    }
 
     /// - Parameters:
     ///   - queue: serial queue for transport callbacks and the timer; nil to
@@ -442,6 +452,10 @@ public final class BoardSession {
             frame = encoder.refinementFrame(seq: nextSeq, time: now)
         }
         guard let frame else { return }
+        if !frame.isRefinement {
+            let n = Double(frame.bytes.count)
+            frameBytes = frameBytes.map { $0 * 0.7 + n * 0.3 } ?? n
+        }
         seq = nextSeq
         needsFull = false
         if wasFull { stats.fullFrames += 1 }

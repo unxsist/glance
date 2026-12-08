@@ -12,9 +12,10 @@ import Darwin
 // the control API. ffmpeg decodes and scales; frames go up as raw RGB.
 //
 // Pacing: frames are due at their video time on the wall clock; when the
-// upload falls behind, late frames are skipped. The server reports the frame
-// rate the board's link delivered lately, and frames are not sent faster than
-// that (plus a margin), since the session would only drop the extra ones.
+// upload falls behind, late frames are skipped. The server reports how many
+// frames per second the board's link can carry (measured delivery rate over
+// recent frame size), and frames are not sent faster than that, since the
+// session would only drop the extra ones.
 // The encoder itself trades JPEG quality for frame rate. When the canvas page
 // is not on screen (someone swiped away), playback pauses and resumes where
 // it was once the page is back.
@@ -103,9 +104,9 @@ func playVideo() {
             skipped += 1  // behind: drop this one
             continue
         }
-        // No point sending faster than the link delivers (with a margin so
-        // the rate can climb back).
-        if let linkFPS, linkFPS > 0.5, sent > 0, pts < nextCapture, now - lastSent < 1 / max(2, linkFPS * 1.25 + 1) {
+        // No point sending faster than the link can carry: the session would
+        // only drop the extra frames.
+        if let linkFPS, linkFPS > 0.5, sent > 0, pts < nextCapture, now - lastSent < 0.9 / linkFPS {
             skipped += 1
             continue
         }

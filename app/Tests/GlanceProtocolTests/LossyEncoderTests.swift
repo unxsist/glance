@@ -287,3 +287,72 @@ final class LossyEncoderTests: XCTestCase {
         }
     }
 }
+
+/// A link with a line rate: bytes reach the board only after their transfer
+/// time on the fake clock.
+final class TimedTransport: ByteTransport {
+    var onReceive: ((Data) -> Void)?
+    var onClose: ((Error?) -> Void)?
+    let inner: VirtualBoardTransport
+    let clock: FakeClock
+    let bytesPerSecond: Double
+    private var queue: [(due: Double, data: Data)] = []
+    private var busyUntil = 0.0
+
+    init(_ inner: VirtualBoardTransport, clock: FakeClock, bytesPerSecond: Double = Double(Wire.bytesPerSecond)) {
+        self.inner = inner
+        self.clock = clock
+        self.bytesPerSecond = bytesPerSecond
+        inner.onReceive = { [weak self] in self?.onReceive?($0) }
+    }
+
+    func write(_ data: Data) {
+        busyUntil = max(busyUntil, clock.now) + Double(data.count) / bytesPerSecond
+        queue.append((busyUntil, data))
+    }
+
+    func pump() {
+        while let first = queue.first, first.due <= clock.now {
+            queue.removeFirst()
+            inner.write(first.data)
+        }
+        inner.pump()
+    }
+
+    func close() { inner.close() }
+}
+
+final class PacingSessionTests: XCTestCase {
+    /// The session measures what the link carries, so a video source can
+    /// be told how many frames per second are worth sending.
+    func testCapacityFollowsTheLink() {
+        for (rate, expected) in [(92_160.0, 1.0), (46_080.0, 0.5)] {
+            let clock = FakeClock()
+            let board = VirtualBoard(uid: [7, 7, 7, 7, 7, 7], clock: { clock.now })
+            let link = TimedTransport(board.makeTransport(), clock: clock, bytesPerSecond: rate)
+            let session = BoardSession(transport: link, clock: { clock.now })
+            var i = 0
+            session.nextFrame = { _ in
+                i += 1
+                let p = Photo.make(seed: UInt64(i), shift: Double(i) * 5)
+                p.photoRegions = [Rect(0, 0, 320, 240)]
+                return p
+            }
+            XCTAssertNil(session.capacityFPS)
+            session.start()
+            for _ in 0..<400 {
+                link.pump()
+                session.tick()
+                board.tick()
+                link.pump()
+                clock.advance(0.01)
+            }
+            let fps = try! XCTUnwrap(session.capacityFPS)
+            // About rate / frame size: ~10 fps at 921600 for these frames.
+            XCTAssertGreaterThan(fps, 3 * expected, "\(rate)")
+            XCTAssertLessThan(fps, 20 * expected, "\(rate)")
+            XCTAssertEqual(board.stats.badDraws, 0)
+            print("capacity at \(Int(rate)) B/s: \(fps) frames/s, quality \(session.encoder.lossy.quality)")
+        }
+    }
+}

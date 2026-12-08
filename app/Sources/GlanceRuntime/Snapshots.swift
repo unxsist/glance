@@ -53,6 +53,9 @@ public struct LinkStatistics: Equatable, Sendable {
     public var framesPerSecond = 0.0
     /// Bytes per second sent over the last few seconds.
     public var bytesPerSecond = 0.0
+    /// Frames per second the link could carry for frames like the recent
+    /// ones (measured delivery rate over frame size); nil until measured.
+    public var capacityFPS: Double?
     public init() {}
 }
 
