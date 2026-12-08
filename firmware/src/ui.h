@@ -1,5 +1,5 @@
 // The firmware's own screens: boot splash, idle clock / "waiting for
-// Glance", diagnostics, touch test and on-device touch calibration. Short
+// Glance" (with the Wi-Fi state once set up), network, diagnostics, touch test and on-device touch calibration. Short
 // presses of BOOT step through the idle pages.
 #pragma once
 
@@ -12,3 +12,8 @@ void ui_idle_enter();       // draw the current idle page from scratch
 void ui_idle_tick();        // call every loop while idle
 void ui_idle_next_page();   // BOOT short press
 void ui_idle_touch(const TouchReport &r);
+// BOOT long press while idle: true when the page used it (the network page
+// forgets the network), false to rotate as usual.
+bool ui_idle_long_press();
+// Wi-Fi state changed: redraw what shows it.
+void ui_net_changed();

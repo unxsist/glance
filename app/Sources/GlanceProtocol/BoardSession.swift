@@ -68,6 +68,9 @@ public final class BoardSession {
     public var onLight: ((UInt16) -> Void)?
     /// LOG packets and the plain-text boot log, one line per call.
     public var onLog: ((String) -> Void)?
+    /// Packets the session itself does not act on (NET_STATUS and other
+    /// extensions arrive as `.unknown`).
+    public var onOtherPacket: ((Packet) -> Void)?
     public var onStateChange: ((State) -> Void)?
     /// Unix time and timezone sent in the heartbeat.
     public var wallClock: () -> (unix: UInt32, tzMinutes: Int16) = {
@@ -380,7 +383,7 @@ public final class BoardSession {
             speedPhase = .verifying(baud: wanted, deadline: now + timing.speedVerifyTimeout, nextHello: now + timing.helloInterval / 2)
             sendHello()
         default:
-            break
+            onOtherPacket?(packet)
         }
     }
 

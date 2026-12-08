@@ -179,6 +179,7 @@ private struct BoardCard: View {
         switch board.kind {
         case .virtual: parts.append("virtual")
         case .serial(let path): parts.append(path.replacingOccurrences(of: "/dev/", with: ""))
+        case .wireless(let address): parts.append("wi-fi \(address)")
         }
         if board.status == .live {
             parts.append(String(format: "%.0f fps · %.1f KB/s", board.link.framesPerSecond, board.link.bytesPerSecond / 1024))

@@ -20,6 +20,8 @@ import Darwin
 //                                                   e.g. one end of a socat pty pair or a USB-serial loop
 //   glance-proto send PORT <packet...>              one-off packets for bring-up:
 //       config KEY VALUE | reboot | rotate 0|1 | backlight N | led R G B | cal AX BX CX AY BY CY | bye
+//   glance-proto wifi-board [options]               a stand-in board on Wi-Fi (docs/wireless.md)
+//   glance-proto crypto                             crypto line oracle for firmware/host/crosscheck.py
 
 var arguments = Array(CommandLine.arguments.dropFirst())
 
@@ -110,6 +112,12 @@ case "virtual":
     guard let path = arguments.first else { fail("usage: glance-proto virtual PORT") }
     Monitor.virtualBoard(port: path)
 
+case "wifi-board":
+    WifiBoardTool.run(&arguments)
+
+case "crypto":
+    CryptoOracle.run()
+
 case "send":
     guard arguments.count >= 2 else { fail("usage: glance-proto send PORT config KEY VALUE | reboot | rotate 0|1 | ...") }
     let path = arguments.removeFirst()
@@ -125,6 +133,8 @@ default:
       glance-proto monitor PORT [--seconds N] [--screen ID]
       glance-proto virtual PORT
       glance-proto send PORT config KEY VALUE | reboot | rotate 0|1 | backlight N | led R G B | cal AX BX CX AY BY CY | bye
+      glance-proto wifi-board [--help]           a stand-in board on Wi-Fi
+      glance-proto crypto                        crypto oracle for firmware/host/crosscheck.py
     config keys: \(ConfigKey.allCases.map { "\($0.rawValue)=\($0)" }.joined(separator: " "))
     """)
 }

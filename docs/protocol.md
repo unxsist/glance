@@ -1,5 +1,8 @@
 # Glance wire protocol, version 1
 
+The same packet stream also runs over Wi-Fi, inside an authenticated and
+encrypted TCP connection; [wireless.md](wireless.md) describes that layer.
+
 The Mac renders, the board displays. This document is the single source of
 truth for the bytes on the USB serial link between the Glance host (the Mac
 app, `GlanceProtocol` in Swift) and a board (the ESP32 firmware, whose decoder
@@ -71,7 +74,10 @@ COBS( type:u8 | payload:0..4096 bytes | crc:u16 big-endian ) 0x00
 | 0x09 | `CONFIG` | `key:u8 value:i32` (see 7). Persisted; most keys apply after `REBOOT`. |
 | 0x0A | `REBOOT` | optional `mode:u8`. Absent or 0: the device restarts after flushing its output. 1 (firmware 0.1.1+): a full chip reset through the RTC watchdog, which re-reads the boot pins: a host holding GPIO0 low (DTR asserted, RTS not) gets the ROM's download mode without timing the reset lines. |
 | 0x0B | `BYE` | none. The host is going away: the device shows its idle screen now, and goes back to 921600 baud if it was faster. |
-| 0x0C | `SPEED` | `baud:u32`. Firmware 0.2+: asks the device to switch line rates (see 9). |
+| 0x0C | `SPEED` | `baud:u32`. Firmware 0.2+: asks the device to switch line rates (see 9). Over Wi-Fi always answered with status 1. |
+| 0x0D | `NET_JOIN` | Firmware 0.3+, **USB only**: network name, password, pairing key, host port and address hints; answered with `NET_STATUS`. See [wireless.md](wireless.md#messages). |
+| 0x0E | `NET_FORGET` | Firmware 0.3+: forget the network and pairing key, Wi-Fi off; answered with an all-zero `NET_STATUS`. |
+| 0x0F | `NET_QUERY` | Firmware 0.3+: answered with `NET_STATUS`. |
 
 ### Device to host
 
@@ -84,6 +90,7 @@ COBS( type:u8 | payload:0..4096 bytes | crc:u16 big-endian ) 0x00
 | 0x85 | `LIGHT` | `level:u16` raw 12-bit ADC reading of the light sensor |
 | 0x86 | `LOG` | `level:u8` (0 info, 1 warning, 2 error), UTF-8 text |
 | 0x87 | `SPEED_REPLY` | `baud:u32 status:u8` (0 switching now, 1 rate not offered), the answer to `SPEED` (see 9) |
+| 0x88 | `NET_STATUS` | Firmware 0.3+: the Wi-Fi state (never the password), on request and on every change. See [wireless.md](wireless.md#messages). |
 
 `INFO` (34 bytes up to firmware 0.1, 38 from 0.2; hosts treat missing
 trailing fields as zero):
@@ -97,7 +104,7 @@ trailing fields as zero):
 | 9 | `touch:u8` | 0 none, 1 XPT2046 (resistive), 2 CST820 (capacitive), 255 virtual |
 | 10 | `uid:6 bytes` | the ESP32's factory MAC, stable per board |
 | 16 | `maxPayload:u16` | 4096 |
-| 18 | `flags:u8` | bit 0 `idle`: the screen does not show host content, repaint fully. bit 1 `boot`: first INFO since reset. bit 2 `timeSynced`. bit 3 `touchCalibrated` (a host calibration is stored). bit 4 `flipped` (rotated 180). |
+| 18 | `flags:u8` | bit 0 `idle`: the screen does not show host content, repaint fully. bit 1 `boot`: first INFO since reset. bit 2 `timeSynced`. bit 3 `touchCalibrated` (a host calibration is stored). bit 4 `flipped` (rotated 180). bit 5 `wireless` (firmware has Wi-Fi, 0.3+). bit 6 `wirelessConfigured` (a network and pairing key are stored). |
 | 19 | `encodings:u8` | bit per supported encoding id (bit 0 RAW565, bit 1 RLE565, bit 2 JPEG) |
 | 20 | `panelId:u32` | raw ID read from the panel (diagnostics) |
 | 24 | `resetReason:u8` | `esp_reset_reason()` |

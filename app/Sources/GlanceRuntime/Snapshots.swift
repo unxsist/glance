@@ -35,6 +35,8 @@ public enum BoardKind: Equatable, Sendable {
     case serial(path: String)
     /// A software board inside the engine.
     case virtual
+    /// A board on Wi-Fi (docs/wireless.md); `address` is where it connected from.
+    case wireless(address: String)
 }
 
 /// Link counters, for diagnostics.

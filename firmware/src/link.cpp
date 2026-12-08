@@ -10,11 +10,21 @@
 #include "display.h"
 #include "glance_jpeg.h"
 #include "glance_proto.h"
+#include "net.h"
 #include "settings.h"
 #include "touch.h"
+#include "ui.h"
 
-static gp_framer_t framer;
+static gp_framer_t framer;      // USB serial
+static gp_framer_t net_framer;  // the Wi-Fi link (net.cpp)
 static bool started = false;
+// A host counts as talking over USB while valid packets arrive on serial
+// (and it has not said BYE). Meanwhile the Wi-Fi link stays closed: a board
+// has one host at a time, and USB wins (docs/wireless.md).
+static const uint32_t kUsbActiveMs = 5000;
+static uint32_t usb_heard_ms = 0;
+static bool usb_heard = false;
+static bool forget_pending = false;
 static uint8_t tx[GP_MAX_ENCODED + 1];
 // Pixels are copied here before going to the panel: runs inside a packet can
 // start at odd addresses, and LovyanGFX reads them 16 bits at a time.
@@ -29,6 +39,7 @@ void link_open() {
     Serial.setTxBufferSize(1024);
     Serial.begin(LINK_BAUD);
     gp_framer_init(&framer);
+    gp_framer_init(&net_framer);
     gp_speed_init(&speed, LINK_MAX_BAUD);
 }
 
@@ -42,10 +53,15 @@ static void set_baud(uint32_t baud) {
 
 bool link_started() { return started; }
 
+// Output goes to the host that is talking: over Wi-Fi when that link is up
+// (it never is while a host talks over USB), else over serial.
 void link_send(uint8_t type, const uint8_t *payload, size_t len) {
     if (!started) return;
     size_t n = gp_encode_packet(type, payload, len, tx);
-    if (n) Serial.write(tx, n);
+    if (!n) return;
+    // The same COBS stream either way.
+    if (net_online() && net_send(tx, n)) return;
+    Serial.write(tx, n);
 }
 
 void link_log(uint8_t level, const char *fmt, ...) {
@@ -78,7 +94,8 @@ void link_send_info(uint8_t extra_flags) {
     info.touch = (uint8_t)touch_kind;
     esp_efuse_mac_get_default(info.uid);
     info.max_payload = GP_MAX_PAYLOAD;
-    uint8_t flags = extra_flags;
+    uint8_t flags = extra_flags | GP_INFO_WIRELESS;
+    if (net_configured()) flags |= GP_INFO_WIRELESS_CONFIGURED;
     if (dev.idle) flags |= GP_INFO_IDLE;
     if (dev.boot_flag) flags |= GP_INFO_BOOT;
     if (dev.time_synced) flags |= GP_INFO_TIME_SYNCED;
@@ -169,9 +186,17 @@ static void handle_draw(const gp_packet_t &p) {
 
 // ---- Dispatch ---------------------------------------------------------------
 
-static void handle(const gp_packet_t &p) {
+static void send_net_status() {
+    uint8_t st[GN_STATUS_MAX];
+    link_send(GP_NET_STATUS, st, net_status(st));
+}
+
+// `from_net`: the packet came over Wi-Fi. Everything behaves the same
+// either way except line speed (serial only) and NET_JOIN (USB only: the
+// network settings are changed by whoever holds the board).
+static void handle(const gp_packet_t &p, bool from_net) {
     dev.last_valid_ms = millis();
-    gp_speed_valid_packet(&speed, dev.last_valid_ms);
+    if (!from_net) gp_speed_valid_packet(&speed, dev.last_valid_ms);
     const uint8_t *b = p.payload;
     switch (p.type) {
     case GP_HELLO:
@@ -266,13 +291,21 @@ static void handle(const gp_packet_t &p) {
         break;
     case GP_BYE:
         app_enter_idle();
-        if (gp_speed_bye(&speed)) set_baud(GP_DEFAULT_BAUD);
+        if (!from_net) {
+            usb_heard = false;  // the USB host left: Wi-Fi may dial
+            if (gp_speed_bye(&speed)) set_baud(GP_DEFAULT_BAUD);
+        }
         break;
     case GP_SPEED: {
         if (p.len < GP_SPEED_SIZE) { dev.errors_since_ack++; break; }
         uint32_t baud = gp_rd32(b);
         uint8_t reply[GP_SPEED_REPLY_SIZE];
         gp_wr32(reply, baud);
+        if (from_net) {
+            reply[4] = GP_SPEED_UNSUPPORTED;
+            link_send(GP_SPEED_REPLY, reply, sizeof reply);
+            break;
+        }
         reply[4] = gp_speed_request(&speed, baud);
         link_send(GP_SPEED_REPLY, reply, sizeof reply);
         // The reply goes out at the old rate; then switch (set_baud flushes).
@@ -280,12 +313,71 @@ static void handle(const gp_packet_t &p) {
         if (to) set_baud(to);
         break;
     }
+    case GP_NET_JOIN:
+        if (from_net) {
+            link_log(1, "network settings can only be changed over USB");
+        } else if (net_join(b, p.len)) {
+            link_log(0, "network saved; joining %s", net_machine().cfg.ssid);
+            send_net_status();
+        } else {
+            link_log(2, "NET_JOIN rejected: malformed");
+        }
+        break;
+    case GP_NET_FORGET:
+        // Not from inside the Wi-Fi receive path: link_poll does it.
+        forget_pending = true;
+        break;
+    case GP_NET_QUERY:
+        send_net_status();
+        break;
     default:
         break;  // unknown types are ignored
     }
 }
 
+// Protocol bytes from the Wi-Fi link (called from inside net_poll).
+static void net_bytes(const uint8_t *data, size_t len) {
+    for (size_t i = 0; i < len; i++) {
+        gp_packet_t p;
+        gp_result_t r = gp_framer_push(&net_framer, data[i], &p);
+        if (r == GP_PACKET) {
+            dev.packets++;
+            handle(p, true);
+        } else if (r == GP_ERROR) {
+            dev.errors++;
+            dev.errors_since_ack++;
+        }
+    }
+}
+
+void link_net_begin() { net_begin(net_bytes); }
+
+// Wi-Fi first, then serial: a host that starts talking over USB closes the
+// wireless link before anything is answered (net_set_usb_active).
+static void poll_net() {
+    bool was_online = net_online();
+    net_set_usb_active(usb_heard && millis() - usb_heard_ms < kUsbActiveMs);
+    net_poll();
+    if (forget_pending) {
+        forget_pending = false;
+        // Told before the radio goes, so a host on Wi-Fi hears it too: the
+        // all-zero report is "off, not set up".
+        link_log(0, "network forgotten; Wi-Fi off");
+        uint8_t off[GN_STATUS_MAX - GN_SSID_MAX] = {};
+        link_send(GP_NET_STATUS, off, sizeof off);
+        net_forget();
+    }
+    if (was_online && !net_online()) gp_framer_init(&net_framer);  // a half packet from the old link
+    if (net_take_changed()) {
+        send_net_status();
+        ui_net_changed();
+    }
+}
+
+void link_net_forget() { forget_pending = true; }
+
 void link_poll() {
+    poll_net();
     // A faster line that stopped carrying valid packets falls back.
     if (gp_speed_poll(&speed, millis())) set_baud(GP_DEFAULT_BAUD);
     // Bounded so touches and buttons still get a turn under a full frame.
@@ -302,7 +394,12 @@ void link_poll() {
             gp_result_t r = gp_framer_push(&framer, chunk[i], &p);
             if (r == GP_PACKET) {
                 dev.packets++;
-                handle(p);
+                if (p.type != GP_BYE) {
+                    usb_heard = true;
+                    usb_heard_ms = millis();
+                    net_set_usb_active(true);  // before any answer goes out
+                }
+                handle(p, false);
             } else if (r == GP_ERROR) {
                 dev.errors++;
                 dev.errors_since_ack++;

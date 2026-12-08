@@ -93,12 +93,12 @@ public final class GlanceEngine: @unchecked Sendable {
     private var studio: Studio?
 
     // Engine-queue state.
-    private var config: GlanceConfig
+    var config: GlanceConfig
     private var configBroken = false
-    private var controllers: [String: BoardController] = [:]
+    var controllers: [String: BoardController] = [:]
     private var nextOrder = 0
     /// Links by port path (serial) or board id (virtual).
-    private var links: [String: BoardLink] = [:]
+    var links: [String: BoardLink] = [:]
     private var devices: [SerialDevice] = []
     private var failedPorts: [String: (message: String, at: Double)] = [:]
     private var flashingPorts: Set<String> = []
@@ -112,6 +112,7 @@ public final class GlanceEngine: @unchecked Sendable {
     private var cockpitObservation: CockpitObservation?
     private var running = false
     private var flashJobs: [String: FlashStatus] = [:]
+    lazy var wirelessState = makeWirelessState()
 
     // Shared under `lock`: frames, observers, pending changes.
     private let lock = NSLock()
@@ -196,6 +197,7 @@ public final class GlanceEngine: @unchecked Sendable {
             if options.widgets { widgetManager.start() }
             studio?.start()
             startControlServer()
+            startWireless()
             if options.serial { startWatcher() }
             let t = DispatchSource.makeTimerSource(queue: queue)
             t.schedule(deadline: .now(), repeating: options.renderInterval, leeway: .milliseconds(2))
@@ -225,6 +227,7 @@ public final class GlanceEngine: @unchecked Sendable {
             watcher = nil
             cockpitObservation?.cancel()
             cockpitObservation = nil
+            stopWireless()
             for link in links.values { link.session.close() }
             links.removeAll()
             server?.stop()
@@ -547,7 +550,7 @@ public final class GlanceEngine: @unchecked Sendable {
         link.session.start()
     }
 
-    private func makeLink(_ source: BoardLink.Source, transport: ByteTransport) -> BoardLink {
+    func makeLink(_ source: BoardLink.Source, transport: ByteTransport) -> BoardLink {
         let session = BoardSession(transport: transport, queue: queue, clock: { [weak self] in self?.time ?? 0 })
         session.apply(config.link)
         let link = BoardLink(source: source, transport: transport, session: session, openedAt: time)
@@ -584,6 +587,7 @@ public final class GlanceEngine: @unchecked Sendable {
             self.log("[\(who)] \(line)")
         }
         session.nextFrame = { [weak link] _ in link?.board?.takeUnsentFrame() }
+        attachWireless(link)
         return link
     }
 
@@ -597,6 +601,7 @@ public final class GlanceEngine: @unchecked Sendable {
         let isVirtual: Bool
         if case .virtual = link.source { isVirtual = true } else { isVirtual = false }
         let c = controller(for: id, isVirtual: isVirtual)
+        if refuseSecondLink(c, link) { return }
         if let old = c.link, old !== link, !old.isClosed {
             log("board \(c.name) appeared on a second link; closing the old one")
             old.session.close()
@@ -609,7 +614,7 @@ public final class GlanceEngine: @unchecked Sendable {
         // Settings the board keeps across handshakes.
         if let flipped = c.settings.flipped { link.session.setFlipped(flipped) }
         updateBacklight(c, force: true)
-        log("board \(c.name) (\(id)) \(link.portPath.map { "on \($0)" } ?? "virtual"), firmware \(info.firmwareString)")
+        log("board \(c.name) (\(id)) \(link.place), firmware \(info.firmwareString)")
         emit(.boards)
     }
 
@@ -943,7 +948,7 @@ public final class GlanceEngine: @unchecked Sendable {
         if options.logRequests { o.log = { [weak self] in self?.log("api: \($0)") } }
         var studioRoutes: (@Sendable (HTTPRequest, Bool) -> HTTPResponse?)?
         if let studio { studioRoutes = { [weak studio] request, authorized in studio?.route(request, authorized: authorized) } }
-        o.routes = agentRoutes(then: studioRoutes)
+        o.routes = agentRoutes(then: wirelessRoutes(then: studioRoutes))
         let s = ControlServer(center: control, options: o)
         do {
             try s.start()
@@ -1007,7 +1012,7 @@ public final class GlanceEngine: @unchecked Sendable {
         let pages = c.deck.screens.map { s in
             catalog[s.id] ?? PageInfo(id: s.id, name: s.title.capitalized, summary: "", source: s.id.hasPrefix("widget:") ? .widget : .catalog)
         }
-        let kind: BoardKind = c.isVirtual ? .virtual : .serial(path: c.link?.portPath ?? c.lastPath ?? "")
+        let kind = boardKind(c)
         return BoardSnapshot(id: c.id, name: c.name, kind: kind, status: c.status, firmware: c.info?.firmware,
                              link: c.link.map(statistics) ?? LinkStatistics(), page: c.deck.current?.id, pages: pages,
                              settings: c.settings, themeName: c.deck.theme.name.lowercased(), backlight: Int(c.backlight),

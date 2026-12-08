@@ -37,6 +37,7 @@ let usage = """
       mcp                                  Model Context Protocol server on stdio, for agents
       gallery [--out DIR] [--scale N]      render the agent screens with sample data to PNG
       hooks | hook | agent ...             Claude Code, Codex and other agents in the cockpit: `glancectl hooks help`
+    \(wifiUsage)
 
     Connection: --host/--token, else $GLANCE_HOST/$GLANCE_TOKEN, else ~/.config/glance/control.json
     (written by the Glance app or `glancectl serve`). Override that path with $GLANCE_CONTROL_CONFIG.
@@ -363,6 +364,8 @@ case "gallery":
         do { try PNG.write(bitmap, to: url) } catch { fail("\(error)") }
         print(url.path)
     }
+
+case "wifi": wifiCommand()
 
 case "hook", "hooks", "agent":
     exit(AgentCLI.main(command: command, arguments: args, host: hostOption, token: tokenOption))

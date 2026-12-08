@@ -1,5 +1,5 @@
 // Glance firmware: a thin client. The Mac renders every screen and streams
-// it over USB serial (docs/protocol.md); this firmware draws what arrives,
+// it over USB serial (docs/protocol.md) or Wi-Fi (docs/wireless.md); this firmware draws what arrives,
 // reports touches and buttons, and shows its own clock when no host talks.
 //
 // Blind bring-up aids, in boot order:
@@ -9,8 +9,10 @@
 //     driver (auto, ILI9341, ST7789), saved in flash. Holding BOOT *through*
 //     power-up does not work: the ESP32 then enters its flashing mode;
 //   - idle pages (short BOOT press): clock or "waiting for Glance" with
-//     diagnostics, diagnostics, touch test, touch calibration;
-//   - long BOOT press (1.5 s) at any time turns the picture 180 degrees.
+//     diagnostics, network (Wi-Fi state, forget), diagnostics, touch test,
+//     touch calibration;
+//   - long BOOT press (1.5 s) at any time turns the picture 180 degrees,
+//     except on the network page, where it forgets the network.
 #include <Arduino.h>
 
 #include "config.h"
@@ -125,8 +127,10 @@ static void poll_button() {
     if (stable && !long_fired && now - pressed_at >= timing::long_press_ms) {
         long_fired = true;
         send_button(3);
-        app_set_flipped(!settings.flipped);
-        link_log(0, "rotation %s by BOOT long press", settings.flipped ? "flipped" : "normal");
+        if (!(dev.idle && ui_idle_long_press())) {
+            app_set_flipped(!settings.flipped);
+            link_log(0, "rotation %s by BOOT long press", settings.flipped ? "flipped" : "normal");
+        }
     }
 }
 
@@ -205,6 +209,7 @@ void setup() {
     driver_window();
 
     link_begin();
+    link_net_begin();
     dev.idle = true;
     dev.last_valid_ms = millis();
     app_enter_idle();

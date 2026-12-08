@@ -7,13 +7,14 @@
 #include "device.h"
 #include "display.h"
 #include "link.h"
+#include "net.h"
 #include "settings.h"
 
 extern uint8_t cst_chip_id;
 extern uint16_t xpt_temp0, xpt_temp1;
 uint16_t light_level = 0;
 
-enum Page { PAGE_CLOCK, PAGE_DIAG, PAGE_TOUCH, PAGE_CAL, PAGE_COUNT };
+enum Page { PAGE_CLOCK, PAGE_NET, PAGE_DIAG, PAGE_TOUCH, PAGE_CAL, PAGE_COUNT };
 static Page page = PAGE_CLOCK;
 static uint32_t last_draw_second = 0xFFFFFFFF;
 static uint32_t last_draw_ms = 0;
@@ -78,6 +79,49 @@ static void uid_string(char *out, size_t n) {
     uint8_t mac[6];
     esp_efuse_mac_get_default(mac);
     snprintf(out, n, "%02X:%02X:%02X:%02X:%02X:%02X", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+}
+
+// ---- Wi-Fi state, shared by the idle pages ----------------------------------------
+
+static void upper(char *s) {
+    for (; *s; s++)
+        if (*s >= 'a' && *s <= 'z') *s = (char)(*s - 'a' + 'A');
+}
+
+// One short line: "WI-FI OFF", "WI-FI JOINING", "WI-FI 10.0.0.7  -52 DBM"...
+static uint32_t wifi_line(char *out, size_t n) {
+    const gn_net_t &m = net_machine();
+    char ip[16];
+    switch (m.state) {
+    case GN_NET_OFF:
+        snprintf(out, n, "WI-FI OFF");
+        return colors::dim;
+    case GN_NET_ONLINE:
+    case GN_NET_STANDBY:
+    case GN_NET_SEEKING:
+    case GN_NET_CONNECTING:
+    case GN_NET_HANDSHAKE:
+        gn_ip_string(m.ip, ip);
+        snprintf(out, n, "WI-FI %s  %d DBM", ip, net_rssi());
+        return m.state == GN_NET_ONLINE ? colors::ok : colors::text;
+    default:
+        snprintf(out, n, "WI-FI %s", gn_net_state_name(m.state));
+        upper(out);
+        return m.state == GN_NET_REJECTED || m.state == GN_NET_NO_NETWORK ? colors::warn : colors::text;
+    }
+}
+
+// What the board is doing about its host, for the waiting screen.
+static uint32_t wifi_state_text(char *out, size_t n) {
+    const gn_net_t &m = net_machine();
+    snprintf(out, n, "%s", gn_net_state_name(m.state));
+    upper(out);
+    switch (m.state) {
+    case GN_NET_ONLINE: return colors::ok;
+    case GN_NET_NO_NETWORK:
+    case GN_NET_REJECTED: return colors::warn;
+    default: return colors::text;
+    }
 }
 
 // ---- Boot ---------------------------------------------------------------------
@@ -154,14 +198,19 @@ static void draw_clock_static() {
     lcd.setTextDatum(top_left);
     lcd.setTextColor(c565(colors::dim), c565(colors::background));
     lcd.drawString("GLANCE // STANDBY", 14, 12);
-    lcd.setTextDatum(top_right);
-    lcd.drawString("LINK IDLE", 306, 12);
     lcd.drawFastHLine(40, 178, 240, c565(colors::edge));
     footer("BOOT: PAGES   HOLD BOOT: ROTATE");
 }
 
 static void draw_clock_dynamic(uint32_t local) {
     uint32_t secs = local % 86400;
+    char wl[40];
+    uint32_t wc = wifi_line(wl, sizeof wl);
+    lcd.setFont(&fonts::Font0);
+    lcd.setTextDatum(top_right);
+    lcd.fillRect(120, 10, 190, 12, c565(colors::background));
+    lcd.setTextColor(c565(wc), c565(colors::background));
+    lcd.drawString(net_configured() ? wl : "LINK IDLE", 306, 12);
     char hm[6];
     snprintf(hm, sizeof hm, "%02lu:%02lu", (unsigned long)(secs / 3600), (unsigned long)(secs / 60 % 60));
 
@@ -211,22 +260,38 @@ static void draw_waiting(bool full) {
         lcd.drawString("WAITING FOR GLANCE", 160, 34);
         lcd.setFont(&fonts::Font2);
         lcd.setTextColor(c565(colors::dim));
-        lcd.drawString("Connect USB and open Glance on your Mac", 160, 60);
+        lcd.drawString(net_configured() ? "Looking for Glance over Wi-Fi or USB" : "Connect USB and open Glance on your Mac",
+                       160, 60);
         footer("BOOT: PAGES   HOLD BOOT: ROTATE");
     }
-    char buf[48];
+    // Rows close up a little when there are two more for Wi-Fi.
+    const bool wifi = net_configured();
+    const int dy = wifi ? 17 : 20;
+    char buf[64];
     int x = 28, y = 84;
     kv(x, y, "FIRMWARE", GLANCE_FW_STRING);
     snprintf(buf, sizeof buf, "%s  %06lX", panel_name(display_info.kind), (unsigned long)(display_info.id04 & 0xFFFFFF));
-    kv(x, y + 20, "DISPLAY", buf);
-    kv(x, y + 40, "TOUCH", touch_name(touch_kind), touch_kind == TouchKind::none ? colors::warn : colors::text);
+    kv(x, y + dy, "DISPLAY", buf);
+    kv(x, y + 2 * dy, "TOUCH", touch_name(touch_kind), touch_kind == TouchKind::none ? colors::warn : colors::text);
     uid_string(buf, sizeof buf);
-    kv(x, y + 60, "BOARD ID", buf);
+    kv(x, y + 3 * dy, "BOARD ID", buf);
     uint32_t up = millis() / 1000;
     snprintf(buf, sizeof buf, "%lu:%02lu:%02lu   ", (unsigned long)(up / 3600), (unsigned long)(up / 60 % 60), (unsigned long)(up % 60));
-    kv(x, y + 80, "UPTIME", buf);
+    kv(x, y + 4 * dy, "UPTIME", buf);
     snprintf(buf, sizeof buf, "%lu ok  %lu bad   ", (unsigned long)dev.packets, (unsigned long)dev.errors);
-    kv(x, y + 100, "LINK", buf, dev.errors ? colors::warn : colors::text);
+    kv(x, y + 5 * dy, "LINK", buf, dev.errors ? colors::warn : colors::text);
+    if (wifi) {
+        char st[24];
+        uint32_t c = wifi_state_text(st, sizeof st);
+        const gn_net_t &m = net_machine();
+        if (m.radio_up) snprintf(buf, sizeof buf, "%s  %d dBm        ", st, net_rssi());
+        else snprintf(buf, sizeof buf, "%s                ", st);
+        kv(x, y + 6 * dy, "WI-FI", buf, c);
+        char ip[16];
+        gn_ip_string(m.ip, ip);
+        snprintf(buf, sizeof buf, "%s  %s          ", m.radio_up ? ip : "-", m.cfg.ssid);
+        kv(x, y + 7 * dy, "ADDRESS", buf);
+    }
     // Pulsing dot: the firmware is alive.
     uint16_t pulse = (millis() / 500) % 2 ? c565(colors::accent) : c565(colors::panel);
     lcd.fillCircle(296, 34, 4, pulse);
@@ -237,7 +302,7 @@ static void draw_waiting(bool full) {
 static void draw_diag(bool full) {
     if (full) {
         background();
-        header("DIAGNOSTICS", "2/4");
+        header("DIAGNOSTICS", "3/5");
         lcd.drawRect(0, 0, 320, 240, c565(0xFF00FF));  // every edge pixel must be visible
         const uint32_t bars[5] = {0xFF0000, 0x00FF00, 0x0000FF, 0xFFFFFF, 0x00F0FF};
         const char *names[5] = {"RED", "GREEN", "BLUE", "WHITE", "CYAN"};
@@ -271,6 +336,131 @@ static void draw_diag(bool full) {
     kv(x, y + 126, "LINK", buf);
 }
 
+// ---- Network ---------------------------------------------------------------------
+//
+// Where Wi-Fi stands, and a button to forget the network: hold it for
+// kForgetHoldMs (or hold BOOT on this page, for boards without touch).
+
+static const int kForgetX = 90, kForgetY = 190, kForgetW = 140, kForgetH = 30;
+static const uint32_t kForgetHoldMs = 3000;
+static uint32_t forget_down_ms = 0;
+static bool forget_held = false;
+
+static void draw_forget_button(uint32_t progress_ms) {
+    if (!net_configured()) {
+        lcd.fillRect(kForgetX - 2, kForgetY - 2, kForgetW + 4, kForgetH + 4, c565(colors::background));
+        return;
+    }
+    lcd.fillRect(kForgetX, kForgetY, kForgetW, kForgetH, c565(colors::panel));
+    int fill = (int)((uint64_t)progress_ms * kForgetW / kForgetHoldMs);
+    if (fill > kForgetW) fill = kForgetW;
+    if (fill > 0) lcd.fillRect(kForgetX, kForgetY, fill, kForgetH, c565(0x401018));
+    brackets(kForgetX, kForgetY, kForgetW, kForgetH, colors::danger, 8);
+    lcd.setFont(&fonts::Font2);
+    lcd.setTextDatum(middle_center);
+    lcd.setTextColor(c565(colors::danger));
+    lcd.drawString(progress_ms ? "KEEP HOLDING" : "HOLD TO FORGET", kForgetX + kForgetW / 2, kForgetY + kForgetH / 2);
+}
+
+static void draw_net(bool full) {
+    const gn_net_t &m = net_machine();
+    if (full) {
+        background();
+        header("NETWORK", "2/5");
+        footer(net_configured() ? "BOOT: NEXT PAGE   HOLD BOOT: FORGET NETWORK" : "BOOT: NEXT PAGE");
+        if (!net_configured()) {
+            lcd.setFont(&fonts::Font2);
+            lcd.setTextDatum(middle_center);
+            lcd.setTextColor(c565(colors::dim));
+            lcd.drawString("Wi-Fi is not set up; the radio is off.", 160, 90);
+            lcd.drawString("Plug the board into your Mac and run", 160, 120);
+            lcd.setTextColor(c565(colors::accent));
+            lcd.drawString("glancectl wifi setup --ssid NETWORK", 160, 144);
+            return;
+        }
+        draw_forget_button(0);
+    }
+    if (!net_configured()) return;
+    char buf[48], ip[16];
+    int x = 14, y = 38;
+    uint32_t c = wifi_state_text(buf, sizeof buf);
+    strncat(buf, "                ", sizeof buf - strlen(buf) - 1);
+    kv(x, y, "STATE", buf, c);
+    kv(x, y + 20, "NETWORK", m.cfg.ssid);
+    if (m.radio_up) {
+        gn_ip_string(m.ip, ip);
+        snprintf(buf, sizeof buf, "%s      ", ip);
+    } else {
+        snprintf(buf, sizeof buf, "-                ");
+    }
+    kv(x, y + 40, "ADDRESS", buf);
+    int rssi = net_rssi();
+    if (m.radio_up) snprintf(buf, sizeof buf, "%d dBm   ", rssi);
+    else snprintf(buf, sizeof buf, "-        ");
+    kv(x, y + 60, "SIGNAL", buf, m.radio_up && rssi < -75 ? colors::warn : colors::text);
+    // Signal bars: -90 dBm empty, -50 full.
+    int bars = m.radio_up ? (rssi + 90) / 10 : 0;
+    for (int i = 0; i < 4; i++) {
+        lcd.fillRect(200 + i * 10, y + 66 - 4 * i, 6, 4 + 4 * i, c565(i < bars ? colors::accent : colors::panel));
+    }
+    if (m.state == GN_NET_ONLINE || m.state == GN_NET_CONNECTING || m.state == GN_NET_HANDSHAKE) {
+        gn_ip_string(m.host_ip, ip);
+        snprintf(buf, sizeof buf, "%s:%u      ", ip, m.host_port);
+    } else if (m.cfg.last_ip) {
+        gn_ip_string(m.cfg.last_ip, ip);
+        snprintf(buf, sizeof buf, "last %s      ", ip);
+    } else {
+        snprintf(buf, sizeof buf, "not found yet       ");
+    }
+    kv(x, y + 80, "HOST", buf);
+    uint8_t kid[GN_KEY_ID_SIZE];
+    gn_key_id(m.cfg.key, kid);
+    snprintf(buf, sizeof buf, "%lu up  %lu drops  key %02X%02X%02X%02X   ", (unsigned long)m.connects, (unsigned long)m.drops,
+             kid[0], kid[1], kid[2], kid[3]);
+    kv(x, y + 100, "LINKS", buf);
+    snprintf(buf, sizeof buf, "%s                ", m.last_error ? gn_error_name(m.last_error) : "none");
+    kv(x, y + 120, "LAST ERROR", buf, m.last_error ? colors::warn : colors::text);
+}
+
+static void forget_from_screen() {
+    link_log(0, "network forgotten on the board");
+    link_net_forget();
+    forget_held = false;
+    forget_down_ms = 0;
+}
+
+static void net_touch(const TouchReport &r) {
+    if (!net_configured()) return;
+    bool inside = r.x >= kForgetX && r.x < kForgetX + kForgetW && r.y >= kForgetY && r.y < kForgetY + kForgetH;
+    if (r.phase == 0 && inside) {
+        forget_held = true;
+        forget_down_ms = millis();
+    } else if (r.phase == 2 || !inside) {
+        if (forget_held) draw_forget_button(0);
+        forget_held = false;
+    }
+}
+
+static void net_tick() {
+    if (!forget_held) return;
+    uint32_t held = millis() - forget_down_ms;
+    if (held >= kForgetHoldMs) {
+        forget_from_screen();
+        return;
+    }
+    static uint32_t last = 0;
+    if (millis() - last >= 100) {
+        last = millis();
+        draw_forget_button(held);
+    }
+}
+
+bool ui_idle_long_press() {
+    if (page != PAGE_NET || !net_configured()) return false;
+    forget_from_screen();
+    return true;
+}
+
 // ---- Touch test and calibration --------------------------------------------------
 
 static const int kCalPoints = 5;
@@ -283,7 +473,7 @@ static int32_t cal_sum_x, cal_sum_y, cal_n;
 static void draw_touch(bool full) {
     if (!full) return;
     background();
-    header("TOUCH TEST", "3/4");
+    header("TOUCH TEST", "4/5");
     uint16_t grid = c565(colors::panel);
     for (int x = 40; x < 320; x += 40) lcd.drawFastVLine(x, 26, 214, grid);
     for (int y = 40; y < 240; y += 40) lcd.drawFastHLine(0, y, 320, grid);
@@ -299,7 +489,7 @@ static void draw_touch(bool full) {
 
 static void draw_cal_target() {
     background();
-    header("CALIBRATE TOUCH", "4/4");
+    header("CALIBRATE TOUCH", "5/5");
     lcd.setFont(&fonts::Font2);
     lcd.setTextDatum(middle_center);
     lcd.setTextColor(c565(colors::text));
@@ -379,6 +569,13 @@ static void draw_page(bool full) {
         }
         break;
     }
+    case PAGE_NET:
+        if (full || millis() - last_draw_ms >= 1000) {
+            last_draw_ms = millis();
+            draw_net(full);
+        }
+        net_tick();
+        break;
     case PAGE_DIAG:
         if (full || millis() - last_draw_ms >= 1000) {
             last_draw_ms = millis();
@@ -418,6 +615,10 @@ void ui_idle_touch(const TouchReport &r) {
         if (touch_kind != TouchKind::none) cal_touch(r);
         return;
     }
+    if (page == PAGE_NET) {
+        net_touch(r);
+        return;
+    }
     if (page != PAGE_TOUCH) return;
     uint16_t c = c565(r.phase == 0 ? colors::accent2 : colors::accent);
     lcd.fillCircle(r.x, r.y, r.phase == 1 ? 2 : 4, c);
@@ -427,4 +628,21 @@ void ui_idle_touch(const TouchReport &r) {
     lcd.setTextDatum(top_left);
     lcd.setTextColor(c565(colors::text), c565(colors::background));
     lcd.drawString(buf, 120, 10);
+}
+
+void ui_net_changed() {
+    static bool was_configured = false;
+    bool configured = net_configured();
+    if (!dev.idle) {
+        was_configured = configured;
+        return;
+    }
+    if (configured != was_configured) {
+        was_configured = configured;
+        forget_held = false;
+        last_draw_second = 0xFFFFFFFF;
+        draw_page(true);  // set up or forgotten: the page's layout changes
+    } else if (page == PAGE_NET || page == PAGE_CLOCK) {
+        last_draw_ms = 0;  // new values on the next tick
+    }
 }
