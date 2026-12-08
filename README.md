@@ -184,7 +184,7 @@ cd ..
 scripts/make-demo-media.sh                # every picture and clip in this README, from the real engine
 ```
 
-The app is a Swift package (Swift 6, no third-party packages): platform-neutral libraries for graphics, protocol, cockpit, control API and serial, a macOS app on top, and command-line tools. The firmware is in `firmware/` (PlatformIO). `CLAUDE.md` has the working notes for contributors and agents.
+The app is a Swift package (Swift 6, no third-party packages): platform-neutral libraries for graphics, protocol, cockpit, control API and serial, a macOS app on top, and command-line tools. The firmware is in `firmware/` (PlatformIO). `CLAUDE.md` has the working notes for contributors and agents. A printable case for the board (multi-colour, no screws; not yet fitted to a real board) is in [`hardware/case/`](hardware/case/).
 
 ## License
 
