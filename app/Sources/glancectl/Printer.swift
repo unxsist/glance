@@ -18,9 +18,9 @@ import Darwin
 let printerUsage = """
   printer [list]                       the printers Glance knows and what each is doing
   printer find [--seconds N]           listen for Bambu Lab printers announcing themselves on this network
-  printer add [NAME] [--host ADDR --serial SN] [--code-file FILE | --code-stdin] [--yes]
+  printer add [NAME] [--address ADDR --serial SN] [--code-file FILE | --code-stdin] [--yes]
                                        try the connection, remember the printer's certificate, save it;
-                                       asks for the access code (never an argument); with no --host it
+                                       asks for the access code (never an argument); with no --address it
                                        listens first and takes the printer it hears
   printer test [NAME] [--dump FILE] [--raw]
                                        connect once, by hand, and say step by step what happened;
@@ -83,14 +83,14 @@ func printerCommand() {
         if found.isEmpty {
             say("No printer was heard in \(Int(seconds)) s.")
             say("Printers announce themselves every few seconds on the network they are on; a guest network or another")
-            say("VLAN keeps that from arriving here. You can still add one by hand: glancectl printer add --host ADDR --serial SN")
+            say("VLAN keeps that from arriving here. You can still add one by hand: glancectl printer add --address ADDR --serial SN")
             exit(2)
         }
         for a in found {
             say("\(a.suggestedName)\(a.model.map { $0 == a.suggestedName ? "" : " (\($0))" } ?? "")  address \(a.host)  serial \(a.serial)")
         }
         say("")
-        say("Add one with: glancectl printer add" + (found.count > 1 ? " --host ADDR --serial SN" : ""))
+        say("Add one with: glancectl printer add" + (found.count > 1 ? " --address ADDR --serial SN" : ""))
     case "add":
         printerAdd()
     case "test":
@@ -195,7 +195,8 @@ func describe(_ outcome: BambuProbe.Outcome, settings: PrinterSettings, pinned: 
 }
 
 func printerAdd() {
-    var host = option("--host")
+    // Not --host: that is the engine's address, for every command.
+    var host = option("--address")
     var serial = option("--serial")
     let codeFile = option("--code-file")
     let codeStdin = flag("--code-stdin")
@@ -207,18 +208,18 @@ func printerAdd() {
     if host == nil || serial == nil {
         let found = listenForPrinters(seconds: 6).filter { (host == nil || $0.host == host) && (serial == nil || $0.serial == serial) }
         guard let one = found.first else {
-            fail("no printer was heard on this network. Give its address and serial number: glancectl printer add --host ADDR --serial SN\n(both are on the printer's screen, in its network and device settings)")
+            fail("no printer was heard on this network. Give its address and serial number: glancectl printer add --address ADDR --serial SN\n(both are on the printer's screen, in its network and device settings)")
         }
         guard found.count == 1 else {
             for a in found { say("\(a.suggestedName)  address \(a.host)  serial \(a.serial)") }
-            fail("several printers were heard; say which with --host ADDR --serial SN")
+            fail("several printers were heard; say which with --address ADDR --serial SN")
         }
         say("Found \(one.suggestedName)\(one.model.map { " (\($0))" } ?? "") at \(one.host), serial \(one.serial).")
         host = one.host
         serial = one.serial
         if name == nil { name = one.suggestedName }
     }
-    guard let host, let serial else { fail("printer add needs --host and --serial") }
+    guard let host, let serial else { fail("printer add needs --address and --serial") }
 
     let engine = printerEngine()
     let existing = configuredPrinters(engine)
