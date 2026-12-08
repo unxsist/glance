@@ -13,6 +13,7 @@ import GlanceScreens
 //   glance-sim cost [id|all] [--theme NAME]   (full-frame size over the serial link, exact and with JPEG)
 //   glance-sim linkcost <id> | --video FILE | --slideshow DIR [--hold S] | --scroll IMAGE [--speed PX/S]
 //                       [--fps N] [--seconds N] [--baud N] [--save DIR] [--holo] [--no-hints]   (frame rate the link gives, before and after JPEG)
+//   glance-sim wall list | render | frames | cost ...   (pages across several boards; see Wall.swift)
 
 /// Every screen from every library, with sample data.
 let galleryEntries: [Gallery.Entry] = Gallery.all + ScreensGallery.all + ControlGallery.galleryEntries
@@ -189,8 +190,10 @@ case "linkcost":
         }
     }
 
+case "wall": wallCommand()
+
 default:
-    fail("unknown command \(command); use list, render, frames, sheet, cost or linkcost")
+    fail("unknown command \(command); use list, render, frames, sheet, cost, linkcost or wall")
 }
 
 /// Moving content for `linkcost`.

@@ -41,6 +41,7 @@ FONTS = [
     ("display-36", "Orbitron.ttf", 36, 900, ASCII),
     ("display-56", "Orbitron.ttf", 56, 900, DIGITS + "APM"),
     ("display-80", "Orbitron.ttf", 80, 900, DIGITS),
+    ("display-176", "Orbitron.ttf", 176, 900, DIGITS),  # wall clock: two digits a board
 ]
 
 

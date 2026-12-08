@@ -192,6 +192,7 @@ final class OverviewPane: CockpitPane {
         switch gesture {
         case .tap(let point):
             guard let hit = rowHits.first(where: { $0.0.contains(point) }) else { return false }
+            if nav.openElsewhere?(hit.1) == true { return true }
             nav.push(SessionDetailPane(nav: nav, ref: hit.1))
             return true
         case .swipe(.up, _):

@@ -72,6 +72,9 @@ public final class GlanceEngine: @unchecked Sendable {
         public var renderInterval = 1.0 / 50
         /// Delay that merges bursts of changes into one observer call.
         public var coalesceInterval = 1.0 / 30
+        /// Line rate (bits/s) to model on a virtual board's link, by board
+        /// id; nil is instant. Default: `$GLANCE_VIRTUAL_BAUD` (docs/wall.md).
+        public var virtualLineRate: ((String) -> Int?)?
         public init() {}
     }
 
@@ -91,6 +94,7 @@ public final class GlanceEngine: @unchecked Sendable {
     private let startUptime = ProcessInfo.processInfo.systemUptime
     private var hub: EngineHub!
     private var studio: Studio?
+    let wallState = WallState()
 
     // Engine-queue state.
     var config: GlanceConfig
@@ -102,7 +106,7 @@ public final class GlanceEngine: @unchecked Sendable {
     private var devices: [SerialDevice] = []
     private var failedPorts: [String: (message: String, at: Double)] = [:]
     private var flashingPorts: Set<String> = []
-    private var cockpitAttention = 0
+    var cockpitAttention = 0
     private var environment: ScreenEnvironment
     private var watcher: PortWatcher?
     private var server: ControlServer?
@@ -543,7 +547,7 @@ public final class GlanceEngine: @unchecked Sendable {
         let board = VirtualBoard(uid: uid.count == 6 ? uid : nil)
         let c = controller(for: id, isVirtual: true)
         c.virtualBoard = board
-        let transport = board.makeTransport(queue: DispatchQueue(label: "glance.virtual.\(id)"))
+        let transport = virtualTransport(board.makeTransport(queue: DispatchQueue(label: "glance.virtual.\(id)")), id: id)
         let link = makeLink(.virtual(board), transport: transport)
         links[id] = link
         board.boot()
@@ -643,6 +647,7 @@ public final class GlanceEngine: @unchecked Sendable {
         case .move:
             break
         }
+        if wallHandleTouch(c, event) { return }
         let before = c.deck.current?.id
         c.deck.handle(event)
         if c.deck.current?.id != before { emit(.boards) }
@@ -715,12 +720,13 @@ public final class GlanceEngine: @unchecked Sendable {
     private func renderTick() {
         let t = time
         let date = now
-        for c in controllers.values where c.renderIfNeeded(time: t, date: date) {
+        let wallDriven = wallTick(t, date)
+        for c in controllers.values where !wallDriven.contains(c.id) && c.renderIfNeeded(time: t, date: date) {
             publishFrame(c)
         }
     }
 
-    private func publishFrame(_ c: BoardController) {
+    func publishFrame(_ c: BoardController) {
         guard let frame = c.latestFrame else { return }
         lock.lock()
         frames[c.id] = frame
@@ -733,6 +739,7 @@ public final class GlanceEngine: @unchecked Sendable {
     func currentFrame(_ boardID: String) -> Bitmap? {
         sync {
             guard let c = controllers[boardID] else { return nil }
+            if wallOwnsFrame(boardID) { return c.latestFrame }
             if c.renderIfNeeded(time: time, date: now) || c.latestFrame == nil {
                 if c.latestFrame == nil { c.render(time: time, date: now) }
                 publishFrame(c)
@@ -948,7 +955,7 @@ public final class GlanceEngine: @unchecked Sendable {
         if options.logRequests { o.log = { [weak self] in self?.log("api: \($0)") } }
         var studioRoutes: (@Sendable (HTTPRequest, Bool) -> HTTPResponse?)?
         if let studio { studioRoutes = { [weak studio] request, authorized in studio?.route(request, authorized: authorized) } }
-        o.routes = agentRoutes(then: wirelessRoutes(then: studioRoutes))
+        o.routes = wallRoutes(then: agentRoutes(then: wirelessRoutes(then: studioRoutes)))
         let s = ControlServer(center: control, options: o)
         do {
             try s.start()

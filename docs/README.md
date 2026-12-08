@@ -16,6 +16,7 @@ Start with the [project README](../README.md) for what Glance is and how to get 
 | [runtime.md](runtime.md) | The engine, the `glanced` daemon, virtual boards, the configuration file, backlight and dimming |
 | [mac-app.md](mac-app.md) | The macOS menu bar app and studio window |
 | [web-studio.md](web-studio.md) | The browser studio served by the daemon |
+| [wall.md](wall.md) | Several boards as one wall: arranging them by touch, pages and video across the boards, boards working together, keeping them in step |
 
 ## Building on Glance
 

@@ -12,6 +12,7 @@ Glance turns ESP32-2432S024 touch boards (320x240, USB serial) into desk-side sc
   - `GlanceControl`: what agents use to drive a board (cards, draw commands, HTTP API, MCP); `AgentHooks/` is `glancectl hook`/`hooks` (see `docs/agents.md`). Never test hooks against the real `~/.claude` or `~/.codex`: use `--settings`, `--codex-home` and `CLAUDE_CONFIG_DIR`/`CODEX_HOME` scratch copies.
   - `GlanceSerial`: serial ports.
 - `app/Sources/Glance`: the macOS app (SwiftUI). Wrapped in `#if canImport(AppKit)`; on Linux it compiles to a stub.
+- Several boards as one wall: `docs/wall.md`; code in `*/Wall/` folders, `glance-sim wall ...` renders it.
 - Tools: `glance-sim` (renders screens to PNG on any OS), `glance-proto`, `glance-watch`, `glancectl`.
 - `app/Assets`: runtime assets. `fonts/*.gfont` are built by `scripts/build-fonts.py`; `img/*.qoi` are images.
 - `firmware/`: the ESP32 firmware. `docs/`: protocol and other specs.

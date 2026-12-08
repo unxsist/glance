@@ -460,6 +460,7 @@ final class Studio: @unchecked Sendable {
         return .object([
             ("theme", .string(config.theme)),
             ("boards", .array(boardList)),
+            ("wall", engine.wall.map(WallRoutes.json) ?? .null),
             ("pages", .array(engine.availablePages.map(page))),
             ("defaultPages", .array((config.defaultPages ?? ScreenCatalog.defaultPageIDs).map { .string($0) })),
             ("cockpit", .object([

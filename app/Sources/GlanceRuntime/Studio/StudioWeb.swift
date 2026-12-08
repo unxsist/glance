@@ -551,6 +551,16 @@ enum StudioWeb {
         h('img', { src: 'img/bezel.png', alt: '' }),
         h('span', null, '+ ADD VIRTUAL BOARD', h('small', { text: 'a software board that behaves like the real one' })));
     }
+    // A wall: its boards first, in their rows and columns, turned-over boards turned.
+    const wall = state.wall, place = new Map((wall ? wall.boards : []).map((w) => [w.id, w]));
+    order.sort((a, b) => (place.has(a.dataset.id) ? 0 : 1) - (place.has(b.dataset.id) ? 0 : 1));
+    stage.style.gridTemplateColumns = wall ? `repeat(${wall.columns}, minmax(0, 1fr))` : '';
+    for (const u of units.values()) {
+      const w = place.get(u.id), flip = !!(w && w.flipped);
+      u.el.style.gridColumn = w ? String(w.column + 1) : ''; u.el.style.gridRow = w ? String(w.row + 1) : '';
+      u.el.querySelector('.bezel').style.transform = flip ? 'rotate(180deg)' : '';
+      u.screen.style.left = flip ? '15.256%' : ''; u.screen.style.top = flip ? '7.909%' : '';
+    }
     order.push(add);
     const current = Array.from(stage.children);
     if (current.length !== order.length || current.some((el, i) => el !== order[i])) stage.replaceChildren(...order);
