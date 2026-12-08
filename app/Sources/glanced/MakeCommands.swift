@@ -13,10 +13,10 @@ import Darwin
 //   glanced sandbox-run -- CMD  runs a command that may write only to one folder
 
 let makeUsage = """
-      glanced widget-check FILE [--out DIR] [--scale N] [--themes neon,amber,matrix] [--json] [--no-touch] [--no-sandbox]
+      glanced widget-check FILE [--out DIR] [--scale N] [--themes neon,amber,matrix] [--json] [--no-touch] [--no-sandbox] [--hide PATH]...
                                        run a widget the way a board does, save a PNG per theme, list problems
                                        (exit 0 passed, 3 failed)
-      glanced sandbox-run [--dir DIR] [--timeout S] [--lines N] -- COMMAND [ARGS...]
+      glanced sandbox-run [--dir DIR] [--timeout S] [--lines N] [--hide PATH]... -- COMMAND [ARGS...]
                                        run a command that can read and use the network but write only to DIR
     """
 
@@ -27,6 +27,8 @@ func widgetCheckCommand() -> Never {
     let asJSON = flag("--json")
     let noTouch = flag("--no-touch")
     let noSandbox = flag("--no-sandbox")
+    var hidden: [URL] = []
+    while let h = option("--hide") { hidden.append(expand(h)) }
     let file = expand(positional("FILE"))
     finishArgs()
 
@@ -38,6 +40,7 @@ func widgetCheckCommand() -> Never {
     }
     o.touch = !noTouch
     if noSandbox { o.sandbox = .none }
+    o.hidden = hidden
     let report = WidgetCheck.run(file, options: o)
 
     var pictures: [String] = []
@@ -63,14 +66,20 @@ func widgetCheckCommand() -> Never {
 /// agent's experiments (`./try gh pr list ...`). Output is cut to `--lines`
 /// so a huge reply does not flood the agent's context.
 func sandboxRunCommand() -> Never {
+    // Options only before `--`: what follows is the command, untouched.
+    let split = args.firstIndex(of: "--") ?? args.count
+    var command = Array(args[min(split + 1, args.count)...])
+    args = Array(args[..<split])
     let dir = expand(option("--dir") ?? FileManager.default.currentDirectoryPath)
     let timeout = option("--timeout").flatMap(Double.init) ?? 30
     let maxLines = option("--lines").flatMap(Int.init) ?? 120
-    if let i = args.firstIndex(of: "--") { args.remove(at: i) }
-    guard !args.isEmpty else { fail("sandbox-run needs a command after --") }
-    let program = args.removeFirst()
-    let rest = args
+    var hidden: [URL] = []
+    while let h = option("--hide") { hidden.append(expand(h)) }
+    if command.isEmpty, !args.isEmpty { command = args }
     args = []
+    guard !command.isEmpty else { fail("sandbox-run needs a command after --") }
+    let program = command.removeFirst()
+    let rest = command
 
     let finder = InterpreterFinder()
     let executable: URL
@@ -82,7 +91,10 @@ func sandboxRunCommand() -> Never {
         print("\(program): command not found on this machine")
         exit(127)
     }
-    let (exe, argv) = WidgetSandbox.detected.wrap(executable, rest, writable: [dir])
+    // The agent's own tools stay as Glance wrote them: a command run here
+    // must not be able to rewrite `./try` into something that runs outside.
+    let tools = ["try", "preview"].map { dir.appendingPathComponent($0) }
+    let (exe, argv) = WidgetSandbox.detected.wrap(executable, rest, writable: [dir], hidden: hidden, protected: tools)
     let p = Process()
     p.executableURL = exe
     p.arguments = argv
