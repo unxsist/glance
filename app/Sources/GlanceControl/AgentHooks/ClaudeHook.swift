@@ -124,6 +124,18 @@ public struct ClaudeHook: HookAdapter {
         return HookPlan(report: Report.object(fields), wait: wait)
     }
 
+    /// Claude Code kills a waiting PermissionRequest hook when the user
+    /// presses Esc (the turn stops, and no Stop hook follows), so the run is
+    /// over. A terminal answer does not kill it; that ends in PostToolUse or
+    /// Stop instead.
+    public func killedWhileWaiting(_ payload: JSONValue) -> JSONValue? {
+        guard let session = payload["session_id"]?.string, !session.isEmpty else { return nil }
+        return Report.object([
+            ("agent", .string(kind)), ("session", .string(session)), ("at", Report.now()),
+            ("event", "interrupted"), ("message", "Interrupted in the terminal"),
+        ])
+    }
+
     public func render(_ decision: HookDecision, payload: JSONValue) -> String? {
         var d: [String: JSONValue]
         switch decision {

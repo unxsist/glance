@@ -79,7 +79,7 @@ public final class AgentHub: @unchecked Sendable {
         /// A local session whose process is gone is ended after this long
         /// without reports (hooks still in flight may arrive late).
         public var processGrace: TimeInterval = 5
-        public var sweepInterval: TimeInterval = 2
+        public var sweepInterval: TimeInterval = 1
         public init() {}
     }
 
@@ -364,9 +364,15 @@ public final class AgentHub: @unchecked Sendable {
         }
         let ours = Set(hosts.values)
         let ttls = self.ttls
+        let open = requests.values.contains { $0.outcome == nil }
         cond.unlock()
         guard !ours.isEmpty else { return }
 
+        // Keep the store's clock moving (countdowns, run timers) even when
+        // nothing else ticks it, as with `glanced --cockpit none`.
+        if open || store.state.sessions.contains(where: { ours.contains($0.key.host) && $0.value.isRunning }) {
+            store.tick()
+        }
         let state = store.state
         var gone: [SessionRef] = []
         var dead: [SessionRef] = []

@@ -51,6 +51,13 @@ public protocol HookAdapter {
     func plan(_ payload: JSONValue, environment: [String: String]) -> HookPlan?
     /// The exact stdout that hands `decision` to the agent, or nil for none.
     func render(_ decision: HookDecision, payload: JSONValue) -> String?
+    /// The report to send when the agent kills the hook while a request
+    /// waits (nil: just withdraw it).
+    func killedWhileWaiting(_ payload: JSONValue) -> JSONValue?
+}
+
+extension HookAdapter {
+    public func killedWhileWaiting(_ payload: JSONValue) -> JSONValue? { nil }
 }
 
 /// Runs one hook call end to end. It never throws and never blocks longer
@@ -73,7 +80,7 @@ public final class HookRunner {
     /// Longest single long-poll.
     public var pollSlice: Double = 20
     /// The request in flight, so a signal handler can withdraw it.
-    public private(set) var activeRequest: (ControlClient, String)?
+    public private(set) var activeRequest: (ControlClient, String, JSONValue)?
     private let lock = NSLock()
 
     public init(adapter: HookAdapter, environment: [String: String] = ProcessInfo.processInfo.environment, connect: @escaping () throws -> ControlClient) {
@@ -113,7 +120,7 @@ public final class HookRunner {
     }
 
     private func wait(for id: String, client: ControlClient, payload: JSONValue, seconds: Double) -> Result {
-        setActive((client, id))
+        setActive((client, id, payload))
         defer { setActive(nil) }
         let deadline = Date().addingTimeInterval(seconds)
         let path = "/v1/agents/requests/" + ControlClient.escape(id)
@@ -138,21 +145,33 @@ public final class HookRunner {
             }
             return Result(stdout: out, outcome: "decided: \(status)")
         }
-        withdraw(client, id)
+        // Our window closed: the agent's own prompt is in charge now.
+        withdraw(client, id, inTerminal: true)
         return Result(stdout: "", outcome: "timed out")
     }
 
     /// Takes the request off the board (best effort, short timeout).
-    public func withdraw(_ client: ControlClient, _ id: String) {
-        _ = try? client.call("DELETE", "/v1/agents/requests/" + ControlClient.escape(id) + "?terminal=1", timeout: 1)
+    /// `inTerminal` notes that the agent's own prompt is now waiting.
+    public func withdraw(_ client: ControlClient, _ id: String, inTerminal: Bool) {
+        let path = "/v1/agents/requests/" + ControlClient.escape(id) + (inTerminal ? "?terminal=1" : "")
+        _ = try? client.call("DELETE", path, timeout: 1)
     }
 
     /// Called from a signal handler's queue: withdraw what is in flight.
-    public func abandon() {
-        if let (client, id) = lock.locked({ activeRequest }) { withdraw(client, id) }
+    /// The agent killed the hook (the user interrupted, or the request was
+    /// cancelled), so nothing is left waiting in its terminal either.
+    /// Returns whether a request was in flight.
+    @discardableResult
+    public func abandon() -> Bool {
+        guard let (client, id, payload) = lock.locked({ activeRequest }) else { return false }
+        withdraw(client, id, inTerminal: false)
+        if let report = adapter.killedWhileWaiting(payload) {
+            _ = try? client.call("POST", "/v1/agents/report", report, timeout: 1)
+        }
+        return true
     }
 
-    private func setActive(_ value: (ControlClient, String)?) {
+    private func setActive(_ value: (ControlClient, String, JSONValue)?) {
         lock.locked { activeRequest = value }
     }
 }

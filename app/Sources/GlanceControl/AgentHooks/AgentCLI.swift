@@ -18,7 +18,7 @@ public enum AgentCLI {
                                      [--command PATH] [--no-trust]
                                      add Glance's hooks to the agent's config (shows the change first)
           hooks uninstall claude|codex [--dry-run] [--yes] [--settings FILE] [--codex-home DIR]
-          hooks status               where hooks are installed
+          hooks status [--settings F] [--codex-home D]   where hooks are installed
           hook claude|codex          the hook itself: the agent runs it with the event on stdin
 
           agent report --agent NAME --session ID [--event E] [--title T] [--directory D] [--model M]
@@ -78,7 +78,8 @@ public enum AgentCLI {
             signal(sig, SIG_IGN)
             let source = DispatchSource.makeSignalSource(signal: sig, queue: .global())
             source.setEventHandler {
-                runner.abandon()
+                let withdrew = runner.abandon()
+                log(env, started: started, kind: kind, event: nil, outcome: "signal \(sig)" + (withdrew ? ", request withdrawn" : ""))
                 exit(0)
             }
             source.resume()
@@ -89,18 +90,26 @@ public enum AgentCLI {
         if !result.stdout.isEmpty {
             FileHandle.standardOutput.write(Data((result.stdout + "\n").utf8))
         }
-        if let path = env["GLANCE_HOOK_LOG"], !path.isEmpty {
-            let event = (try? JSONValue.parse(input))?["hook_event_name"]?.string ?? "?"
-            let ms = Int(Date().timeIntervalSince(started) * 1000)
-            let line = "\(ISO8601DateFormatter().string(from: started)) \(kind) \(event) \(ms)ms \(result.outcome)\n"
-            if let handle = FileHandle(forWritingAtPath: path) ?? (FileManager.default.createFile(atPath: path, contents: nil) ? FileHandle(forWritingAtPath: path) : nil) {
-                handle.seekToEndOfFile()
-                handle.write(Data(line.utf8))
-                try? handle.close()
-            }
-        }
+        let event = (try? JSONValue.parse(input))?["hook_event_name"]?.string ?? "?"
+        log(env, started: started, kind: kind, event: event, outcome: result.outcome)
         _ = sources
         return 0
+    }
+
+    /// One line per hook call to `GLANCE_HOOK_LOG`, when set.
+    private static func log(_ env: [String: String], started: Date, kind: String, event: String?, outcome: String) {
+        if let path = env["GLANCE_HOOK_LOG"], !path.isEmpty {
+            let ms = Int(Date().timeIntervalSince(started) * 1000)
+            let line = "\(ISO8601DateFormatter().string(from: started)) \(kind) \(event ?? "?") \(ms)ms \(outcome)\n"
+            // O_APPEND: hooks fire in parallel, and one short write each
+            // keeps their lines whole.
+            let fd = open(path, O_WRONLY | O_APPEND | O_CREAT, 0o644)
+            if fd >= 0 {
+                let bytes = Array(line.utf8)
+                _ = bytes.withUnsafeBytes { write(fd, $0.baseAddress, $0.count) }
+                close(fd)
+            }
+        }
     }
 
     static func readStdin(limit: Int) -> Data {
@@ -180,8 +189,10 @@ public enum AgentCLI {
             }
             return 0
         case "status":
+            let settings = take(&args, option: "--settings")
+            let codexHome = take(&args, option: "--codex-home")
             for agent in HookInstaller.Agent.allCases {
-                let installer = HookInstaller(agent: agent, executable: currentExecutable())
+                let installer = HookInstaller(agent: agent, executable: currentExecutable(), target: agent == .claude ? settings : codexHome)
                 let place = agent == .claude ? installer.target : (installer.target as NSString).appendingPathComponent("hooks.json")
                 print("\(agent.displayName): \(installer.isInstalled() ? "installed" : "not installed") (\(place))")
             }
