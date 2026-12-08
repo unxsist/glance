@@ -245,7 +245,7 @@ enum Conformance {
             .draw(DrawCommand(x: 0, y: 0, w: 2, h: 1, encoding: .raw565, data: [1, 2])),                  // short
             .draw(DrawCommand(x: 0, y: 0, w: 2, h: 1, encoding: .rle565, data: [0x81, 0xFF, 0xFF])),      // runs past w*h
             .draw(DrawCommand(x: 0, y: 0, w: 2, h: 1, encoding: .rle565, data: [0x00, 0xFF, 0xFF])),      // too few
-            .draw(DrawCommand(x: 0, y: 0, w: 2, h: 2, encoding: .jpeg, data: [0xFF, 0xD8])),              // reserved
+            .draw(DrawCommand(x: 0, y: 0, w: 2, h: 2, encoding: .jpeg, data: [0xFF, 0xD8])),              // JPEG: no such mode
             .draw(DrawCommand(x: 0, y: 0, w: 0, h: 1, encoding: .raw565, data: [])),                      // empty
             .unknown(type: MessageType.draw, payload: [0, 0, 0]),                                          // too short
             .unknown(type: 0x55, payload: [1, 2, 3]),                                                     // unknown type
@@ -256,7 +256,205 @@ enum Conformance {
         bad += Packet.frameEnd(seq: 999).encoded()
         cases.append(Case(name: "malformed", stream: bad, expected: picture))
 
+        cases += jpegCases(rng: &rng, seq: &seq)
         return cases
+    }
+
+    // MARK: JPEG
+
+    /// A photograph-like picture: smooth shapes, texture and grain.
+    static func photo(width: Int = Display.width, height: Int = Display.height, seed: UInt64, shift: Double = 0) -> Bitmap {
+        var rng = SplitMix(seed)
+        let b = Bitmap(width: width, height: height)
+        let k = Double(seed % 7 + 3)
+        for y in 0..<height {
+            for x in 0..<width {
+                let grain = Double(Int(rng.next() >> 59)) - 16
+                let fx = Double(x) + shift, fy = Double(y)
+                func c(_ v: Double) -> UInt32 { UInt32(max(0, min(255, v))) }
+                let r = c(128 + 100 * sin(fx / (5 * k) + fy / 41) + grain)
+                let g = c(120 + 80 * cos(fx / 31 - fy / (4 * k)) + 50 * sin(fx * fy / 700) + grain)
+                let bl = c(110 + 110 * sin((fx + fy) / 50 + k) + grain)
+                b.pixels[y * width + x] = r << 24 | g << 16 | bl << 8 | 0xFF
+            }
+        }
+        return b
+    }
+
+    /// Streams with JPEG regions, as a host sends to firmware 0.2: photos,
+    /// moving pictures at changing quality in both modes, refinements, odd
+    /// band sizes at the screen edges, and JPEG DRAWs that must be refused.
+    static func jpegCases(rng: inout SplitMix, seq: inout UInt16) -> [Case] {
+        var cases: [Case] = []
+        let hello = Packet.hello(version: 1).encoded()
+        func lossyEncoder() -> FrameEncoder {
+            let e = FrameEncoder()
+            e.allowJPEG = true
+            return e
+        }
+
+        // A full-screen photo, then the same picture refined.
+        let still = photo(seed: 1)
+        still.photoRegions = [Rect(0, 0, 320, 240)]
+        var encoder = lossyEncoder()
+        seq &+= 1
+        var stream = hello + encoder.encodeFrame(still, seq: seq, time: 0)!.bytes
+        cases.append(Case(name: "jpeg-photo", stream: stream, expected: nil))
+        var t = 1.0
+        while true {
+            seq &+= 1
+            guard let r = encoder.refinementFrame(seq: seq, time: t) else { break }
+            stream += r.bytes
+            t += 0.1
+        }
+        cases.append(Case(name: "jpeg-refined", stream: stream, expected: nil))
+
+        // A UI page with a photo inset, a caption over it, and the photo
+        // replaced by flat UI at the end: everything exact again.
+        let ui = render(Gallery.all[0], frames: 1, fps: 1)[0]
+        var mixed: [Bitmap] = []
+        for i in 0..<8 {
+            let c = Canvas(width: Display.width, height: Display.height)
+            c.draw(ui, at: Point(0, 0))
+            let inset = photo(width: 200 - i * 8, height: 150, seed: UInt64(10 + i))
+            c.draw(inset, at: Point(37 + i * 3, 41))
+            c.markPhoto(Rect(37 + i * 3, 41, inset.width, inset.height))
+            c.fill(Rect(40, 170, 120, 14), .black)
+            c.markExact(Rect(40, 170, 120, 14))
+            mixed.append(c.bitmap)
+        }
+        encoder = lossyEncoder()
+        var frames = frameStream(mixed, encoder: encoder, seq: &seq)
+        cases.append(Case(name: "jpeg-inset", stream: hello + frames, expected: nil))
+        frames += frameStream([ui], encoder: encoder, seq: &seq)
+        cases.append(Case(name: "jpeg-inset-cleared", stream: hello + frames, expected: ui))
+
+        // Moving pictures: quality and mode change from frame to frame.
+        encoder = lossyEncoder()
+        var video: [UInt8] = hello
+        for i in 0..<24 {
+            let f = photo(seed: UInt64(100 + i / 6), shift: Double(i) * 7)
+            f.photoRegions = [Rect(0, 0, 320, 240)]
+            encoder.lossy.quality = [5, 30, 55, 70, 85, 100][i % 6]
+            encoder.lossy.mode = i % 4 < 2 ? .subsampled : .full
+            seq &+= 1
+            if let e = encoder.encodeFrame(f, seq: seq, time: Double(i) / 10) { video += e.bytes }
+        }
+        cases.append(Case(name: "jpeg-video", stream: video, expected: nil))
+
+        // A real photograph (the site's desk picture) panned across the
+        // screen, when the repository is at hand.
+        let desk = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("../../../docs/site/media/desk.jpg").standardizedFileURL
+        if let data = try? Data(contentsOf: desk), let picture = JPEGDecoder.decodeFile([UInt8](data)) {
+            let big = picture.scaled(width: 480, height: 320)
+            encoder = lossyEncoder()
+            var pan: [Bitmap] = []
+            for i in 0..<16 {
+                let f = big.cropped(Rect(i * 10, i * 5, 320, 240))
+                f.photoRegions = [Rect(0, 0, 320, 240)]
+                pan.append(f)
+            }
+            cases.append(Case(name: "jpeg-desk-pan", stream: hello + frameStream(pan, encoder: encoder, seq: &seq), expected: nil))
+        }
+
+        // Hand-cut bands: odd sizes, screen edges, every quality, both modes.
+        var bands: [UInt8] = hello
+        let src = photo(seed: 3)
+        let rects = [Rect(313, 0, 7, 240), Rect(0, 233, 320, 7), Rect(1, 1, 1, 1), Rect(100, 50, 17, 33),
+                     Rect(0, 0, 128, 128), Rect(200, 100, 120, 136), Rect(5, 150, 3, 90)]
+        for (i, r) in rects.enumerated() {
+            for mode in JPEG.Mode.allCases {
+                let q = 1 + (i * 37 + Int(mode.rawValue) * 50) % 100
+                let c = JPEGEncoder.transform(pixels: src.pixels, stride: 320, rect: r, mode: mode, lumaQuality: q, chromaQuality: 101 - q)
+                let data = JPEG.wire(mode: mode, lumaQuality: q, chromaQuality: 101 - q, scan: JPEGEncoder.scan(c))
+                if data.count + Wire.drawHeader <= Wire.maxPayload {
+                    bands += Packet.draw(DrawCommand(x: r.x, y: r.y, w: r.w, h: r.h, encoding: .jpeg, data: data)).encoded()
+                }
+            }
+        }
+        seq &+= 1
+        bands += Packet.frameEnd(seq: seq).encoded()
+        cases.append(Case(name: "jpeg-bands", stream: bands, expected: nil))
+
+        // JPEG DRAWs that must be refused whole, over a known picture.
+        let picture = render(Gallery.all[1], frames: 1, fps: 1)[0]
+        var bad = hello + frameStream([picture], encoder: FrameEncoder(), seq: &seq)
+        let good = JPEGEncoder.transform(pixels: src.pixels, stride: 320, rect: Rect(0, 0, 64, 32), mode: .subsampled, lumaQuality: 60, chromaQuality: 60)
+        let data = JPEG.wire(mode: .subsampled, lumaQuality: 60, chromaQuality: 60, scan: JPEGEncoder.scan(good))
+        func draw(_ d: [UInt8], w: Int = 64, h: Int = 32, x: Int = 0, y: Int = 0) -> [UInt8] {
+            Packet.draw(DrawCommand(x: x, y: y, w: w, h: h, encoding: .jpeg, data: d)).encoded()
+        }
+        var stuffedFF = data
+        stuffedFF.insert(0xFF, at: data.count / 2)  // 0xFF not followed by 0x00
+        var badMode = data; badMode[0] = 2
+        var q0 = data; q0[1] = 0
+        var q101 = data; q101[2] = 101
+        bad += draw(Array(data.dropLast()))                   // a byte short
+        bad += draw(data + [0x00])                            // a byte too many
+        bad += draw(stuffedFF)                                // marker in the scan
+        bad += draw(badMode)
+        bad += draw(q0)
+        bad += draw(q101)
+        bad += draw(Array(data.prefix(3)))                    // header only
+        bad += draw(data, w: 64, h: 16)                       // wrong size: one MCU row, data for two
+        bad += draw(data, w: 64, h: 257)                      // more than 16384 pixels
+        bad += draw(data, x: 300)                             // out of bounds
+        seq &+= 1
+        bad += Packet.frameEnd(seq: seq).encoded()
+        cases.append(Case(name: "jpeg-rejects", stream: bad, expected: picture))
+
+        // Random damage inside JPEG packets: whatever still passes the CRC
+        // must be refused or drawn identically by both decoders.
+        var flipped: [UInt8] = []
+        for i in 0..<200 {
+            var d = data
+            let n = Int(rng.next() % 4) + 1
+            for _ in 0..<n {
+                let at = Int(rng.next() % UInt64(d.count - 3)) + 3
+                if i % 3 == 0 { d[at] ^= UInt8(1 << (rng.next() % 8)) } else { d[at] = UInt8(truncatingIfNeeded: rng.next()) }
+            }
+            flipped += draw(d, x: Int(rng.next() % 256), y: Int(rng.next() % 208))
+        }
+        seq &+= 1
+        flipped += Packet.frameEnd(seq: seq).encoded()
+        cases.append(Case(name: "jpeg-damaged", stream: hello + flipped, expected: nil))
+        let corrupt = damaged(video, every: 3, rng: &rng) { bytes, at, rng in
+            bytes[at] ^= UInt8(truncatingIfNeeded: rng.next() % 255 + 1)
+        }
+        let clean = photo(seed: 9)
+        cases.append(Case(name: "jpeg-corrupt-recovered", stream: corrupt + [0] + frameStream([clean], encoder: FrameEncoder(), seq: &seq), expected: clean))
+        return cases
+    }
+
+    /// Every JPEG DRAW in the conformance streams as a fuzzing seed:
+    /// "W H\n" then the DRAW's data.
+    static func jpegCorpus(_ cases: [Case]) -> [[UInt8]] {
+        var out: [[UInt8]] = []
+        var framer = PacketFramer()
+        for c in cases where c.name.hasPrefix("jpeg") {
+            for event in framer.push(c.stream) {
+                if case .packet(.draw(let d)) = event, d.encoding == .jpeg {
+                    out.append(Array("\(d.w) \(d.h)\n".utf8) + d.data)
+                }
+            }
+        }
+        return out
+    }
+
+    /// JFIF files from the Swift encoder at several sizes, qualities and
+    /// modes, with the Swift decoder's pixels; the C decoder must match.
+    static func jfifCases() -> [(name: String, file: [UInt8], pixels: Bitmap)] {
+        var out: [(String, [UInt8], Bitmap)] = []
+        for (i, size) in [(1, 1), (7, 9), (16, 16), (33, 17), (97, 61), (320, 240)].enumerated() {
+            for mode in JPEG.Mode.allCases {
+                let q = [10, 50, 75, 90, 100, 35][i]
+                let file = JPEGEncoder.jfif(photo(width: size.0, height: size.1, seed: UInt64(i)), quality: q, mode: mode)
+                guard let decoded = JPEGDecoder.decodeFile(file) else { continue }
+                out.append(("jfif-\(size.0)x\(size.1)-q\(q)-\(mode == .full ? "444" : "420")", file, decoded))
+            }
+        }
+        return out
     }
 
     /// Applies `damage` at a random spot inside every `every`th packet.
@@ -281,7 +479,8 @@ enum Conformance {
     static func write(to dir: URL) throws {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         var names: [String] = []
-        for c in cases() {
+        let all = cases()
+        for c in all {
             let board = VirtualBoard(uid: [0, 0, 0, 0, 0, 0])
             board.receive(c.stream)
             try Data(c.stream).write(to: dir.appendingPathComponent("\(c.name).stream"))
@@ -294,6 +493,20 @@ enum Conformance {
             print("\(c.name)\t\(c.stream.count) bytes\t\(board.stats.line)")
         }
         try Data((names.joined(separator: "\n") + "\n").utf8).write(to: dir.appendingPathComponent("cases.txt"))
+
+        let corpus = dir.appendingPathComponent("corpus")
+        try FileManager.default.createDirectory(at: corpus, withIntermediateDirectories: true)
+        for (i, seed) in jpegCorpus(all).enumerated() {
+            try Data(seed).write(to: corpus.appendingPathComponent(String(format: "seed-%04d", i)))
+        }
+        var jfif: [String] = []
+        for c in jfifCases() {
+            try Data(c.file).write(to: dir.appendingPathComponent("\(c.name).jpg"))
+            let fb = Array("\(c.pixels.width) \(c.pixels.height)\n".utf8) + Pixels.bigEndianBytes(Pixels.rgb565(c.pixels))
+            try Data(fb).write(to: dir.appendingPathComponent("\(c.name).swift.fb"))
+            jfif.append(c.name)
+        }
+        try Data((jfif.joined(separator: "\n") + "\n").utf8).write(to: dir.appendingPathComponent("jfif.txt"))
     }
 }
 

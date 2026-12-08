@@ -1,5 +1,6 @@
 /* Glance wire protocol, version 1. See glance_proto.h and docs/protocol.md. */
 #include "glance_proto.h"
+#include "glance_jpeg.h"
 
 #include <string.h>
 
@@ -122,9 +123,17 @@ bool gp_parse_draw(const uint8_t *p, size_t len, gp_draw_t *d) {
         }
         return count == total;
     }
+    case GP_ENC_JPEG:
+        return gj_wire_check(d->data, d->len, d->w, d->h);
     default:
         return false;
     }
+}
+
+bool gp_decode_jpeg_draw(const gp_draw_t *d, uint8_t *buf, const gp_sink_t *s) {
+    if (d->encoding != GP_ENC_JPEG || !gj_decode_wire(d->data, d->len, d->w, d->h, buf)) return false;
+    s->pixels(s->ctx, buf, (size_t)d->w * d->h);
+    return true;
 }
 
 void gp_decode_draw(const gp_draw_t *d, const gp_sink_t *s) {

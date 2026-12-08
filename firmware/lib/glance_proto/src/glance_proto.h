@@ -130,8 +130,15 @@ typedef struct {
  * count). Returns false for anything that must not be drawn. */
 bool gp_parse_draw(const uint8_t *payload, size_t len, gp_draw_t *out);
 
-/* Streams a DRAW validated by gp_parse_draw into the sink. */
+/* Streams a RAW565 or RLE565 DRAW validated by gp_parse_draw into the sink. */
 void gp_decode_draw(const gp_draw_t *d, const gp_sink_t *sink);
+
+/* A JPEG DRAW (validated by gp_parse_draw, which checks only its header and
+ * size) is decoded in full into `buf` (GJ_MAX_PIXELS * 2 bytes, see
+ * glance_jpeg.h) and handed to the sink's `pixels` only if every byte of it
+ * was valid. Returns false, with nothing sent to the sink, otherwise: the
+ * device then counts a bad DRAW and leaves the screen alone. */
+bool gp_decode_jpeg_draw(const gp_draw_t *d, uint8_t *buf, const gp_sink_t *sink);
 
 /* ---- sending -------------------------------------------------------------- */
 

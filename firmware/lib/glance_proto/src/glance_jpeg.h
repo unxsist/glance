@@ -3,7 +3,7 @@
  * DRAW (docs/protocol.md, section 4) and, for tests, plain baseline JFIF
  * files. Portable C99 with no allocation and no platform dependencies: the
  * firmware, the host conformance harness (firmware/host/replay.c) and the
- * fuzzer (firmware/host/jpegfuzz.c) compile this same file.
+ * fuzzer (firmware/host/jpegtest.c) compile this same file.
  *
  * The integer arithmetic (IDCT, colour conversion, clamps) is part of the
  * protocol: the Swift VirtualBoard (GlanceCore JPEGDecoder) does exactly

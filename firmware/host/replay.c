@@ -15,6 +15,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "../lib/glance_proto/src/glance_jpeg.h"
 #include "../lib/glance_proto/src/glance_proto.h"
 
 typedef struct {
@@ -69,7 +70,16 @@ static int replay(const char *in_path, const char *out_path) {
             dev.w = d.w;
             dev.h = d.h;
             dev.cursor = 0;
-            gp_decode_draw(&d, &sink);
+            if (d.encoding == GP_ENC_JPEG) {
+                /* Decoded whole before anything is drawn, as link.cpp does. */
+                static uint8_t buf[GJ_MAX_PIXELS * 2];
+                if (!gp_decode_jpeg_draw(&d, buf, &sink)) {
+                    bad_draws++;
+                    break;
+                }
+            } else {
+                gp_decode_draw(&d, &sink);
+            }
             draws++;
             break;
         }
@@ -168,8 +178,38 @@ static int selftest(void) {
         CHECK(!gp_parse_draw(d, 12, &dr));
         gp_wr16(d, 319); d[9] = 0x80; /* out of bounds */
         CHECK(!gp_parse_draw(d, 12, &dr));
-        gp_wr16(d, 318); d[8] = GP_ENC_JPEG;
+        gp_wr16(d, 318); d[8] = GP_ENC_JPEG; /* mode 0x80 does not exist */
         CHECK(!gp_parse_draw(d, 12, &dr));
+    }
+
+    /* A JPEG DRAW: one 8x8 4:4:4 block per component, every coefficient
+     * zero, so mid grey. Bits: Y DC 00, Y EOB 1010, Cb DC 00, Cb EOB 00,
+     * Cr DC 00, Cr EOB 00, then 1s to the byte. */
+    {
+        static device_t dev;
+        uint8_t d[9 + 5];
+        gp_draw_t dr;
+        gp_sink_t sink = {&dev, sink_pixels, sink_fill};
+        static uint8_t buf[GJ_MAX_PIXELS * 2];
+        gp_wr16(d, 10); gp_wr16(d + 2, 20); gp_wr16(d + 4, 8); gp_wr16(d + 6, 8);
+        d[8] = GP_ENC_JPEG;
+        d[9] = GJ_MODE_444; d[10] = 50; d[11] = 50; d[12] = 0x28; d[13] = 0x03;
+        CHECK(gp_parse_draw(d, sizeof d, &dr));
+        dev.x = 10; dev.y = 20; dev.w = 8; dev.h = 8; dev.cursor = 0;
+        CHECK(gp_decode_jpeg_draw(&dr, buf, &sink));
+        CHECK(dev.cursor == 64);
+        CHECK(dev.fb[(20 * GP_WIDTH + 10) * 2] == 0x84 && dev.fb[(27 * GP_WIDTH + 17) * 2 + 1] == 0x10);
+        /* Damaged: a trailing byte too many, a missing byte, a bad quality,
+         * too many pixels. Nothing reaches the sink. */
+        dev.cursor = 0;
+        CHECK(gp_parse_draw(d, sizeof d - 1, &dr) && !gp_decode_jpeg_draw(&dr, buf, &sink));
+        d[13] = 0xFF;
+        CHECK(!gp_parse_draw(d, sizeof d, &dr) || !gp_decode_jpeg_draw(&dr, buf, &sink));
+        d[13] = 0x03; d[10] = 0;
+        CHECK(!gp_parse_draw(d, sizeof d, &dr));
+        d[10] = 50; gp_wr16(d + 4, 160); gp_wr16(d + 6, 160);
+        CHECK(!gp_parse_draw(d, sizeof d, &dr));
+        CHECK(dev.cursor == 0);
     }
 
     if (failures) {
