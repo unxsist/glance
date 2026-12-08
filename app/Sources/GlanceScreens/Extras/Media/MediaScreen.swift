@@ -42,7 +42,7 @@ public final class MediaScreen: Screen {
     // only runs while the page is drawn.
     private var player: VideoPlayer?
     private var playerKey = ""
-    private var playClock = 0.0
+    private(set) var playClock = 0.0
     private var lastDrawn: Double?
 
     public var framesPerSecond: Int {
@@ -254,8 +254,8 @@ public final class MediaScreen: Screen {
         canvas.clear(.black)
         if var frame = player.frame(at: playClock) {
             if fit == .holo { frame = Poster.holo(frame, theme: theme) }
+            // Video frames come marked as photo regions; holo frames are not.
             canvas.draw(frame, at: Point(0, 0))
-            if fit != .holo { canvas.markPhoto(Rect(0, 0, frame.width, frame.height)) }
         } else {
             canvas.text("LOADING", at: Point(160, 116), font: context.fonts.labelBold, theme.textDim, align: .center)
         }
