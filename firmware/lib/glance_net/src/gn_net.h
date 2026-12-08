@@ -63,6 +63,9 @@ typedef enum {
 #define GN_HANDSHAKE_TIMEOUT_MS 5000u
 #define GN_SILENCE_MS 10000u        /* no record from the host: the link is dead */
 #define GN_REJECTED_RETRY_MS 30000u
+#define GN_SHORT_LINK_MS 5000u      /* a link that ends sooner than this backs the next round off */
+#define GN_BACKOFF_MIN_MS 1000u
+#define GN_BACKOFF_MAX_MS 30000u
 #define GN_TX_BUFFER 2048           /* sealed bytes waiting for the socket */
 
 typedef struct {
@@ -111,6 +114,8 @@ typedef struct {
     /* Link */
     gn_conn_t conn;
     uint32_t last_rx_ms;
+    uint32_t online_ms;          /* when the link opened */
+    uint32_t backoff_ms;         /* wait before the next round (links that end at once) */
     uint8_t tx[GN_TX_BUFFER];
     size_t tx_len;
     gn_error_t last_error;

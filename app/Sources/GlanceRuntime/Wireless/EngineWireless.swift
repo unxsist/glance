@@ -228,11 +228,19 @@ extension GlanceEngine {
         wirelessState.host = nil
     }
 
-    /// Called from `makeLink` for every link: NET_STATUS reports.
+    /// Called from `makeLink` for every link: NET_STATUS reports, and a
+    /// NET_QUERY whenever a board with Wi-Fi firmware becomes ready (reports
+    /// sent before the board was known on this link are dropped).
     func attachWireless(_ link: BoardLink) {
         link.session.onOtherPacket = { [weak self, weak link] packet in
             guard let self, let status = packet.netStatus, let c = link?.board else { return }
             self.wirelessStatusArrived(c.id, status)
+        }
+        let forward = link.session.onStateChange
+        link.session.onStateChange = { [weak link] state in
+            forward?(state)
+            guard state == .ready, let link, let info = link.board?.info, info.flags.contains(.wireless) else { return }
+            link.session.send(.netQuery)
         }
     }
 
@@ -242,7 +250,11 @@ extension GlanceEngine {
     /// happens in the moment of plugging in). Returns true when the new link
     /// was refused.
     func refuseSecondLink(_ c: BoardController, _ link: BoardLink) -> Bool {
-        guard link.isWireless, let old = c.link, old !== link, !old.isClosed, !old.isWireless else { return false }
+        // The board only dials out when it has not heard a host on USB for
+        // seconds, so a USB link that is not `.ready` (silent, resyncing) is
+        // stale: let Wi-Fi take over, and USB takes back over when it speaks.
+        guard link.isWireless, let old = c.link, old !== link, !old.isClosed, !old.isWireless,
+              old.session.state == .ready else { return false }
         log("board \(c.name) also dialled in over Wi-Fi while live on USB; keeping USB")
         link.session.close()
         return true

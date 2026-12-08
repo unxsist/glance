@@ -38,6 +38,17 @@ static gn_conn_io_t conn_io(gn_net_t *n) {
     return io;
 }
 
+/* A link that ends in the handshake or soon after opening (a host that
+ * closes at once: busy, refusing a second link, backing off) makes the next
+ * round wait, doubling up to GN_BACKOFF_MAX_MS; a link that lasted resets it. */
+static void note_link_end(gn_net_t *n) {
+    bool lasted = n->state == GN_NET_ONLINE && since(n, n->online_ms) >= GN_SHORT_LINK_MS;
+    if (n->state != GN_NET_HANDSHAKE && n->state != GN_NET_ONLINE) return;
+    if (lasted) n->backoff_ms = 0;
+    else n->backoff_ms = n->backoff_ms ? (n->backoff_ms * 2 > GN_BACKOFF_MAX_MS ? GN_BACKOFF_MAX_MS : n->backoff_ms * 2)
+                                       : GN_BACKOFF_MIN_MS;
+}
+
 static void drop_tcp(gn_net_t *n) {
     if (n->state == GN_NET_CONNECTING || n->state == GN_NET_HANDSHAKE || n->state == GN_NET_ONLINE) {
         n->io.tcp_close(n->io.ctx);
@@ -72,6 +83,7 @@ static void dial(gn_net_t *n, uint32_t ip, uint16_t port) {
 
 /* Back to looking for the host (or to waiting, when USB or the radio say so). */
 static void link_lost(gn_net_t *n, bool count_drop) {
+    note_link_end(n);
     drop_tcp(n);
     if (count_drop) n->drops++;
     if (!n->configured) {
@@ -128,6 +140,7 @@ void gn_net_configure(gn_net_t *n, const gn_config_t *cfg, uint32_t now) {
     n->now = now;
     drop_tcp(n);
     n->join_retry_ms = GN_JOIN_RETRY_MIN_MS;
+    n->backoff_ms = 0;
     if (!cfg) {
         bool was = n->configured;
         gn_wipe(&n->cfg, sizeof n->cfg);
@@ -212,6 +225,7 @@ void gn_net_tcp_closed(gn_net_t *n, uint32_t now) {
     if (n->state != GN_NET_CONNECTING && n->state != GN_NET_HANDSHAKE && n->state != GN_NET_ONLINE) return;
     bool online = n->state == GN_NET_ONLINE;
     bool dialling = n->state == GN_NET_CONNECTING;
+    note_link_end(n);
     /* The platform's socket is gone already; do not close it twice. */
     gn_conn_wipe(&n->conn);
     n->tx_len = 0;
@@ -242,6 +256,7 @@ void gn_net_tcp_data(gn_net_t *n, const uint8_t *data, size_t len, uint32_t now)
     if (n->state == GN_NET_HANDSHAKE && n->conn.state == GN_CONN_OPEN) {
         n->connects++;
         n->last_rx_ms = n->now;
+        n->online_ms = n->now;
         n->last_error = GN_ERR_NONE;
         if (n->cfg.last_ip != n->host_ip || n->cfg.last_port != n->host_port) {
             n->cfg.last_ip = n->host_ip;
@@ -296,6 +311,7 @@ void gn_net_tick(gn_net_t *n, uint32_t now) {
         }
         break;
     case GN_NET_SEEKING:
+        if (since(n, n->state_ms) < n->backoff_ms) break;
         if (!n->tried_last && n->cfg.last_ip && n->cfg.last_port) {
             /* Fast path: where the host was last time. */
             n->tried_last = true;

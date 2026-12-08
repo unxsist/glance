@@ -76,6 +76,8 @@ public final class WirelessBoard: @unchecked Sendable {
     private var channel: SecureChannel?
     private var dialToken = 0
     private var lastRx = 0.0
+    private var onlineAt = 0.0
+    private var backoff = 0.0
     private var lastError: UInt8 = 0
     private var connects = 0
     private var drops = 0
@@ -170,9 +172,12 @@ public final class WirelessBoard: @unchecked Sendable {
     private func log(_ s: String) { onLog?(s) }
 
     private func enter(_ s: WirelessStatus.State) {
-        if s != state { log("wifi: \(s.label.lowercased())") }
+        let changed = s != state
+        if changed { log("wifi: \(s.label.lowercased())") }
         state = s
         stateAt = clock()
+        // Like the firmware: every change goes to whichever host is listening.
+        if changed, stored != nil { board.sendPacket(statusLocked().packet) }
     }
 
     private var usbActive: Bool { usbSend != nil && clock() - usbHeard < options.usbActiveWindow }
@@ -180,6 +185,7 @@ public final class WirelessBoard: @unchecked Sendable {
     private func reconfigure() {
         dropLink()
         joinRetry = 5
+        backoff = 0
         joinedAt = nil
         udp = nil
         guard stored != nil else {
@@ -243,6 +249,7 @@ public final class WirelessBoard: @unchecked Sendable {
                 enter(.joining)
             }
         case .seeking:
+            if now - stateAt < backoff { break }
             if !triedLast, let h = s.lastHost, let p = s.lastPort, let a = SocketAddress(h, port: p) {
                 triedLast = true
                 dial(a)
@@ -265,11 +272,21 @@ public final class WirelessBoard: @unchecked Sendable {
 
     /// Like `link_lost` in gn_net.c.
     private func lost(fresh: Bool) {
+        noteLinkEnd()
         dropLink()
         if stored == nil { enter(.off) }
         else if !radioUp { enter(.joining) }
         else if usbActive { enter(.standby) }
         else { startSeeking(fresh: fresh) }
+    }
+
+    /// Like `note_link_end` in gn_net.c: a link that ends in the handshake
+    /// or within 5 s of opening makes the next round wait (1 s doubling to
+    /// 30 s); one that lasted resets the wait.
+    private func noteLinkEnd() {
+        guard state == .handshake || state == .online else { return }
+        if state == .online, clock() - onlineAt >= 5 { backoff = 0 }
+        else { backoff = backoff == 0 ? 1 : min(30, backoff * 2) }
     }
 
     private func dropLink() {
@@ -379,6 +396,7 @@ public final class WirelessBoard: @unchecked Sendable {
             connects += 1
             lastError = 0
             lastRx = clock()
+            onlineAt = lastRx
             if var s = stored, let h = host, s.lastHost != h.host || s.lastPort != h.port {
                 s.lastHost = h.host
                 s.lastPort = h.port
