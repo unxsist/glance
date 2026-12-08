@@ -411,6 +411,36 @@ final class WirelessEngineTests: XCTestCase {
         XCTAssertTrue(isOnWiFi(e, fine))
     }
 
+    /// Anyone on the network sees a board's queries (they are broadcast) and
+    /// can send copies from their own address. Those copies must not use up
+    /// the offers meant for the board itself.
+    func testReplayedQueriesDoNotStarveTheBoardOfOffers() throws {
+        let port = try freePort()
+        let e = try engine(port: port)
+        let b = board(13, address: "127.0.0.13", bind: true)
+        try b.plug()
+        b.start()
+        try pair(e, b)
+        let hex = try XCTUnwrap(b.wireless.storedSettings).key
+        let key = stride(from: 0, to: hex.count, by: 2).compactMap { UInt8(hex.dropFirst($0).prefix(2), radix: 16) }
+        // A query as overheard on the network: the board's id and key id, a nonce from earlier.
+        let overheard = WirelessWire.Query(uid: b.board.uid, nonce: [UInt8](repeating: 7, count: 8), keyID: WirelessWire.keyID(key)).bytes
+        let udp = try UDPSocket(bind: SocketAddress(ip: 0x7F00_0043, port: 0))
+        let host = SocketAddress(ip: 0x7F00_0001, port: port)
+        let flooding = Locked(true)
+        let t = Thread {
+            while flooding.current {
+                udp.send(overheard, to: host)
+                while udp.receive() != nil {}
+                usleep(500)
+            }
+        }
+        t.start()
+        defer { flooding.mutate { $0 = false } }
+        b.unplug()
+        XCTAssertTrue(eventually(timeout: 15) { self.isOnWiFi(e, b) }, "the board still finds the host: \(b.state)")
+    }
+
     // MARK: - Malformed input on the listening sockets
 
     func testGarbageOnTheListeningSocketsHarmsNothing() throws {

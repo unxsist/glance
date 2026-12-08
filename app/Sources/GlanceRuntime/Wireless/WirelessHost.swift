@@ -107,8 +107,10 @@ public final class WirelessHost: @unchecked Sendable {
         public var maxPending = 16
         /// A link with no data from the board for this long is closed.
         public var deadAfter = 8.0
-        /// Offers per board per second, at most.
+        /// Offers per second, at most, for one query (board, nonce, source).
         public var offersPerSecond = 4.0
+        /// Offers per second, at most, in all.
+        public var maxOffersPerSecond = 256
         public init() {}
     }
 
@@ -134,7 +136,11 @@ public final class WirelessHost: @unchecked Sendable {
     private var listener: TCPListener?
     private var running = false
     private var _stats = Stats()
+    /// When each (board, nonce, source) was last answered. Keyed by all
+    /// three, not by board: queries are broadcast, so anyone can send copies
+    /// from elsewhere, and those must not use up the board's own offers.
     private var lastOffer: [String: Double] = [:]
+    private var offerWindow = (start: -1e9, count: 0)
     private var quietUntil: [UInt32: (until: Double, strikes: Int)] = [:]
     private var loggedUnknown: [String: Double] = [:]
     private let clock: () -> Double
@@ -323,9 +329,15 @@ public final class WirelessHost: @unchecked Sendable {
             return
         }
         let now = clock()
+        let slot = id + q.nonce.map { String(format: "%02x", $0) }.joined() + "@\(from)"
         let tooSoon: Bool = lock.withLock {
-            if let last = lastOffer[id], now - last < 1 / options.offersPerSecond { return true }
-            lastOffer[id] = now
+            let gap = 1 / options.offersPerSecond
+            if let last = lastOffer[slot], now - last < gap { return true }
+            if now - offerWindow.start >= 1 { offerWindow = (now, 0) }
+            guard offerWindow.count < options.maxOffersPerSecond else { return true }
+            offerWindow.count += 1
+            if lastOffer.count >= 4096 { lastOffer = lastOffer.filter { now - $0.value < gap } }
+            lastOffer[slot] = now
             return false
         }
         guard !tooSoon, let port = lock.withLock({ listener?.address.port }) else { return }
