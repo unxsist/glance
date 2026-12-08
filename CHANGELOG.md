@@ -19,6 +19,16 @@ The biggest release so far: Glance now follows every coding agent you run, plays
 
 - The README and website were rewritten around these features, with media filmed from the real engine (`scripts/make-demo-media.sh` regenerates all of it).
 
+### Security
+
+This release lets a touch run commands and approve what an agent does, so read this once.
+
+- **The control token is full authority.** Any program running as you can read it, and so can anyone on the network if you start the engine with `--lan`, which is plain HTTP. Whoever holds it can press deck keys and answer your agents' permission requests. Keep `--lan` for networks you trust.
+- **Treat a paired wireless board like a key.** Its key is stored on the board; unpair a lost board with `glancectl wifi unpair`.
+- **A made page runs as you once you approve it.** It is confined while it is being written and checked, not afterwards. Read the code you are shown.
+- On the board, ALLOW is offered only when the whole request fits on the screen and contains no hidden characters; otherwise the board sends you to the terminal and offers only DENY.
+- Before release the new code was reviewed for security and twelve confirmed problems were fixed (among them: a page being made could approve itself, a crafted JPEG could take the engine down, one paired board could pose as another). What is known and not fixed is written in each feature's doc under its threat model.
+
 ### What has run on real hardware
 
 - One real board (ESP32-2432S024R, ST7789 panel) has run the **stable firmware 0.1.1** over USB at 921600 baud: display, touch, hundreds of frames without errors. That is all the real hardware so far.
