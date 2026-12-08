@@ -2,6 +2,7 @@ import Foundation
 import GlanceCockpit
 import GlanceControl
 import GlanceCore
+import GlancePrinters
 import GlanceProtocol
 import GlanceScreens
 import GlanceSerial
@@ -120,6 +121,8 @@ public final class GlanceEngine: @unchecked Sendable {
     private var studio: Studio?
     let wallState = WallState()
     let limitsState = EngineLimits()
+    /// Connections to the 3D printers of the configuration (EnginePrinters.swift).
+    let printerHub = PrinterHub()
 
     // Engine-queue state.
     var config: GlanceConfig
@@ -242,6 +245,7 @@ public final class GlanceEngine: @unchecked Sendable {
             }
             cockpitChanged(cockpit.state)
             startLimits()
+            startPrinters()
             for id in config.virtualBoards { createVirtualBoard(id: id) }
             if options.widgets { widgetManager.start() }
             studio?.start()
@@ -277,6 +281,7 @@ public final class GlanceEngine: @unchecked Sendable {
             cockpitObservation?.cancel()
             cockpitObservation = nil
             stopLimits()
+            stopPrinters()
             stopWireless()
             // The board keeps its LED as it is when the host leaves.
             for c in controllers.values where c.led != AttentionLED.off { c.link?.session.setLED(r: 0, g: 0, b: 0) }
@@ -1096,7 +1101,7 @@ public final class GlanceEngine: @unchecked Sendable {
         if options.logRequests { o.log = { [weak self] in self?.log("api: \($0)") } }
         var studioRoutes: (@Sendable (HTTPRequest, Bool) -> HTTPResponse?)?
         if let studio { studioRoutes = { [weak studio] request, authorized in studio?.route(request, authorized: authorized) } }
-        o.routes = wallRoutes(then: panelRoutes(then: agentRoutes(then: wirelessRoutes(then: makeRoutes(then: studioRoutes)))))
+        o.routes = wallRoutes(then: panelRoutes(then: agentRoutes(then: printerRoutes(then: wirelessRoutes(then: makeRoutes(then: studioRoutes))))))
         let s = ControlServer(center: control, options: o)
         do {
             try s.start()

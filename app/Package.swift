@@ -47,13 +47,13 @@ let package = Package(
         + library("GlancePrinters", ["GlanceCore", "GlanceControl", "GlanceScreens", .target(name: "COpenSSL", condition: .when(platforms: [.linux]))])
         // The engine: boards, sessions, decks, config, widgets. Headless and
         // platform-neutral, so the whole product runs (and is tested) on Linux.
-        + library("GlanceRuntime", ["GlanceCore", "GlanceProtocol", "GlanceCockpit", "GlanceControl", "GlanceSerial", "GlanceScreens"])
+        + library("GlanceRuntime", ["GlanceCore", "GlanceProtocol", "GlanceCockpit", "GlanceControl", "GlanceSerial", "GlanceScreens", "GlancePrinters"])
         + [
             tool("Glance", ["GlanceCore", "GlanceProtocol", "GlanceCockpit", "GlanceControl", "GlanceSerial", "GlanceScreens", "GlanceRuntime"]),
             tool("glanced", ["GlanceCore", "GlanceProtocol", "GlanceCockpit", "GlanceControl", "GlanceSerial", "GlanceScreens", "GlanceRuntime"]),
             tool("glance-sim", ["GlanceCore", "GlanceCockpit", "GlanceControl", "GlanceProtocol", "GlanceScreens"]),
             tool("glance-proto", ["GlanceCore", "GlanceProtocol"]),
             tool("glance-watch", ["GlanceCore", "GlanceCockpit"]),
-            tool("glancectl", ["GlanceCore", "GlanceControl"]),
+            tool("glancectl", ["GlanceCore", "GlanceControl", "GlanceScreens", "GlancePrinters"]),
         ]
 )
