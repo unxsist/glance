@@ -6,6 +6,10 @@ public enum Wire {
     public static let width = 320
     public static let height = 240
     public static let baudRate = 921_600
+    /// Rates a board listens for a host at, in the order both ends go
+    /// through them (docs/protocol.md section 9): a board starts at the
+    /// first and follows the host to the others.
+    public static let baseRates = [921_600, 460_800, 230_400, 115_200]
     /// Payload bytes per second at 921600 baud 8N1.
     public static let bytesPerSecond = 92_160
     public static let maxPayload = 4096

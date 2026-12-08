@@ -559,7 +559,7 @@ final class SerialPort: BaudSwitchable {
         #else
         tcsetattr(fd, TCSANOW, &t)
         var speed = speed_t(Wire.baudRate)
-        _ = ioctl(fd, 0x8004_5402, &speed) // IOSSIOSPEED: non-standard rates on macOS
+        _ = ioctl(fd, 0x8008_5402, &speed) // IOSSIOSPEED: non-standard rates on macOS
         #endif
         let fd = self.fd
         let source = DispatchSource.makeReadSource(fileDescriptor: fd, queue: queue)
@@ -578,7 +578,8 @@ final class SerialPort: BaudSwitchable {
     func setBaudRate(_ rate: Int) throws {
         tcdrain(fd)
         #if canImport(Glibc)
-        let codes: [Int: speed_t] = [921_600: speed_t(B921600), 1_000_000: speed_t(B1000000), 1_500_000: speed_t(B1500000), 2_000_000: speed_t(B2000000)]
+        let codes: [Int: speed_t] = [115_200: speed_t(B115200), 230_400: speed_t(B230400), 460_800: speed_t(B460800),
+                                     921_600: speed_t(B921600), 1_000_000: speed_t(B1000000), 1_500_000: speed_t(B1500000), 2_000_000: speed_t(B2000000)]
         guard let code = codes[rate] else { throw POSIXError(.EINVAL) }
         var t = termios()
         tcgetattr(fd, &t)
@@ -587,7 +588,7 @@ final class SerialPort: BaudSwitchable {
         guard tcsetattr(fd, TCSANOW, &t) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
         #else
         var speed = speed_t(rate)
-        guard ioctl(fd, 0x8004_5402, &speed) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+        guard ioctl(fd, 0x8008_5402, &speed) == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
         #endif
         baudRate = rate
     }

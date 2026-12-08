@@ -33,6 +33,11 @@ static uint16_t aligned[GP_MAX_PAYLOAD / 2];
 // (a bad one is refused without drawing). 32 KB.
 static uint16_t jpeg_pixels[GJ_MAX_PIXELS];
 static gp_speed_t speed;
+// The base rate moved and no packet has been valid at the new one yet.
+static bool hunted = false;
+static bool settled_pending = false;
+static bool announce_boot = false;
+static bool heard_since_boot = false;
 
 void link_open() {
     Serial.setRxBufferSize(16384);
@@ -293,7 +298,7 @@ static void handle(const gp_packet_t &p, bool from_net) {
         app_enter_idle();
         if (!from_net) {
             usb_heard = false;  // the USB host left: Wi-Fi may dial
-            if (gp_speed_bye(&speed)) set_baud(GP_DEFAULT_BAUD);
+            if (uint32_t to = gp_speed_bye(&speed)) set_baud(to);
         }
         break;
     case GP_SPEED: {
@@ -379,21 +384,33 @@ void link_net_forget() { forget_pending = true; }
 void link_poll() {
     poll_net();
     // A faster line that stopped carrying valid packets falls back.
-    if (gp_speed_poll(&speed, millis())) set_baud(GP_DEFAULT_BAUD);
+    if (uint32_t to = gp_speed_poll(&speed, millis())) set_baud(to);
     // Bounded so touches and buttons still get a turn under a full frame.
     uint8_t chunk[256];
     size_t budget = 16384;
+    bool got_bytes = false, got_packet = false;
     while (budget > 0) {
         int avail = Serial.available();
         if (avail <= 0) break;
         size_t n = Serial.read(chunk, (size_t)avail < sizeof chunk ? (size_t)avail : sizeof chunk);
         if (n == 0) break;
         budget = n > budget ? 0 : budget - n;
+        got_bytes = true;
         for (size_t i = 0; i < n; i++) {
             gp_packet_t p;
             gp_result_t r = gp_framer_push(&framer, chunk[i], &p);
             if (r == GP_PACKET) {
                 dev.packets++;
+                got_packet = true;
+                if (hunted) {
+                    // The host is at this rate; say so once it can read it.
+                    // A host that never heard this board's boot INFO (sent
+                    // at another rate) is told now, unless it is asking.
+                    hunted = false;
+                    settled_pending = true;
+                    announce_boot = !heard_since_boot && p.type != GP_HELLO;
+                }
+                heard_since_boot = true;
                 if (p.type != GP_BYE) {
                     usb_heard = true;
                     usb_heard_ms = millis();
@@ -404,6 +421,20 @@ void link_poll() {
                 dev.errors++;
                 dev.errors_since_ack++;
             }
+        }
+    }
+    if (settled_pending) {
+        settled_pending = false;
+        if (announce_boot) link_send_info(GP_INFO_BOOT);
+        announce_boot = false;
+        link_log(0, "serial line settled at %u baud", (unsigned)speed.base);
+    }
+    // Bytes that never make a packet: the host is sending at another rate.
+    // Follow it through the base rates (glance_proto.h, "Base rate").
+    if (got_bytes && !got_packet) {
+        if (uint32_t to = gp_speed_undecoded(&speed, millis())) {
+            set_baud(to);
+            hunted = true;
         }
     }
 }

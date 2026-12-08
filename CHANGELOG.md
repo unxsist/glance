@@ -1,8 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.3.2
 
+### Fixed
+
+- **A board on a Mac stayed at "waiting for the board" although it was flashed.** The display link only spoke 921600 baud, and Apple's driver for the CH340 on these boards does not carry that speed (460800 and 115200 work). The app and the firmware now find a speed that works by themselves: the app says hello at 921600, 460800, 230400 and 115200 in turn, and the board follows it. This needs **firmware 0.3.2** (the preview in the flasher); older firmware only listens at 921600. At 460800 the picture updates about half as fast. ([protocol.md](docs/protocol.md#91-base-rate))
 - A flash that fails resets the board out of the bootloader, so it runs the firmware it had instead of staying dark until RST is pressed.
+
+The speed search has run against the virtual board and the firmware's own tests. Firmware 0.3.2 has not yet run on a real board.
 
 ## 0.3.1
 

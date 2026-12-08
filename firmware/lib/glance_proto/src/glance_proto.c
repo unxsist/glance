@@ -199,16 +199,18 @@ void gp_write_info(const gp_info_t *in, uint8_t *o) {
 /* ---- line speed ---------------------------------------------------------- */
 
 static const uint32_t gp_rates[] = {GP_DEFAULT_BAUD, 1500000u, 2000000u};
+const uint32_t gp_base_rates[GP_BASE_RATE_COUNT] = {GP_DEFAULT_BAUD, 460800u, 230400u, 115200u};
 
 bool gp_speed_supported(const gp_speed_t *s, uint32_t baud) {
     for (size_t i = 0; i < sizeof gp_rates / sizeof gp_rates[0]; i++)
         if (gp_rates[i] == baud && baud <= s->max_baud) return true;
-    return baud == GP_DEFAULT_BAUD;
+    return baud == s->base;
 }
 
 void gp_speed_init(gp_speed_t *s, uint32_t max_baud) {
     memset(s, 0, sizeof *s);
     s->max_baud = max_baud < GP_DEFAULT_BAUD ? GP_DEFAULT_BAUD : max_baud;
+    s->base = GP_DEFAULT_BAUD;
     s->baud = GP_DEFAULT_BAUD;
 }
 
@@ -225,30 +227,55 @@ uint32_t gp_speed_take_switch(gp_speed_t *s, uint32_t now_ms) {
     s->baud = to;
     s->switched_ms = now_ms;
     s->last_valid_ms = now_ms;
-    s->on_probation = to != GP_DEFAULT_BAUD;
+    s->on_probation = to != s->base;
+    s->noisy = false;
     return to;
 }
 
 void gp_speed_valid_packet(gp_speed_t *s, uint32_t now_ms) {
     s->last_valid_ms = now_ms;
     s->on_probation = false;
+    s->noisy = false;
+    if (s->baud == s->base) s->locked = true;
+}
+
+uint32_t gp_speed_undecoded(gp_speed_t *s, uint32_t now_ms) {
+    /* At a negotiated faster rate the probation and silence rules decide. */
+    if (s->baud != s->base) return 0;
+    if (!s->noisy || now_ms - s->noise_last_ms > GP_HUNT_STALE_MS) {
+        s->noisy = true;
+        s->noise_since_ms = now_ms;
+    }
+    s->noise_last_ms = now_ms;
+    if (now_ms - s->noise_since_ms < (s->locked ? GP_HUNT_LOCKED_MS : GP_HUNT_DWELL_MS)) return 0;
+    size_t i = 0;
+    while (i < GP_BASE_RATE_COUNT && gp_base_rates[i] != s->base) i++;
+    s->base = gp_base_rates[(i + 1) % GP_BASE_RATE_COUNT];
+    s->baud = s->base;
+    s->pending = 0;
+    s->locked = false;
+    s->noisy = false;
+    return s->base;
 }
 
 uint32_t gp_speed_bye(gp_speed_t *s) {
     s->pending = 0;
     s->on_probation = false;
-    if (s->baud == GP_DEFAULT_BAUD) return 0;
-    s->baud = GP_DEFAULT_BAUD;
-    return GP_DEFAULT_BAUD;
+    /* The next host may be another one: follow it at once. */
+    s->locked = false;
+    s->noisy = false;
+    if (s->baud == s->base) return 0;
+    s->baud = s->base;
+    return s->base;
 }
 
 uint32_t gp_speed_poll(gp_speed_t *s, uint32_t now_ms) {
-    if (s->baud == GP_DEFAULT_BAUD) return 0;
+    if (s->baud == s->base) return 0;
     uint32_t limit = s->on_probation ? GP_SPEED_PROBATION_MS : GP_SPEED_SILENCE_MS;
     uint32_t since = s->on_probation ? now_ms - s->switched_ms : now_ms - s->last_valid_ms;
     if (since < limit) return 0;
-    s->baud = GP_DEFAULT_BAUD;
+    s->baud = s->base;
     s->pending = 0;
     s->on_probation = false;
-    return GP_DEFAULT_BAUD;
+    return s->base;
 }

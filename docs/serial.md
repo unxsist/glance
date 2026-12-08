@@ -17,7 +17,9 @@ touched a real board yet.
   with WCH's; Linux names it `/dev/ttyUSB<n>`.
 - **921600 baud, 8N1, no flow control** for the Glance protocol
   ([protocol.md](protocol.md)), optionally faster after the handshake (see
-  "A faster line"); 115200 for the ROM bootloader until the flasher switches up.
+  "A faster line"), and 460800, 230400 or 115200 on a port that cannot do
+  921600 ([protocol.md, 9.1](protocol.md#91-base-rate)); 115200 for the ROM
+  bootloader until the flasher switches up.
 
 ## `SerialPort`
 
@@ -324,9 +326,18 @@ timed out); nothing was written. The same board carried 921600 on Windows, so
 the rate itself is within the CH340's reach; whether the Mac driver, the
 flasher's rate switch on macOS or the cable is at fault is not known yet. From
 0.3.1 the flasher checks each rate and steps down by itself (step 3 above),
-and its log shows which rate held. If 921600 turns out to be unusable on this
-driver, the Glance protocol's fixed 921600 start rate has the same problem and
-needs a slower fallback in the firmware.
+and its log shows which rate held.
+
+With the 0.3.1 flasher the same Mac wrote and verified the image at 460800
+("No answer at 921600 baud … to use 460800", 948 KB in 31 s). The flashed
+firmware (0.3.0) then never answered the app: the display link only spoke
+921600. So on this Mac 921600 does not work at all through Apple's CH340
+driver, while 115200 and 460800 do. Why is not established; one explanation
+that fits is a driver that derives the CH340 divisor the way old Linux drivers
+did, which lands 7% off at 921600 and close at 460800. Firmware and host
+0.3.2 therefore look for a base rate that works
+([protocol.md, 9.1](protocol.md#91-base-rate)). That search has run against
+the virtual board and the C state machine's tests, not yet on this Mac.
 
 ### First run on a real board (2026-12-08)
 

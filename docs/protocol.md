@@ -13,9 +13,11 @@ first.
 ## 1. Link
 
 - USB serial through the board's CH340 bridge, **921600 baud, 8N1**, no flow
-  control. That is 92160 bytes/s of payload at best. Every connection starts
-  at 921600; after the handshake a host may ask for a faster rate (`SPEED`,
-  section 9), and both ends fall back to 921600 by themselves when that rate
+  control. That is 92160 bytes/s of payload at best. A board starts at
+  921600 after a reset. A host whose port cannot do that rate sends `HELLO`
+  at 460800, 230400 or 115200 and the board comes to it (firmware 0.3.2,
+  section 9.1). After the handshake a host may ask for a faster rate
+  (`SPEED`, section 9), and both ends fall back by themselves when that rate
   does not work.
 - Opening the port toggles DTR/RTS, which on these boards (classic ESP32
   auto-reset circuit) may reset the ESP32. The ROM bootloader then prints at
@@ -390,6 +392,43 @@ Host rules (`BoardSession`):
 
 Frames are never lost in a fallback, only delayed: the handshake that
 follows repaints fully. `docs/serial.md` has the timings the tests check.
+
+### 9.1 Base rate
+
+Not every USB bridge and driver can do 921600. Seen on 2026-12-08: a CH340
+under macOS with Apple's driver carries 115200 and 460800 and nothing at
+921600, in either direction; the same board runs 921600 on Windows. So the
+rate a board listens for a host at, its **base rate**, is not fixed. It is
+one of **921600, 460800, 230400, 115200**, and the board follows the host
+(firmware 0.3.2; older firmware only ever listens at 921600):
+
+- After a reset the base rate is 921600. Nothing is stored.
+- Bytes that keep arriving without ever making a valid packet mean the host
+  sends at another rate. The board then moves to the next base rate in the
+  list, round and round, until a packet passes its CRC:
+  - after 150 ms of such bytes when no packet has been valid at this rate
+    yet;
+  - after 1 s of them once one has (a working link is not dropped for a
+    burst of noise);
+  - bytes more than 1.5 s apart count as separate incidents, and a silent
+    line moves nothing.
+- `BYE` puts the board back in the first state: the next host is followed at
+  once.
+- A board that restarted and was brought to another rate by packets other
+  than `HELLO` sends `INFO` with the boot flag there, because its boot `INFO`
+  went out at 921600 where that host could not read it.
+
+The host sends `HELLO` every 100 ms while it looks. With no `INFO` for 1.5 s
+it moves to the next rate in the same list (4 s at a rate the board has
+answered at on this connection, so a restarting board is waited for). The
+board needs at most three hops of about 0.2 s, so it is at the host's rate
+well within that time. After two rounds with no answer (no board, or older
+firmware) the host keeps looking at one `HELLO` per 0.5 s and 3 s per rate.
+The Glance engine remembers the rate per port while it runs.
+
+`SPEED` works from any base rate: the faster rates are tried from it, and
+"back to 921600" in the table above reads "back to the base rate". ACK
+timeouts scale with the rate.
 
 ## 10. Sizes and speed
 

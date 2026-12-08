@@ -178,30 +178,59 @@ void gp_write_info(const gp_info_t *info, uint8_t *out);
 
 /* ---- line speed (docs/protocol.md, section 9) ---------------------------- */
 
-/* Every connection starts at GP_DEFAULT_BAUD. A host may ask for a faster
- * rate with SPEED; the device answers at the old rate, switches, and keeps
- * the new rate only while valid packets keep arriving:
- *   - none within GP_SPEED_PROBATION_MS of the switch: back to the default;
- *   - later, none for GP_SPEED_SILENCE_MS: back to the default;
- *   - BYE or a reset: back to the default (the rate is never stored).
+/* A device has a base rate, where it listens for a host, and may be asked
+ * to go faster from there.
+ *
+ * Base rate. It starts at GP_DEFAULT_BAUD after a reset. Some USB bridges
+ * and drivers cannot do that rate (a CH340 under macOS: fine at 460800,
+ * nothing at 921600), so the device follows the host: bytes that keep
+ * arriving without ever making a valid packet mean the host is sending at
+ * another rate, and the device moves to the next one of gp_base_rates, round
+ * and round until a packet passes its CRC. It moves
+ *   - after GP_HUNT_DWELL_MS of such bytes while no packet has been valid at
+ *     this rate yet (a host looking for the device says HELLO every 100 ms);
+ *   - after GP_HUNT_LOCKED_MS of them once a packet has been (a link that
+ *     worked is not dropped for a burst of noise).
+ * Bytes that stop arriving move nothing: a silent line stays where it is.
+ *
+ * Faster. A host may ask for a faster rate with SPEED; the device answers at
+ * the old rate, switches, and keeps the new rate only while valid packets
+ * keep arriving:
+ *   - none within GP_SPEED_PROBATION_MS of the switch: back to the base rate;
+ *   - later, none for GP_SPEED_SILENCE_MS: back to the base rate;
+ *   - BYE: back to the base rate. A reset: back to GP_DEFAULT_BAUD (no rate
+ *     is ever stored).
  * So a failed attempt, a vanished host or a host that gave up costs at most
- * a few seconds; the board is always reachable at the default rate. */
+ * a few seconds; the board is always reachable at its base rate, and a host
+ * that sends HELLO at any base rate gets it there. */
 #define GP_DEFAULT_BAUD 921600u
 #define GP_SPEED_PROBATION_MS 1500u
 #define GP_SPEED_SILENCE_MS 2500u
+#define GP_BASE_RATE_COUNT 4
+extern const uint32_t gp_base_rates[GP_BASE_RATE_COUNT]; /* 921600, 460800, 230400, 115200 */
+#define GP_HUNT_DWELL_MS 150u
+#define GP_HUNT_LOCKED_MS 1000u
+/* Undecodable bytes further apart than this are separate incidents (more
+ * than a host's 1 s heartbeat, so an idle host is followed too). */
+#define GP_HUNT_STALE_MS 1500u
 
 enum { GP_SPEED_OK = 0, GP_SPEED_UNSUPPORTED = 1 };
 
 typedef struct {
     uint32_t max_baud;   /* fastest rate offered, GP_DEFAULT_BAUD for none */
+    uint32_t base;       /* rate the device listens for a host at */
     uint32_t baud;       /* rate the port runs at */
     uint32_t pending;    /* rate to switch to once the reply is out, 0 none */
     uint32_t switched_ms;
     uint32_t last_valid_ms;
+    uint32_t noise_since_ms; /* first undecodable byte of this incident */
+    uint32_t noise_last_ms;  /* latest one */
     bool on_probation;   /* switched, no valid packet at the new rate yet */
+    bool locked;         /* a packet has been valid at this base rate */
+    bool noisy;          /* undecodable bytes since the last valid packet */
 } gp_speed_t;
 
-/* Rates a device may offer: the default and these. */
+/* Rates a device may offer: its base rate and the faster ones up to max_baud. */
 bool gp_speed_supported(const gp_speed_t *s, uint32_t baud);
 void gp_speed_init(gp_speed_t *s, uint32_t max_baud);
 /* A SPEED request: returns the status to reply with (in a SPEED_REPLY,
@@ -212,9 +241,12 @@ uint8_t gp_speed_request(gp_speed_t *s, uint32_t baud);
 uint32_t gp_speed_take_switch(gp_speed_t *s, uint32_t now_ms);
 /* Every packet that passed its CRC, of any type. */
 void gp_speed_valid_packet(gp_speed_t *s, uint32_t now_ms);
+/* Bytes arrived and no packet among them passed its CRC. Returns the base
+ * rate to move the port to now, or 0. */
+uint32_t gp_speed_undecoded(gp_speed_t *s, uint32_t now_ms);
 /* BYE: the host is leaving. Returns the rate to switch to, or 0. */
 uint32_t gp_speed_bye(gp_speed_t *s);
-/* Call often. Returns GP_DEFAULT_BAUD when the port must fall back now, else 0. */
+/* Call often. Returns the base rate when the port must fall back now, else 0. */
 uint32_t gp_speed_poll(gp_speed_t *s, uint32_t now_ms);
 
 /* SPEED payload (host to device): baud u32. SPEED_REPLY: baud u32, status u8. */

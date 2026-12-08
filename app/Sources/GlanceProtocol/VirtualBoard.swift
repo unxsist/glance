@@ -79,6 +79,17 @@ public final class VirtualBoard: @unchecked Sendable {
     private var _baud = Wire.baudRate
     private var switchedAt = 0.0
     private var onProbation = false
+    // Base rate, as gp_speed_undecoded: the board follows the host.
+    private var _base = Wire.baudRate
+    private var baseLocked = false
+    private var noisy = false
+    private var noiseSince = 0.0
+    private var noiseLast = 0.0
+    /// False behaves like firmware before 0.3.2: 921600 is the only base rate.
+    public var followsHostRate = true
+    public static let huntDwell = 0.15
+    public static let huntLocked = 1.0
+    public static let huntStale = 1.5
     public static let speedProbation = 1.5
     public static let speedSilence = 2.5
     public static let offeredRates = [Wire.baudRate, 1_500_000, 2_000_000]
@@ -107,6 +118,8 @@ public final class VirtualBoard: @unchecked Sendable {
     public var stats: Stats { locked { _stats } }
     /// The rate the board's UART runs at.
     public var baudRate: Int { locked { _baud } }
+    /// The rate the board listens for a host at.
+    public var baseRate: Int { locked { _base } }
     public var isIdle: Bool { locked { _isIdle } }
     public var backlight: UInt8 { locked { _backlight } }
     public var led: (r: UInt8, g: UInt8, b: UInt8) { locked { _led } }
@@ -121,13 +134,27 @@ public final class VirtualBoard: @unchecked Sendable {
     public func receive<S: Sequence>(_ bytes: S) where S.Element == UInt8 {
         var changed = false
         locked {
-            for event in framer.push(bytes) {
+            let input = Array(bytes)
+            let validBefore = validPackets
+            for event in framer.push(input) {
                 switch event {
                 case .packet(let packet):
+                    validPackets += 1
+                    // A host that never heard the boot INFO (it went out at
+                    // another rate) is told now, unless it is asking.
+                    var announce = false
+                    if hunted {
+                        hunted = false
+                        if case .hello = packet {} else { announce = !heardSinceBoot }
+                    }
+                    heardSinceBoot = true
                     changed = handle(packet) || changed
+                    if announce { sendInfo(extra: .boot) }
                 case .error(.malformed(let type)):
                     // Passed the CRC but too short for its type. Counted the
                     // way firmware/host/replay.c counts it.
+                    validPackets += 1
+                    noteValid()
                     lastValid = clock()
                     errorsSinceAck += 1
                     if type == MessageType.draw { _stats.badDraws += 1 }
@@ -145,9 +172,42 @@ public final class VirtualBoard: @unchecked Sendable {
                 framerErrorsSeen = framingErrors
             }
             _stats.packets = framer.packets
+            if !input.isEmpty, validPackets == validBefore { undecoded() }
         }
         flush()
         if changed { onChange?() }
+    }
+
+    private var validPackets = 0
+    /// The base rate moved and no packet has been valid at the new one yet.
+    private var hunted = false
+    private var heardSinceBoot = false
+
+    /// A packet passed its CRC (gp_speed_valid_packet). Under the lock.
+    private func noteValid() {
+        onProbation = false
+        noisy = false
+        if _baud == _base { baseLocked = true }
+    }
+
+    /// Bytes arrived and none made a valid packet (gp_speed_undecoded): the
+    /// host is at another rate, so move to the next base rate once that has
+    /// gone on long enough. Under the lock.
+    private func undecoded() {
+        guard followsHostRate, _baud == _base else { return }
+        let now = clock()
+        if !noisy || now - noiseLast > VirtualBoard.huntStale {
+            noisy = true
+            noiseSince = now
+        }
+        noiseLast = now
+        guard now - noiseSince >= (baseLocked ? VirtualBoard.huntLocked : VirtualBoard.huntDwell) else { return }
+        let rates = Wire.baseRates
+        _base = rates[((rates.firstIndex(of: _base) ?? -1) + 1) % rates.count]
+        baseLocked = false
+        noisy = false
+        hunted = true
+        switchBaud(_base)
     }
 
     private var framerErrorsSeen = 0
@@ -155,7 +215,7 @@ public final class VirtualBoard: @unchecked Sendable {
     /// Runs under the lock. Returns true if the screen changed.
     private func handle(_ packet: Packet) -> Bool {
         lastValid = clock()
-        onProbation = false
+        noteValid()
         switch packet {
         case .hello(let version):
             _stats.hellos += 1
@@ -210,16 +270,19 @@ public final class VirtualBoard: @unchecked Sendable {
         case .bye:
             _stats.other += 1
             enterIdle()
-            if _baud != Wire.baudRate { switchBaud(Wire.baudRate) }
+            if _baud != _base { switchBaud(_base) }
+            // The next host may be another one: follow it at once.
+            baseLocked = false
+            noisy = false
             return true
         case .speed(let baud) where maxBaud > 0:
             _stats.other += 1
-            let ok = VirtualBoard.offeredRates.contains(Int(baud)) && Int(baud) <= max(maxBaud, Wire.baudRate)
+            let ok = Int(baud) == _base || (VirtualBoard.offeredRates.contains(Int(baud)) && Int(baud) <= max(maxBaud, Wire.baudRate))
             send(.speedReply(baud: baud, status: ok ? 0 : 1))
             if ok {
                 // The reply leaves at the old rate, then the UART switches.
                 switchBaud(Int(baud))
-                onProbation = Int(baud) != Wire.baudRate
+                onProbation = Int(baud) != _base
                 switchedAt = clock()
             }
         default:
@@ -248,6 +311,12 @@ public final class VirtualBoard: @unchecked Sendable {
     }
 
     private func rebootLocked() {
+        // A reset forgets the base rate: back to 921600.
+        _base = Wire.baudRate
+        baseLocked = false
+        noisy = false
+        hunted = false
+        heardSinceBoot = false
         if _baud != Wire.baudRate { switchBaud(Wire.baudRate) }
         onProbation = false
         framer = PacketFramer()
@@ -269,10 +338,10 @@ public final class VirtualBoard: @unchecked Sendable {
         var changed = false
         locked {
             let now = clock()
-            if _baud != Wire.baudRate {
+            if _baud != _base {
                 let late = onProbation ? now - switchedAt >= VirtualBoard.speedProbation : now - lastValid >= VirtualBoard.speedSilence
                 if late {
-                    switchBaud(Wire.baudRate)
+                    switchBaud(_base)
                     onProbation = false
                 }
             }
@@ -437,6 +506,10 @@ public final class VirtualBoardTransport: BaudSwitchable, @unchecked Sendable {
         public var maxWorkingBaudToHost: Int?
         /// `setBaudRate` throws for rates above this (a driver that refuses).
         public var maxHostBaud: Int?
+        /// Rates the host's USB bridge accepts but does not really produce:
+        /// bytes sent or received by the host at them are damaged (a CH340
+        /// under macOS at 921600).
+        public var deadHostRates: Set<Int> = []
         public init() {}
     }
 
@@ -504,11 +577,17 @@ public final class VirtualBoardTransport: BaudSwitchable, @unchecked Sendable {
     }
 
     private func deliverToHost(_ data: Data, _ sentAt: Int) {
-        let ok = sentAt == baudRate && !damaged(data, sentAt: sentAt, toHost: true)
+        let ok = sentAt == baudRate && !damaged(data, sentAt: sentAt, toHost: true) && !faults.deadHostRates.contains(baudRate)
         onReceive?(ok ? data : VirtualBoardTransport.garble(data))
     }
 
     private func deliverToBoard(_ data: Data, _ sentAt: Int) {
+        // A rate the bridge does not really produce reaches the board as some
+        // other rate: garbage whatever the board listens at.
+        if faults.deadHostRates.contains(sentAt) {
+            board.receive(VirtualBoardTransport.garble(data), atBaud: board.baudRate)
+            return
+        }
         let line = damaged(data, sentAt: sentAt, toHost: false) ? VirtualBoardTransport.garble(data) : data
         board.receive(line, atBaud: sentAt)
     }

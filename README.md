@@ -24,7 +24,7 @@ What you will not find elsewhere for these boards:
 - **Several boards as one screen.** Pages, clocks and video run across two to four boards, lined up across the bezels.
 - **Pages made from a sentence.** Your own coding agent writes the page, Glance runs it in a sandbox and checks what it draws, and you approve the code.
 
-> **Status, briefly:** one real board has run the stable firmware (0.1.1) over USB. The 0.3.0 firmware that brings video and Wi-Fi has not yet run on a real board, and the wall has only run on virtual boards. Everything on this page can be tried without hardware. [Details](#status).
+> **Status, briefly:** one real board has run the stable firmware (0.1.1) over USB. The 0.3 firmware that brings video and Wi-Fi has been flashed to a real board but has not yet shown a picture on one, and the wall has only run on virtual boards. Everything on this page can be tried without hardware. [Details](#status).
 
 ## What it does
 
@@ -109,7 +109,7 @@ export GLANCE_CONTROL_CONFIG=~/.cache/glance/demo/control.json
 
 ### Flash a board
 
-Search for **ESP32-2432S024** (silkscreen `ESP32-024`; the C, R and N variants all take the same image) and use a USB-C cable that carries data. Open **[the browser flasher](https://unxsist.github.io/glance/flash/)** in desktop Chrome or Edge and click Install. It offers the stable firmware (0.1.1) and the 0.3.0 preview with video and Wi-Fi. Other Cheap Yellow Display sizes use other pins and are not supported yet.
+Search for **ESP32-2432S024** (silkscreen `ESP32-024`; the C, R and N variants all take the same image) and use a USB-C cable that carries data. Open **[the browser flasher](https://unxsist.github.io/glance/flash/)** in desktop Chrome or Edge and click Install. It offers the stable firmware (0.1.1) and the 0.3.2 preview with video and Wi-Fi. **On a Mac, take the preview:** Apple's driver for the board's CH340 does not carry the 921600 baud the stable firmware needs, and the preview finds a speed that works. Other Cheap Yellow Display sizes use other pins and are not supported yet.
 
 ### On a Mac
 
@@ -130,7 +130,7 @@ Agents and scripts can also use the screen directly: notifications, progress, qu
 What has run on real hardware, and what has not:
 
 - **Real board:** one ESP32-2432S024R with an ST7789 panel ran the stable firmware 0.1.1 over USB at 921600 baud: display, touch, hundreds of frames without an error. That is all the real hardware so far. [What the first board taught us](docs/serial.md#first-run-on-a-real-board-2026-12-08).
-- **Firmware 0.3.0** (JPEG, faster line, Wi-Fi) builds, and its JPEG decoding, networking and cryptography code runs on the desktop against the real engine: conformance tests, fuzzing, and a stand-in board over loopback. **It has not run on a real board yet**; the web flasher offers it as a preview next to the stable image.
+- **Firmware 0.3.2** (JPEG, faster line, Wi-Fi, a search for a serial speed the host can do) builds, and its JPEG decoding, networking and cryptography code runs on the desktop against the real engine: conformance tests, fuzzing, and a stand-in board over loopback. Firmware 0.3.0 was flashed to the real board from a Mac and started; that Mac could not reach it at 921600 baud, which is what 0.3.2 addresses. **No 0.3 firmware has shown a picture on a real board yet**; the web flasher offers it as a preview next to the stable image.
 - **The wall** has only run on virtual boards.
 - **The Wi-Fi cryptography** is implemented in this project (C on the board, Swift on the host), tested against the RFC vectors and OpenSSL, and **not audited**. [Threat model](docs/wireless.md#threat-model).
 - **Run for real on Linux:** the engine, virtual boards, the browser studio, the agent hooks against the real Claude Code and Codex CLIs, the deck, and making pages with both CLIs.

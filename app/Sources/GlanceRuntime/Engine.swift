@@ -113,6 +113,10 @@ public final class GlanceEngine: @unchecked Sendable {
     var links: [String: BoardLink] = [:]
     private var devices: [SerialDevice] = []
     private var failedPorts: [String: (message: String, at: Double)] = [:]
+    /// The base rate the board last answered at, per port, so a reconnect
+    /// starts there (a port that cannot do 921600 would otherwise search
+    /// again each time).
+    private var portBaseRates: [String: Int] = [:]
     private var flashingPorts: Set<String> = []
     var cockpitAttention = 0
     private var environment: ScreenEnvironment
@@ -713,6 +717,8 @@ public final class GlanceEngine: @unchecked Sendable {
         do {
             let port = try SerialPort(path: device.path)
             let link = makeLink(.serial(device), transport: port)
+            link.session.preferredBaseRate = portBaseRates[device.path]
+            link.session.onBaseRate = { [weak self] rate in self?.portBaseRates[device.path] = rate }
             links[device.path] = link
             failedPorts[device.path] = nil
             log("port \(device.path) opened (\(device.bridge.displayName)); waiting for the board")

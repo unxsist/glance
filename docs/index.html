@@ -270,7 +270,7 @@ footer p { margin: 0; flex: 1 1 420px; }
     <h2 id="status-h">Status: one real board so far</h2>
     <ul>
       <li><b>Real hardware:</b> one ESP32-2432S024R (ST7789 panel) has run the stable firmware 0.1.1 over USB at 921600 baud: display, touch, hundreds of frames without an error. That is all the real hardware so far.</li>
-      <li><b>Firmware 0.3.0</b> (video, faster line, Wi-Fi) builds, and its decoding, networking and cryptography code runs on the desktop against the real engine (conformance, fuzzing, a stand-in board over loopback). <b>It has not run on a real board yet</b>; the flasher offers it as a preview.</li>
+      <li><b>Firmware 0.3.2</b> (video, faster line, Wi-Fi) builds, and its decoding, networking and cryptography code runs on the desktop against the real engine (conformance, fuzzing, a stand-in board over loopback). <b>It has not shown a picture on a real board yet</b>; the flasher offers it as a preview. On a Mac take the preview: the stable firmware needs 921600 baud, which Apple's CH340 driver does not carry.</li>
       <li><b>The wall</b> has only run on virtual boards. <b>The Wi-Fi cryptography</b> is the project's own implementation, tested against the RFC vectors and OpenSSL, and not audited.</li>
       <li><b>Run for real on Linux:</b> the engine, virtual boards, the studio, the hooks against the real Claude Code and Codex CLIs, the deck, and making pages with both CLIs. <b>The Mac app</b> is built, tested and screenshotted in macOS CI, not yet used on a person's Mac with a board.</li>
     </ul>
@@ -411,7 +411,7 @@ swift build -c release &amp;&amp; .build/release/glanced demo --wall</pre>
     <div class="panel">
       <h3>Get a board, flash it</h3>
       <p>Search for <b>ESP32-2432S024</b> (silkscreen <code>ESP32-024</code>): 2.4&Prime;, 320&times;240, USB-C. The C, R and N variants take the same image. Bring a cable that carries data.</p>
-      <p>The flasher runs in desktop Chrome or Edge and offers the stable firmware and the 0.3.0 preview.</p>
+      <p>The flasher runs in desktop Chrome or Edge and offers the stable firmware and the 0.3.2 preview.</p>
       <div class="flashcta"><a class="btn hot" href="flash/">Flash a board from your browser</a></div>
     </div>
     <div class="panel">

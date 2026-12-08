@@ -32,6 +32,8 @@ public final class BoardSession {
         /// Line speed switches that held, and attempts that fell back.
         public var speedSwitches = 0
         public var speedFallbacks = 0
+        /// Times the session moved to another base rate looking for the board.
+        public var baseRateHops = 0
     }
 
     /// Timing, from docs/protocol.md section 8.
@@ -53,6 +55,19 @@ public final class BoardSession {
         /// host falls back to 921600 (the board falls back by itself after
         /// 2.5 s without a valid packet).
         public var speedResyncTimeout = 1.5
+        /// How long HELLOs go unanswered at a base rate before the next one
+        /// is tried. Longer than the board needs to go round all of them.
+        public var baseRateDwell = 1.5
+        /// The same for a rate the board has answered at on this connection:
+        /// long enough for the board to restart.
+        public var baseRateKeep = 4.0
+        /// HELLO period while looking for the board's rate; the board moves
+        /// on after 150 ms of bytes it cannot read.
+        public var huntHelloInterval = 0.1
+        /// After two rounds without an answer (no board, or one with older
+        /// firmware) the search goes on at the ordinary HELLO pace, with
+        /// this much time per rate.
+        public var baseRateSlowDwell = 3.0
         public init() {}
     }
 
@@ -84,9 +99,20 @@ public final class BoardSession {
     /// Send photographic regions as JPEG when the board can decode it.
     public var allowJPEG = true
     /// Line rates to try after the handshake, fastest first (docs/protocol.md
-    /// section 9). Empty: stay at 921600. Only rates the board offers are
-    /// tried, and only on a transport that can switch.
+    /// section 9). Empty: stay at the base rate. Only rates the board offers
+    /// are tried, and only on a transport that can switch.
     public var fasterRates: [Int] = []
+    /// Base rates to look for the board at when it does not answer, in order
+    /// (docs/protocol.md section 9). Some USB bridges and drivers cannot do
+    /// 921600 (a CH340 under macOS); the board follows the host to the rate
+    /// it sends HELLO at. One entry: stay there. Only on a transport that
+    /// can switch rate.
+    public var baseRates: [Int] = Wire.baseRates
+    /// The base rate to start at, when one is known to work on this port.
+    /// Set before `start()`.
+    public var preferredBaseRate: Int?
+    /// The board answered at this base rate (so it can be remembered).
+    public var onBaseRate: ((Int) -> Void)?
     /// Failed attempts before the session stops trying faster rates.
     public var maxSpeedStrikes = 2
 
@@ -132,6 +158,16 @@ public final class BoardSession {
     private var connectingSince = 0.0
     /// The line rate both ends agreed on.
     public private(set) var lineRate = Wire.baudRate
+    /// The rate the board is reached at before any SPEED: 921600 unless this
+    /// port cannot do it.
+    public private(set) var baseRate = Wire.baudRate
+    /// When the session last heard a valid packet at the base rate, or
+    /// started waiting there.
+    private var baseSince = 0.0
+    /// The board has answered at `baseRate` on this connection.
+    private var baseWorked = false
+    /// Hops since the board last answered.
+    private var baseHops = 0
     /// Recent frame size (bytes, not counting refinements), smoothed.
     private var frameBytes: Double?
 
@@ -173,6 +209,12 @@ public final class BoardSession {
     public func start() {
         guard state != .closed else { return }
         lastHeard = clock()
+        baseSince = lastHeard
+        if let rate = preferredBaseRate, rate != baseRate, baseRates.contains(rate),
+           let line = transport as? BaudSwitchable, (try? line.setBaudRate(rate)) != nil {
+            baseRate = rate
+            lineRate = rate
+        }
         sendHello()
         if let queue, timer == nil {
             let t = DispatchSource.makeTimerSource(queue: queue)
@@ -190,10 +232,13 @@ public final class BoardSession {
         case .closed:
             return
         case .connecting:
-            if lineRate != Wire.baudRate, now - connectingSince >= timing.speedResyncTimeout {
-                speedFailed("no answer at \(lineRate) baud")
+            if lineRate != baseRate {
+                if now - connectingSince >= timing.speedResyncTimeout { speedFailed("no answer at \(lineRate) baud") }
+            } else if huntsBaseRate, now - baseSince >= (baseWorked ? timing.baseRateKeep : searchingSlowly ? timing.baseRateSlowDwell : timing.baseRateDwell) {
+                tryNextBaseRate()
             }
-            if now - lastHello >= timing.helloInterval { sendHello() }
+            let interval = huntsBaseRate && !searchingSlowly ? min(timing.helloInterval, timing.huntHelloInterval) : timing.helloInterval
+            if now - lastHello >= interval { sendHello() }
         case .ready:
             switch speedPhase {
             case .idle:
@@ -267,7 +312,7 @@ public final class BoardSession {
     /// Tells the board to show its idle screen, then closes the transport.
     public func close() {
         guard state != .closed else { return }
-        // The board goes back to 921600 on BYE.
+        // The board goes back to its base rate on BYE.
         send(.bye)
         transport.close()
         closed()
@@ -290,7 +335,10 @@ public final class BoardSession {
     }
 
     private func resync() {
-        if state != .connecting { connectingSince = clock() }
+        if state != .connecting {
+            connectingSince = clock()
+            baseSince = connectingSince
+        }
         state = .connecting
         inFlight = nil
         needsFull = true
@@ -310,6 +358,7 @@ public final class BoardSession {
             switch event {
             case .packet(let packet):
                 lastHeard = clock()
+                if lineRate == baseRate { baseSince = lastHeard }
                 handle(packet)
             case .error:
                 stats.rxErrors += 1
@@ -396,6 +445,12 @@ public final class BoardSession {
 
     private func becomeReady(_ info: BoardInfo) {
         stats.handshakes += 1
+        if lineRate == baseRate, !baseWorked {
+            baseWorked = true
+            if baseHops > 0 || baseRate != Wire.baudRate { log("board answers at \(baseRate) baud") }
+            baseHops = 0
+            onBaseRate?(baseRate)
+        }
         encoder.allowRLE = info.supports(.rle565)
         encoder.allowJPEG = allowJPEG && info.supports(.jpeg)
         inFlight = nil
@@ -416,10 +471,10 @@ public final class BoardSession {
     /// none (frames go on at the current rate).
     @discardableResult
     private func requestFasterRate() -> Bool {
-        guard speedPhase == .idle, state == .ready, inFlight == nil, lineRate == Wire.baudRate,
+        guard speedPhase == .idle, state == .ready, inFlight == nil, lineRate == baseRate,
               speedStrikes < maxSpeedStrikes, let info, info.maxBaud > 0,
               transport is BaudSwitchable else { return false }
-        guard let rate = fasterRates.first(where: { $0 > Wire.baudRate && $0 <= Int(info.maxBaud) && !ratesTried.contains($0) }) else {
+        guard let rate = fasterRates.first(where: { $0 > baseRate && $0 <= Int(info.maxBaud) && !ratesTried.contains($0) }) else {
             return false
         }
         ratesTried.insert(rate)
@@ -429,18 +484,57 @@ public final class BoardSession {
         return true
     }
 
-    /// An attempt (or a fast line) failed: back to 921600 on this end, a
-    /// strike, and a fresh handshake. The board returns to 921600 on its own
-    /// once it stops receiving valid packets.
+    /// An attempt (or a fast line) failed: back to the base rate on this
+    /// end, a strike, and a fresh handshake. The board returns to its base
+    /// rate on its own once it stops receiving valid packets.
     private func speedFailed(_ why: String) {
         speedStrikes += 1
         stats.speedFallbacks += 1
         speedPhase = .idle
-        if lineRate != Wire.baudRate { ratesTried.insert(lineRate) }
-        lineRate = Wire.baudRate
-        try? (transport as? BaudSwitchable)?.setBaudRate(Wire.baudRate)
-        log("\(why); back to \(Wire.baudRate) baud" + (speedStrikes >= maxSpeedStrikes ? ", not trying faster rates again" : ""))
+        if lineRate != baseRate { ratesTried.insert(lineRate) }
+        lineRate = baseRate
+        try? (transport as? BaudSwitchable)?.setBaudRate(baseRate)
+        log("\(why); back to \(baseRate) baud" + (speedStrikes >= maxSpeedStrikes ? ", not trying faster rates again" : ""))
         resync()
+        baseSince = clock()
+    }
+
+    // MARK: - Base rate
+
+    /// Whether the session looks for the board at other base rates when it
+    /// does not answer.
+    private var huntsBaseRate: Bool { baseRates.count > 1 && transport is BaudSwitchable }
+    /// Nothing answered in two rounds: keep looking, but gently.
+    private var searchingSlowly: Bool { baseHops >= 2 * baseRates.count }
+
+    /// No answer at this base rate for long enough: send HELLO at the next.
+    /// The board hears bytes it cannot read and comes along (firmware 0.3.2
+    /// and later; older firmware only ever listens at 921600).
+    private func tryNextBaseRate() {
+        let now = clock()
+        baseSince = now
+        guard let line = transport as? BaudSwitchable else { return }
+        let start = baseRates.firstIndex(of: baseRate) ?? -1
+        // The next rate this port accepts.
+        for step in 1...baseRates.count {
+            let next = baseRates[(start + step) % baseRates.count]
+            if next == baseRate { break }
+            guard (try? line.setBaudRate(next)) != nil else { continue }
+            if baseHops < baseRates.count {
+                log("no answer at \(baseRate) baud; trying \(next)")
+            } else if baseHops == baseRates.count {
+                log("no board answers on this port at any rate; still looking")
+            }
+            baseHops += 1
+            stats.baseRateHops += 1
+            baseRate = next
+            lineRate = next
+            baseWorked = false
+            ratesTried.removeAll()
+            framer = PacketFramer()
+            sendHello()
+            return
+        }
     }
 
     private func pumpFrame() {
@@ -471,7 +565,9 @@ public final class BoardSession {
         if wasFull { stats.fullFrames += 1 }
         stats.framesSent += 1
         stats.bytesSent += frame.bytes.count
-        inFlight = (nextSeq, now + timing.ackMargin + frame.transferTime, wasFull, now, frame)
+        // The deadline allows for a base rate below 921600.
+        let transfer = frame.transferTime * Double(Wire.baudRate) / Double(min(lineRate, Wire.baudRate))
+        inFlight = (nextSeq, now + timing.ackMargin + transfer, wasFull, now, frame)
         transport.write(Data(frame.bytes))
     }
 

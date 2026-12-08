@@ -250,6 +250,55 @@ static int selftest(void) {
         CHECK(gp_speed_request(&sp, 2000000) == GP_SPEED_OK && gp_speed_take_switch(&sp, 0xFFFFFF00u) == 2000000);
         CHECK(gp_speed_poll(&sp, 0x100) == 0);
         CHECK(gp_speed_poll(&sp, 0xFFFFFF00u + GP_SPEED_PROBATION_MS) == GP_DEFAULT_BAUD);
+        /* Base rate: bytes that never make a packet move the device through
+         * gp_base_rates until a packet is valid; silence moves nothing. */
+        gp_speed_init(&sp, 2000000);
+        CHECK(sp.base == GP_DEFAULT_BAUD && !sp.locked);
+        CHECK(gp_speed_undecoded(&sp, 1000) == 0);                       /* first sign */
+        CHECK(gp_speed_undecoded(&sp, 1000 + GP_HUNT_DWELL_MS - 1) == 0);
+        CHECK(gp_speed_undecoded(&sp, 1000 + GP_HUNT_DWELL_MS) == 460800 && sp.base == 460800 && sp.baud == 460800);
+        CHECK(gp_speed_poll(&sp, 5000) == 0);                            /* silence: stays */
+        CHECK(gp_speed_undecoded(&sp, 5000) == 0);                       /* a new incident starts its own clock */
+        CHECK(gp_speed_undecoded(&sp, 5100) == 0);
+        CHECK(gp_speed_undecoded(&sp, 5200) == 230400);
+        CHECK(gp_speed_undecoded(&sp, 5300) == 0 && gp_speed_undecoded(&sp, 5450) == 115200);
+        CHECK(gp_speed_undecoded(&sp, 5500) == 0 && gp_speed_undecoded(&sp, 5650) == GP_DEFAULT_BAUD); /* round again */
+        CHECK(gp_speed_undecoded(&sp, 5700) == 0 && gp_speed_undecoded(&sp, 5850) == 460800);
+        /* A valid packet locks the rate: a burst of noise no longer moves it. */
+        gp_speed_valid_packet(&sp, 6000);
+        CHECK(sp.locked && !sp.noisy);
+        CHECK(gp_speed_undecoded(&sp, 6100) == 0);
+        CHECK(gp_speed_undecoded(&sp, 6100 + GP_HUNT_LOCKED_MS - 1) == 0);
+        gp_speed_valid_packet(&sp, 7200);                                /* a long packet completes */
+        CHECK(gp_speed_undecoded(&sp, 7300) == 0 && gp_speed_undecoded(&sp, 7300 + GP_HUNT_LOCKED_MS - 1) == 0);
+        /* Undecodable bytes far apart are separate incidents. */
+        gp_speed_valid_packet(&sp, 10000);
+        CHECK(gp_speed_undecoded(&sp, 10100) == 0);
+        CHECK(gp_speed_undecoded(&sp, 10100 + GP_HUNT_STALE_MS + 1) == 0);
+        CHECK(gp_speed_undecoded(&sp, 10100 + GP_HUNT_STALE_MS + GP_HUNT_LOCKED_MS) == 0);
+        /* An idle host's 1 s heartbeat at another rate is one incident. */
+        gp_speed_valid_packet(&sp, 12700);
+        CHECK(sp.base == 460800 && gp_speed_undecoded(&sp, 13000) == 0 && gp_speed_undecoded(&sp, 14000) == 230400);
+        CHECK(gp_speed_undecoded(&sp, 15000) == 0 && gp_speed_undecoded(&sp, 16000) == 115200);
+        CHECK(gp_speed_undecoded(&sp, 17000) == 0 && gp_speed_undecoded(&sp, 18000) == GP_DEFAULT_BAUD);
+        CHECK(gp_speed_undecoded(&sp, 18100) == 0 && gp_speed_undecoded(&sp, 18300) == 460800);
+        /* A host that moved away: a second of garbage, then the device follows. */
+        gp_speed_valid_packet(&sp, 20000);
+        CHECK(gp_speed_undecoded(&sp, 20100) == 0 && gp_speed_undecoded(&sp, 20600) == 0);
+        CHECK(gp_speed_undecoded(&sp, 20100 + GP_HUNT_LOCKED_MS) == 230400 && !sp.locked);
+        /* Faster rates start from, and fall back to, the base rate. */
+        gp_speed_valid_packet(&sp, 30000);
+        CHECK(sp.base == 230400 && gp_speed_supported(&sp, 230400) && !gp_speed_supported(&sp, 460800));
+        CHECK(gp_speed_request(&sp, 2000000) == GP_SPEED_OK && gp_speed_take_switch(&sp, 30100) == 2000000 && sp.on_probation);
+        CHECK(gp_speed_undecoded(&sp, 30200) == 0 && gp_speed_undecoded(&sp, 31000) == 0); /* not while faster */
+        CHECK(gp_speed_poll(&sp, 30100 + GP_SPEED_PROBATION_MS) == 230400 && sp.baud == 230400 && sp.base == 230400);
+        CHECK(gp_speed_request(&sp, 1500000) == GP_SPEED_OK && gp_speed_take_switch(&sp, 40000) == 1500000);
+        CHECK(gp_speed_bye(&sp) == 230400 && !sp.locked);
+        /* After BYE the next host is followed at once. */
+        CHECK(gp_speed_undecoded(&sp, 41000) == 0 && gp_speed_undecoded(&sp, 41000 + GP_HUNT_DWELL_MS) == 115200);
+        /* Wraparound of the millisecond clock. */
+        gp_speed_init(&sp, 0);
+        CHECK(gp_speed_undecoded(&sp, 0xFFFFFFF0u) == 0 && gp_speed_undecoded(&sp, 0xFFFFFFF0u + GP_HUNT_DWELL_MS) == 460800);
         /* INFO carries max_baud at offset 34. */
         gp_info_t info = {0};
         uint8_t raw[GP_INFO_SIZE];
