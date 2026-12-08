@@ -1,0 +1,7 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+# Built by `npm run sidecar` from the Swift package in ../app.
+src-tauri/binaries/
+test-out/

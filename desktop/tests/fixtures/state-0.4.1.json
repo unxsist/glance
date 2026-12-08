@@ -1,0 +1,576 @@
+{
+ "boards": [
+  {
+   "address": null,
+   "attention": 2,
+   "autoDim": false,
+   "backlight": 255,
+   "brightness": 1,
+   "customPages": false,
+   "error": null,
+   "firmware": {
+    "panel": "virtual",
+    "touch": "virtual",
+    "uid": "02:67:6c:2b:c5:0f",
+    "version": "0.4.0"
+   },
+   "flipped": false,
+   "id": "02676c2bc50f",
+   "identified": true,
+   "kind": "virtual",
+   "light": 2048,
+   "link": {
+    "bps": 5521,
+    "bytes": 25735,
+    "errors": 1,
+    "fps": 2.9,
+    "frames": 5,
+    "timeouts": 0
+   },
+   "name": "Virtual C50F",
+   "nightDim": false,
+   "page": "cockpit",
+   "pages": [
+    {
+     "id": "cockpit",
+     "name": "Agent cockpit",
+     "source": "catalog",
+     "summary": "Every OpenCode, Claude Code and Codex session at a glance; answer permissions and questions, reply, stop"
+    },
+    {
+     "id": "launch",
+     "name": "Agent launcher",
+     "source": "catalog",
+     "summary": "Start agents from the presets in presets.json"
+    },
+    {
+     "id": "deck",
+     "name": "Deck",
+     "source": "catalog",
+     "summary": "Programmable keys: commands, apps, keys, webhooks, pages and agents, lit by live state (deck.json)"
+    },
+    {
+     "id": "playing",
+     "name": "Now playing",
+     "source": "catalog",
+     "summary": "What is playing (Spotify, Music, any MPRIS player): cover, time, seek, volume, transport keys"
+    },
+    {
+     "id": "clock",
+     "name": "Clock",
+     "source": "catalog",
+     "summary": "Desk clock with digital, orbital, binary and night faces; tap to change"
+    },
+    {
+     "id": "radar",
+     "name": "Agent radar",
+     "source": "catalog",
+     "summary": "Every agent session as a blip on a sweeping radar; tap a blip to read it"
+    },
+    {
+     "id": "burn",
+     "name": "Burn",
+     "source": "catalog",
+     "summary": "What the agents cost: burn gauge, last hour, tokens per second, top spenders"
+    },
+    {
+     "id": "vitals",
+     "name": "Vitals",
+     "source": "catalog",
+     "summary": "This machine: per-core CPU, memory, network, battery, load, uptime"
+    },
+    {
+     "id": "pulse",
+     "name": "Pulse",
+     "source": "catalog",
+     "summary": "Patient-monitor traces: the agents' heartbeat, CPU load and network"
+    },
+    {
+     "id": "agent-feed",
+     "name": "Agent feed",
+     "source": "agent",
+     "summary": "Cards and questions from agents."
+    },
+    {
+     "id": "agent-canvas",
+     "name": "Agent canvas",
+     "source": "agent",
+     "summary": "Drawings from agents."
+    }
+   ],
+   "path": null,
+   "status": "live",
+   "statusLabel": "LIVE",
+   "theme": null,
+   "themeName": "neon",
+   "transport": "virtual"
+  },
+  {
+   "address": null,
+   "attention": 2,
+   "autoDim": false,
+   "backlight": 255,
+   "brightness": 1,
+   "customPages": false,
+   "error": null,
+   "firmware": {
+    "panel": "virtual",
+    "touch": "virtual",
+    "uid": "02:67:6c:16:ef:39",
+    "version": "0.4.0"
+   },
+   "flipped": false,
+   "id": "02676c16ef39",
+   "identified": true,
+   "kind": "virtual",
+   "link": {
+    "bps": 21497,
+    "bytes": 22029,
+    "errors": 1,
+    "fps": 2.9,
+    "frames": 3,
+    "timeouts": 0
+   },
+   "name": "Virtual EF39",
+   "nightDim": false,
+   "page": "cockpit",
+   "pages": [
+    {
+     "id": "cockpit",
+     "name": "Agent cockpit",
+     "source": "catalog",
+     "summary": "Every OpenCode, Claude Code and Codex session at a glance; answer permissions and questions, reply, stop"
+    },
+    {
+     "id": "launch",
+     "name": "Agent launcher",
+     "source": "catalog",
+     "summary": "Start agents from the presets in presets.json"
+    },
+    {
+     "id": "deck",
+     "name": "Deck",
+     "source": "catalog",
+     "summary": "Programmable keys: commands, apps, keys, webhooks, pages and agents, lit by live state (deck.json)"
+    },
+    {
+     "id": "playing",
+     "name": "Now playing",
+     "source": "catalog",
+     "summary": "What is playing (Spotify, Music, any MPRIS player): cover, time, seek, volume, transport keys"
+    },
+    {
+     "id": "clock",
+     "name": "Clock",
+     "source": "catalog",
+     "summary": "Desk clock with digital, orbital, binary and night faces; tap to change"
+    },
+    {
+     "id": "radar",
+     "name": "Agent radar",
+     "source": "catalog",
+     "summary": "Every agent session as a blip on a sweeping radar; tap a blip to read it"
+    },
+    {
+     "id": "burn",
+     "name": "Burn",
+     "source": "catalog",
+     "summary": "What the agents cost: burn gauge, last hour, tokens per second, top spenders"
+    },
+    {
+     "id": "vitals",
+     "name": "Vitals",
+     "source": "catalog",
+     "summary": "This machine: per-core CPU, memory, network, battery, load, uptime"
+    },
+    {
+     "id": "pulse",
+     "name": "Pulse",
+     "source": "catalog",
+     "summary": "Patient-monitor traces: the agents' heartbeat, CPU load and network"
+    },
+    {
+     "id": "agent-feed",
+     "name": "Agent feed",
+     "source": "agent",
+     "summary": "Cards and questions from agents."
+    },
+    {
+     "id": "agent-canvas",
+     "name": "Agent canvas",
+     "source": "agent",
+     "summary": "Drawings from agents."
+    }
+   ],
+   "path": null,
+   "status": "live",
+   "statusLabel": "LIVE",
+   "theme": null,
+   "themeName": "neon",
+   "transport": "virtual"
+  }
+ ],
+ "cockpit": {
+  "agentQuestions": 0,
+  "attention": 2,
+  "costPerHour": 12.26,
+  "hosts": [
+   {
+    "connection": "LIVE",
+    "detail": null,
+    "id": "studio",
+    "live": true,
+    "name": "Studio",
+    "url": "http://127.0.0.1:49374"
+   },
+   {
+    "connection": "LIVE",
+    "detail": null,
+    "id": "buildbox",
+    "live": true,
+    "name": "Buildbox",
+    "url": "http://192.168.1.40:49374"
+   },
+   {
+    "connection": "UNREACHABLE",
+    "detail": "connection refused",
+    "id": "laptop",
+    "live": false,
+    "name": "Laptop",
+    "url": "http://192.168.1.52:49374"
+   },
+   {
+    "connection": "AUTH FAILED",
+    "detail": "token expired",
+    "id": "pi",
+    "live": false,
+    "name": "Pi",
+    "url": "http://192.168.1.60:49374"
+   }
+  ],
+  "list": [
+   {
+    "activity": "wants to run command: git push -u origin billing-stripe-v12",
+    "agent": "build",
+    "avatar": 2,
+    "children": 0,
+    "cost": 4.87,
+    "host": "studio",
+    "hostName": "Studio",
+    "id": "ses_api01",
+    "kind": "opencode",
+    "kindName": "OpenCode",
+    "machine": null,
+    "project": "billing-api",
+    "run": 90,
+    "status": "needsYou",
+    "statusLabel": "NEEDS YOU",
+    "title": "Migrate billing to Stripe v12",
+    "waiting": [
+     {
+      "action": "shell",
+      "answers": [
+       "once",
+       "always",
+       "reject"
+      ],
+      "detail": "git push -u origin billing-stripe-v12",
+      "host": "studio",
+      "id": "per_00020",
+      "kind": "permission",
+      "patterns": [
+       "git push *"
+      ],
+      "session": "ses_api01",
+      "shown": "git push -u origin billing-stripe-v12",
+      "since": 87,
+      "title": "Run command",
+      "whole": true
+     }
+    ]
+   },
+   {
+    "activity": "asks: Which chart library should the usage page use?",
+    "agent": "plan",
+    "avatar": 8,
+    "children": 0,
+    "cost": 0.38,
+    "host": "studio",
+    "hostName": "Studio",
+    "id": "ses_web01",
+    "kind": "opencode",
+    "kindName": "OpenCode",
+    "machine": null,
+    "project": "website",
+    "run": 88,
+    "status": "needsYou",
+    "statusLabel": "NEEDS YOU",
+    "title": "Pick a chart library",
+    "waiting": [
+     {
+      "host": "studio",
+      "id": "frm_00041",
+      "kind": "question",
+      "session": "ses_web01",
+      "since": 84,
+      "title": "Which chart library should the usage page use?"
+     }
+    ]
+   },
+   {
+    "activity": "shell: python bench.py --runs 5",
+    "agent": "build",
+    "avatar": 6,
+    "children": 0,
+    "cost": 3.38,
+    "host": "buildbox",
+    "hostName": "Buildbox",
+    "id": "ses_ml01",
+    "kind": "opencode",
+    "kindName": "OpenCode",
+    "machine": null,
+    "project": "ml-pipeline",
+    "run": 60,
+    "status": "running",
+    "statusLabel": "RUNNING",
+    "title": "Speed up feature extraction",
+    "waiting": []
+   },
+   {
+    "activity": "retry #3: rate limited by openai (429), retrying",
+    "agent": "build",
+    "avatar": 1,
+    "children": 0,
+    "cost": 1.14,
+    "host": "buildbox",
+    "hostName": "Buildbox",
+    "id": "ses_infra01",
+    "kind": "opencode",
+    "kindName": "OpenCode",
+    "machine": null,
+    "project": "infra",
+    "run": 86,
+    "status": "retrying",
+    "statusLabel": "RETRYING",
+    "title": "Fix flaky deploy pipeline",
+    "waiting": []
+   },
+   {
+    "activity": "shell: swift run glance-proto bench --port /dev/cu.usbserial-110 --seconds 5",
+    "agent": "build",
+    "avatar": 6,
+    "children": 1,
+    "cost": 2.49,
+    "host": "studio",
+    "hostName": "Studio",
+    "id": "ses_glance01",
+    "kind": "opencode",
+    "kindName": "OpenCode",
+    "machine": null,
+    "project": "glance",
+    "run": 90,
+    "status": "running",
+    "statusLabel": "RUNNING",
+    "title": "Stream frames over serial",
+    "waiting": []
+   },
+   {
+    "activity": "done",
+    "agent": "build",
+    "avatar": 7,
+    "children": 0,
+    "cost": 0.06,
+    "host": "studio",
+    "hostName": "Studio",
+    "id": "ses_dot01",
+    "kind": "opencode",
+    "kindName": "OpenCode",
+    "machine": null,
+    "project": "dotfiles",
+    "status": "done",
+    "statusLabel": "DONE",
+    "title": "Tidy zsh config",
+    "waiting": []
+   },
+   {
+    "activity": "failed: prompt is too long: 212480 tokens > 200000 maximum",
+    "agent": "build",
+    "avatar": 8,
+    "children": 0,
+    "cost": 0.93,
+    "host": "buildbox",
+    "hostName": "Buildbox",
+    "id": "ses_docs01",
+    "kind": "opencode",
+    "kindName": "OpenCode",
+    "machine": null,
+    "project": "docs",
+    "status": "failed",
+    "statusLabel": "FAILED",
+    "title": "Write 0.2 release notes",
+    "waiting": []
+   },
+   {
+    "activity": "done",
+    "agent": "build",
+    "avatar": 5,
+    "children": 0,
+    "cost": 1.59,
+    "host": "buildbox",
+    "hostName": "Buildbox",
+    "id": "ses_mob01",
+    "kind": "opencode",
+    "kindName": "OpenCode",
+    "machine": null,
+    "project": "mobile",
+    "status": "done",
+    "statusLabel": "DONE",
+    "title": "Dark mode for settings",
+    "waiting": []
+   },
+   {
+    "activity": "interrupted",
+    "agent": "build",
+    "avatar": 5,
+    "children": 0,
+    "cost": 0.22,
+    "host": "studio",
+    "hostName": "Studio",
+    "id": "ses_notes01",
+    "kind": "opencode",
+    "kindName": "OpenCode",
+    "machine": null,
+    "project": "notes",
+    "status": "idle",
+    "statusLabel": "IDLE",
+    "title": "Summarise design review",
+    "waiting": []
+   }
+  ],
+  "running": 4,
+  "sessions": 10
+ },
+ "control": {
+  "addresses": [
+   "http://127.0.0.1:41011/studio/"
+  ],
+  "error": null,
+  "lan": false,
+  "port": 47474,
+  "running": true,
+  "url": "http://127.0.0.1:41011"
+ },
+ "defaultPages": [
+  "cockpit",
+  "launch",
+  "deck",
+  "playing",
+  "clock",
+  "radar",
+  "burn",
+  "vitals",
+  "pulse"
+ ],
+ "night": {
+  "end": 420,
+  "level": 0.25,
+  "start": 1320
+ },
+ "pages": [
+  {
+   "id": "cockpit",
+   "name": "Agent cockpit",
+   "source": "catalog",
+   "summary": "Every OpenCode, Claude Code and Codex session at a glance; answer permissions and questions, reply, stop"
+  },
+  {
+   "id": "launch",
+   "name": "Agent launcher",
+   "source": "catalog",
+   "summary": "Start agents from the presets in presets.json"
+  },
+  {
+   "id": "clock",
+   "name": "Clock",
+   "source": "catalog",
+   "summary": "Desk clock with digital, orbital, binary and night faces; tap to change"
+  },
+  {
+   "id": "burn",
+   "name": "Burn",
+   "source": "catalog",
+   "summary": "What the agents cost: burn gauge, last hour, tokens per second, top spenders"
+  },
+  {
+   "id": "vitals",
+   "name": "Vitals",
+   "source": "catalog",
+   "summary": "This machine: per-core CPU, memory, network, battery, load, uptime"
+  },
+  {
+   "id": "matrix",
+   "name": "Matrix",
+   "source": "catalog",
+   "summary": "Digital rain screensaver that decodes the time and agent status"
+  },
+  {
+   "id": "life",
+   "name": "Life",
+   "source": "catalog",
+   "summary": "Conway's Game of Life in neon; tap to reseed"
+  },
+  {
+   "id": "focus",
+   "name": "Focus",
+   "source": "catalog",
+   "summary": "Pomodoro timer: tap to start or pause, hold to reset, swipe to set the length"
+  },
+  {
+   "id": "media",
+   "name": "Media",
+   "source": "catalog",
+   "summary": "Slideshow of PNG, GIF and QOI files; tap for next, hold for fit, fill or holo"
+  },
+  {
+   "id": "radar",
+   "name": "Agent radar",
+   "source": "catalog",
+   "summary": "Every agent session as a blip on a sweeping radar; tap a blip to read it"
+  },
+  {
+   "id": "pulse",
+   "name": "Pulse",
+   "source": "catalog",
+   "summary": "Patient-monitor traces: the agents' heartbeat, CPU load and network"
+  },
+  {
+   "id": "deck",
+   "name": "Deck",
+   "source": "catalog",
+   "summary": "Programmable keys: commands, apps, keys, webhooks, pages and agents, lit by live state (deck.json)"
+  },
+  {
+   "id": "playing",
+   "name": "Now playing",
+   "source": "catalog",
+   "summary": "What is playing (Spotify, Music, any MPRIS player): cover, time, seek, volume, transport keys"
+  },
+  {
+   "id": "agent-feed",
+   "name": "Agent feed",
+   "source": "agent",
+   "summary": "Cards and questions from agents."
+  },
+  {
+   "id": "agent-canvas",
+   "name": "Agent canvas",
+   "source": "agent",
+   "summary": "Drawings from agents."
+  }
+ ],
+ "ports": [],
+ "serial": false,
+ "theme": "neon",
+ "wall": null,
+ "widgets": []
+}
