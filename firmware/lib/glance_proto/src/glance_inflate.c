@@ -23,6 +23,9 @@ static const uint8_t dist_extra[30] = {0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5,
 /* The order code length code lengths are sent in. */
 static const uint8_t clen_order[19] = {16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15};
 
+/* The four bits of a nibble in reverse order. */
+static const uint8_t rev4[16] = {0, 8, 4, 12, 2, 10, 6, 14, 1, 9, 5, 13, 3, 11, 7, 15};
+
 /* ---- bits ------------------------------------------------------------------ */
 
 /* Tops the bit buffer up to at least 25 bits, or to the end of the input.
@@ -92,9 +95,11 @@ static bool build(const uint8_t *lens, unsigned n, gz_counts_t *counts, uint16_t
         uint32_t c = next[len]++;
         if (len > fast_bits) continue;
         /* Codes are sent most significant bit first; the buffer is read
-         * from bit 0. Reverse, then fill every entry that starts with it. */
-        uint32_t r = 0;
-        for (unsigned b = 0; b < len; b++) r |= ((c >> b) & 1u) << (len - 1 - b);
+         * from bit 0. Reverse (a nibble at a time: this loop is most of
+         * what a stream costs before its first byte), then fill every
+         * entry that starts with it. */
+        uint32_t r = ((uint32_t)rev4[c & 15u] << 12 | (uint32_t)rev4[(c >> 4) & 15u] << 8 |
+                      (uint32_t)rev4[(c >> 8) & 15u] << 4 | rev4[(c >> 12) & 15u]) >> (16 - len);
         uint16_t entry = (uint16_t)((len << 9) | sym);
         for (uint32_t at = r; at < (1u << fast_bits); at += 1u << len) fast[at] = entry;
     }
@@ -194,8 +199,10 @@ static bool stored_block(gz_t *z) {
     return true;
 }
 
+/* The fixed code is the same for every stream: built on first use, kept. */
 static bool fixed_tables(gz_t *z) {
-    if (z->tables == 1) return true;
+    if (z->fixed_built == GZ_FIXED_BUILT) return true;
+    gz_tables_t *t = &z->fixed;
     unsigned i = 0;
     for (; i < 144; i++) z->lens[i] = 8;
     for (; i < 256; i++) z->lens[i] = 9;
@@ -204,15 +211,15 @@ static bool fixed_tables(gz_t *z) {
     for (; i < 288 + 32; i++) z->lens[i] = 5;
     /* Symbols 286, 287 and distances 30, 31 take part in the code but are
      * errors when they occur (see coded_block). */
-    if (!build(z->lens, 288, &z->lit_count, z->lit_symbol, z->lit_fast, GZ_LIT_FAST_BITS, LITERALS)) return false;
-    if (!build(z->lens + 288, 32, &z->dist_count, z->dist_symbol, z->dist_fast, GZ_DIST_FAST_BITS, DISTANCES)) return false;
-    z->tables = 1;
+    if (!build(z->lens, 288, &t->lit_count, t->lit_symbol, t->lit_fast, GZ_LIT_FAST_BITS, LITERALS)) return false;
+    if (!build(z->lens + 288, 32, &t->dist_count, t->dist_symbol, t->dist_fast, GZ_DIST_FAST_BITS, DISTANCES)) return false;
+    z->fixed_built = GZ_FIXED_BUILT;
     return true;
 }
 
 static bool dynamic_tables(gz_t *z) {
     uint32_t nlit, ndist, nclen, v;
-    z->tables = 0;
+    gz_tables_t *t = &z->dynamic;
     if (!take(z, 5, &nlit) || !take(z, 5, &ndist) || !take(z, 4, &nclen)) return false;
     nlit += 257;
     ndist += 1;
@@ -225,11 +232,11 @@ static bool dynamic_tables(gz_t *z) {
         if (!take(z, 3, &v)) return false;
         clens[clen_order[i]] = (uint8_t)v;
     }
-    if (!build(clens, 19, &z->dist_count, z->dist_symbol, z->dist_fast, GZ_DIST_FAST_BITS, CODE_LENGTHS)) return false;
+    if (!build(clens, 19, &t->dist_count, t->dist_symbol, t->dist_fast, GZ_DIST_FAST_BITS, CODE_LENGTHS)) return false;
     uint32_t total = nlit + ndist, have = 0;
     while (have < total) {
         unsigned sym;
-        if (!decode(z, z->dist_fast, GZ_DIST_FAST_BITS, &z->dist_count, z->dist_symbol, &sym)) return false;
+        if (!decode(z, t->dist_fast, GZ_DIST_FAST_BITS, &t->dist_count, t->dist_symbol, &sym)) return false;
         if (sym < 16) {
             z->lens[have++] = (uint8_t)sym;
             continue;
@@ -252,14 +259,14 @@ static bool dynamic_tables(gz_t *z) {
         while (repeat--) z->lens[have++] = value;
     }
     if (z->lens[256] == 0) return false; /* no end-of-block code */
-    if (!build(z->lens, nlit, &z->lit_count, z->lit_symbol, z->lit_fast, GZ_LIT_FAST_BITS, LITERALS)) return false;
-    return build(z->lens + nlit, ndist, &z->dist_count, z->dist_symbol, z->dist_fast, GZ_DIST_FAST_BITS, DISTANCES);
+    if (!build(z->lens, nlit, &t->lit_count, t->lit_symbol, t->lit_fast, GZ_LIT_FAST_BITS, LITERALS)) return false;
+    return build(z->lens + nlit, ndist, &t->dist_count, t->dist_symbol, t->dist_fast, GZ_DIST_FAST_BITS, DISTANCES);
 }
 
-static bool coded_block(gz_t *z) {
+static bool coded_block(gz_t *z, const gz_tables_t *t) {
     for (;;) {
         unsigned sym;
-        if (!decode(z, z->lit_fast, GZ_LIT_FAST_BITS, &z->lit_count, z->lit_symbol, &sym)) return false;
+        if (!decode(z, t->lit_fast, GZ_LIT_FAST_BITS, &t->lit_count, t->lit_symbol, &sym)) return false;
         if (sym < 256) {
             if (!put_literal(z, (uint8_t)sym)) return false;
             continue;
@@ -270,7 +277,7 @@ static bool coded_block(gz_t *z) {
         uint32_t extra, length = length_base[sym];
         if (!take(z, length_extra[sym], &extra)) return false;
         length += extra;
-        if (!decode(z, z->dist_fast, GZ_DIST_FAST_BITS, &z->dist_count, z->dist_symbol, &sym)) return false;
+        if (!decode(z, t->dist_fast, GZ_DIST_FAST_BITS, &t->dist_count, t->dist_symbol, &sym)) return false;
         if (sym >= 30) return false;
         if (!take(z, dist_extra[sym], &extra)) return false;
         if (!put_match(z, dist_base[sym] + extra, length)) return false;
@@ -288,16 +295,15 @@ static bool run(gz_t *z, const uint8_t *data, size_t len, size_t out_len, gz_out
     z->pos = 0;
     z->out = out;
     z->ctx = ctx;
-    z->tables = 0;
     uint32_t last, type;
     do {
         if (!take(z, 1, &last) || !take(z, 2, &type)) return false;
         if (type == 0) {
             if (!stored_block(z)) return false;
         } else if (type == 1) {
-            if (!fixed_tables(z) || !coded_block(z)) return false;
+            if (!fixed_tables(z) || !coded_block(z, &z->fixed)) return false;
         } else if (type == 2) {
-            if (!dynamic_tables(z) || !coded_block(z)) return false;
+            if (!dynamic_tables(z) || !coded_block(z, &z->dynamic)) return false;
         } else {
             return false;
         }
@@ -308,6 +314,8 @@ static bool run(gz_t *z, const uint8_t *data, size_t len, size_t out_len, gz_out
     if (z->out && z->pos) z->out(z->ctx, z->window.bytes, z->pos);
     return true;
 }
+
+void gz_init(gz_t *z) { z->fixed_built = 0; }
 
 bool gz_check(gz_t *z, const uint8_t *data, size_t len, size_t out_len) {
     return run(z, data, len, out_len, NULL, NULL);

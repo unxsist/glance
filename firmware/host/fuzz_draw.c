@@ -34,8 +34,11 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t len) {
                 free(buf);
             } else if (d.encoding == GP_ENC_DEFLATE565) {
                 gz_t *z = malloc(sizeof *z);
+                gz_init(z);
                 gp_sink_t s = {0, px, fl};
-                if (gp_decode_deflate_draw(&d, z, &s) ? got != (size_t)d.w * d.h : got != 0) abort();
+                /* One pass: a bad stream has drawn whole windows, never the rest. */
+                if (gp_decode_deflate_draw(&d, z, &s) ? got != (size_t)d.w * d.h
+                                                      : (got % (GZ_WINDOW / 2) != 0 || got > (size_t)d.w * d.h)) abort();
                 free(z);
             } else {
                 gp_sink_t s = {0, px, fl};

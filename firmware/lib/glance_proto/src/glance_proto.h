@@ -46,6 +46,9 @@ enum {
     GP_NET_JOIN = 0x0D,
     GP_NET_FORGET = 0x0E,
     GP_NET_QUERY = 0x0F,
+    /* Firmware 0.5: the panel shows its frame memory shifted sideways
+     * (docs/protocol.md, section 5.1). Payload: offset u16. */
+    GP_SCROLL = 0x10,
 };
 
 /* Device to host. */
@@ -72,6 +75,12 @@ enum {
     GP_INFO_FLIPPED = 1 << 4,
     GP_INFO_WIRELESS = 1 << 5,            /* firmware has Wi-Fi (0.3+) */
     GP_INFO_WIRELESS_CONFIGURED = 1 << 6, /* a network and pairing key are stored */
+};
+
+/* INFO's `features` byte (offset 25, zero before firmware 0.5): what the
+ * device does beyond the first version of the protocol. */
+enum {
+    GP_FEATURE_SCROLL = 1 << 0, /* takes SCROLL */
 };
 
 /* INFO is 34 bytes up to firmware 0.1; 0.2 appends max_baud (u32). */
@@ -159,15 +168,26 @@ void gp_decode_draw(const gp_draw_t *d, const gp_sink_t *sink);
 bool gp_decode_jpeg_draw(const gp_draw_t *d, uint8_t *buf, const gp_sink_t *sink);
 
 /* A DEFLATE565 DRAW (docs/protocol.md, section 4.2): one raw DEFLATE stream
- * of the rectangle's pixels as RAW565 would send them. It is first checked
- * from end to end (gz_check: well formed, exactly w * h pixels, no match
- * reaching back more than GZ_WINDOW bytes) and only then inflated into the
- * sink's `pixels`, GZ_WINDOW / 2 pixels at a time, from memory that is
- * 4-byte aligned. Returns false, with nothing sent to the sink, for a
- * stream that fails the check: the device then counts a bad DRAW and leaves
- * the screen alone. `z` is working memory (about 7.7 KB) that needs no
- * initialising and keeps nothing between calls. */
+ * of the rectangle's pixels as RAW565 would send them, inflated into the
+ * sink's `pixels` in one pass, GZ_WINDOW / 2 pixels at a time, from memory
+ * that is 4-byte aligned. Returns false for a stream that is not well
+ * formed, does not give exactly w * h pixels or reaches back more than
+ * GZ_WINDOW bytes: the device then counts a bad DRAW, and the host repaints.
+ * The fault is found where it is in the stream, so the pixels of every full
+ * window before it have gone to the sink by then (none at all for a DRAW of
+ * at most GZ_WINDOW / 2 pixels). `z` is working memory (about 11 KB) that
+ * starts zeroed or goes through gz_init once. */
 bool gp_decode_deflate_draw(const gp_draw_t *d, gz_t *z, const gp_sink_t *sink);
+
+/* ---- SCROLL -------------------------------------------------------------- */
+
+#define GP_SCROLL_SIZE 2
+
+/* SCROLL payload: offset u16, 0 to GP_WIDTH - 1. Display column x then
+ * shows frame memory column (x + offset) mod GP_WIDTH; DRAW goes on
+ * addressing frame memory. False for a short payload or an offset that is
+ * not on the screen (an error, counted in the next ACK). */
+bool gp_parse_scroll(const uint8_t *payload, size_t len, uint16_t *offset);
 
 /* ---- sending -------------------------------------------------------------- */
 
@@ -187,6 +207,7 @@ typedef struct {
     uint8_t flags, encodings;
     uint32_t panel_id;
     uint8_t reset_reason;
+    uint8_t features; /* GP_FEATURE_ bits */
     uint32_t uptime_ms, free_heap;
     uint32_t max_baud; /* fastest line rate SPEED may ask for, 0: none */
 } gp_info_t;

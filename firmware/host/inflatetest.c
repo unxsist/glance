@@ -82,6 +82,9 @@ static int decode(const uint8_t *data, size_t len, size_t out_len, uint8_t **out
     CHECK(checked == ok);
     CHECK(!c.bad);
     if (ok) CHECK(c.len == out_len);
+    /* The device draws in one pass: a bad stream has handed out whole
+     * windows only, and never more than was asked for. */
+    if (!ok) CHECK(c.len % GZ_WINDOW == 0 && c.len <= out_len);
     free(in);
     if (ok && out) {
         *out = c.buf;
@@ -561,7 +564,15 @@ static int cmd_bench(int nfiles, char **files) {
            (double)out_bytes / (double)(in_bytes ? in_bytes : 1), passes);
     printf("bench: check   %.0f MB/s of output (%.1f MB/s of input)\n", mb / (t1 - t0), (double)in_bytes * passes / 1e6 / (t1 - t0));
     printf("bench: inflate %.0f MB/s of output (%.1f MB/s of input)\n", mb / (t2 - t1), (double)in_bytes * passes / 1e6 / (t2 - t1));
-    printf("bench: check + inflate, as the board does: %.0f MB/s of output\n", mb / (t2 - t0));
+    printf("bench: check + inflate, as the board did up to firmware 0.4: %.0f MB/s of output\n", mb / (t2 - t0));
+    /* What a stream costs before its first byte: a DRAW of four pixels, one
+     * fixed block (the tables of the fixed code are built once and kept). */
+    static const uint8_t tiny[] = {0xFB, 0xFF, 0x1F, 0x02, 0x00};
+    const int rounds = 2000000;
+    double t3 = now();
+    for (int i = 0; i < rounds; i++) bad += !gz_inflate(&z, tiny, sizeof tiny, 8, sink, NULL);
+    double t4 = now();
+    printf("bench: a four-pixel DRAW (fixed block) %.3f us\n", (t4 - t3) * 1e6 / rounds);
     if (bad) printf("bench: %d streams were refused\n", bad);
     return bad ? 1 : 0;
 }

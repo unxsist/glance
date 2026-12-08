@@ -146,10 +146,18 @@ static void deflate_pixels(void *ctx, const uint8_t *bytes, size_t n) {
 
 bool gp_decode_deflate_draw(const gp_draw_t *d, gz_t *z, const gp_sink_t *s) {
     size_t bytes = (size_t)d->w * d->h * 2;
-    if (d->encoding != GP_ENC_DEFLATE565 || !gz_check(z, d->data, d->len, bytes)) return false;
-    /* The same stream again, now for real; it cannot fail any more. The
-     * total is even and so is every chunk, so no pixel is split. */
+    if (d->encoding != GP_ENC_DEFLATE565) return false;
+    /* One pass. The total is even and so is every chunk, so no pixel is
+     * split; a stream that turns out bad has drawn its full windows. */
     return gz_inflate(z, d->data, d->len, bytes, deflate_pixels, (void *)(uintptr_t)s);
+}
+
+bool gp_parse_scroll(const uint8_t *p, size_t len, uint16_t *offset) {
+    if (len < GP_SCROLL_SIZE) return false;
+    uint16_t v = gp_rd16(p);
+    if (v >= GP_WIDTH) return false;
+    *offset = v;
+    return true;
 }
 
 void gp_decode_draw(const gp_draw_t *d, const gp_sink_t *s) {
@@ -207,7 +215,7 @@ void gp_write_info(const gp_info_t *in, uint8_t *o) {
     o[19] = in->encodings;
     gp_wr32(o + 20, in->panel_id);
     o[24] = in->reset_reason;
-    o[25] = 0;
+    o[25] = in->features;
     gp_wr32(o + 26, in->uptime_ms);
     gp_wr32(o + 30, in->free_heap);
     gp_wr32(o + 34, in->max_baud);

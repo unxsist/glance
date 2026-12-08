@@ -37,8 +37,24 @@ typedef struct {
     uint16_t count[16];
 } gz_counts_t;
 
-/* Decoder state and window: about 7.7 KB, see sizeof(gz_t). Nothing in it
- * has to survive between calls, so one static instance serves every DRAW. */
+/* One pair of decoding tables: the literal/length code and the distance
+ * code. Fast entry: (length << 9) | symbol, 0 = longer code or none. */
+typedef struct {
+    uint16_t lit_fast[1 << GZ_LIT_FAST_BITS];
+    gz_counts_t lit_count;
+    uint16_t lit_symbol[288];
+    uint16_t dist_fast[1 << GZ_DIST_FAST_BITS];
+    gz_counts_t dist_count;
+    uint16_t dist_symbol[32];
+} gz_tables_t;
+
+/* Decoder state and window: about 11 KB, see sizeof(gz_t). One instance
+ * serves every DRAW. It must start zeroed (static storage does) or be
+ * passed to gz_init once: the tables of the fixed Huffman code are built
+ * the first time a stream uses them and kept, because most small DRAWs are
+ * one fixed block and building the tables cost more than decoding them
+ * (measured on a board: 0.35 ms of every stream). Nothing else survives
+ * between calls. */
 typedef struct {
     /* Input: the whole stream is in memory (a DRAW is one packet). */
     const uint8_t *in, *end;
@@ -50,17 +66,12 @@ typedef struct {
     uint32_t pos;       /* write position in the window */
     void (*out)(void *ctx, const uint8_t *bytes, size_t n); /* NULL: only check */
     void *ctx;
-    uint8_t tables;     /* 0 none, 1 the fixed code is built */
-    /* Literal/length code. Fast entry: (length << 9) | symbol, 0 = longer
-     * code or none. */
-    uint16_t lit_fast[1 << GZ_LIT_FAST_BITS];
-    gz_counts_t lit_count;
-    uint16_t lit_symbol[288];
-    /* Distance code; also holds the code length code while a dynamic
-     * block's header is read. Fast entry: (length << 9) | symbol. */
-    uint16_t dist_fast[1 << GZ_DIST_FAST_BITS];
-    gz_counts_t dist_count;
-    uint16_t dist_symbol[32];
+    uint8_t fixed_built; /* GZ_FIXED_BUILT once `fixed` holds the fixed code */
+    /* The code of the dynamic block being read. Its distance half also
+     * holds the code length code while the block's header is read. */
+    gz_tables_t dynamic;
+    /* The fixed code (RFC 1951, 3.2.6), kept between streams. */
+    gz_tables_t fixed;
     uint8_t lens[288 + 32];
     /* History ring and output buffer in one: bytes are written here and
      * handed to `out` each time it is full. Aligned for the panel driver,
@@ -70,6 +81,11 @@ typedef struct {
         uint32_t align;
     } window;
 } gz_t;
+
+#define GZ_FIXED_BUILT 0xA5
+
+/* Prepares a gz_t that does not come from zeroed storage. */
+void gz_init(gz_t *z);
 
 /* Receives the inflated bytes in order: every call but the last brings
  * exactly GZ_WINDOW bytes (so an even total is never split inside a 16-bit
@@ -86,9 +102,14 @@ typedef void (*gz_out_fn)(void *ctx, const uint8_t *bytes, size_t n);
 bool gz_check(gz_t *z, const uint8_t *data, size_t len, size_t out_len);
 
 /* Inflates into `out`. Returns false under exactly the conditions gz_check
- * does; bytes decoded before the fault have been handed out by then, so a
- * caller that must not draw a bad stream runs gz_check first. Never reads
- * outside `data` or writes outside `z`, whatever the input. */
+ * does. A fault is found where it is in the stream, so by then every full
+ * window (GZ_WINDOW bytes) before it has been handed out; what was in the
+ * window when the fault was found is not. A stream of at most GZ_WINDOW
+ * bytes of output is therefore handed out whole or not at all. The device
+ * draws in this one pass (firmware 0.5) and reports the fault, and the host
+ * repaints; a caller that must not act on any byte of a bad stream runs
+ * gz_check first. Never reads outside `data` or writes outside `z`,
+ * whatever the input. */
 bool gz_inflate(gz_t *z, const uint8_t *data, size_t len, size_t out_len, gz_out_fn out, void *ctx);
 
 #ifdef __cplusplus

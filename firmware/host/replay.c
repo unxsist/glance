@@ -10,6 +10,8 @@
  * The device model here mirrors what firmware/src/link.cpp does with each
  * packet type that affects the screen. scripts/test-protocol.sh compares the
  * result with the Swift VirtualBoard and the source bitmaps byte for byte.
+ * The framebuffer written is frame memory; `scroll` in the counters is the
+ * offset the panel shows it at (SCROLL), which HELLO and BYE put back to 0.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -54,6 +56,8 @@ static int replay(const char *in_path, const char *out_path) {
     gp_framer_init(&framer);
     gp_sink_t sink = {&dev, sink_pixels, sink_fill};
     unsigned long draws = 0, bad_draws = 0, frames = 0, hellos = 0, other = 0;
+    unsigned scroll = 0;
+    bool idle = true; /* until the first DRAW; the idle screen is never scrolled */
     int c;
     while ((c = fgetc(in)) != EOF) {
         gp_packet_t p;
@@ -70,31 +74,45 @@ static int replay(const char *in_path, const char *out_path) {
             dev.w = d.w;
             dev.h = d.h;
             dev.cursor = 0;
+            bool ok = true;
             if (d.encoding == GP_ENC_JPEG) {
                 /* Decoded whole before anything is drawn, as link.cpp does. */
                 static uint8_t buf[GJ_MAX_PIXELS * 2];
-                if (!gp_decode_jpeg_draw(&d, buf, &sink)) {
-                    bad_draws++;
-                    break;
-                }
+                ok = gp_decode_jpeg_draw(&d, buf, &sink);
             } else if (d.encoding == GP_ENC_DEFLATE565) {
-                /* Checked whole before anything is drawn, as link.cpp does. */
+                /* One pass, as link.cpp does: a bad stream has drawn the
+                 * full windows before its fault. */
                 static gz_t inflater;
-                if (!gp_decode_deflate_draw(&d, &inflater, &sink)) {
-                    bad_draws++;
-                    break;
-                }
+                ok = gp_decode_deflate_draw(&d, &inflater, &sink);
             } else {
                 gp_decode_draw(&d, &sink);
             }
-            draws++;
+            /* Anything drawn ends the idle screen. */
+            if (dev.cursor > 0) idle = false;
+            if (ok) draws++;
+            else bad_draws++;
             break;
         }
         case GP_FRAME_END:
             if (p.len >= 2) frames++;
             break;
         case GP_HELLO:
-            if (p.len >= 1) hellos++;
+            if (p.len >= 1) {
+                hellos++;
+                scroll = 0;
+            }
+            break;
+        case GP_SCROLL: {
+            uint16_t offset;
+            if (gp_parse_scroll(p.payload, p.len, &offset) && !idle) scroll = offset;
+            other++;
+            break;
+        }
+        case GP_BYE:
+            /* The idle screen (which this model does not draw). */
+            idle = true;
+            scroll = 0;
+            other++;
             break;
         default:
             other++;
@@ -110,8 +128,8 @@ static int replay(const char *in_path, const char *out_path) {
     fwrite(dev.fb, 1, sizeof dev.fb, out);
     fclose(out);
     /* Same keys, same order as `glance-proto replay` prints. */
-    printf("packets=%lu errors=%lu draws=%lu bad_draws=%lu frames=%lu hellos=%lu other=%lu\n",
-           (unsigned long)framer.packets, (unsigned long)framer.errors, draws, bad_draws, frames, hellos, other);
+    printf("packets=%lu errors=%lu draws=%lu bad_draws=%lu frames=%lu hellos=%lu other=%lu scroll=%u\n",
+           (unsigned long)framer.packets, (unsigned long)framer.errors, draws, bad_draws, frames, hellos, other, scroll);
     return 0;
 }
 
@@ -262,6 +280,79 @@ static int selftest(void) {
         CHECK(dev.cursor == 0);
     }
 
+    /* DEFLATE565 is drawn in one pass. 6000 pixels of one colour as a
+     * stored block of two bytes and 39 matches of 258 at distance 2, then,
+     * instead of the rest, a match that reaches back past the start: the
+     * fault is found 10064 bytes in, so two full windows (4096 pixels) have
+     * been drawn and nothing after them. The same stream cut after one
+     * match draws nothing. */
+    {
+        static device_t dev;
+        static gz_t inflater;
+        uint8_t d[9 + 96];
+        size_t n = 9;
+        gp_draw_t dr;
+        gp_sink_t sink = {&dev, sink_pixels, sink_fill};
+        gp_wr16(d, 0); gp_wr16(d + 2, 0); gp_wr16(d + 4, 100); gp_wr16(d + 6, 60);
+        d[8] = GP_ENC_DEFLATE565;
+        /* Stored, not final: 2 bytes 0x07 0xE0 (green). */
+        d[n++] = 0x00; d[n++] = 0x02; d[n++] = 0x00; d[n++] = 0xFD; d[n++] = 0xFF; d[n++] = 0x07; d[n++] = 0xE0;
+        /* Fixed block, final. Bits go in from bit 0; codes most significant
+         * bit first. Length 258 is symbol 285 (8 bits 11000101), distance 2
+         * is symbol 1 (5 bits 00001), distance 4097 is symbol 24 (11000)
+         * and 11 extra bits. */
+        uint32_t acc = 0;
+        int nb = 0;
+#define PUT_BITS(value, count)                                          \
+    do {                                                                \
+        acc |= (uint32_t)(value) << nb;                                 \
+        nb += (count);                                                  \
+        while (nb >= 8) { d[n++] = (uint8_t)acc; acc >>= 8; nb -= 8; }   \
+    } while (0)
+#define PUT_CODE(code, count)                                           \
+    do {                                                                \
+        for (int b_ = (count) - 1; b_ >= 0; b_--) PUT_BITS(((code) >> b_) & 1, 1); \
+    } while (0)
+        PUT_BITS(1, 1); /* final */
+        PUT_BITS(1, 2); /* fixed */
+        for (int i = 0; i < 39; i++) {
+            PUT_CODE(0xC5, 8); /* length 258 */
+            PUT_CODE(1, 5);    /* distance 2 */
+        }
+        PUT_CODE(0xC5, 8);
+        PUT_CODE(24, 5);
+        PUT_BITS(0, 11); /* distance 4097: further back than the window */
+        PUT_CODE(0, 7);  /* end of block */
+        if (nb) PUT_BITS(0, 8 - nb);
+        CHECK(n <= sizeof d);
+        CHECK(gp_parse_draw(d, n, &dr));
+        dev.x = 0; dev.y = 0; dev.w = 100; dev.h = 60; dev.cursor = 0;
+        CHECK(!gp_decode_deflate_draw(&dr, &inflater, &sink));
+        CHECK(dev.cursor == 4096);
+        /* Pixel 4095 is at 95,40 in the rectangle; 4096 was not drawn. */
+        CHECK(dev.fb[0] == 0x07 && dev.fb[1] == 0xE0);
+        CHECK(dev.fb[(40 * GP_WIDTH + 95) * 2] == 0x07 && dev.fb[(40 * GP_WIDTH + 95) * 2 + 1] == 0xE0);
+        CHECK(dev.fb[(40 * GP_WIDTH + 96) * 2] == 0 && dev.fb[(40 * GP_WIDTH + 96) * 2 + 1] == 0);
+        dev.cursor = 0;
+        CHECK(gp_parse_draw(d, 9 + 7 + 3, &dr) && !gp_decode_deflate_draw(&dr, &inflater, &sink));
+        CHECK(dev.cursor == 0);
+#undef PUT_BITS
+#undef PUT_CODE
+    }
+
+    /* SCROLL: an offset on the screen, two bytes. */
+    {
+        uint8_t b[3] = {0x3F, 0x01, 0xEE};
+        uint16_t offset = 9;
+        CHECK(gp_parse_scroll(b, 2, &offset) && offset == 319);
+        CHECK(gp_parse_scroll(b, 3, &offset) && offset == 319); /* trailing bytes are ignored */
+        CHECK(!gp_parse_scroll(b, 1, &offset));
+        b[0] = 0x40; /* 320: not a column */
+        CHECK(!gp_parse_scroll(b, 2, &offset) && offset == 319);
+        b[0] = 0; b[1] = 0;
+        CHECK(gp_parse_scroll(b, 2, &offset) && offset == 0);
+    }
+
     /* Line speed: accepted rates, probation, silence, BYE. */
     {
         gp_speed_t sp;
@@ -353,8 +444,11 @@ static int selftest(void) {
         gp_info_t info = {0};
         uint8_t raw[GP_INFO_SIZE];
         info.max_baud = 2000000;
+        info.features = GP_FEATURE_SCROLL;
         gp_write_info(&info, raw);
         CHECK(GP_INFO_SIZE == 38 && gp_rd32(raw + 34) == 2000000);
+        /* ... and the features byte at offset 25, zero before firmware 0.5. */
+        CHECK(raw[25] == 1 && GP_SCROLL == 0x10);
     }
 
     if (failures) {
