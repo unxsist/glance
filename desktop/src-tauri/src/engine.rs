@@ -41,6 +41,8 @@ pub struct EngineInfo {
     /// This app started it.
     managed: bool,
     problem: Option<String>,
+    /// Where the engine this app starts writes its log.
+    log: Option<String>,
 }
 
 impl EngineHost {
@@ -178,6 +180,14 @@ fn engine_binary() -> Option<PathBuf> {
     path.is_file().then_some(path)
 }
 
+/// The engine's log, next to the app's own logs.
+fn log_file(app: &AppHandle) -> Option<PathBuf> {
+    app.path()
+        .app_log_dir()
+        .ok()
+        .map(|dir| dir.join("engine.log"))
+}
+
 fn info(app: &AppHandle, problem: Option<String>) -> EngineInfo {
     let running = running();
     EngineInfo {
@@ -187,6 +197,7 @@ fn info(app: &AppHandle, problem: Option<String>) -> EngineInfo {
         managed: running.is_some() && app.state::<EngineHost>().managed(),
         running,
         problem,
+        log: log_file(app).map(|p| p.to_string_lossy().into_owned()),
     }
 }
 
@@ -203,6 +214,26 @@ pub async fn engine_start(app: AppHandle) -> Result<EngineInfo, String> {
     tauri::async_runtime::spawn_blocking(move || start(&app))
         .await
         .map_err(|e| e.to_string())?
+}
+
+/// Restarts the engine this app started, so it reads what changed on disk
+/// (a machine just paired). An engine that runs on its own is not touched.
+#[tauri::command]
+pub async fn engine_restart(app: AppHandle) -> Result<EngineInfo, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let host: State<EngineHost> = app.state();
+        if !host.managed() {
+            return Err("This engine was not started by the app; restart it where it runs.".into());
+        }
+        host.stop();
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while running().is_some() && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        start(&app)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// Spawns from the main thread. Linux ties "die with your parent" to the
@@ -227,11 +258,7 @@ fn start(app: &AppHandle) -> Result<EngineInfo, String> {
     let host: State<EngineHost> = app.state();
     host.stop();
     let binary = engine_binary().ok_or("This build of Glance has no engine in it.")?;
-    let log = app
-        .path()
-        .app_log_dir()
-        .ok()
-        .map(|dir| dir.join("engine.log"));
+    let log = log_file(app);
     let output = |log: &Option<PathBuf>| -> Stdio {
         log.as_ref()
             .and_then(|path| {
@@ -266,6 +293,14 @@ fn start(app: &AppHandle) -> Result<EngineInfo, String> {
         if let Ok(firmware) = app.path().resource_dir().map(|dir| dir.join("Firmware")) {
             if firmware.join("manifest.json").is_file() {
                 command.env("GLANCE_FIRMWARE", firmware);
+            }
+        }
+    }
+    // The example widgets Pages offers to install.
+    if std::env::var_os("GLANCE_WIDGETS").is_none() {
+        if let Ok(widgets) = app.path().resource_dir().map(|dir| dir.join("Widgets")) {
+            if widgets.join("examples").is_dir() {
+                command.env("GLANCE_WIDGETS", widgets);
             }
         }
     }

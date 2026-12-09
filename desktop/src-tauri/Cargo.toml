@@ -23,9 +23,14 @@ serde_json = "1"
 tokio = { version = "1", features = ["sync", "time", "net", "macros", "signal"] }
 tokio-tungstenite = { version = "0.26", default-features = false, features = ["connect", "handshake"] }
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+tauri-plugin-dialog = "2"
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
+
+# Screen sharing in the window (system::allow_screen_sharing); the version wry uses.
+[target.'cfg(target_os = "linux")'.dependencies]
+webkit2gtk = { version = "3", features = ["v2_38"] }
 
 [profile.release]
 opt-level = "s"

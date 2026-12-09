@@ -2,11 +2,15 @@
 //!
 //! The page (TypeScript, in `../src`) draws everything. This side does what a
 //! page cannot: find and start the engine (`engine`), carry the socket to it
-//! (`pipe`), own the tray icon and its popover window (`tray`), and keep the
-//! app alive in the tray when its window is closed.
+//! (`pipe`), own the tray icon and its popover window (`tray`), show files in
+//! the file manager and start at login (`system`), take the display for the
+//! screen mirror where the window cannot (`capture`), and keep the app alive
+//! in the tray when its window is closed.
 
+mod capture;
 mod engine;
 mod pipe;
+mod system;
 mod tray;
 
 use tauri::{AppHandle, Emitter, Manager, RunEvent, WindowEvent};
@@ -84,12 +88,14 @@ pub fn run() {
             show_main_window(app, None);
         }))
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .manage(engine::EngineHost::default())
         .manage(pipe::Sockets::default())
         .manage(tray::TrayState::default())
         .invoke_handler(tauri::generate_handler![
             engine::engine_info,
             engine::engine_start,
+            engine::engine_restart,
             pipe::socket_open,
             pipe::socket_send,
             pipe::socket_close,
@@ -100,11 +106,25 @@ pub fn run() {
             hide_popover,
             quit_app,
             open_external,
+            system::reveal_path,
+            system::choose_folder,
+            capture::capture_display,
+            system::login_item_state,
+            system::login_item_set,
         ])
         .setup(|app| {
-            if let Err(error) = tray::create(app.handle()) {
+            let tray = tray::create(app.handle());
+            if let Err(error) = &tray {
                 // No tray (a Linux desktop without one): the window still works.
                 eprintln!("glance: no tray icon: {error}");
+            }
+            if let Some(main) = app.get_webview_window("main") {
+                #[cfg(target_os = "linux")]
+                system::allow_screen_sharing(&main);
+                // Started at login: in the tray only, when there is one.
+                if tray.is_ok() && std::env::args().any(|a| a == system::HIDDEN) {
+                    let _ = main.hide();
+                }
             }
             #[cfg(unix)]
             quit_on_signal(app.handle().clone());

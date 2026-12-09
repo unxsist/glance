@@ -18,11 +18,12 @@
         "height": 800,
         "minWidth": 1040,
         "minHeight": 640,
-        "backgroundColor": "#0a0d12"
+        "backgroundColor": "#0a0d12",
+        "dragDropEnabled": false
       }
     ],
     "security": {
-      "csp": "default-src 'self'; img-src 'self' data: blob:; font-src 'self'; style-src 'self'; connect-src 'self' ipc: http://ipc.localhost"
+      "csp": "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; style-src 'self'; connect-src 'self' ipc: http://ipc.localhost"
     }
   },
   "bundle": {
