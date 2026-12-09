@@ -82,7 +82,10 @@ final class PrinterSettingsTests: XCTestCase {
         let url = PrinterFiles.codeURL(for: "x1c", config: config)
         XCTAssertEqual(url.path, folder.appendingPathComponent("glance/printers/x1c.code").path)
         let reference = try PrinterFiles.storeCode("12345678", at: url)
-        XCTAssertEqual(reference, "${file:\(url.path)}")
+        // A pointer to the file, with `~` when it lies under the home folder
+        // (as it does when the temporary directory is there).
+        XCTAssertEqual(reference, "${file:\(PrinterFiles.abbreviate(url.path))}")
+        XCTAssertEqual((String(reference.dropFirst(7).dropLast()) as NSString).expandingTildeInPath, url.path)
         XCTAssertEqual(try mode(url), 0o600)
         XCTAssertEqual(try mode(url.deletingLastPathComponent()), 0o700)
         XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), "12345678\n")
@@ -99,9 +102,14 @@ final class PrinterSettingsTests: XCTestCase {
         XCTAssertEqual(s.resolveAccessCode(), "87654321")
     }
 
-    func testACodeUnderTheHomeFolderIsReferredToWithATilde() {
+    func testACodeUnderTheHomeFolderIsReferredToWithATildeWhenThatReadsBack() {
         let home = FileManager.default.homeDirectoryForCurrentUser.path
-        XCTAssertEqual(PrinterFiles.abbreviate(home + "/.config/glance/printers/x1c.code"), "~/.config/glance/printers/x1c.code")
+        let inside = home + "/.config/glance/printers/x1c.code"
+        let short = PrinterFiles.abbreviate(inside)
+        // Shortened, unless `~` means another folder to the reader ($HOME
+        // set elsewhere); either way it reads back as the same file.
+        XCTAssertTrue(short == "~/.config/glance/printers/x1c.code" || short == inside, short)
+        XCTAssertEqual((short as NSString).expandingTildeInPath, inside)
         XCTAssertEqual(PrinterFiles.abbreviate("/srv/glance/x1c.code"), "/srv/glance/x1c.code")
         XCTAssertEqual(PrinterFiles.abbreviate(home + "-other/x.code"), home + "-other/x.code")
     }

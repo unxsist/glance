@@ -157,8 +157,12 @@ public enum PrinterFiles {
     }
 
     /// `/home/me/x` as `~/x`, so a configuration can move between machines.
+    /// Only when reading it back gives the same file: where `$HOME` and the
+    /// account's home folder differ, the two ends disagree about `~`.
     public static func abbreviate(_ path: String) -> String {
         let home = FileManager.default.homeDirectoryForCurrentUser.path
-        return path.hasPrefix(home + "/") ? "~" + path.dropFirst(home.count) : path
+        guard path.hasPrefix(home + "/") else { return path }
+        let short = "~" + path.dropFirst(home.count)
+        return (short as NSString).expandingTildeInPath == path ? short : path
     }
 }
