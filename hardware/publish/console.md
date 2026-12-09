@@ -3,27 +3,30 @@
 For MakerWorld and Printables. See [README.md](README.md) for the steps.
 
 > **NOT TEST-PRINTED.** Only the family's fit-test part has been printed (it
-> fits). The Console has not. Do not publish until it has been printed and
-> fitted with a board; then replace this block with what was printed.
+> fits). The Console has not, in either size. Do not publish a size until it
+> has been printed and fitted with a board; then replace this block with what
+> was printed.
 
 ## Title
 
-Glance Console: a control-desk wedge with wood cheeks for the ESP32-2432S024 (2.4" CYD)
+Glance Console: a control-desk wedge with wood cheeks for the 2.4" and 2.8" CYD
 
 ## Summary (one line)
 
-A low mixing-desk wedge for the 2.4" "Cheap Yellow Display" as a key deck: screen at 28°, wood end cheeks, write-on fields, no screws.
+A low mixing-desk wedge for the 2.4" and 2.8" "Cheap Yellow Display" as a key deck: screen at 28°, wood end cheeks, write-on fields, no screws.
 
 ## Description
 
-**What Glance is.** Glance turns ESP32-2432S024 boards (the 2.4" "Cheap Yellow
-Display") into small touchscreens beside your keyboard. Your computer draws
+**What Glance is.** Glance turns ESP32-2432S024 and ESP32-2432S028 boards
+(the 2.4" and the 2.8" "Cheap Yellow Display") into small touchscreens beside
+your keyboard. Your computer draws
 every page and streams it to the boards over USB or Wi-Fi; the boards send
 touches back. One of its pages is a deck of keys that run shortcuts and
 commands. It is open source: https://github.com/unxsist/glance
 
 **What this is.** A case for a board that is mostly pressed: a low wedge like
-one section of a studio desk. 123 mm wide, 75 mm deep, 44 mm high at the back.
+one section of a studio desk. 123 mm wide, 75 mm deep, 44 mm high at the back;
+for the 2.8" board 137 mm wide, 88 mm deep, 52 mm high.
 
 - The screen lies back at 28°, like a desk you press down on.
 - Two thick end cheeks slide on from below on dovetail rails. Print them in
@@ -31,7 +34,7 @@ one section of a studio desk. 123 mm wide, 75 mm deep, 44 mm high at the back.
 - Four white write-on fields under the four columns of keys, and a level
   ladder beside the name, printed into the first three layers.
 - No screws, no glue, no supports.
-- A straight USB-C plug enters through the left cheek; an angled one hides
+- A straight USB plug enters through the left cheek; an angled one hides
   inside with the cable leaving under the back.
 - BOOT and RST reachable from underneath. A light pipe for the board's RGB
   LED, and a one-colour fit test to print first.
@@ -42,20 +45,24 @@ The case works with any firmware for this board; it is not tied to Glance.
 was printed on a Bambu X1C and fits one ESP32-2432S024R: snug. The Console had
 not been printed when this text was written. The pictures are renders.
 
-**Fits.** ESP32-2432S024 only (PCB 74.3 × 43.0 mm), not the 2.8" boards. The
-microSD slot is covered.
+**Fits.** Two sizes, each with its own files: ESP32-2432S024 (2.4", PCB
+74.3 × 43.0 mm) and ESP32-2432S028 (2.8", PCB 86.0 × 50.0 mm; the micro-USB
+and the USB-C revision). The microSD slot is covered.
 
 ### Parts and colours
+
+The same parts for both sizes, under the same names: the 2.4" files in
+`print/`, the 2.8" files in `print/2.8in/`.
 
 | Part | Colours | Notes |
 |---|---|---|
 | `fit-test` | any | Print first. |
 | `console-body` | black, white, amber | Panel down. |
-| `console-lightbar` | clear | Solid. |
+| `console-lightbar` | clear | Solid. A bar in the panel (2.4"), a pipe through the cover (2.8"). |
 | `console-cover` | black | Outside down. |
 | `console-cheek-left`, `console-cheek-right` | wood | Outside down. |
 
-Roughly 90 g of filament.
+Roughly 90 g of filament (2.8": about 125 g).
 
 ### Print settings
 
@@ -66,11 +73,12 @@ Roughly 90 g of filament.
   to "load these files as a single object with multiple parts"; assign a
   filament to each. Colours change in the first three layers only.
 - Body panel down on the plate: textured PEI for a matte panel.
-- Light bar: clear PETG or PLA, 100 % infill.
+- Light bar or pipe: clear PETG or PLA, 100 % infill.
 
 ### Assembly
 
-1. Light bar into its slot from the inside of the body.
+1. 2.4": light bar into its slot from the inside of the body. 2.8": light
+   pipe through the cover from the inside.
 2. Board onto the four pins, screen down.
 3. Cover: hook the two tabs in on the USB side, swing down until three latches
    click.
@@ -80,7 +88,7 @@ Roughly 90 g of filament.
 
 ### Firmware
 
-Flash a board from the browser (desktop Chrome or Edge, a USB-C cable that
+Flash a board from the browser (desktop Chrome or Edge, a USB cable that
 carries data): https://unxsist.github.io/glance/flash/
 
 ### Source and licence
@@ -100,7 +108,7 @@ Electronics cases. From memory, not checked against the sites today:
 
 ## Tags
 
-esp32, cyd, cheap yellow display, esp32-2432s024, case, enclosure, macro pad, key deck, control desk, wood, retro, snap fit, multicolor, touchscreen, glance
+esp32, cyd, cheap yellow display, esp32-2432s024, esp32-2432s028, 2.8 inch, case, enclosure, macro pad, key deck, control desk, wood, retro, snap fit, multicolor, touchscreen, glance
 
 ## Licence option to pick
 
@@ -115,8 +123,13 @@ esp32, cyd, cheap yellow display, esp32-2432s024, case, enclosure, macro pad, ke
 4. `hardware/cases/console/img/side.jpg` (render)
 5. `hardware/cases/console/img/back.jpg` (render)
 6. `hardware/cases/console/img/exploded.jpg` (render: the parts)
+7. `hardware/cases/console/img/2.8in/hero.jpg` (render: the 2.8" console)
+8. `hardware/img/family.jpg` (render: the five cases in both sizes)
 
 ## Files to upload
 
-Everything in `hardware/cases/console/print/`: the `.stl` and `.step` files,
-and a slicer project saved after the test print (see [README.md](README.md)).
+Everything in `hardware/cases/console/print/` (2.4") and
+`hardware/cases/console/print/2.8in/` (2.8"): the `.stl` and `.step` files,
+and a slicer project per size saved after the test print (see
+[README.md](README.md)). Name the files so the size is clear, for example in a
+folder per size.

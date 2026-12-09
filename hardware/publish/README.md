@@ -2,18 +2,20 @@
 
 Listing drafts for MakerWorld and Printables, one per case:
 [pod](pod.md), [link](link.md), [terminal](terminal.md),
-[console](console.md), [radio](radio.md). Nothing has been uploaded and no
-account was made. This page is the list of what the owner does before and
-while publishing.
+[console](console.md), [radio](radio.md). Each listing offers both sizes: the
+2.4" (ESP32-2432S024) and the 2.8" (ESP32-2432S028). Nothing has been
+uploaded and no account was made. This page is the list of what the owner
+does before and while publishing.
 
 **Do not publish a case before it has been printed.** So far only the Pod's
-fit-test part has been printed (it fits). Every draft carries a line marked
+2.4" fit-test part has been printed (it fits); nothing of the 2.8" files has. Every draft carries a line marked
 `NOT TEST-PRINTED`; that line comes out only when the case's box below is
 ticked.
 
 ## 1. Test prints
 
-Per case, in this order, so a misfit costs minutes and not hours:
+Per case and per size, in this order, so a misfit costs minutes and not
+hours:
 
 - [ ] `fit-test` of that case (the Pod's is done: "snug and great fit").
 - [ ] The cover, pressed into the fit test with the board in it. This is the
@@ -33,19 +35,26 @@ What to look at, per case:
 | Console | Both cheeks slide on; do they stay on when you pick it up? Pencil on the white fields. Does it slide on the desk when tapped? |
 | Radio | Speaker between the ribs, back on. The two small plugs under the board's edge. Straight USB-C plug and its bend. If you try a cell: polarity first, and whether the board charges it at all. |
 
-Write what you find into the case's README under "What is unverified" (move
-confirmed points out of that list), and correct numbers in
-`hardware/cases/common/glance_case.py` or the case's script. Then rebuild:
+On a 2.8" print, also look at: the light pipe in the cover, and the LED
+showing through it; a plug in each socket the board has (micro-USB, and USB-C
+on the newer revision) through the one opening; the light sensor behind its
+upright slot; BOOT and RST through the cover's opening.
+
+Correct numbers in `hardware/cases/common/glance_case.py` (`Board` for the
+2.4", `board_2432s028()` for the 2.8") or in the case's script (`SIZES` per
+board). Then rebuild:
 
 ```sh
 uv run --with build123d==0.14.0 --with trimesh --with rtree python hardware/cases/build.py --check
 ```
 
-- [ ] Pod printed and fitted
-- [ ] Link printed and fitted (at least two links, keys, feet)
-- [ ] Terminal printed and fitted
-- [ ] Console printed and fitted
-- [ ] Radio printed and fitted
+| Case | 2.4" printed and fitted | 2.8" printed and fitted |
+|---|---|---|
+| Pod | [ ] | [ ] |
+| Link (at least two links, keys, feet) | [ ] | [ ] |
+| Terminal | [ ] | [ ] |
+| Console | [ ] | [ ] |
+| Radio | [ ] | [ ] |
 
 ## 2. Photos
 
@@ -58,12 +67,18 @@ untested.
 - [ ] If the print's colours differ from the render's, say so or re-render:
       the colours are in `PALETTE` in `glance_case.py`.
 
-The renders to upload are in `hardware/cases/<name>/img/`; each draft lists
-them in upload order.
+The renders to upload are in `hardware/cases/<name>/img/` (2.4") and
+`img/2.8in/` (2.8"), and `hardware/img/family.jpg` shows all five in both
+sizes; each draft lists them in upload order.
 
 ## 3. Files to upload
 
-Per case, from `hardware/cases/<name>/print/`:
+Per case, from `hardware/cases/<name>/print/` (2.4") and
+`hardware/cases/<name>/print/2.8in/` (2.8"):
+
+- [ ] Both sizes have the same file names: upload each size in a folder of
+      its own, or rename them with the size in front (`2.8in-pod-face...`),
+      and make one print profile per size.
 
 - [ ] Every `.stl` (one per colour per part) and every `.step`.
 - [ ] A slicer project. The `.3mf` files here are plain meshes with colours,

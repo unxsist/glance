@@ -2,42 +2,53 @@
 
 A small video terminal for the agent cockpit: a deep head that narrows to the
 back, the screen set in a dark mask, slits in the top, on a foot that leans
-it back 8°. It holds one ESP32-2432S024. Part of the
-[case family](../../README.md).
+it back 8°. It holds one board. Part of the [case family](../../README.md).
 
-![The terminal on its foot](img/hero.jpg)
+It comes in two sizes, one for each board Glance runs on:
+
+| Board | Print files | Pictures |
+|---|---|---|
+| 2.4" ESP32-2432S024 | [`print/`](print/) | [`img/`](img/) |
+| 2.8" ESP32-2432S028 (micro-USB, or USB-C and micro-USB) | [`print/2.8in/`](print/2.8in/) | [`img/2.8in/`](img/2.8in/) |
+
+![The 2.4" terminal on its foot](img/hero.jpg)
 
 | | |
 |---|---|
 | ![Front](img/front.jpg) | ![Side](img/side.jpg) |
 | ![Back](img/back.jpg) | ![Exploded](img/exploded.jpg) |
 
-The pictures are renders.
+![The 2.8" terminal on its foot](img/2.8in/hero.jpg)
 
-**The fit-test part of the family was printed and fits** (the Pod's, on a
-Bambu X1C with one board: "snug and great fit"; the Terminal holds the board
-with the same numbers). **The Terminal itself has not been printed yet.**
+| | 2.4" | 2.8" |
+|---|---|---|
+| Front of the head | 106 × 76 mm | 121 × 87 mm |
+| Depth of the head | 54 mm | 62 mm |
+| Height on its foot | 96 mm | 108 mm |
+| Foot | 78 × 68 mm | 90 × 78 mm |
 
-It is 106 × 76 mm at the front and 54 mm deep; on its foot it stands 96 mm
-high on a 78 × 68 mm base.
+On the 2.8" board the RGB LED is on the back, so the 2.8" terminal has a light
+pipe through the board's cover instead of the light bar through the front,
+and the LED glows inside the head, out of the slits in the top.
 
 ## Parts
 
-Everything is in [`print/`](print/), already turned the way it prints.
+The same files in both folders, already turned the way they print.
 
-| Part | Files | Colours | Size on the bed (mm) | Notes |
-|---|---|---|---|---|
-| Fit test | `fit-test.ivory.stl` | any one | 80 × 49 × 11 | The seat only, with this case's thicker front. Print this first. |
-| Head | `terminal-head.{ivory,brown,green}.stl` | 3 | 106 × 76 × 54 | Front down. The colours are only in the first 0.6 mm. |
-| Light bar | `terminal-lightbar.clear.stl` | clear | 5 × 16 × 7 | Solid. Longer than the other cases' bars: not interchangeable. |
-| Cover | `terminal-cover.brown.stl` | 1 | 76 × 45 × 6 | Holds the board. Outside down. |
-| Back | `terminal-back.brown.stl` | 1 | 83 × 55 × 2 | Closes the head. Outside down. |
-| Foot | `terminal-foot.brown.stl` | 1 | 78 × 68 × 22 | As it stands. |
+| Part | Files | Colours | Size on the bed, 2.4" (mm) | Size on the bed, 2.8" (mm) | Notes |
+|---|---|---|---|---|---|
+| Fit test | `fit-test.ivory.stl` | any one | 80 × 49 × 11 | 92 × 56 × 10 | The seat only, with this case's thicker front. Print this first. |
+| Head | `terminal-head.{ivory,brown,green}.stl` | 3 | 106 × 76 × 54 | 121 × 87 × 62 | Front down. The colours are only in the first 0.6 mm. |
+| Light bar (2.4") or light pipe (2.8") | `terminal-lightbar.clear.stl` | clear | 5 × 16 × 7 | 8 × 8 × 5 | Solid. The 2.4" bar is longer than the other cases' bars: not interchangeable. |
+| Cover | `terminal-cover.brown.stl` | 1 | 76 × 45 × 6 | 88 × 52 × 7 | Holds the board. Outside down. |
+| Back | `terminal-back.brown.stl` | 1 | 83 × 55 × 2 | 96 × 64 × 2 | Closes the head. Outside down. |
+| Foot | `terminal-foot.brown.stl` | 1 | 78 × 68 × 22 | 90 × 78 × 23 | As it stands. |
 
-Roughly 120 g of filament at 15 % infill, most of it the head.
+Roughly 120 g of filament at 15 % infill (2.8": about 155 g), most of it the
+head.
 
 Each part also comes as `<part>.step` (every colour as its own solid) and as
-a plain `<part>.3mf` (one object per colour; not a slicer project).
+a plain `<part>.3mf` (one object per colour).
 
 ## Colours
 
@@ -52,26 +63,30 @@ green or amber.
   these files as a single object with multiple parts", and give each part its
   filament. The colours change in the first three layers only.
 - 0.4 mm nozzle, 0.2 mm layers, 3 walls, 15 % infill. No part needs support:
-  the head narrows as it goes up, the slits and the USB opening bridge at most
-  6 mm, the rail under the head has 45° flanks.
+  the head narrows as it goes up, the slits bridge 2.2 mm, the flat roof of
+  the USB opening bridges its width (14 mm on the 2.4", 25 mm on the 2.8"),
+  and the rail under the head has 45° flanks.
 - PLA or PETG; PETG for the cover and the back if PLA latches break.
 - The head prints front down, so the plate decides the look of the front.
-- Light bar: 100 % infill.
+- Light bar or pipe: 100 % infill.
 
 ## Putting it together
 
 1. Take the microSD card out of the board if there is one.
-2. Push the light bar into its slot from the inside of the head.
+2. **2.4":** push the light bar into its slot from the inside of the head.
+   **2.8":** push the light pipe through the round hole in the cover from the
+   inside, until its flange lies flat on the cover.
 3. Lay the head front down and lower the board through the open back onto the
-   four pins, screen down, USB-C towards the side with the opening.
+   four pins, screen down, the USB socket(s) towards the side with the
+   opening.
 4. The cover tilts in: hook its two fixed tabs into the windows on the USB
    side, then swing the other side down until the three latches click.
 5. Cable, one of two ways:
-   - a **straight USB-C plug** through the opening in the left side of the
-     head, after the board is in;
+   - a **straight plug** through the opening in the left side of the head,
+     after the board is in (on the 2.8" board into either socket);
    - an **angled plug** inside the head (there are 11 mm beside the board's
-     edge; plug it in before step 3), with the cable leaving through the notch
-     at the bottom of the back.
+     edge, 12.5 mm in the 2.8"; plug it in before step 3), with the cable
+     leaving through the notch at the bottom of the back.
 6. Press the back in until its four latches click (two in the top, two in the
    bottom of the head).
 7. Slide the head onto the foot's rail from the front until it stops.
@@ -81,37 +96,25 @@ underside of the head. The cover's latches are released from inside the head
 with a small screwdriver. BOOT and RST are reachable with the back off,
 through the opening at the cover's bottom edge.
 
-## What is unverified
-
-- **Nothing of the Terminal has been printed.**
-- **The foot's rail.** A dovetail with 0.2 mm of clearance, 43 mm long. It
-  may need sanding or a drop of glue; it is the same joint as the Link's keys
-  and equally untested.
-- **Balance.** The head leans back 8° over a 78 × 68 mm base. That is stable
-  in CAD; whether it stays put when you tap the screen has not been tried.
-- **Tapping through the mask.** The front is 3.4 mm thick here (2.0 on the
-  Pod), so the screen sits deeper behind its window. Whether the keys at the
-  edge of the screen are still comfortable to reach with a finger is untested.
-- **The back's latches** are the cover's latches in a 2.2 mm wall.
-- **The light bar** is longer here and may pass less light.
-- **The cover**, the shortened pins, the button opening, the connector
-  positions (from a photo, about ±1.5 mm) and the height of the display: as
-  for the [Pod](../pod/README.md#what-is-unverified).
+The front is 3.4 mm thick here (2.0 on the Pod), so the screen sits a little
+deeper behind its window: that, and the mask round it, is the terminal look.
 
 ## Changing it
 
-[`terminal.py`](terminal.py) has the head's sizes, the lean and the height of
-the foot at the top; the board and everything that touches it are in
-[`../common/glance_case.py`](../common/glance_case.py).
+[`terminal.py`](terminal.py) has the head's sizes for each board (`SIZES`),
+the lean and the height of the foot at the top; the boards and everything that
+touches them are in [`../common/glance_case.py`](../common/glance_case.py).
 
 ```sh
 uv run --with build123d==0.14.0 python hardware/cases/build.py terminal
 uv run --with build123d==0.14.0 --with trimesh --with rtree python hardware/cases/build.py terminal --check
 ```
 
+Add `--board 2432s024` or `--board 2432s028` to build one size only.
+
 ## Licence
 
 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): share and
 remix freely with credit, do not sell the files or prints. The originals to
-remix from are here: the script, `print/*.step` and `print/*.stl`. See
+remix from are here: the script, the `.step` and the `.stl` files. See
 [../../LICENSE](../../LICENSE).

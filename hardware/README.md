@@ -1,9 +1,13 @@
 # Printable cases for Glance
 
-Cases for the ESP32-2432S024 (the 2.4" "Cheap Yellow Display") that
-[Glance](../README.md) runs on. One family: every case holds the board the
-same way, closes without screws, prints without supports and has its graphics
-printed into the first layers of the front.
+Cases for both boards [Glance](../README.md) runs on: the ESP32-2432S024
+(2.4") and the ESP32-2432S028 (2.8", the "Cheap Yellow Display", in its
+micro-USB and its USB-C revision). One family of five, and every case comes in
+both sizes. Every case holds the board the same way, closes without screws,
+prints without supports and has its graphics printed into the first layers of
+the front.
+
+![The five cases, each in both sizes](img/family.jpg)
 
 | | Case | What it is |
 |---|---|---|
@@ -13,127 +17,161 @@ printed into the first layers of the front.
 | [![Console](cases/console/img/hero.jpg)](cases/console/) | **[Console](cases/console/)** | A low control-desk wedge between two thick end cheeks, with write-on fields under the keys. For the key deck. |
 | [![Radio](cases/radio/img/hero.jpg)](cases/radio/) | **[Radio](cases/radio/)** | A portable-radio block with a carrying bar, a real speaker behind the grille and room for a flat battery. For now playing. |
 
-The pictures are renders, not photos.
+## Which board, which files
 
-## What has been tried, and what has not
+| Board | Print files | Pictures |
+|---|---|---|
+| **2.4"** ESP32-2432S024 | `cases/<case>/print/` | `cases/<case>/img/` |
+| **2.8"** ESP32-2432S028, micro-USB only or USB-C and micro-USB | `cases/<case>/print/2.8in/` | `cases/<case>/img/2.8in/` |
 
-- **Printed and fitted: the fit test only.** The owner printed the Pod's
-  `fit-test` part on a Bambu X1C and put his board in it: "snug and great
-  fit". That confirms the board's outline, its four holes and the 0.35 mm of
-  air round it, by one print on one board. Every case uses exactly those
-  numbers, from one shared table.
-- **Not printed yet: every complete case.** No cover, latch, dock, key, foot,
-  cheek or back plate has been printed. They are checked in CAD only (see
-  below). Print a case's own `fit-test` first, then the cover, before you spend
-  filament on the rest.
-- **The cover changed after the fit test.** It now tilts in (two fixed tabs on
-  the USB side, three sprung latches on the other sides) so that no latch sits
-  over a connector, and it has an opening over the BOOT and RST buttons. The
-  pins that go into the board's holes were shortened; they are in the same
-  place and as thick as on the printed fit test.
-- **The back of the board comes from a photo.** Where the connectors, the
-  card slot and the buttons are was read from one photo taken at an angle:
-  good to about 1.5 mm. Openings over them are that much larger.
-- **The height of the display** (`stack`, PCB front to touch surface, 5.4 mm)
-  is still an estimate. The fit test did not show a problem with it.
+Both folders hold the same parts under the same names, in the same colours
+and on the same plates; only the sizes differ. A 2.8" case keeps the shape and
+the proportions of its 2.4" one. Three things are different on the 2.8", all
+because of the board:
 
-Each case's README lists what else is unverified for that case.
+- **The RGB LED is on the back of the 2.8" board.** Instead of the light bar
+  through the front, a small clear light pipe goes through the board's cover,
+  and the LED glows on the back of the case: on the back of a Pod or a Link,
+  out of the Terminal's slits, under the Console, and through a pilot window
+  in the Radio's back.
+- **Two USB sockets.** The 2.8" board has a micro-USB socket, and the newer
+  revision a USB-C socket beside it, both on the left edge. Every 2.8" case
+  has one opening that takes a plug in either socket, on either revision.
+- **The light sensor** sits at the right end of the 2.8" front and looks out
+  through an upright slot.
+
+## The two boards
+
+All numbers are in [`cases/common/glance_case.py`](cases/common/glance_case.py),
+each with its source. For the 2.8" those are the vendor's size drawing,
+specification, display datasheet and schematic, and the community board
+model, all kept in the
+[ESP32-Cheap-Yellow-Display](https://github.com/witnessmenow/ESP32-Cheap-Yellow-Display)
+repository (`OriginalDocumentation/`, `3dModels/`), and a vendor photo of the
+back of the USB-C revision; the few numbers no drawing gives are marked there
+as estimates.
+
+| | 2.4" ESP32-2432S024 | 2.8" ESP32-2432S028 |
+|---|---|---|
+| PCB | 74.3 × 43.0 × 1.6 mm | 86.0 × 50.0 × 1.6 mm |
+| Mounting holes | 68.0 × 36.8 mm apart, Ø 3.0 | 78.0 × 42.0 mm apart, Ø 3.2 |
+| Lit screen | 48.96 × 36.72 mm, 2.65 mm right of centre | 57.6 × 43.2 mm, 2.75 mm right of centre |
+| RGB LED | front, right of the screen | back |
+| Light sensor | front, right of the screen | front, right end |
+| USB | USB-C, left edge | micro-USB, or USB-C and micro-USB, left edge |
+| BOOT, RST | back, bottom edge | back, bottom edge |
+| Air round the PCB in every case | 0.35 mm | 0.35 mm |
+
+Take the microSD card out before the board goes in: every case covers the
+slot.
 
 ## Files
 
 ```
 hardware/
   LICENSE              CC BY-NC 4.0 for everything in here
+  img/family.jpg       the five cases in both sizes
   cases/
     build.py           builds, checks and prepares pictures for the family
     common/
-      glance_case.py   the board and everything that touches it
+      glance_case.py   the two boards and everything that touches them
       checks.py        the CAD checks
       render.py        the pictures (Blender)
     pod/  link/  terminal/  console/  radio/
-      <name>.py        the case's own shape
-      print/           STL per colour, STEP and 3MF per part
-      img/             renders
+      <name>.py        the case's own shape, for both boards
+      print/           2.4": STL per colour, STEP and 3MF per part
+      print/2.8in/     2.8": the same files
+      img/             renders, 2.4"
+      img/2.8in/       renders, 2.8"
       README.md        parts, colours, print settings, assembly
   publish/             listing drafts for MakerWorld and Printables
 ```
 
-Every case ships its source script, a STEP file and STL files, as the
+Every case ships its source script, STEP files and STL files, as the
 originals to remix from:
 
-- `print/<part>.<colour>.stl`: one file per colour, already turned the way it
+- `<part>.<colour>.stl`: one file per colour, already turned the way it
   prints, lowest point at z = 0.
-- `print/<part>.step`: the same part with every colour as its own solid.
-- `print/<part>.3mf`: the same again as a plain 3MF, one object per colour
-  with its colour set. It is **not** a Bambu Studio or OrcaSlicer project (no
-  filament assignment, no plate, no print settings), and it has not been
-  opened in either yet.
+- `<part>.step`: the same part with every colour as its own solid.
+- `<part>.3mf`: the same again as a plain 3MF, one object per colour with its
+  colour set. It carries no filament assignment, plate or print settings: a
+  slicer takes it as a part with coloured pieces.
 
 ## How the family shares its parts
 
-[`cases/common/glance_case.py`](cases/common/glance_case.py) holds the board
-as one table of numbers (`Board`) and the things every case needs round it:
+[`cases/common/glance_case.py`](cases/common/glance_case.py) holds each board
+as one table of numbers (`Board`; `board("2432s028")` is the 2.8") and the
+things every case needs round it:
 
 | Block | What it makes |
 |---|---|
 | `Seat` | The inside all cases share: bezel, walls round the PCB, 0.35 mm of air. |
 | `pads_and_pins` | Four pads the PCB rests on and a pin into each mounting hole. |
-| `light_bar`, `bar_slot` | The clear bar that brings the RGB LED to the front, and its slot. |
+| `light_bar`, `bar_slot` | The clear bar that brings a front LED (2.4") to the front, and its slot. |
+| `light_pipe`, `light_pipe_hole` | The clear pipe through the cover over a back LED (2.8"), and its hole. |
 | `cover`, `latched`, `latch_windows` | The back that clicks in behind the board, and the windows it clicks into. |
 | `lid_plate` | A second latched plate, for cases with a back of their own. |
-| `usb_notch`, `usb_port`, `plug_opening` | Room for the USB-C plug and for the 4-pin plug below it. |
+| `usb_notch`, `usb_port`, `plug_opening` | Room for the USB plugs (one opening for both 2.8" sockets) and for the 4-pin plug below them. |
 | `apply_inlays` | Flat graphics as separate solids in the first 0.6 mm, one per colour. |
 | `fit_test`, `fit_frame` | The short one-colour test print. |
 | `dovetail`, `key_sketch` | The one sliding joint: Link keys and feet, Terminal foot, Console cheeks. |
 | `write` | STL, STEP and 3MF, turned the way they print. |
 
-A case script draws only its own outside and calls these. A corrected
-measurement in `Board` reaches every case at the next build. Another board is
-another `Board`-like table (outline, holes, screen, LED, sensor, USB, what is
-on the back); nothing has been designed for other boards.
+A case script draws only its own outside and calls these; its `SIZES` table
+holds what changes with the board (outside sizes, where the graphics go). A
+corrected measurement in `Board` reaches every case at the next build. A third
+board is a third table in `BOARDS` and an entry in each case's `SIZES`.
 
 ## Building and checking
 
 CAD needs [uv](https://docs.astral.sh/uv/) and nothing else installed:
 
 ```sh
-# print files for every case (or name some: build.py link radio)
+# print files for every case and both boards (or name some: build.py link radio)
 uv run --with build123d==0.14.0 python hardware/cases/build.py
+
+# one board only
+uv run --with build123d==0.14.0 python hardware/cases/build.py --board 2432s028
 
 # the same, plus the checks
 uv run --with build123d==0.14.0 --with trimesh --with rtree python hardware/cases/build.py --check
 ```
 
-The checks, for every case:
+The checks, for every case and both boards:
 
 | Check | How |
 |---|---|
-| Every part is one valid solid | OpenCascade. |
+| Every part is one valid solid, and every colour of it meshes closed | OpenCascade; the 3MF writer refuses an open mesh. |
 | Every part lies on the bed and fits 256 × 256 mm | Bounding box of the part as it prints. |
 | No wall thinner than 1.2 mm | Rays through the mesh between opposite faces. The 0.6 mm inlays and 0.4 mm engraved lettering are left out on purpose. |
-| No part overlaps another part or the board | Boolean intersection of every pair, with the board as PCB, display and a box per connector. |
+| No part overlaps another part or the board | Boolean intersection of every pair, with the board as PCB, display and a box per connector, both revisions' connectors included. |
 | The covers hold | Moved 0.8 mm outwards, a cover must collide with its shell. |
 | Latches and tabs miss every connector, the card slot and the buttons | Distance between their places along the edges. |
-| Link: neighbours interlock in both directions; keys go in from behind only; feet are keyed | 0.8 mm moves that must collide. |
-| Terminal: the foot is keyed under the head. Console: the cheeks come off downwards only | The same. |
-| Radio: room for the speaker, the cell and a straight USB-C plug | The three as boxes that may touch nothing. |
+| A plug fits every USB socket | A straight plug (USB-C 12.4 × 6.6 mm, micro-USB 11.0 × 6.4 mm, 24 mm long) in each socket of each revision may touch nothing. |
+| The light sensor sees out | A 1.6 mm rod straight forwards from it may touch nothing. |
+| BOOT and RST can be pressed | A 1 mm pin 12 mm straight back from each button may touch nothing, with only the parts off that the case's README names. |
+| Pod: both pods in the two-pod dock take their plugs | As above, per pod. |
+| Link: neighbours interlock in both directions; keys go in from behind only; feet are keyed; an angled plug fits a middle link's bay | 0.8 mm moves that must collide; a 10.5 mm plug. |
+| Terminal: the foot is keyed under the head. Console: the cheeks come off downwards only, and their rails stay inside the body | The same. |
+| Radio: room for the speaker, the cell and a straight plug in each socket | Boxes that may touch nothing. |
 
-All of them pass on the files in this folder. They say the model is consistent;
-they do not say a latch is springy enough or a key slides. Only a print can.
+All of them pass on the files in this folder, for both boards.
 
 ## Pictures
 
 `build.py --scenes DIR` writes each case assembled, with a description of its
-views; [`cases/common/render.py`](cases/common/render.py) turns that into the
-JPEGs in `img/` with Blender 5.2 (Cycles):
+views: `DIR/<case>/` for the 2.4", `DIR/<case>-2.8in/` for the 2.8".
+[`cases/common/render.py`](cases/common/render.py) turns that into the JPEGs
+in `img/` and `img/2.8in/` with Blender 5.2 (Cycles):
 
 ```sh
-uv run --with build123d==0.14.0 python hardware/cases/build.py --no-write --scenes /tmp/scenes
-blender -b -P hardware/cases/common/render.py -- /tmp/scenes SCREENS /tmp/pictures [case[:view] ...] [--gpu NAME]
+uv run --with build123d==0.14.0 python hardware/cases/build.py --no-write --scenes ~/scenes
+blender -b -P hardware/cases/common/render.py -- ~/scenes SCREENS ~/pictures [case[:view] ...] [--gpu NAME]
 ```
 
-`SCREENS` is a folder of 320 × 240 PNG screenshots of Glance pages, named as
-the views ask for (`cockpit.png`, `deck.png`, `playing.png`, ...).
+Cases are named as their scene folders (`pod`, `pod-2.8in`, ...). `SCREENS`
+is a folder of 320 × 240 PNG screenshots of Glance pages, named as the views
+ask for (`deck.png`, `playing.png`, `agent-canvas.png`, ...).
 
 ## Licence
 

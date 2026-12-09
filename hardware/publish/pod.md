@@ -3,35 +3,39 @@
 For MakerWorld and Printables. See [README.md](README.md) for the steps.
 
 > **NOT TEST-PRINTED.** Only the fit-test part has been printed (it fits).
-> The complete pod, its cover and the dock have not. Do not publish until they
-> have been printed and fitted; then replace this block with what was printed.
+> The complete pod, its cover and the dock have not, and nothing of the 2.8"
+> version has. Do not publish a size until it has been printed and fitted;
+> then replace this block with what was printed.
 
 ## Title
 
-Glance Pod: no-screw multicolour case and dock for the ESP32-2432S024 (2.4" CYD)
+Glance Pod: no-screw multicolour case and dock for the 2.4" and 2.8" CYD
 
 ## Summary (one line)
 
-A slim snap-together case for the 2.4" "Cheap Yellow Display" with printed-in graphics, a light pipe for the RGB LED, and a dock for one or two.
+A slim snap-together case for the 2.4" and the 2.8" "Cheap Yellow Display", with printed-in graphics, a light pipe for the RGB LED, and a dock for one or two.
 
 ## Description
 
-**What Glance is.** Glance turns ESP32-2432S024 boards (the 2.4" "Cheap Yellow
-Display") into small touchscreens beside your keyboard. Your computer draws
+**What Glance is.** Glance turns ESP32-2432S024 and ESP32-2432S028 boards
+(the 2.4" and the 2.8" "Cheap Yellow Display") into small touchscreens beside
+your keyboard. Your computer draws
 every page and streams it to the boards over USB or Wi-Fi; the boards send
 touches back. One board is a cockpit for your AI coding agents, with
 permission requests answered by touch; several side by side act as one
 screen. It is open source: https://github.com/unxsist/glance
 
-**What this is.** The plain case of the Glance family: a shell 80 × 49 ×
-16 mm round the board.
+**What this is.** The plain case of the Glance family: a shell round the
+board, 80 × 49 × 16 mm for the 2.4" and 92 × 56 × 16 mm for the 2.8".
 
 - No screws, no glue, no supports. The back tilts in and clicks.
 - The graphics (brackets, hairlines, lettering) are printed into the first
   three layers of the face, so a multicolour print wastes little.
-- A clear bar brings the board's RGB LED to the front; a window lets the light
-  sensor see the room.
-- USB-C leaves on the left. BOOT and RST stay reachable with a paper clip.
+- A clear part brings the board's RGB LED out: a bar to the front on the
+  2.4", a pipe through the back on the 2.8" (whose LED is on the back). A
+  window lets the light sensor see the room.
+- The USB cable leaves on the left; on the 2.8" it goes into either socket.
+  BOOT and RST stay reachable with a paper clip.
 - A dock leans one pod, or two side by side, back at 40°, with a name plate
   you can change.
 - A one-colour fit test (about 20 minutes) to print first.
@@ -43,20 +47,27 @@ printed on a Bambu X1C and fits one ESP32-2432S024R: snug. The complete case
 had not been printed when this text was written. Some pictures are renders
 and are marked as such.
 
-**Fits.** ESP32-2432S024 (silkscreen ESP32-024): PCB 74.3 × 43.0 mm, holes
-68.0 × 36.8 mm apart. Drawn for and tried with the resistive R variant; the
-capacitive C and the touchless N have not been tried. It does **not** fit the
-2.8" ESP32-2432S028 or other sizes. The microSD slot is covered: take the card
-out.
+**Fits.** Two sizes, each with its own files:
+
+- ESP32-2432S024 (2.4", silkscreen ESP32-024): PCB 74.3 × 43.0 mm, holes
+  68.0 × 36.8 mm apart.
+- ESP32-2432S028 (2.8"): PCB 86.0 × 50.0 mm, holes 78.0 × 42.0 mm apart. Both
+  revisions: micro-USB only, and USB-C plus micro-USB.
+
+Drawn for the resistive R variants; the capacitive C and the touchless N have
+not been tried. The microSD slot is covered: take the card out.
 
 ### Parts and colours
+
+The same parts for both sizes, under the same names: the 2.4" files in
+`print/`, the 2.8" files in `print/2.8in/`.
 
 | Part | Colours | Notes |
 |---|---|---|
 | `fit-test` | any | Print first. |
 | `pod-face` | black, cyan, white, amber | Front down. |
 | `pod-face-flipped` | the same | Right-hand pod of the two-pod dock. |
-| `pod-lightbar` | clear | Solid. |
+| `pod-lightbar` | clear | Solid. A bar in the face (2.4"), a pipe through the cover (2.8"). |
 | `pod-cover` | black | Outside down. |
 | `dock-1`, `dock-2` | black | As it stands. |
 | `name-*` | cyan, white | Lettering down. |
@@ -72,12 +83,13 @@ the same filament.
   these files as a single object with multiple parts"; assign a filament to
   each. Colours change in the first three layers only.
 - Face down on the plate: textured PEI for a matte front.
-- Light bar: clear PETG or PLA, 100 % infill.
+- Light bar or pipe: clear PETG or PLA, 100 % infill.
 
 ### Assembly
 
-1. Light bar into its slot from the inside of the face.
-2. Board onto the four pins, screen down, USB-C at the notch.
+1. 2.4": light bar into its slot from the inside of the face. 2.8": light
+   pipe through the cover from the inside.
+2. Board onto the four pins, screen down, USB at the notch.
 3. Cover: hook the two tabs in on the USB side, swing down until three latches
    click. A pin through the latch windows opens it again.
 4. Pod into the dock.
@@ -87,7 +99,7 @@ outwards; in Glance, turn on **Upside down** for that board.
 
 ### Firmware
 
-Flash a board from the browser (desktop Chrome or Edge, a USB-C cable that
+Flash a board from the browser (desktop Chrome or Edge, a USB cable that
 carries data): https://unxsist.github.io/glance/flash/
 
 ### Source and licence
@@ -107,7 +119,7 @@ Electronics cases. From memory, not checked against the sites today:
 
 ## Tags
 
-esp32, cyd, cheap yellow display, esp32-2432s024, case, enclosure, snap fit, no screws, multicolor, ams, mmu, touchscreen, desk, dock, glance
+esp32, cyd, cheap yellow display, esp32-2432s024, esp32-2432s028, 2.8 inch, case, enclosure, snap fit, no screws, multicolor, ams, mmu, touchscreen, desk, dock, glance
 
 ## Licence option to pick
 
@@ -122,8 +134,13 @@ esp32, cyd, cheap yellow display, esp32-2432s024, case, enclosure, snap fit, no 
 4. `hardware/cases/pod/img/front.jpg` (render)
 5. `hardware/cases/pod/img/back.jpg` (render)
 6. `hardware/cases/pod/img/exploded.jpg` (render: the parts)
+7. `hardware/cases/pod/img/2.8in/hero.jpg` (render: the 2.8" pod in its dock)
+8. `hardware/cases/pod/img/2.8in/back.jpg` (render: the 2.8" pod from behind, LED lit)
+9. `hardware/img/family.jpg` (render: the five cases in both sizes)
 
 ## Files to upload
 
-Everything in `hardware/cases/pod/print/`: the `.stl` and `.step` files, and a
-slicer project saved after the test print (see [README.md](README.md)).
+Everything in `hardware/cases/pod/print/` (2.4") and
+`hardware/cases/pod/print/2.8in/` (2.8"): the `.stl` and `.step` files, and a
+slicer project per size saved after the test print (see [README.md](README.md)).
+Name the files so the size is clear, for example in a folder per size.
