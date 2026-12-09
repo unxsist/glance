@@ -107,6 +107,8 @@ try {
   browser = await puppeteer.launch({ executablePath: findBrowser(), headless: true, args: ["--no-sandbox", "--disable-gpu", "--hide-scrollbars"] });
   const page = await browser.newPage();
   await page.setViewport({ width: 1280, height: 800 });
+  // Screenshots of the resting state, as the stills take them; nothing here waits on motion.
+  await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto(`${server.url}/#token=${token}`);
