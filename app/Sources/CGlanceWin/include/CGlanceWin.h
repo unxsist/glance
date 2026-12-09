@@ -31,6 +31,49 @@ int glance_audio_set_mute(int capture, int mute, int *now_muted);
 /// `now_percent` when it is not null (-1 when none changed).
 int glance_brightness_change(int delta_percent, int *now_percent);
 
+// MARK: The sandbox (low integrity in a job object)
+
+/// Sets the mandatory integrity label of a file or folder: `level` 0 low,
+/// 1 medium; `policy` bits 1 no-write-up, 2 no-read-up, 4 no-execute-up;
+/// `inherit` 1 for a folder whose contents take the label too, 2 for one
+/// whose contents take it while the folder itself only refuses writes.
+/// The label goes before any inherited from above, so it is the one that
+/// counts. Returns 0 or a Win32 error.
+int glance_set_label(const unsigned short *path, int level, int policy, int inherit);
+
+/// Denies the user "delete child" on a folder (once). In a folder labelled
+/// low that right would let a low-integrity program delete or replace a
+/// file labelled medium in it; without it a file can only be deleted
+/// through its own rights, which its label keeps from low integrity.
+int glance_deny_delete_child(const unsigned short *folder);
+
+typedef struct glance_confine_limits {
+    /// Committed memory of everything it runs together; 0: no limit.
+    unsigned long long memory_bytes;
+    /// Share of the computer's processors, 1...99; 0: no limit.
+    int cpu_percent;
+    /// Processes at once; 0: no limit.
+    int max_processes;
+} glance_confine_limits;
+
+/// Starts `command_line` (`application` may be null) at low integrity in a
+/// job object of its own, with this process's standard handles and
+/// environment, in `directory`, and waits until it ends or the process
+/// `watch_pid` (0: none) ends first. Then everything it started is ended.
+/// Returns 0 when it ran to its end (its exit code in `exit_code`), 1 when
+/// the watched process ended first, -1 when it could not start (`error`
+/// says why).
+int glance_confine_run(const unsigned short *application, const unsigned short *command_line, const unsigned short *directory,
+                       const glance_confine_limits *limits, unsigned long watch_pid, unsigned long *exit_code, char *error,
+                       int error_capacity);
+
+/// This process's integrity level (4096 low, 8192 medium, 12288 high), or -1.
+int glance_integrity_level(void);
+
+/// 1 when this process already runs in a sandbox (below medium integrity,
+/// a restricted token or an AppContainer), where it cannot make another.
+int glance_already_confined(void);
+
 // MARK: The session
 
 /// 1 when this Windows session's screen is locked, 0 when not, -1 when

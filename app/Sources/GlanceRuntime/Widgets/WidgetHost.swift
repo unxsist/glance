@@ -196,17 +196,6 @@ public final class WidgetHost: @unchecked Sendable {
         guard !stopped, process == nil else { return }
         timer?.cancel()
         timer = nil
-        #if os(Windows)
-        // Never unsandboxed: the page says why, and a tap asks again.
-        let refusal = WidgetError.reported(WidgetSandbox.windowsRefusal)
-        log?("widget \(name): not started, no sandbox on Windows")
-        locked {
-            _lastError = refusal
-            _state = .failed(message: refusal.description, retry: .distantPast)
-        }
-        notify()
-        return
-        #endif
         let executable = FileManager.default.isExecutableFile(atPath: url.path)
         let command: (URL, [String])
         switch finder.command(for: url, runtime: spec.runtime ?? runtime(), isExecutable: executable) {

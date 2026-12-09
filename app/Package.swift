@@ -51,9 +51,9 @@ let package = Package(
         + library("GlanceSerial", ["GlanceCore", .target(name: "CWindows", condition: .when(platforms: [.windows]))])
         // Windows calls that are COM, WinRT or SSPI, in C so the SDK's headers
         // declare them: SChannel TLS, the media controls (now playing), Core
-        // Audio, display brightness, the session's lock state. Empty on
-        // other systems.
-        + [.target(name: "CGlanceWin", linkerSettings: ["secur32", "crypt32", "ws2_32", "ole32", "oleaut32", "runtimeobject", "shcore", "wtsapi32", "user32", "winmm", "dxva2"].map { .linkedLibrary($0, .when(platforms: [.windows])) })]
+        // Audio, display brightness, the session's lock state, and the
+        // sandbox's integrity labels, token and job. Empty on other systems.
+        + [.target(name: "CGlanceWin", linkerSettings: ["secur32", "crypt32", "ws2_32", "ole32", "oleaut32", "runtimeobject", "shcore", "wtsapi32", "user32", "winmm", "dxva2", "advapi32"].map { .linkedLibrary($0, .when(platforms: [.windows])) })]
         // Every page a board can show: cockpit, clock, vitals and the rest.
         + library("GlanceScreens", ["GlanceCore", "GlanceCockpit", "GlanceControl", windowsC])
         // 3D printers on the local network, for the printer page: a small MQTT

@@ -1,4 +1,7 @@
 import Foundation
+#if os(Windows)
+import GlanceCore
+#endif
 
 /// Facts about this machine that tell the agent where real data can come
 /// from: which runtimes and tools are installed, which are signed in, the
@@ -30,7 +33,13 @@ public struct MachineFacts: Equatable, Sendable {
     static let interesting = ["gh", "git", "glab", "curl", "jq", "docker", "podman", "kubectl", "aws", "gcloud", "az", "fly", "vercel",
                               "heroku", "terraform", "systemctl", "journalctl", "sensors", "nvidia-smi", "upower", "acpi", "playerctl",
                               "osascript", "pmset", "ioreg", "brew", "ffmpeg", "sqlite3", "psql", "redis-cli", "ping", "dig", "uptime",
-                              "opencode", "claude", "codex", "glancectl"]
+                              "opencode", "claude", "codex", "glancectl"] + platformTools
+
+    #if os(Windows)
+    static let platformTools = ["pwsh", "powershell", "winget", "wsl", "bash"]
+    #else
+    static let platformTools: [String] = []
+    #endif
 
     private static let lock = NSLock()
     nonisolated(unsafe) private static var cached: (Date, MachineFacts)?
@@ -43,7 +52,7 @@ public struct MachineFacts: Equatable, Sendable {
         let env = ProcessInfo.processInfo.environment
         func version(_ url: URL, _ args: [String] = ["--version"]) -> String {
             let out = MakeProcess.output(url, args, timeout: 4, environment: env) ?? ""
-            return out.split(separator: "\n").first.map { String($0).trimmingCharacters(in: .whitespaces) } ?? "installed"
+            return out.split(whereSeparator: \.isNewline).first.map { String($0).trimmingCharacters(in: .whitespaces) } ?? "installed"
         }
         var runtimes: [(String, String)] = []
         for name in ["bun", "node", "deno", "python3"] {
@@ -56,7 +65,7 @@ public struct MachineFacts: Equatable, Sendable {
             var line = url.path
             if name == "gh" {
                 let status = MakeProcess.output(url, ["auth", "status"], timeout: 6, environment: env) ?? ""
-                if let account = status.split(separator: "\n").first(where: { $0.contains("Logged in to") }) {
+                if let account = status.split(whereSeparator: \.isNewline).first(where: { $0.contains("Logged in to") }) {
                     line += ": " + account.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "✓ ", with: "")
                 } else {
                     line += ": NOT signed in (gh auth status fails)"
@@ -66,11 +75,19 @@ public struct MachineFacts: Equatable, Sendable {
             }
             tools.append((name, line))
         }
+        #if os(Windows)
+        let home = WindowsFolders.profile(env)
+        #else
         let home = FileManager.default.homeDirectoryForCurrentUser.path
+        #endif
         let folders = ["code", "src", "Projects", "projects", "dev", "Developer", "git", "work", "repos"]
             .map { home + "/" + $0 }.filter { FileManager.default.fileExists(atPath: $0) }
         #if os(macOS)
         let os = "macOS " + ProcessInfo.processInfo.operatingSystemVersionString
+        #elseif os(Windows)
+        let v = ProcessInfo.processInfo.operatingSystemVersion
+        // Windows 11 still reports 10.0; its builds start at 22000.
+        let os = "Windows \(v.majorVersion == 10 && v.patchVersion >= 22000 ? "11" : String(v.majorVersion)) (build \(v.patchVersion)); commands run in PowerShell or Git Bash, paths use backslashes"
         #else
         let os = "Linux " + ProcessInfo.processInfo.operatingSystemVersionString
         #endif
@@ -85,13 +102,20 @@ public struct MachineFacts: Equatable, Sendable {
     var markdown: String {
         var lines = ["- Operating system: \(os)", "- Time zone: \(timeZone); locale \(locale)"]
         if runtimes.isEmpty {
+            #if os(Windows)
+            lines.append("- No JavaScript runtime or Python found. Shell widgets cannot run in the sandbox here: say in manifest.json that Node.js 22.6 or later, Bun or Python is needed.")
+            #else
             lines.append("- No JavaScript runtime or Python found: write a shell script.")
+            #endif
         } else {
             lines.append("- Runtimes: " + runtimes.map { "\($0.0) (\($0.1))" }.joined(separator: ", "))
             let js = runtimes.contains { ["bun", "deno"].contains($0.0) } || runtimes.contains { $0.0 == "node" && MachineFacts.nodeStripsTypes($0.1) }
             lines.append(js ? "- Write TypeScript with `glance.ts` (it runs with the first of bun, node, deno that is installed)."
                          : "- No runtime that runs TypeScript directly: write Python 3.")
         }
+        #if os(Windows)
+        lines.append("- Windows: `./try` runs Windows programs (PowerShell, cmd, curl.exe, node, gh, git). Git Bash's own programs (sh, ls, grep, sed) do not run in the sandbox; do not write the widget as a shell script.")
+        #endif
         lines.append("- Tools on the PATH:")
         for (name, line) in tools { lines.append("  - `\(name)`: \(line)") }
         if !codeFolders.isEmpty { lines.append("- Code folders in the home directory: " + codeFolders.joined(separator: ", ")) }
@@ -129,6 +153,17 @@ public enum MakeBrief {
         public var isChange: Bool { currentSource != nil }
     }
 
+    /// The agent's tools in the job folder, which what they run may not
+    /// change. On Windows each also comes as a `.cmd`, for agents whose
+    /// shell is PowerShell or cmd; Git Bash runs the sh scripts.
+    public static var toolNames: [String] {
+        #if os(Windows)
+        return ["try", "preview", "try.cmd", "preview.cmd"]
+        #else
+        return ["try", "preview"]
+        #endif
+    }
+
     /// Writes the job folder: `BRIEF.md`, `reference/`, `glance.ts`, the
     /// `try` and `preview` tools, and for a change the current widget.
     /// `glanced` is the binary that runs the tools.
@@ -139,7 +174,9 @@ public enum MakeBrief {
         func write(_ text: String, _ path: String, executable: Bool = false) throws {
             let url = dir.appendingPathComponent(path)
             try Data(text.utf8).write(to: url, options: .atomic)
+            #if !os(Windows)
             if executable { try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path) }
+            #endif
         }
         try write(brief(request, machine: machine), "BRIEF.md")
         try write(MakeEmbedded.widgets, "reference/widgets.md")
@@ -147,9 +184,9 @@ public enum MakeBrief {
         try write(MakeEmbedded.helper, "reference/glance.ts")
         try write(MakeEmbedded.helper, "glance.ts")
         for (name, source) in MakeEmbedded.examples { try write(source, "reference/examples/" + name) }
-        let tool = shellQuote(glanced.path)
+        let tool = shellQuote(shellPath(glanced))
         // Glance's own secrets stay out of reach of what the agent runs.
-        let hide = hidden.map { " --hide " + shellQuote($0.path) }.joined()
+        let hide = hidden.map { " --hide " + shellQuote(shellPath($0)) }.joined()
         try write("""
             #!/bin/sh
             # Runs a command so you can see its real output. It may read anything and use
@@ -168,6 +205,30 @@ public enum MakeBrief {
             exec \(tool) widget-check "$file" --out previews --scale 2\(hide)
 
             """, "preview", executable: true)
+        #if os(Windows)
+        let exe = cmdQuote(windowsPath(glanced))
+        let cmdHide = hidden.map { " --hide " + cmdQuote(windowsPath($0)) }.joined()
+        try write("""
+            @echo off
+            rem Runs a command so you can see its real output. It may read anything and use
+            rem the network, but it can only write inside this folder. Example:
+            rem   .\\try gh pr list --json number,title --limit 3
+            \(exe) sandbox-run --dir "%~dp0." --timeout 30 --lines 120\(cmdHide) -- %*
+
+            """.replacingOccurrences(of: "\n", with: "\r\n"), "try.cmd")
+        try write("""
+            @echo off
+            rem Runs your widget the way a Glance board does, in all three themes, taps it
+            rem once, and lists problems. Look at previews\\neon.png, amber.png, matrix.png.
+            setlocal
+            cd /d "%~dp0" || exit /b 1
+            set "file=%~1"
+            if not defined file for %%f in (widget.ts widget.mts widget.js widget.mjs widget.py widget.sh) do if not defined file if exist %%f set "file=%%f"
+            if not defined file (echo No widget file yet: write widget.ts ^(or widget.py^) first.& exit /b 2)
+            \(exe) widget-check "%file%" --out previews --scale 2\(cmdHide)
+
+            """.replacingOccurrences(of: "\n", with: "\r\n"), "preview.cmd")
+        #endif
         if let source = request.currentSource {
             let ext = request.currentFileName.map { ($0 as NSString).pathExtension } ?? "ts"
             try write(source, "widget." + (ext.isEmpty ? "ts" : ext))
@@ -236,6 +297,27 @@ public enum MakeBrief {
         Fix every ERROR, and the warnings where they make sense. Then run ./preview again, open the pictures in previews/ and look at them, and update manifest.json. If the page cannot be made to work with real data, say so in manifest.json ("feasible": false, "reason": ...).
         """
     }
+
+    /// A path for the sh scripts: forward slashes on Windows, where Git
+    /// Bash runs them.
+    static func shellPath(_ url: URL) -> String {
+        #if os(Windows)
+        return windowsPath(url).replacingOccurrences(of: "\\", with: "/")
+        #else
+        return url.path
+        #endif
+    }
+
+    #if os(Windows)
+    static func windowsPath(_ url: URL) -> String {
+        url.withUnsafeFileSystemRepresentation { $0.map { String(cString: $0) } } ?? url.path
+    }
+
+    /// Double quotes for cmd; `%` doubled so a path is never expanded.
+    static func cmdQuote(_ s: String) -> String {
+        "\"" + s.replacingOccurrences(of: "%", with: "%%") + "\""
+    }
+    #endif
 
     static func shellQuote(_ s: String) -> String { "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'" }
 }

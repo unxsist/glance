@@ -64,7 +64,7 @@ public enum MakeTrust {
         var s = MakeTrustSummary()
         let ext = (fileName as NSString).pathExtension.lowercased()
         s.language = ["ts": "TypeScript", "mts": "TypeScript", "js": "JavaScript", "mjs": "JavaScript", "py": "Python", "sh": "shell"][ext] ?? ext
-        s.lines = source.split(separator: "\n", omittingEmptySubsequences: false).count
+        s.lines = source.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).count
         s.sha256 = MakeTrust.sha256(source)
         let spec = WidgetSpec.parse(source)
         if let interval = spec.interval {
@@ -99,7 +99,7 @@ public enum MakeTrust {
                                          "set", "local", "export", "read", "return", "exit", "test", "[", "[[", "true", "false", "shift", "cd",
                                          "trap", "wait", "sleep", "break", "continue", "eval", "exec", "source", ".", "{", "}", "function", "in"]
             var heredoc: String?
-            for raw in code.split(separator: "\n") {
+            for raw in code.split(whereSeparator: \.isNewline) {
                 // A here-document's body is data, up to its end word, but
                 // the commands substituted in it run.
                 if let end = heredoc {
@@ -187,7 +187,7 @@ public enum MakeTrust {
     /// documentation does not count. Strings stay (commands live there).
     static func stripComments(_ source: String, ext: String) -> String {
         let marker = ["py", "sh"].contains(ext) ? "#" : "//"
-        return source.split(separator: "\n", omittingEmptySubsequences: false).map { line -> String in
+        return source.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).map { line -> String in
             let t = line.trimmingCharacters(in: .whitespaces)
             if t.hasPrefix(marker) || t.hasPrefix("/*") || t.hasPrefix("*") { return "" }
             return String(line)

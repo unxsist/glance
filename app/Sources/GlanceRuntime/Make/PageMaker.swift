@@ -198,9 +198,6 @@ public final class PageMaker: @unchecked Sendable {
     /// made, the request is empty, or no agent is installed.
     @discardableResult
     public func start(_ request: MakeRequest) throws -> MakeJob {
-        #if os(Windows)
-        throw MakeError(501, WidgetSandbox.windowsRefusal)
-        #endif
         let prompt = request.prompt.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !prompt.isEmpty else { throw MakeError(400, "Describe the page you want.") }
         guard prompt.count <= 2000 else { throw MakeError(400, "Keep the description under 2000 characters.") }

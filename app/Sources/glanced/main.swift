@@ -676,23 +676,19 @@ case "ports":
     }
 
 case "widget-check":
-    #if os(Windows)
-    fail(WidgetSandbox.windowsRefusal, code: 2)
-    #else
     widgetCheckCommand()
-    #endif
 
 case "sandbox-run":
-    #if os(Windows)
-    fail(WidgetSandbox.windowsRefusal, code: 2)
-    #else
     sandboxRunCommand()
-    #endif
 
 #if os(Windows)
 case "desk-input":
     // The deck's key presses and opens (see `WindowsDeskPlatform`).
     exit(WindowsInput.run(args))
+
+case "confine":
+    // The sandbox `WidgetSandbox` puts commands in (see `WindowsConfine`).
+    exit(WindowsConfine.run(args))
 #endif
 
 case "help", "--help", "-h", "help-all":

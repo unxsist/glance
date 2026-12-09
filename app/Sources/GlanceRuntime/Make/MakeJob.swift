@@ -204,7 +204,7 @@ public final class MakeJob: @unchecked Sendable {
             }
             if command.hasPrefix("./preview") { draftAt = Date() }
         case .message(let text):
-            let first = text.split(separator: "\n").first.map(String.init) ?? text
+            let first = text.split(whereSeparator: \.isNewline).first.map(String.init) ?? text
             log(.message, first)
         case .denied(let what):
             log(.note, "Not allowed: " + what)
@@ -242,7 +242,7 @@ public final class MakeJob: @unchecked Sendable {
     static func commandParts(_ command: String) -> [String] {
         var parts: [String] = []
         var heredocEnd: String?
-        for rawLine in command.split(separator: "\n", omittingEmptySubsequences: true) {
+        for rawLine in command.split(whereSeparator: \.isNewline) {
             let line = String(rawLine)
             if let end = heredocEnd {
                 if line.trimmingCharacters(in: .whitespaces) == end { heredocEnd = nil }

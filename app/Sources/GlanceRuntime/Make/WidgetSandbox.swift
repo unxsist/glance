@@ -1,5 +1,6 @@
 import Foundation
 #if os(Windows)
+import CGlanceWin
 import GlanceCore
 #endif
 
@@ -13,11 +14,13 @@ import GlanceCore
 ///
 /// - Linux: bubblewrap (`bwrap`), the same tool Flatpak and Claude Code use.
 /// - macOS: `sandbox-exec` with a profile that denies file writes.
+/// - Windows: the engine's own `glanced confine` (`WindowsConfine`): low
+///   integrity in a job object.
 /// - Elsewhere, or when the tool is missing or cannot start (for example
 ///   inside another sandbox), the program runs as is and `kind` says `.none`.
 public struct WidgetSandbox: Sendable {
     public enum Kind: String, Sendable {
-        case bubblewrap, seatbelt, none
+        case bubblewrap, seatbelt, lowIntegrity = "low-integrity", none
     }
 
     public let kind: Kind
@@ -29,7 +32,11 @@ public struct WidgetSandbox: Sendable {
 
     public static func detect(environment: [String: String]) -> WidgetSandbox {
         if environment["GLANCE_SANDBOX"] == "off" { return WidgetSandbox(kind: .none, tool: nil) }
-        #if os(macOS)
+        #if os(Windows)
+        // Inside another sandbox (Codex runs its commands in its own) no new one can be made.
+        guard glance_already_confined() == 0, let engine = engineExecutable() else { return WidgetSandbox(kind: .none, tool: nil) }
+        return WidgetSandbox(kind: .lowIntegrity, tool: engine)
+        #elseif os(macOS)
         let exec = URL(fileURLWithPath: "/usr/bin/sandbox-exec")
         if FileManager.default.isExecutableFile(atPath: exec.path) { return WidgetSandbox(kind: .seatbelt, tool: exec) }
         return WidgetSandbox(kind: .none, tool: nil)
@@ -52,17 +59,29 @@ public struct WidgetSandbox: Sendable {
 
     public static let none = WidgetSandbox(kind: .none, tool: nil)
 
-    /// Why widgets and the page maker are off on Windows: a widget is a
-    /// program with the user's rights, and Windows has no sandbox Glance
-    /// can put one in without installing anything.
-    public static let windowsRefusal = "Glance runs widgets only inside a sandbox, and has none on Windows yet, so widgets and making pages are off here. The pages that come with Glance work."
+    #if os(Windows)
+    /// `glanced.exe`, which has the `confine` command: this program when it
+    /// is the engine, else the one next to it (the tests, glancectl).
+    static func engineExecutable() -> URL? {
+        guard let own = Bundle.main.executableURL else { return nil }
+        if own.lastPathComponent.lowercased().hasPrefix("glanced") { return own }
+        let sibling = own.deletingLastPathComponent().appendingPathComponent("glanced.exe")
+        return FileManager.default.fileExists(atPath: sibling.path) ? sibling : nil
+    }
+    #endif
 
     /// A plain-language line for reports: what the sandbox does here.
     public var summary: String {
         switch kind {
         case .bubblewrap: return "sandboxed with bubblewrap: reads and network allowed, writes only to the folder it was given"
         case .seatbelt: return "sandboxed with sandbox-exec: reads and network allowed, writes only to the folder it was given"
-        case .none: return "not sandboxed (no bubblewrap or sandbox-exec available here)"
+        case .lowIntegrity: return "sandboxed at low integrity in a job object: reads and network allowed, writes only to the folder it was given"
+        case .none:
+            #if os(Windows)
+            return "not sandboxed (already inside another sandbox, or glanced.exe not found)"
+            #else
+            return "not sandboxed (no bubblewrap or sandbox-exec available here)"
+            #endif
         }
     }
 
@@ -79,6 +98,15 @@ public struct WidgetSandbox: Sendable {
     public func wrap(_ executable: URL, _ arguments: [String], writable: [URL], readable: [URL] = [], hidden: [URL] = [],
                      protected: [URL] = []) -> (URL, [String]) {
         guard let tool else { return (executable, arguments) }
+        if kind == .lowIntegrity {
+            // `confine` works out what to hide around the open folders itself.
+            var args = ["confine"]
+            for dir in writable { args += ["--write", dir.path] }
+            for dir in readable { args += ["--read", dir.path] }
+            for url in hidden + Self.alwaysHidden() { args += ["--hide", url.path] }
+            for file in protected { args += ["--protect", file.path] }
+            return (tool, args + ["--", executable.path] + arguments)
+        }
         let dirs = writable.map(Self.real)
         let seen = readable.map(Self.real)
         let keep = protected.map(Self.real).filter { FileManager.default.fileExists(atPath: $0) }
@@ -122,7 +150,7 @@ public struct WidgetSandbox: Sendable {
             // Programs that hand work to launchd or another app, which would run it outside the sandbox.
             profile += "(deny process-exec (literal \"/bin/launchctl\") (literal \"/usr/bin/open\") (literal \"/usr/bin/osascript\"))"
             return (tool, ["-p", profile, executable.path] + arguments)
-        case .none:
+        case .lowIntegrity, .none:
             return (executable, arguments)
         }
     }
@@ -134,6 +162,14 @@ public struct WidgetSandbox: Sendable {
     /// folder (D-Bus, through which `systemd-run --user` would run anything
     /// outside the sandbox; the ssh and gpg agents) and the Docker socket.
     public static func alwaysHidden(environment: [String: String] = ProcessInfo.processInfo.environment) -> [URL] {
+        #if os(Windows)
+        // Everything Glance keeps (`%LOCALAPPDATA%\Glance`), and the files named elsewhere.
+        var hidden = [WindowsFolders.config(environment)]
+        for key in ["GLANCE_CONTROL_CONFIG", "GLANCE_CONFIG"] {
+            if let p = environment[key], !p.isEmpty { hidden.append(URL(fileURLWithPath: (p as NSString).expandingTildeInPath)) }
+        }
+        return hidden
+        #else
         let home = FileManager.default.homeDirectoryForCurrentUser
         var list = [home.appendingPathComponent(".config/glance")]
         if let xdg = environment["XDG_CONFIG_HOME"], !xdg.isEmpty { list.append(URL(fileURLWithPath: xdg).appendingPathComponent("glance")) }
@@ -144,6 +180,7 @@ public struct WidgetSandbox: Sendable {
         list += ["/run/docker.sock", "/var/run/docker.sock", "/run/podman/podman.sock"].map { URL(fileURLWithPath: $0) }
         #endif
         return list
+        #endif
     }
 
     static func escape(_ path: String) -> String {

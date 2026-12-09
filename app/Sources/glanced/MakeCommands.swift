@@ -20,7 +20,6 @@ let makeUsage = """
                                        run a command that can read and use the network but write only to DIR
     """
 
-#if !os(Windows)
 func widgetCheckCommand() -> Never {
     let out = option("--out")
     let scale = max(1, min(4, option("--scale").flatMap(Int.init) ?? 2))
@@ -71,7 +70,7 @@ func sandboxRunCommand() -> Never {
     let split = args.firstIndex(of: "--") ?? args.count
     var command = Array(args[min(split + 1, args.count)...])
     args = Array(args[..<split])
-    let dir = expand(option("--dir") ?? FileManager.default.currentDirectoryPath)
+    let dir = expand(option("--dir") ?? FileManager.default.currentDirectoryPath).standardizedFileURL
     let timeout = option("--timeout").flatMap(Double.init) ?? 30
     let maxLines = option("--lines").flatMap(Int.init) ?? 120
     var hidden: [URL] = []
@@ -84,7 +83,7 @@ func sandboxRunCommand() -> Never {
 
     let finder = InterpreterFinder()
     let executable: URL
-    if program.contains("/") {
+    if program.contains("/") || program.contains("\\") {
         executable = URL(fileURLWithPath: program, relativeTo: URL(fileURLWithPath: FileManager.default.currentDirectoryPath)).standardizedFileURL
     } else if let found = finder.find(program) {
         executable = found
@@ -94,7 +93,7 @@ func sandboxRunCommand() -> Never {
     }
     // The agent's own tools stay as Glance wrote them: a command run here
     // must not be able to rewrite `./try` into something that runs outside.
-    let tools = ["try", "preview"].map { dir.appendingPathComponent($0) }
+    let tools = MakeBrief.toolNames.map { dir.appendingPathComponent($0) }
     let (exe, argv) = WidgetSandbox.detected.wrap(executable, rest, writable: [dir], hidden: hidden, protected: tools)
     let p = Process()
     p.executableURL = exe
@@ -124,17 +123,18 @@ func sandboxRunCommand() -> Never {
         timedOut = true
         p.terminate()
         usleep(300_000)
+        #if !os(Windows)
         if p.isRunning { kill(p.processIdentifier, SIGKILL) }
+        #endif
     }
     p.waitUntilExit()
     while reader.isExecuting { usleep(10_000) }
     let data = box.data
     let text = String(decoding: data, as: UTF8.self)
-    var lines = text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+    var lines = text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).map(String.init)
     if lines.last == "" { lines.removeLast() }
     for line in lines.prefix(maxLines) { print(line.count > 400 ? String(line.prefix(400)) + "…" : line) }
     if lines.count > maxLines { print("… \(lines.count - maxLines) more lines cut (\(data.count) bytes in all)") }
     if timedOut { print("[stopped after \(Int(timeout)) s]") }
     exit(timedOut ? 124 : p.terminationStatus)
 }
-#endif

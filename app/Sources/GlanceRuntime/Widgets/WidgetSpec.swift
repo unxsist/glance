@@ -27,7 +27,7 @@ public struct WidgetSpec: Equatable, Sendable {
     /// Reads the header from the first 30 lines of a script.
     public static func parse(_ source: String) -> WidgetSpec {
         var spec = WidgetSpec()
-        for line in source.split(separator: "\n", maxSplits: 30, omittingEmptySubsequences: false).prefix(30) {
+        for line in source.split(maxSplits: 30, omittingEmptySubsequences: false, whereSeparator: \.isNewline).prefix(30) {
             guard let range = line.range(of: "glance:") else { continue }
             let before = line[..<range.lowerBound].trimmingCharacters(in: .whitespaces)
             // Only in a comment: //, #, --, /*, * or ;.
@@ -189,7 +189,17 @@ public struct InterpreterFinder: Sendable {
             guard let python = find("python3") ?? find("python") else { return .failure(.noInterpreter("python3 not found.")) }
             return .success((python, ["-u", script.path]))
         case "sh":
+            #if os(Windows)
+            // Git for Windows puts only its `cmd` folder on the PATH; its sh is in `bin`.
+            let programFiles = ProcessInfo.processInfo.environment["ProgramFiles"] ?? "C:\\Program Files"
+            let gitShell = URL(fileURLWithPath: programFiles + "\\Git\\bin\\sh.exe")
+            guard let shell = find("sh") ?? find("bash") ?? (FileManager.default.fileExists(atPath: gitShell.path) ? gitShell : nil) else {
+                return .failure(.noInterpreter("No sh found. Install Git for Windows, or write the widget in TypeScript or Python."))
+            }
+            return .success((shell, [script.path]))
+            #else
             return .success((find("sh") ?? URL(fileURLWithPath: "/bin/sh"), [script.path]))
+            #endif
         default:
             if isExecutable { return .success((script, [])) }
             return .failure(.noInterpreter("Don't know how to run .\(ext) files. Use .ts, .js, .mjs, .py or .sh, or make the file executable."))

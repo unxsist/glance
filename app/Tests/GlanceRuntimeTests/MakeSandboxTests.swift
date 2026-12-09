@@ -14,8 +14,13 @@ final class MakeSandboxTests: XCTestCase {
 
     override func setUp() {
         dir = temporaryDirectory("glance-make-box")
+        #if os(Windows)
+        // These tests need bubblewrap; never touch the real profile for them.
+        secrets = dir.appendingPathComponent("secrets")
+        #else
         // Outside /tmp on purpose: the sandbox's private /tmp would hide it anyway.
         secrets = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".cache/glance-box-test-\(UUID().uuidString)")
+        #endif
         try? FileManager.default.createDirectory(at: secrets, withIntermediateDirectories: true)
     }
 

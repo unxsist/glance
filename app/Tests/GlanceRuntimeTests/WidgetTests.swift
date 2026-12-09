@@ -48,12 +48,6 @@ final class WidgetTests: XCTestCase {
     // MARK: Running
 
     func testSuccessfulRunShowsItsFrameAndWaits() throws {
-
-        #if os(Windows)
-
-        throw XCTSkip("widgets and making pages are refused on Windows: Glance has no widget sandbox there")
-
-        #else
         let h = host(try script("ok.sh", #"""
             # glance: interval=30 title="Hello world"
             echo '[{"op":"clear","color":"ok"},{"op":"text","text":"'"$GLANCE_WIDTH"'x'"$GLANCE_HEIGHT $GLANCE_THEME $GLANCE_COLOR_ACCENT"'","x":4,"y":4}]'
@@ -66,36 +60,18 @@ final class WidgetTests: XCTestCase {
             return false
         }, "\(h.state)")
         XCTAssertEqual(h.snapshot.runs, 1)
-
-        #endif
-
     }
 
     func testScriptThatExitsRunsAgainOnItsInterval() throws {
-
-        #if os(Windows)
-
-        throw XCTSkip("widgets and making pages are refused on Windows: Glance has no widget sandbox there")
-
-        #else
         let h = host(try script("tick.sh", #"""
             # glance: interval=1
             echo '[{"op":"text","text":"run '"$GLANCE_RUN"'","x":4,"y":4}]'
             """#))
         XCTAssertTrue(eventually { self.text(h).contains("run 1") })
         XCTAssertTrue(eventually(timeout: 5) { self.text(h).contains("run 3") }, text(h))
-
-        #endif
-
     }
 
     func testLongRunningScriptAnimates() throws {
-
-        #if os(Windows)
-
-        throw XCTSkip("widgets and making pages are refused on Windows: Glance has no widget sandbox there")
-
-        #else
         let h = host(try script("anim.sh", #"""
             i=0
             while [ $i -lt 6 ]; do
@@ -107,18 +83,9 @@ final class WidgetTests: XCTestCase {
         XCTAssertTrue(eventually { self.text(h).contains("frame 5") }, text(h))
         XCTAssertGreaterThanOrEqual(h.snapshot.frames, 2)
         XCTAssertEqual(h.state, .running, "still running")
-
-        #endif
-
     }
 
     func testTouchesArriveOnStdin() throws {
-
-        #if os(Windows)
-
-        throw XCTSkip("widgets and making pages are refused on Windows: Glance has no widget sandbox there")
-
-        #else
         let h = host(try script("touch.sh", #"""
             echo '[{"op":"text","text":"ready","x":4,"y":4}]'
             while read -r line; do
@@ -130,18 +97,9 @@ final class WidgetTests: XCTestCase {
         h.send(touch: ["type": "tap", "x": 42, "y": 17, "board": "b1"])
         XCTAssertTrue(eventually { self.text(h).contains("got") }, text(h))
         XCTAssertTrue(text(h).contains("got 42"), text(h))
-
-        #endif
-
     }
 
     func testTapStartsAWaitingScriptWithTheTouch() throws {
-
-        #if os(Windows)
-
-        throw XCTSkip("widgets and making pages are refused on Windows: Glance has no widget sandbox there")
-
-        #else
         let h = host(try script("tap.sh", #"""
             # glance: interval=600
             echo '[{"op":"text","text":"touch='"${GLANCE_TOUCH:+yes}"'","x":4,"y":4}]'
@@ -150,20 +108,11 @@ final class WidgetTests: XCTestCase {
         XCTAssertTrue(eventually { if case .waiting = h.state { return true }; return false })
         h.send(touch: ["type": "tap", "x": 1, "y": 2])
         XCTAssertTrue(eventually { h.snapshot.runs == 2 && self.text(h).contains("touch=yes") }, text(h))
-
-        #endif
-
     }
 
     // MARK: Failures
 
     func testCrashShowsStderrAndBacksOff() throws {
-
-        #if os(Windows)
-
-        throw XCTSkip("widgets and making pages are refused on Windows: Glance has no widget sandbox there")
-
-        #else
         let h = host(try script("crash.sh", "echo 'something went boom' >&2\nexit 3\n"))
         XCTAssertTrue(eventually { self.failure(h) == "Exited with status 3." && h.stderrTail.last == "something went boom" },
                       "\(h.state) \(h.stderrTail)")
@@ -176,18 +125,9 @@ final class WidgetTests: XCTestCase {
         let canvas = Canvas(width: Display.width, height: Display.height)
         screen.draw(canvas, RenderContext(theme: .neon))
         XCTAssertEqual(screen.framesPerSecond, 1)
-
-        #endif
-
     }
 
     func testBadOutputIsReported() throws {
-
-        #if os(Windows)
-
-        throw XCTSkip("widgets and making pages are refused on Windows: Glance has no widget sandbox there")
-
-        #else
         let notJSON = host(try script("text.sh", "echo hello there\n"))
         XCTAssertTrue(eventually { self.failure(notJSON)?.contains("not JSON") == true }, "\(notJSON.state)")
         let unknown = host(try script("unknown.sh", #"echo '[{"op":"teleport"}]'"# + "\n"))
@@ -196,18 +136,9 @@ final class WidgetTests: XCTestCase {
         XCTAssertTrue(eventually { self.failure(silent) == WidgetError.noOutput.description }, "\(silent.state)")
         let reported = host(try script("reported.sh", #"echo '{"error":"gh is not signed in"}'"# + "\n"))
         XCTAssertTrue(eventually { self.failure(reported) == "gh is not signed in" }, "\(reported.state)")
-
-        #endif
-
     }
 
     func testGoodFrameAfterBadLineRecovers() throws {
-
-        #if os(Windows)
-
-        throw XCTSkip("widgets and making pages are refused on Windows: Glance has no widget sandbox there")
-
-        #else
         let h = host(try script("recover.sh", #"""
             echo 'oops'
             sleep 0.3
@@ -216,73 +147,44 @@ final class WidgetTests: XCTestCase {
             """#))
         XCTAssertTrue(eventually { self.failure(h) != nil })
         XCTAssertTrue(eventually { h.state == .running && self.text(h).contains("fine") }, "\(h.state)")
-
-        #endif
-
     }
 
     func testTimeoutsKillTheScript() throws {
-
-        #if os(Windows)
-
-        throw XCTSkip("widgets and making pages are refused on Windows: Glance has no widget sandbox there")
-
-        #else
         let h = host(try script("slow.sh", "# glance: timeout=1\nsleep 20\n"))
         XCTAssertTrue(eventually(timeout: 5) { self.failure(h)?.contains("No frame within 1 s") == true }, "\(h.state)")
         let stuck = host(try script("stuck.sh", "# glance: interval=10 timeout=1\necho '[{\"op\":\"background\"}]'\nsleep 20\n"))
         XCTAssertTrue(eventually(timeout: 5) { self.failure(stuck)?.contains("must exit") == true }, "\(stuck.state)")
-
-        #endif
-
     }
 
     func testRunawayOutputIsStopped() throws {
-
-        #if os(Windows)
-
-        throw XCTSkip("widgets and making pages are refused on Windows: Glance has no widget sandbox there")
-
-        #else
         let h = host(try script("flood.sh", #"yes '[{"op":"background"}]'"# + "\n"))
         XCTAssertTrue(eventually { self.failure(h)?.contains("frames per second") == true }, "\(h.state)")
         var limits = WidgetLimits()
         limits.maxLineBytes = 1000
         let long = host(try script("long.sh", #"head -c 5000 /dev/zero | tr '\0' 'a'; echo"# + "\n"), limits: limits)
         XCTAssertTrue(eventually { self.failure(long)?.contains("longer than") == true }, "\(long.state)")
-
-        #endif
-
     }
 
     func testMissingInterpreterIsReadable() throws {
-
-        #if os(Windows)
-
-        throw XCTSkip("widgets and making pages are refused on Windows: Glance has no widget sandbox there")
-
-        #else
         let h = host(try script("w.ts", "console.log('[]')\n"), finder: InterpreterFinder(searchPath: []))
         XCTAssertTrue(eventually { self.failure(h)?.contains("No JavaScript runtime found") == true }, "\(h.state)")
         let odd = host(try script("w.rb", "puts 1\n"), finder: InterpreterFinder(searchPath: []))
         XCTAssertTrue(eventually { self.failure(odd)?.contains("Don't know how to run .rb") == true }, "\(odd.state)")
+    }
 
-        #endif
-
+    /// Files saved on Windows often end their lines with CRLF.
+    func testTheHeaderReadsTheSameWithWindowsLineEnds() {
+        let spec = WidgetSpec.parse("#!/bin/sh\r\n# glance: interval=30 title=\"Hello world\"\r\necho '[]'\r\n")
+        XCTAssertEqual(spec.interval, 30)
+        XCTAssertEqual(spec.title, "Hello world")
     }
 
     func testExecutableFilesRunDirectly() throws {
-
         #if os(Windows)
-
-        throw XCTSkip("widgets and making pages are refused on Windows: Glance has no widget sandbox there")
-
-        #else
+        throw XCTSkip("Windows has no execute bit: a widget runs by its extension")
+        #endif
         let h = host(try script("direct", "#!/bin/sh\necho '[{\"op\":\"background\"}]'\n", executable: true))
         XCTAssertTrue(eventually { h.program.0 != nil }, "\(h.state)")
-
-        #endif
-
     }
 
     // MARK: The folder
@@ -290,12 +192,32 @@ final class WidgetTests: XCTestCase {
     /// Like the deck file and ssh's config: code that someone else could
     /// have written does not run as you.
     func testWidgetsOthersCouldWriteDoNotRun() throws {
-        #if os(Windows)
-        throw XCTSkip("widgets and making pages are refused on Windows: Glance has no widget sandbox there")
-        #else
         let manager = WidgetManager(folder: dir, pollInterval: 3600)
         let file = try script("shared.sh", #"echo '[{"op":"background"}]'; sleep 30"# + "\n")
         defer { manager.stop() }
+        #if os(Windows)
+        // Windows has access lists instead of mode bits: let all users change it.
+        func icacls(_ url: URL, _ args: [String]) throws {
+            let p = Process()
+            p.executableURL = URL(fileURLWithPath: "C:\\Windows\\System32\\icacls.exe")
+            p.arguments = [url.withUnsafeFileSystemRepresentation { String(cString: $0!) }] + args
+            p.standardOutput = FileHandle.nullDevice
+            try p.run()
+            p.waitUntilExit()
+        }
+        let users = "*S-1-5-32-545"
+        try icacls(file, ["/grant", users + ":(M)"])
+        manager.scanNow()
+        XCTAssertEqual(manager.hosts.map(\.pageID), [], "a widget file others may write")
+        try icacls(file, ["/remove:g", users])
+        try icacls(dir, ["/grant", users + ":(OI)(CI)(M)"])
+        manager.scanNow()
+        XCTAssertEqual(manager.hosts.map(\.pageID), [], "a widget folder others may write")
+        try icacls(dir, ["/remove:g", users])
+        manager.scanNow()
+        XCTAssertEqual(manager.hosts.map(\.pageID), ["widget:shared"], "only you may change it")
+        manager.stop()
+        #else
         chmod(file.path, 0o666)
         manager.scanNow()
         XCTAssertEqual(manager.hosts.map(\.pageID), [], "a widget file others may write")
@@ -313,12 +235,6 @@ final class WidgetTests: XCTestCase {
     }
 
     func testManagerHotReloadsAddsAndRemoves() throws {
-
-        #if os(Windows)
-
-        throw XCTSkip("widgets and making pages are refused on Windows: Glance has no widget sandbox there")
-
-        #else
         let manager = WidgetManager(folder: dir, pollInterval: 3600)
         let lists = Locked(0)
         manager.onListChanged = { lists.mutate { $0 += 1 } }
@@ -348,16 +264,10 @@ final class WidgetTests: XCTestCase {
         manager.scanNow()
         XCTAssertEqual(manager.hosts.map(\.pageID), ["widget:second"])
         XCTAssertGreaterThanOrEqual(lists.current, 3)
-
-        #endif
-
     }
 
     /// The shipped TypeScript helper, run by whichever runtime is installed.
     func testTypeScriptHelperRuns() throws {
-        #if os(Windows)
-        throw XCTSkip("widgets and making pages are refused on Windows: Glance has no widget sandbox there")
-        #else
         let finder = InterpreterFinder()
         guard InterpreterFinder.javaScriptRuntimes.contains(where: { finder.find($0) != nil }) else {
             throw XCTSkip("no JavaScript runtime installed")
@@ -374,7 +284,6 @@ final class WidgetTests: XCTestCase {
         XCTAssertTrue(eventually(timeout: 20) { h.program.0 != nil }, "\(h.state) \(h.stderrTail)")
         XCTAssertTrue(text(h).contains("#ffa400"), "the theme reached the script: \(text(h))")
         XCTAssertEqual(h.title, "TS")
-        #endif
     }
 }
 

@@ -279,7 +279,7 @@ public enum MakeAgentCLI {
     }
 
     static func firstLine(_ s: String) -> String {
-        let line = s.split(separator: "\n", omittingEmptySubsequences: true).first.map(String.init) ?? s
+        let line = s.split(whereSeparator: \.isNewline).first.map(String.init) ?? s
         return line.count > 240 ? String(line.prefix(239)) + "…" : line
     }
 
@@ -324,7 +324,7 @@ public struct MakeAgentInfo: Equatable, Sendable {
         MakeAgentKind.allCases.map { kind in
             guard let url = finder.find(kind.executableName) else { return MakeAgentInfo(kind: kind) }
             let version = MakeProcess.output(url, ["--version"], timeout: 5)?
-                .split(separator: "\n").first.map { String($0).trimmingCharacters(in: .whitespaces) }
+                .split(whereSeparator: \.isNewline).first.map { String($0).trimmingCharacters(in: .whitespaces) }
             return MakeAgentInfo(kind: kind, path: url.path, version: version)
         }
     }

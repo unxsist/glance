@@ -36,12 +36,6 @@ public final class CLIAgentDriver: MakeAgentDriver {
     public func run(_ request: MakeAgentRequest, kind: MakeAgentKind, events: @escaping (MakeAgentEvent) -> Void,
                     shouldStop: @escaping () -> Bool) -> MakeAgentOutcome {
         var outcome = MakeAgentOutcome()
-        #if os(Windows)
-        // The agent's commands would run with the user's rights, unconfined.
-        outcome.isError = true
-        outcome.error = WidgetSandbox.windowsRefusal
-        return outcome
-        #endif
         guard let exe = executables[kind] ?? finder.find(kind.executableName) else {
             outcome.isError = true
             outcome.error = "\(kind.displayName) is not installed (no `\(kind.executableName)` on the PATH)."
