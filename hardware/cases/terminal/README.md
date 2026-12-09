@@ -60,11 +60,12 @@ green or amber.
 ## Printing (Bambu Studio or OrcaSlicer)
 
 - **Bambu Studio project for the X1C with AMS:**
-  [`bambu/terminal-2.4in-x1c.3mf`](bambu/terminal-2.4in-x1c.3mf) (2.4").
+  [`bambu/terminal-2.4in-x1c.3mf`](bambu/terminal-2.4in-x1c.3mf) (2.4") and
+  [`bambu/terminal-2.8in-x1c.3mf`](bambu/terminal-2.8in-x1c.3mf) (2.8").
   Four plates: the head in three colours, the cover, back and foot in brown,
-  the light bar in clear PETG, and the `fit-test` part. Load Bambu PLA Basic
-  in Beige, Cocoa Brown and Bambu Green; the light bar wants Bambu PETG
-  Translucent Clear. Textured PEI plate. See
+  the light bar or light pipe in clear PETG, and the `fit-test` part. Load
+  Bambu PLA Basic in Beige, Cocoa Brown and Bambu Green; the light bar or
+  pipe wants Bambu PETG Translucent Clear. Textured PEI plate. See
   [Bambu Studio projects](../../README.md#bambu-studio-projects).
 - Import the three `terminal-head.*.stl` together, answer *Yes* to "load
   these files as a single object with multiple parts", and give each part its

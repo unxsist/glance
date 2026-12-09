@@ -63,12 +63,13 @@ filament. Any dark shell colour works; the inlays need contrast.
 ## Printing (Bambu Studio or OrcaSlicer)
 
 - **Bambu Studio project for the X1C with AMS:**
-  [`bambu/pod-2.4in-x1c.3mf`](bambu/pod-2.4in-x1c.3mf) (2.4"). Four plates:
-  one pod with its dock and name plate in four colours, the light bars for
-  two pods in clear PETG, two pods with the wide dock and two name plates,
-  and the `fit-test` part. Load Bambu PLA Basic in Black, Jade White,
-  Turquoise and Sunflower Yellow; the light bars want Bambu PETG Translucent
-  Clear. Textured PEI plate. See
+  [`bambu/pod-2.4in-x1c.3mf`](bambu/pod-2.4in-x1c.3mf) (2.4") and
+  [`bambu/pod-2.8in-x1c.3mf`](bambu/pod-2.8in-x1c.3mf) (2.8"). Four plates:
+  one pod with its dock and name plate in four colours, the light bars or
+  light pipes for two pods in clear PETG, two pods with the wide dock and two
+  name plates, and the `fit-test` part. Load Bambu PLA Basic in Black, Jade
+  White, Turquoise and Sunflower Yellow; the light bars and pipes want Bambu
+  PETG Translucent Clear. Textured PEI plate. See
   [Bambu Studio projects](../../README.md#bambu-studio-projects).
 - **Multi-colour parts:** import all STLs of one part in one go (select the
   four `pod-face.*.stl` together) and answer *Yes* to "load these files as a

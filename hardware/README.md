@@ -166,10 +166,15 @@ Studio projects are ready to slice:
 | Case | Project |
 |---|---|
 | Pod, 2.4" | [`cases/pod/bambu/pod-2.4in-x1c.3mf`](cases/pod/bambu/pod-2.4in-x1c.3mf) |
+| Pod, 2.8" | [`cases/pod/bambu/pod-2.8in-x1c.3mf`](cases/pod/bambu/pod-2.8in-x1c.3mf) |
 | Link, 2.4" | [`cases/link/bambu/link-2.4in-x1c.3mf`](cases/link/bambu/link-2.4in-x1c.3mf) |
+| Link, 2.8" | [`cases/link/bambu/link-2.8in-x1c.3mf`](cases/link/bambu/link-2.8in-x1c.3mf) |
 | Terminal, 2.4" | [`cases/terminal/bambu/terminal-2.4in-x1c.3mf`](cases/terminal/bambu/terminal-2.4in-x1c.3mf) |
+| Terminal, 2.8" | [`cases/terminal/bambu/terminal-2.8in-x1c.3mf`](cases/terminal/bambu/terminal-2.8in-x1c.3mf) |
 | Console, 2.4" | [`cases/console/bambu/console-2.4in-x1c.3mf`](cases/console/bambu/console-2.4in-x1c.3mf) |
+| Console, 2.8" | [`cases/console/bambu/console-2.8in-x1c.3mf`](cases/console/bambu/console-2.8in-x1c.3mf) |
 | Radio, 2.4" | [`cases/radio/bambu/radio-2.4in-x1c.3mf`](cases/radio/bambu/radio-2.4in-x1c.3mf) |
+| Radio, 2.8" | [`cases/radio/bambu/radio-2.8in-x1c.3mf`](cases/radio/bambu/radio-2.8in-x1c.3mf) |
 
 - Every multi-colour part is one object with a part per colour, each part on
   its filament, exactly where the STLs put it.

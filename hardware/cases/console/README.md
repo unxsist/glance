@@ -59,12 +59,14 @@ plain rack unit.
 ## Printing (Bambu Studio or OrcaSlicer)
 
 - **Bambu Studio project for the X1C with AMS:**
-  [`bambu/console-2.4in-x1c.3mf`](bambu/console-2.4in-x1c.3mf) (2.4").
+  [`bambu/console-2.4in-x1c.3mf`](bambu/console-2.4in-x1c.3mf) (2.4") and
+  [`bambu/console-2.8in-x1c.3mf`](bambu/console-2.8in-x1c.3mf) (2.8").
   Four plates: the body in three colours with the cover, the cheeks in wood,
-  the light bar in clear PETG, and the `fit-test` part. Load Bambu PLA Basic
-  in Black, Jade White and Sunflower Yellow, and Bambu PLA Wood in Clay
-  Brown; the light bar wants Bambu PETG Translucent Clear. Textured PEI
-  plate. See [Bambu Studio projects](../../README.md#bambu-studio-projects).
+  the light bar or light pipe in clear PETG, and the `fit-test` part. Load
+  Bambu PLA Basic in Black, Jade White and Sunflower Yellow, and Bambu PLA
+  Wood in Clay Brown; the light bar or pipe wants Bambu PETG Translucent
+  Clear. Textured PEI plate. See
+  [Bambu Studio projects](../../README.md#bambu-studio-projects).
 - Import the three `console-body.*.stl` together, answer *Yes* to "load these
   files as a single object with multiple parts", and give each part its
   filament. The colours change in the first three layers only.
