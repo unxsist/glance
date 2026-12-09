@@ -256,11 +256,14 @@ public final class PrinterScreen: Screen {
                 canvas.text((p.stage ?? "Paused").uppercased(), at: Point(x, 104), font: fonts.small, color, maxWidth: width)
             } else {
                 // When it ends and, if it is not plain printing, what it is
-                // doing; the shorter form when both do not fit.
+                // doing; a shorter form when both do not fit, and what it is
+                // doing alone when even that is too long (the time left is
+                // in large digits above it).
                 let done = p.finishDate.map { PrinterScreen.clock($0, now: context.date, timeZone: timeZone) }
                 let stage = p.stage.flatMap { $0 == "Printing" ? nil : $0.uppercased() }
                 var line = [done.map { "DONE " + $0 }, stage].compactMap { $0 }.joined(separator: " · ")
                 if fonts.small.width(of: line) > width, let done, let stage { line = done + " · " + stage }
+                if fonts.small.width(of: line) > width, let stage { line = stage }
                 canvas.text(line, at: Point(x, 104), font: fonts.small, theme.textDim, maxWidth: width)
             }
         case .preparing:

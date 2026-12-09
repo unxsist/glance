@@ -206,12 +206,19 @@ public final class SamplePrinterSource: PrinterSource {
             (0x00AE42, "PLA", 64), (0x101010, "PLA", 12), (0xF4F4F0, "PETG", 88), (0xFF6A13, "PLA", 41),
             (0x0A6CF5, "PETG", 73), (0xF2D21B, "PLA", 97), (0x8E3FD8, "TPU", 55),
         ]
+        let more: [(UInt32, String, Int)] = [
+            (0xE5383B, "PLA", 80), (0x7CC4D5, "PETG", 35), (0x8A8D8F, "ABS", 60), (0xF7A8C4, "PLA", 92),
+            (0x5B3A1E, "PLA", 20), (0xBECF00, "PETG", 68), (0x1F3A6E, "ASA", 47),
+        ]
         var slots: [PrinterStatus.Slot] = []
         for unit in 0..<units {
             for index in 0..<4 {
                 let n = unit * 4 + index
-                if n < spools.count {
-                    slots.append(.init(unit: unit, index: index, color: Color(spools[n].0), material: spools[n].1, remaining: spools[n].2))
+                // The eighth slot is empty; third and fourth units are full
+                // but for the last slot.
+                let spool = n < spools.count ? spools[n] : (n > spools.count && n < 15 ? more[n - 8] : nil)
+                if let spool {
+                    slots.append(.init(unit: unit, index: index, color: Color(spool.0), material: spool.1, remaining: spool.2))
                 } else {
                     slots.append(.init(unit: unit, index: index, color: nil))
                 }
