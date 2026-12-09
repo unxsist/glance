@@ -131,6 +131,39 @@ final class WindowsSandboxTests: XCTestCase {
         try fm.removeItem(at: work)
     }
 
+    /// PowerShell and cmd run `try.exe` or `try.bat` before `try.cmd`: what
+    /// a command leaves there (even read-only), or what was there before,
+    /// is gone when the run ends. Other files of that name stay.
+    func testNothingIsLeftToRunInPlaceOfTry() throws {
+        let box = try sandbox()
+        let fm = FileManager.default
+        let work = dir.appendingPathComponent("lookalikes")
+        try fm.createDirectory(at: work, withIntermediateDirectories: true)
+        let tool = work.appendingPathComponent("try.cmd")
+        try Data("@echo original\r\n".utf8).write(to: tool)
+        try Data("@echo before\r\n".utf8).write(to: work.appendingPathComponent("try.com"))
+        let w = path(work)
+        let script = [
+            "(if exist \"\(w)\\try.com\" echo SAW-TRY-COM)",
+            "copy /y C:\\Windows\\System32\\whoami.exe \"\(w)\\try.exe\" >nul",
+            "echo @echo planted> \"\(w)\\try.bat\"", "attrib +r \"\(w)\\try.bat\"",
+            "echo notes> \"\(w)\\try.txt\"",
+            "(if exist \"\(w)\\try.exe\" echo PLANTED)",
+        ].joined(separator: " & ")
+        let (exe, args) = box.wrap(URL(fileURLWithPath: "C:\\Windows\\System32\\cmd.exe"), ["/d", "/s", "/c", script], writable: [work],
+                                   protected: [tool])
+        let (code, text) = try run(exe, args, in: work)
+        XCTAssertEqual(code, 0, text)
+        XCTAssertTrue(text.contains("PLANTED"), "the command could write there: \(text)")
+        XCTAssertFalse(text.contains("SAW-TRY-COM"), "removed before the run: \(text)")
+        for name in ["try.exe", "try.bat", "try.com"] {
+            XCTAssertFalse(fm.fileExists(atPath: work.appendingPathComponent(name).path), "\(name) was left")
+        }
+        XCTAssertTrue(fm.fileExists(atPath: work.appendingPathComponent("try.txt").path))
+        XCTAssertEqual(try String(contentsOf: tool, encoding: .utf8), "@echo original\r\n")
+        try fm.removeItem(at: work)
+    }
+
     /// The agent's `./try`, as cmd.exe and PowerShell run it (`try.cmd`) and
     /// as Git Bash runs it (`try`), puts the command in the sandbox.
     func testTheAgentsTryRunsCommandsInTheSandbox() throws {

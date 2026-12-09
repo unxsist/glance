@@ -100,7 +100,7 @@ public enum MakeAgentCLI {
             var args = ["-p", request.prompt, "--output-format", "stream-json", "--verbose",
                         "--restricted", "--tools", "Read,Write,Edit,Glob,Grep,Bash",
                         "--allowedTools", "Read,Write,Edit,Glob,Grep,Bash(./try *),Bash(./preview),Bash(./preview *)",
-                        "--disallowedTools", "Edit(./try),Edit(./preview)",
+                        "--disallowedTools", MakeBrief.toolNames.map { "Edit(./\($0))" }.joined(separator: ","),
                         "--permission-mode", "dontAsk", "--strict-mcp-config", "--disable-slash-commands",
                         "--max-turns", String(request.maxTurns)]
             if let model, !model.isEmpty { args += ["--model", model] }

@@ -21,7 +21,9 @@ import WinSDK
 ///   whatever is added to it later.
 /// - `--protect` files keep a medium label in a writable folder (the
 ///   agent's `./try`), and that folder denies "delete child", so they
-///   cannot be changed, replaced, renamed or deleted.
+///   cannot be changed, replaced, renamed or deleted. What a shell would
+///   run in their place (`try.exe` beside `try.cmd`) is removed before and
+///   after the run.
 /// - It cannot open other processes, send input to their windows, or use
 ///   the clipboard; nothing it starts outlives it (the job ends with it, and
 ///   with the program that started `confine`); memory, processes and CPU
@@ -119,6 +121,8 @@ public enum WindowsConfine {
             if r == 0 { r = Win32.withWide((file as NSString).deletingLastPathComponent) { glance_deny_delete_child($0) } }
             if r != 0 { return fail("cannot protect \(file): \(Win32.errorText(DWORD(r)))") }
         }
+        removeLookalikes(of: options.protected)
+        defer { removeLookalikes(of: options.protected) }
 
         var environment = ProcessInfo.processInfo.environment
         environment["TEMP"] = tempPath
@@ -170,6 +174,42 @@ public enum WindowsConfine {
             }
         }
         return nil
+    }
+
+    /// Removes what sits beside a protected file under its name with
+    /// another extension that PowerShell or cmd would run first (`try.exe`
+    /// or `try.bat` before `try.cmd`), before and after each run, so a
+    /// command cannot leave one for an agent to run outside the sandbox.
+    /// A link is removed itself, never what it points to; a folder only
+    /// when empty. What cannot be removed is named on stderr.
+    static func removeLookalikes(of protected: [String]) {
+        let environment = ProcessInfo.processInfo.environment
+        let pathext = environment.first { $0.key.uppercased() == "PATHEXT" }?.value ?? ".COM;.EXE;.BAT;.CMD;.VBS;.VBE;.JS;.JSE;.WSF;.WSH;.MSC"
+        let runnable = Set(["ps1"] + pathext.split(separator: ";").map { $0.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ".")) })
+        let keep = Set(protected.map(normalized))
+        var folders: [String: Set<String>] = [:]
+        for file in protected {
+            let stem = (HostPaths.lastComponent(file) as NSString).deletingPathExtension.lowercased()
+            folders[(file as NSString).deletingLastPathComponent, default: []].insert(stem)
+        }
+        for (folder, stems) in folders {
+            for name in (try? FileManager.default.contentsOfDirectory(atPath: folder)) ?? [] {
+                let lower = name.lowercased() as NSString
+                guard stems.contains(lower.deletingPathExtension), runnable.contains(lower.pathExtension) else { continue }
+                let path = (folder as NSString).appendingPathComponent(name).replacingOccurrences(of: "/", with: "\\")
+                if keep.contains(normalized(path)) { continue }
+                let removed: Bool = Win32.withWide(path) { p in
+                    let attributes = GetFileAttributesW(p)
+                    if attributes == DWORD.max { return true }
+                    let isLink = attributes & DWORD(FILE_ATTRIBUTE_REPARSE_POINT) != 0
+                    if !isLink { SetFileAttributesW(p, DWORD(FILE_ATTRIBUTE_NORMAL)) }
+                    return attributes & DWORD(FILE_ATTRIBUTE_DIRECTORY) != 0 ? RemoveDirectoryW(p) : DeleteFileW(p)
+                }
+                if !removed {
+                    FileHandle.standardError.write(Data("glanced confine: could not remove \(path), which PowerShell and cmd would run for ./\(lower.deletingPathExtension): \(Win32.lastErrorText())\n".utf8))
+                }
+            }
+        }
     }
 
     /// Temp folders of runs that were killed before they could clean up.

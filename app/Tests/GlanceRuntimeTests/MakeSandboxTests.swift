@@ -141,8 +141,19 @@ final class MakeSandboxTests: XCTestCase {
         p.waitUntilExit()
         XCTAssertEqual(try String(contentsOf: tool, encoding: .utf8), "#!/bin/sh\necho original\n")
         XCTAssertTrue(FileManager.default.fileExists(atPath: dir.appendingPathComponent("widget.sh").path), "the folder itself stays writable")
+    }
+
+    /// Claude Code's Bash permission names `./try` and `./preview`, so it
+    /// may not edit them (on Windows, nor the `.cmd` files cmd and
+    /// PowerShell run for them).
+    func testClaudeMayNotEditTheAgentsTools() {
         let claude = MakeAgentCLI.arguments(.claude, MakeAgentRequest(directory: dir, prompt: "x"))
-        XCTAssertEqual(claude.firstIndex(of: "--disallowedTools").map { claude[$0 + 1] }, "Edit(./try),Edit(./preview)")
+        #if os(Windows)
+        let editRule = "Edit(./try),Edit(./preview),Edit(./try.cmd),Edit(./preview.cmd)"
+        #else
+        let editRule = "Edit(./try),Edit(./preview)"
+        #endif
+        XCTAssertEqual(claude.firstIndex(of: "--disallowedTools").map { claude[$0 + 1] }, editRule)
     }
 }
 
