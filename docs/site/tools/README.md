@@ -109,8 +109,7 @@ licence reserves its name for the unmodified font.
 
 The page marks the places with `data-slot`. The screenshots are the desktop
 app's own 2x stills of Boards, Agents and Deck (`desktop/scripts`, sample
-engine), cut to the view: the rail is left out, because in sample mode it also
-lists views the shipped app does not have.
+engine), cut to the view, without the rail.
 
     magick STILL@2x.png -crop 2064x1376+456+28 -resize 1548x -strip -quality 84 docs/site/img/app/app-VIEW.webp
     magick STILL@2x.png -crop 2064x1376+456+28 -resize 774x  -strip -quality 84 docs/site/img/app/app-VIEW-774.webp

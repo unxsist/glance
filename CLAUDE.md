@@ -10,7 +10,10 @@ Glance turns ESP32-2432S024 (2.4") and ESP32-2432S028 (2.8") touch boards (320x2
   - `GlanceProtocol`: the wire protocol to the boards (framing, frame encoder, virtual board, session state machine).
   - `GlanceCockpit`: OpenCode 2 client, live event stream, cockpit state store; `Agents/` holds hook-reported sessions (Claude Code, Codex, others).
   - `GlanceControl`: what agents use to drive a board (cards, draw commands, HTTP API, MCP); `AgentHooks/` is `glancectl hook`/`hooks` (see `docs/agents.md`). Never test hooks against the real `~/.claude`, `~/.codex` or `~/.config/opencode`: use `--settings`, `--codex-home`, `--opencode-config` and `CLAUDE_CONFIG_DIR`/`CODEX_HOME`/`XDG_CONFIG_HOME` scratch copies, and run `opencode` itself only with a temporary `HOME` and `XDG_*` (and `GLANCE_CONTROL_CONFIG`, which glancectl does not take from `HOME`).
-  - `GlanceSerial`: serial ports.
+  - `GlanceSerial`: serial ports, discovery and the ESP32 flasher.
+  - `GlanceScreens`: the pages a board shows (cockpit, desk pages, deck, now playing, the wall's pages), each area with its catalog and gallery entries.
+  - `GlancePrinters`: the printer page's connection (Glance's own MQTT over the system's TLS).
+  - `GlanceRuntime`: the engine (`GlanceEngine`): boards, decks, the control API and studio, widgets, Wi-Fi, the wall, making a page. `glanced` and the apps run it.
 - `app/Sources/GlanceRuntime/Make/`: making a page by describing it (`docs/make.md`): the brief (`docs/widget-brief.md`, embedded by `scripts/embed-make.py`; rerun it after changing the brief, `docs/widgets.md`, `widgets/glance.ts` or the examples), the Claude Code and Codex runners, the widget check (`glanced widget-check`), jobs, storage and `/v1/make`. Test it with a fake `MakeAgentDriver`; real agent runs cost money.
 - `app/Sources/Glance`: the macOS app (SwiftUI). Wrapped in `#if canImport(AppKit)`; on Linux it compiles to a stub.
 - Windows: `glanced` and `glancectl` build there too. Platform code sits behind `#if os(Windows)`, mostly in `*Windows.swift` files and `GlanceCore/Platform/`; macOS and Linux keep their own paths. Printers (SChannel), now playing (the media controls, through WinRT), widgets and making a page (the `glanced confine` sandbox) work there too; the Win32 and WinRT calls Swift's WinSDK module lacks are in the C target `CGlanceWin`. The `windows` CI job builds and tests it.
@@ -39,7 +42,7 @@ The macOS app cannot be run on the dev box, only compiled. Keep app code thin an
 ## Screens
 
 - A screen is a class conforming to `Screen`: it paints all 320x240 pixels in `draw(_:_:)` and may handle `Gesture`s. Start with `HUD.background`, compose `HUD` widgets, use `context.theme` colours and `context.fonts` roles; do not hard-code colours or font names.
-- Register each screen with sample data in a `Gallery` list so the simulator can render it. Add your own `static let <area>Entries` in your own file and append it in `Gallery.all`.
+- Register each page in its area's list in `GlanceScreens` (`ScreenCatalog.all` for the page, `ScreensGallery.all` for its sample data, both in `Catalog.swift`), so boards can show it and the simulator can render it. HUD kit samples go in `Gallery.all` in `GlanceCore`.
 - Animation comes from `context.time`; set `framesPerSecond` only as high as the motion needs (the serial link carries about 90 KB/s, and flat colour compresses far better than gradients or noise).
 - Horizontal swipes belong to the deck (page change). Screens get taps, long presses and vertical swipes.
 
