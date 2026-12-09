@@ -236,6 +236,7 @@ jobs:
       - name: Build the app (.deb)
         working-directory: desktop
         run: |
+          rm -rf src-tauri/target/release/bundle  # the cache keeps older versions' bundles
           npm pkg set version="$(cat ../VERSION)"
           npx tauri build --bundles deb
       - name: The bundle carries the engine
@@ -298,6 +299,7 @@ jobs:
       - name: Build the app (.app)
         working-directory: desktop
         run: |
+          rm -rf src-tauri/target/release/bundle  # the cache keeps older versions' bundles
           npm pkg set version="$(cat ../VERSION)"
           npx tauri build --bundles app
       - name: The bundle carries the engine
@@ -337,6 +339,7 @@ jobs:
         working-directory: desktop
         shell: pwsh
         run: |
+          Remove-Item -Recurse -Force src-tauri/target/release/bundle -ErrorAction SilentlyContinue
           npm pkg set version="$((Get-Content ../VERSION -Raw).Trim())"
           npx tauri build --bundles msi,nsis
       - name: Collect the installers
