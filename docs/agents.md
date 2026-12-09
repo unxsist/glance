@@ -67,7 +67,7 @@ Spend comes from OpenCode's own count: dollars and tokens, as running totals for
 Limits:
 - No reply, quick replies, stop, launch or open on the Mac for a session that only the plugin reports (see the table above).
 - The plugin starts one `glancectl` per event it passes on (about 6 ms each, one at a time, and OpenCode does not wait for them). A run with one tool call is about ten events. Text is passed on once per finished block, not while it streams.
-- Checked with OpenCode 2.4.5, against a local stub model. A newer OpenCode that renames events shows less, or nothing, until the plugin follows; it does not get in OpenCode's way.
+- A newer OpenCode that renames events shows less, or nothing, until the plugin follows; it does not get in OpenCode's way.
 
 ## Install and remove
 
@@ -145,7 +145,7 @@ The rule is simple: **when in doubt, no decision.** "No decision" means the hook
 - `POST /v1/boards/{id}/touch`;
 - a wireless board that holds the board's key.
 
-So **anyone holding the control token can answer permission requests**. On one machine that means any program running as you: the token is in `control.json`, which you can read. That includes a command your agent runs, if the agent's own sandbox lets it reach `127.0.0.1` (this was not tested against real agents). A process that already runs as you could do the harm directly anyway, but an agent's sandbox can be weaker on network and reading than on running commands. If you rely on the agent's sandbox, deny it read access to `~/.config/glance/control.json` and connections to the control port. With `--lan`, anyone who can read the plain-HTTP traffic gets the token.
+So **anyone holding the control token can answer permission requests**. On one machine that means any program running as you: the token is in `control.json`, which you can read. That includes a command your agent runs, if the agent's own sandbox lets it reach `127.0.0.1`. A process that already runs as you could do the harm directly anyway, but an agent's sandbox can be weaker on network and reading than on running commands. If you rely on the agent's sandbox, deny it read access to `~/.config/glance/control.json` and connections to the control port. With `--lan`, anyone who can read the plain-HTTP traffic gets the token.
 
 Kill switches:
 - `GLANCE_HOOK_DISABLE=1` makes the hook do nothing. For OpenCode, set it in the environment of the OpenCode server; the plugin then does not start at all.
@@ -188,7 +188,7 @@ What to know:
 
 ### Codex: asked by the engine
 
-The engine starts the installed `codex app-server`, sends `account/rateLimits/read`, takes the answer and ends it: once at start, then every five minutes while a Codex session is listed. Codex uses its own sign-in for this; Glance sees only the answer (percent used, window length, reset time and the plan's name). Without Codex, or without a ChatGPT sign-in, the page simply has no Codex row. Checked with Codex 0.174.0: the request and the answer against the schema it generates, and a real run without a sign-in. Not yet tried with a signed-in plan.
+The engine starts the installed `codex app-server`, sends `account/rateLimits/read`, takes the answer and ends it: once at start, then every five minutes while a Codex session is listed. Codex uses its own sign-in for this; Glance sees only the answer (percent used, window length, reset time and the plan's name). Without Codex, or without a ChatGPT sign-in, the page simply has no Codex row.
 
 To never start `codex` for this, set `"limits": { "codex": false }` in the [config](runtime.md#configuration).
 

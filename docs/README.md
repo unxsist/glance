@@ -1,6 +1,6 @@
 # Glance documentation
 
-Start with the [project README](../README.md) for what Glance is, how to try it without a board, and what has run on real hardware. The project site is [unxsist.github.io/glance](https://unxsist.github.io/glance/), and the firmware installer is at [unxsist.github.io/glance/flash](https://unxsist.github.io/glance/flash/). Changes per release are in [CHANGELOG.md](../CHANGELOG.md).
+Start with the [project README](../README.md) for what Glance is and how to try it without a board. The project site is [unxsist.github.io/glance](https://unxsist.github.io/glance/), and the firmware installer is at [unxsist.github.io/glance/flash](https://unxsist.github.io/glance/flash/). Changes per release are in [CHANGELOG.md](../CHANGELOG.md).
 
 ## Running Glance
 
@@ -20,7 +20,7 @@ Start with the [project README](../README.md) for what Glance is, how to try it 
 | [cockpit.md](cockpit.md) | The agent pages on the board: the session list, session detail, permission and question prompts, quick replies, stop, the launcher |
 | [agents.md](agents.md) | Claude Code, Codex, OpenCode (through its plugin) and any other agent in the cockpit through hooks: what each can do from the board, `glancectl hooks install`, the safety model, the `/v1/agents` API |
 | [opencode.md](opencode.md) | How Glance follows OpenCode 2 servers; `hosts.json` and pairing other machines, `presets.json`, `replies.json`; the `glance-watch` terminal tool |
-| [t3.md](t3.md) | T3 Code's threads in the cockpit, from this computer and the machines its T3 server is linked to: what shows, why requests are answered in T3 Code, `t3.json`, `glance-watch t3`, how T3 is read and what is not verified |
+| [t3.md](t3.md) | T3 Code's threads in the cockpit, from this computer and the machines its T3 server is linked to: what shows, why requests are answered in T3 Code, `t3.json`, `glance-watch t3`, how T3 is read |
 | [agent-api.md](agent-api.md) | Letting agents and scripts use the screen: MCP setup for OpenCode, Claude Code and Codex, `glancectl`, the HTTP API, draw commands, video |
 
 ## Pages
@@ -29,8 +29,8 @@ Start with the [project README](../README.md) for what Glance is, how to try it 
 |---|---|
 | [screens.md](screens.md) | The desk pages: clock faces, burn, vitals, matrix, life, focus, media (photos and video), radar, pulse, deck and now playing |
 | [deck.md](deck.md) | The key deck: `deck.json`, every action, live key state, Home Assistant keys, what needs approval and why, recipes |
-| [printer.md](printer.md) | The printer page: a Bambu Lab printer's job, temperatures and filament; `glancectl printer`, how Glance connects and what it trusts, the `/v1/printers` API, what is not verified |
-| [overhead.md](overhead.md) | The overhead page: the aircraft in the sky around you; `glancectl overhead`, what is sent to which service and how often, how the location is rounded, the `/v1/overhead` API, what is not verified |
+| [printer.md](printer.md) | The printer page: a Bambu Lab printer's job, temperatures and filament; `glancectl printer`, how Glance connects and what it trusts, the `/v1/printers` API |
+| [overhead.md](overhead.md) | The overhead page: the aircraft in the sky around you; `glancectl overhead`, what is sent to which service and how often, how the location is rounded, the `/v1/overhead` API |
 | [widgets.md](widgets.md) | Writing your own pages as scripts: the output contract, the header, touches, environment, the TypeScript helper |
 | [make.md](make.md) | Making a page by describing it: your coding agent writes the widget, Glance checks it, you install it; trust, settings, the `/v1/make` API, results |
 | [widget-brief.md](widget-brief.md) | The short guide to writing a good page that the agent works from (and people can too) |

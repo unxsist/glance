@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Make a page by describing it · Glance</title>
+<meta name="description" content="Make a page by describing it: Glance documentation.">
+<meta name="theme-color" content="#0a0d12">
+<link rel="icon" href="../../site/img/favicon.png">
+<link rel="apple-touch-icon" href="../../site/img/touch-icon.png">
+<link rel="preload" href="../../site/fonts/Orbitron.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../site/fonts/ChakraPetch-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../site/css/site.css">
+<link rel="stylesheet" href="../../site/css/docs.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="bg quiet" aria-hidden="true"><div class="drift"><i class="city"></i><i class="sky"></i></div><i class="grain"></i></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Glance, home"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+    <nav aria-label="Site">
+      <a href="../../">Home</a>
+      <a href="../../#cases">Live cases</a>
+      <a href="../../guide/" aria-current="true">Docs</a>
+      <a href="../../cases/">Cases</a>
+      <a href="../../flash/">Flasher</a>
+    </nav>
+    <div class="tools">
+      <a class="btn sm" href="../../flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
+      <a class="btn sm gh" href="https://github.com/unxsist/glance"><i class="ic s16 i-git"></i>GitHub</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="docs-main is-guide">
+  <div class="wrap doc-grid">
+    <aside class="doc-side">
+    <details class="side" open>
+      <summary><span class="lbl">Documents</span><span class="here">Make a page</span></summary>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="../mac-app/">The Mac app</a></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="../wireless/">Boards on Wi-Fi</a></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="../t3/">T3 Code</a></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="./" aria-current="page">Make a page</a><ol><li><a href="#making-one">Making one</a></li><li><a href="#what-happens">What happens</a></li><li><a href="#trust">Trust</a></li><li><a href="#the-check">The check</a></li><li><a href="#where-made-pages-live">Where made pages live</a></li><li><a href="#settings">Settings</a></li><li><a href="#api">API</a></li><li><a href="#results">Results</a></li></ol></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
+    </details>
+    </aside>
+    <article class="prose">
+<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-sparkle"></i>Pages</p><h1>Make a page by describing it</h1></header><p>Say what you want on the board in a sentence (&quot;my open pull requests and whether their checks pass&quot;, &quot;weather here for the next six hours&quot;, &quot;a pomodoro timer, tap to start&quot;). Glance has <strong>your own coding agent</strong> (Claude Code or Codex, already signed in on this computer) write it as an ordinary <a href="../widgets/">widget</a>, checks that it really runs and draws something sensible, shows it to you, and puts it on the board once you say so. You can then change it in words (&quot;bigger text&quot;, &quot;amber tone&quot;, &quot;also show the branch name&quot;) or throw it away.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Being made, on the board</th>
+<th>Ready, on the board</th>
+<th>In the studio</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><img src="../../img/make/board-making.png" width="320" alt="The board while a page is being made: the request, five steps with the current one lit, the agent's latest draft, progress" loading="lazy" decoding="async" height="240"></td>
+<td><img src="../../img/make/board-ready.png" width="320" alt="The board when the page is ready: a picture of it, what it does, Install and Discard" loading="lazy" decoding="async" height="240"></td>
+<td><img src="../../img/make/studio-ready.png" width="320" alt="The studio's Make a page panel with the page in three themes, what the code does, Install and Discard" loading="lazy" decoding="async" height="450"></td>
+</tr>
+</tbody>
+</table></div>
+<p>Pages it made in testing (more under <a href="#results">Results</a>):</p>
+<div class="gallery" style="--n:3"><figure><img src="../../img/make/page-git.png" width="300" alt="Git branch and uncommitted files, made from one sentence" loading="lazy" decoding="async" height="225"></figure><figure><img src="../../img/make/page-weather.png" width="300" alt="Weather in Amsterdam, made from one sentence" loading="lazy" decoding="async" height="225"></figure><figure><img src="../../img/make/page-cube.png" width="300" alt="A rotating wireframe cube with the time, made from one sentence" loading="lazy" decoding="async" height="225"></figure></div>
+<h2 id="making-one">Making one <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#making-one">#</a></h2>
+<p><strong>In the studio</strong> (<code>glanced</code>, or the Mac app's studio): open <strong>Make a page</strong> in the right-hand column, describe the page, press <strong>MAKE IT</strong>. The selected board shows the &quot;being made&quot; page while the agent works; the panel shows the same steps, the agent's latest draft and what it is doing. When it is ready you see it in all three themes, what the code does, and the code itself; <strong>INSTALL</strong> puts it on the board, <strong>DISCARD</strong> throws it away. Under <strong>MADE PAGES</strong>, <strong>CHANGE</strong> asks for a change to a page made earlier.</p>
+<p><strong>From a terminal:</strong></p>
+<div class="pre"><span class="lang">sh</span><pre><code>glancectl make &quot;my open pull requests and whether their checks pass&quot;
+glancectl make &quot;a calm clock with the week number&quot; --agent codex --model gpt-6-luna
+glancectl make change pull-requests &quot;bigger text, and show the branch name&quot;
+glancectl make status<span class="c">            # jobs; `make status JOB` for one</span>
+glancectl make list<span class="c">              # pages made so far</span>
+glancectl make show JOB<span class="c">          # save its pictures and code</span>
+glancectl make approve JOB<span class="c">       # install one that is ready</span>
+</code></pre></div>
+<p><code>glancectl make</code> follows the job, prints what the agent does, and at the end shows what the page does and asks before installing it (<code>--yes</code> installs without asking unless something needs care; <code>--no-wait</code> just prints the job id). Ctrl-C cancels the run.</p>
+<p><strong>On the board:</strong> the &quot;being made&quot; page appears on every board (or the one you chose) while the agent works. Hold it to cancel. When the page is ready, <strong>INSTALL</strong> opens a sheet with what the code does and a second <strong>INSTALL</strong> on the other side, so a double tap cannot install; <strong>DISCARD</strong> throws it away. If it could not be made, the page says why in plain words, with <strong>TRY AGAIN</strong> and <strong>DISMISS</strong>.</p>
+<h2 id="what-happens">What happens <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#what-happens">#</a></h2>
+<ol>
+<li>Glance makes a job folder (<code>~/.local/state/glance/make/jobs/&lt;id&gt;/</code>) holding the <a href="../widget-brief/">brief</a> with the request and facts about this computer (operating system, time zone, which tools are installed and signed in, such as <code>gh</code>), the widget docs, the draw command reference, the TypeScript helper, the example widgets, and two commands: <code>./try</code> and <code>./preview</code>.</li>
+<li>It starts your agent in that folder, headless, with the brief. The agent finds where the data comes from (<code>./try gh pr list ...</code> runs the real command and shows the real output), writes <code>widget.ts</code> (or <code>.py</code>, <code>.sh</code>) and a <code>manifest.json</code> (name, title, what it shows, where the data comes from, or <code>&quot;feasible&quot;: false</code> with a reason), and runs <code>./preview</code>, which runs the widget exactly as a board does, saves a picture in each theme and lists problems. The brief tells it to open the pictures and fix what it sees: overlaps, clipped text, an empty page, an error.</li>
+<li>Glance then <strong>checks the widget itself</strong>, in a copy, without trusting the agent's word (see <a href="#the-check">The check</a>). If the check fails, the problems go back to the agent in the same session (&quot;attempt 2 of 3: the page is empty...&quot;) and it tries again. After the last attempt, or when the time is up, the job fails with the reason.</li>
+<li>When it passes, the page is <strong>ready</strong>: you see it, what it does, and the code. Nothing has run as a page yet.</li>
+<li><strong>Install</strong> writes it into your widget folder, where it becomes <code>widget:&lt;name&gt;</code> on every board and the board switches to it.</li>
+</ol>
+<p>Progress is real: each step lights when the agent actually does it (reads the brief, runs <code>./try</code>, writes the widget, runs <code>./preview</code>), and the bar moves with them.</p>
+<h2 id="trust">Trust <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#trust">#</a></h2>
+<p>Making a page runs two kinds of code you did not write: the agent itself, and the widget it writes. Glance keeps them apart.</p>
+<p><strong>Nothing generated runs as a page until a person installs it.</strong> While a job runs, the draft runs only inside <code>./preview</code> and Glance's check, both in a sandbox that can read and use the network but can write only to the job folder (bubblewrap on Linux, <code>sandbox-exec</code> on macOS; <code>glancectl make agents</code> says which). Inside that sandbox:</p>
+<ul>
+<li>Glance's own config folder and the control config are hidden (the control token, wireless keys and deck approvals), so a draft cannot call the control API to approve itself.</li>
+<li>On Linux it gets its own process namespace: nothing it starts outlives the run. It also cannot see <code>/run/user/&lt;uid&gt;</code> (the session D-Bus, through which <code>systemd-run --user</code> would run anything outside the sandbox, and the ssh and gpg agents) or the Docker and Podman sockets.</li>
+<li><code>./try</code> and <code>./preview</code> are read-only, so a command run through <code>./try</code> cannot rewrite <code>./try</code> into something the agent may then run outside the sandbox.</li>
+<li>On macOS the profile also denies reading the hidden paths and running <code>launchctl</code>, <code>open</code> and <code>osascript</code>. Other programs can still ask launchd to start something outside the sandbox.</li>
+</ul>
+<p>Because the desktop keyring is reached over D-Bus, tools that keep their sign-in there (for example <code>gh</code> when its token is in the keyring rather than in <code>hosts.yml</code>) cannot sign in under <code>./try</code> or during the check on Linux. The installed page is not affected.</p>
+<p><strong>An installed page runs as you, unconfined,</strong> like every widget: it can read, write and talk to the network with your rights. The sandbox protects you while you decide, not afterwards.</p>
+<p>Installing is the approval. It is bound to the exact text you were shown (the check, the pictures, the summary and the SHA-256 are all of that text); the studio sends the hash it showed, and if the page changed since, installing is refused. A change (&quot;bigger text&quot;) makes a new version that has to be installed again. Editing the file by hand afterwards is yours to do, like any widget.</p>
+<p><strong>What you see before installing</strong> is the same everywhere (studio, <code>glancectl</code>, the board's sheet): how often it runs, which programs it runs (<code>RUNS gh</code>), which hosts it talks to (<code>TALKS TO api.open-meteo.com</code>), which environment variables it reads, what it writes, and flags for anything that needs care: deleting files, <code>sudo</code>, <code>curl | sh</code>, <code>eval</code>, reading keys or credentials, sending data to a server (POST, PUT, DELETE), changing a repository (<code>git push</code>, <code>gh pr create</code>), stopping processes, changing containers, writing outside its own state. A page with such a flag cannot be installed from the board; in the studio you tick &quot;I have read the code&quot;, with <code>glancectl</code> you pass <code>--accept-risks</code>. The summary comes from reading the code, so it is a guide, not a guarantee: read the code (one tap away) for anything you are unsure of.</p>
+<p><strong>Who may start and install.</strong> Every call needs the control token. Starting a job spends your agent account and installing runs code as you, so both are allowed only from this computer (and the board's own buttons) unless you set <code>&quot;allowRemote&quot;: true</code> in <code>make.json</code>; settings can only be changed from this computer. One page is made at a time.</p>
+<p><strong>What this does not protect against.</strong> Say it plainly before you rely on it:</p>
+<ul>
+<li><strong>The agent itself is not inside Glance's sandbox.</strong> It runs as you with its own confinement (Claude Code's restricted mode, Codex's workspace-write sandbox), which stops writes but not reads. An agent that is steered by what it reads (a pull request title, a web page, an API answer written to manipulate it) can read the control token like any program of yours and, if its own sandbox lets a process outlive the run, approve its own page through the API once it is ready. Codex in particular can run any command in its sandbox. Glance cannot tell such a request from yours. Check <code>made/&lt;name&gt;.json</code> (&quot;approvedBy&quot;) if a page appears that you did not install, and do not leave a job sitting ready and unattended.</li>
+<li><strong>The summary is a reading of the code, not a proof.</strong> Code written to hide what it does (building <code>eval</code> or a URL out of pieces) can come out with no flags. A page with no flags can be installed from the board, where you cannot read the code. Install from the board only pages you asked for and whose description matches; read the source in the studio for anything else.</li>
+</ul>
+<p><strong>How the agent is confined.</strong> It runs as you with your normal sign-in, from the job folder:</p>
+<ul>
+<li><strong>Claude Code</strong> runs with <code>--restricted</code> (writes confined to the job folder; your own settings, hooks and MCP servers are not loaded), the tools Read, Write, Edit, Glob, Grep and Bash, with Bash allowed only for <code>./try ...</code> and <code>./preview</code> (<code>--permission-mode dontAsk</code> refuses everything else instead of asking), <code>--strict-mcp-config</code>, <code>--max-turns 60</code> and <code>--max-budget-usd</code> from the settings. Because <code>--restricted</code> skips your settings, Glance reads the <code>model</code> from your <code>~/.claude/settings.json</code> and passes it on, so it still uses your default model.</li>
+<li><strong>Codex</strong> runs <code>codex exec</code> with its own workspace-write sandbox (writes only in the job folder, network allowed so it can look at APIs) and <code>approval_policy=&quot;never&quot;</code>, so it never stops to ask. Your Codex config otherwise applies (model, provider).</li>
+<li><code>./try</code> runs each command in the same write-nothing sandbox as the check (Glance's secrets hidden, nothing left running), with a 30-second limit and the output cut to 120 lines. It is for looking: a command that would change something fails.</li>
+<li>Claude Code may not edit <code>./try</code> or <code>./preview</code> (<code>--disallowedTools &quot;Edit(./try),Edit(./preview)&quot;</code>): its Bash permission names those two files, so rewriting them would let it run anything.</li>
+<li>The cockpit hooks stand aside for these runs (<code>GLANCE_HOOK_DISABLE=1</code>), so a page being made does not show up as an agent session asking for permission.</li>
+</ul>
+<p><strong>Paid runs</strong> start only when you press MAKE IT, run <code>glancectl make</code>, or tap TRY AGAIN on the board, and every run can be cancelled (the studio's CANCEL, Ctrl-C, holding the board page). Claude Code reports what a run cost and Glance shows it; Codex reports tokens, which Glance shows instead. The limits are in <code>make.json</code>: attempts, minutes, and for Claude Code a dollar budget.</p>
+<h2 id="the-check">The check <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#the-check">#</a></h2>
+<p>Glance runs the widget the way a board does, in a sandboxed copy, and fails it when:</p>
+<ul>
+<li>it crashes, prints nothing, prints something that is not draw commands, or takes too long for its first frame (with the last thing it said on stderr);</li>
+<li>the page is empty (almost no pixels differ from the bare background);</li>
+<li>a full repaint is over the 45 KB link budget, or animating costs over 30 KB/s;</li>
+<li>text runs off the screen, two pieces of text overlap, or text uses characters its font does not have (the big numeral fonts have digits only);</li>
+<li>a tap breaks it.</li>
+</ul>
+<p>It warns (and tells the agent) about tiny text, touch targets under 44 px, a missing header, more than three custom colours, content under the &quot;needs you&quot; marker or the page dots, and a widget showing its error page. It renders the page in all three themes; those pictures are what you see before installing.</p>
+<p>Run the same check on any widget yourself: <code>glanced widget-check FILE --out DIR</code> (exit 0 passed, 3 failed).</p>
+<h2 id="where-made-pages-live">Where made pages live <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#where-made-pages-live">#</a></h2>
+<p>An installed page is an ordinary widget file in your widget folder (<code>~/.config/glance/widgets/&lt;name&gt;.ts</code>), and its first lines say where it came from:</p>
+<div class="pre"><span class="lang">ts</span><pre><code>// glance: interval=60 title=&quot;PRs&quot;
+// made: &quot;my open pull requests and whether their checks pass&quot;
+// changed: &quot;bigger text&quot;
+// made by Claude Code (sonnet) with glance make, 2026-12-08. History: made/pull-requests.json
+</code></pre></div>
+<p>Beside it, <code>made/&lt;name&gt;.json</code> keeps every request with who asked, which agent and model, how many attempts, how long, what it cost, who approved it and the hash of what was installed; <code>made/&lt;name&gt;.png</code> is its picture. The <code>made/</code> folder is a subfolder, so the widget manager ignores it. Edit, share or commit the widget like any other; <code>glancectl make change</code> and the studio's CHANGE give the agent the current file and the history.</p>
+<h2 id="settings">Settings <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#settings">#</a></h2>
+<p><code>make.json</code> next to the config (<code>~/.config/glance/make.json</code>):</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>agent</code></td>
+<td><code>auto</code></td>
+<td><code>auto</code> (Claude Code if installed, else Codex), <code>claude</code> or <code>codex</code></td>
+</tr>
+<tr>
+<td><code>model</code></td>
+<td>none</td>
+<td>a model for every run; none means the agent's own default</td>
+</tr>
+<tr>
+<td><code>maxAttempts</code></td>
+<td>3</td>
+<td>agent runs per page: the first and retries after a failed check (1 to 6)</td>
+</tr>
+<tr>
+<td><code>minutes</code></td>
+<td>12</td>
+<td>the most one page may take, all attempts together</td>
+</tr>
+<tr>
+<td><code>budgetUSD</code></td>
+<td>3</td>
+<td>Claude Code stops past this estimate for one page</td>
+</tr>
+<tr>
+<td><code>allowRemote</code></td>
+<td>false</td>
+<td>let LAN clients with the token start and install pages</td>
+</tr>
+</tbody>
+</table></div>
+<p>Job folders are kept until a job is discarded, and finished jobs are forgotten an hour after they end or when the engine restarts. <code>GLANCE_MAKE_DIR</code> moves the job folders; <code>GLANCE_MAKE_TRACE=DIR</code> saves each agent's raw output there.</p>
+<h2 id="api">API <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#api">#</a></h2>
+<p>For the Mac app and other clients; all under the control API with the bearer token.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Method and path</th>
+<th>Body or query</th>
+<th>Reply</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /v1/make</code></td>
+<td></td>
+<td><code>agents</code> (installed, version), <code>agent</code> (the one auto picks), <code>defaultModel</code>, <code>settings</code>, <code>canStart</code>, <code>sandbox</code>, <code>active</code>, <code>jobs</code>, <code>widgets</code></td>
+</tr>
+<tr>
+<td><code>POST /v1/make</code></td>
+<td><code>prompt</code>, <code>refine</code> (a made page's name), <code>agent</code>, <code>model</code>, <code>board</code> or <code>boards</code> (default: every board), <code>origin</code></td>
+<td>202 and the job; 409 while another is being made; 403 from the LAN unless <code>allowRemote</code></td>
+</tr>
+<tr>
+<td><code>GET /v1/make/jobs/{id}?wait=S&amp;since=V&amp;lines=N</code></td>
+<td>long-poll: returns when the job's <code>version</code> passes <code>since</code>, or after <code>wait</code> seconds (max 60)</td>
+<td>the job: <code>status</code> (working, ready, installed, failed, declined, cancelled), <code>stage</code>, <code>stageLabel</code>, <code>progress</code> 0..1, <code>steps</code> [{label, state}], <code>activity</code> [{at, kind, text}], <code>attempt</code>, <code>elapsed</code>, <code>costUSD</code> or <code>tokens</code>, <code>drafts</code>, <code>check</code> (the report), <code>manifest</code>, <code>trust</code> (summary lines, flags, <code>sha256</code>), <code>name</code>, <code>page</code></td>
+</tr>
+<tr>
+<td><code>GET /v1/make/jobs/{id}/picture?theme=neon|amber|matrix[&amp;draft=1]</code></td>
+<td></td>
+<td><code>image/png</code>: the checked page at 1x, or the agent's latest draft at 2x</td>
+</tr>
+<tr>
+<td><code>GET /v1/make/jobs/{id}/source</code></td>
+<td></td>
+<td><code>{file, text, final, trust}</code></td>
+</tr>
+<tr>
+<td><code>POST /v1/make/jobs/{id}/approve</code></td>
+<td><code>sha256</code> (what you showed), <code>acceptRisks</code>, <code>by</code></td>
+<td>the job, now <code>installed</code>, with <code>page</code></td>
+</tr>
+<tr>
+<td><code>POST /v1/make/jobs/{id}/cancel</code></td>
+<td></td>
+<td>the job</td>
+</tr>
+<tr>
+<td><code>POST /v1/make/jobs/{id}/discard</code></td>
+<td></td>
+<td>throws a ready page away or clears a finished job; deletes its folder</td>
+</tr>
+<tr>
+<td><code>GET /v1/make/widgets</code></td>
+<td></td>
+<td>made pages: <code>name</code>, <code>page</code>, <code>file</code>, <code>requests</code>, <code>history</code>, <code>title</code>, <code>summary</code></td>
+</tr>
+<tr>
+<td><code>GET /v1/make/widgets/{name}</code></td>
+<td></td>
+<td>the same with <code>source</code>; <code>/picture</code> gives its PNG</td>
+</tr>
+<tr>
+<td><code>GET</code>, <code>PUT /v1/make/settings</code></td>
+<td>the keys above (<code>PUT</code> from this computer only)</td>
+<td>the settings</td>
+</tr>
+</tbody>
+</table></div>
+<p>In Swift, <code>engine.maker</code> (<code>PageMaker</code>) offers the same: <code>start(MakeRequest)</code>, <code>cancel</code>, <code>approve</code>, <code>discard</code>, <code>job(id)</code>, <code>jobs</code>, <code>observe</code>, <code>madeWidgets()</code>, <code>picture</code>, <code>source</code>, <code>settings</code>, <code>agents</code>.</p>
+<h2 id="results">Results <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#results">#</a></h2>
+<p>Real runs while building this, December 2026, with Claude Code 2.1.339 on <code>claude-haiku</code> and Codex 0.174.0 on <code>gpt-6-luna</code> (both the cheap end). Every page that came back ready passed Glance's check on the first attempt. Codex reports tokens, not dollars.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Request</th>
+<th>Agent</th>
+<th>Time</th>
+<th>Cost</th>
+<th>Outcome</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Git branch and uncommitted files</td>
+<td>Claude</td>
+<td>30 s</td>
+<td>$0.009</td>
+<td>ready, good</td>
+</tr>
+<tr>
+<td>Weather in Amsterdam</td>
+<td>Codex</td>
+<td>45 s</td>
+<td>154K/2K tokens</td>
+<td>ready, good</td>
+</tr>
+<tr>
+<td>Rotating wireframe cube with the time (<code>glancectl make --yes</code>)</td>
+<td>Claude</td>
+<td>85 s</td>
+<td>$0.015</td>
+<td>ready, good</td>
+</tr>
+<tr>
+<td>My open GitHub pull requests and their checks</td>
+<td>Codex</td>
+<td>148 s</td>
+<td>640K/6K tokens</td>
+<td>ready, good</td>
+</tr>
+<tr>
+<td>My open GitHub pull requests and their checks</td>
+<td>Claude</td>
+<td>98 s</td>
+<td>$0.022</td>
+<td>ready, good</td>
+</tr>
+<tr>
+<td>Weather where I am</td>
+<td>Claude</td>
+<td>123 s</td>
+<td>$0.029</td>
+<td>ready, very good</td>
+</tr>
+<tr>
+<td>Starfield</td>
+<td>Codex</td>
+<td>72 s</td>
+<td></td>
+<td>ready, sparse and dull</td>
+</tr>
+<tr>
+<td>Pomodoro timer, tap to start and pause</td>
+<td>Claude</td>
+<td>66 s</td>
+<td>$0.015</td>
+<td>ready, touch works</td>
+</tr>
+<tr>
+<td>Pomodoro timer, tap to start and pause</td>
+<td>Codex</td>
+<td>96 s</td>
+<td></td>
+<td>ready, touch works</td>
+</tr>
+<tr>
+<td>My ING bank balance</td>
+<td>Claude</td>
+<td>50 s</td>
+<td>$0.007</td>
+<td>declined, clear reason</td>
+</tr>
+<tr>
+<td>My ING bank balance</td>
+<td>Codex</td>
+<td>43 s</td>
+<td></td>
+<td>declined, clear reason</td>
+</tr>
+<tr>
+<td>This computer at a glance (studio)</td>
+<td>Claude</td>
+<td>178 s</td>
+<td>$0.034</td>
+<td>ready, good</td>
+</tr>
+<tr>
+<td>... then &quot;bigger text, and also show the uptime&quot;</td>
+<td>Claude</td>
+<td>108 s</td>
+<td>$0.021</td>
+<td>ready, modest change</td>
+</tr>
+<tr>
+<td>... then amber and red thresholds (<code>glancectl make change</code>)</td>
+<td>Codex</td>
+<td>88 s</td>
+<td>747K/4K tokens</td>
+<td>ready, good</td>
+</tr>
+<tr>
+<td>Earth with day and night</td>
+<td>Codex</td>
+<td>134 s</td>
+<td></td>
+<td>ready, crude</td>
+</tr>
+<tr>
+<td>Next trains from Amsterdam Centraal</td>
+<td>Claude</td>
+<td>160 s</td>
+<td>$0.037</td>
+<td>ready, real data from a keyless API</td>
+</tr>
+<tr>
+<td>Hacker News top 5 (studio)</td>
+<td>Codex</td>
+<td>79 s</td>
+<td></td>
+<td>ready, good</td>
+</tr>
+<tr>
+<td>... then comments, and amber over 500 points</td>
+<td>Codex</td>
+<td>110 s</td>
+<td></td>
+<td>ready, good</td>
+</tr>
+<tr>
+<td>Hacker News top 5 (before a sandbox fix)</td>
+<td>Codex</td>
+<td>3 attempts</td>
+<td></td>
+<td>declined: Glance's own bug, fixed since</td>
+</tr>
+</tbody>
+</table></div>
+<p>18 of 19 runs gave the right outcome (16 working pages, 2 honest refusals); the one miss was a bug in Glance's check, not the agent. Typical time is one to three minutes; Claude on haiku cost one to four cents a page.</p>
+
+<nav class="prevnext" aria-label="Next and previous"><a class="card pn prev" href="../widgets/"><span class="lbl">Previous</span><b>Widgets</b></a><a class="card pn next" href="../widget-brief/"><span class="lbl">Next</span><b>The widget brief</b></a></nav>
+    </article>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="../../" style="margin-bottom:16px"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+      <p>Desk displays for your computer and your AI coding agents, on 2.4″ touch boards that cost a few euros.</p>
+      <p>This site sets no cookies and loads nothing from other sites: its fonts, scripts and 3D library are served from here.</p>
+    </div>
+    <div>
+      <span class="lbl">Project</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance">Source on GitHub</a></li>
+        <li><a href="../../guide/">Documentation</a></li>
+        <li><a href="https://github.com/unxsist/glance/releases">Changelog</a></li>
+        <li><a href="https://github.com/unxsist/glance/issues">Issues</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Get going</span>
+      <ul>
+        <li><a href="../../flash/">Flash a board</a></li>
+        <li><a href="../../#try">Try it without a board</a></li>
+        <li><a href="../../guide/mac-app/#install">Mac app</a></li>
+        <li><a href="../../cases/">Printable cases</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Licences</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance/blob/main/LICENSE">Code: MIT</a></li>
+        <li><a href="https://github.com/unxsist/glance/blob/main/hardware/LICENSE">Cases: CC BY-NC 4.0</a></li>
+        <li><a href="../../credits/">Fonts and libraries</a></li>
+      </ul>
+    </div>
+    <div class="fine">
+      <span>Backdrops and icons are painted for the project.</span>
+    </div>
+  </div>
+</footer>
+<script src="../../site/js/docs.js" defer></script>
+</body>
+</html>

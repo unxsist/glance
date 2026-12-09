@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glance Radio · Glance</title>
+<meta name="description" content="A portable-radio block for the now-playing page: grille and screen side by side under a carrying bar, a tuning scale above the screen. Behind the grille there is a pocket for a small speaker on the bo">
+<meta name="theme-color" content="#0a0d12">
+<link rel="icon" href="../../site/img/favicon.png">
+<link rel="apple-touch-icon" href="../../site/img/touch-icon.png">
+<link rel="preload" href="../../site/fonts/Orbitron.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../site/fonts/ChakraPetch-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../site/css/site.css">
+<link rel="stylesheet" href="../../site/css/docs.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="bg quiet" aria-hidden="true"><div class="drift"><i class="city"></i><i class="sky"></i></div><i class="grain"></i></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Glance, home"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+    <nav aria-label="Site">
+      <a href="../../">Home</a>
+      <a href="../../#cases">Live cases</a>
+      <a href="../../guide/">Docs</a>
+      <a href="../../cases/" aria-current="true">Cases</a>
+      <a href="../../flash/">Flasher</a>
+    </nav>
+    <div class="tools">
+      <a class="btn sm" href="../../flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
+      <a class="btn sm gh" href="https://github.com/unxsist/glance"><i class="ic s16 i-git"></i>GitHub</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="docs-main is-case">
+  <section class="case-hero">
+    <div class="wrap">
+      <div class="copy">
+        <p class="eyebrow"><span class="mono">05</span> Printable case · CC BY-NC 4.0</p>
+        <h1>Radio</h1>
+        <p class="role">A portable radio for now playing</p>
+        <div class="lead">A portable-radio block for the now-playing page: grille and screen side by
+side under a carrying bar, a tuning scale above the screen. Behind the grille
+there is a pocket for a small speaker on the board's speaker connector, and
+behind the board room for a flat LiPo cell. It holds one board. Part of the
+<a href="../">case family</a>.</div>
+        <div class="ctas"><a class="btn pri" href="#downloads"><i class="ic s16 i-deploy"></i>Downloads</a><a class="btn" href="../../#cases"><i class="ic s16 i-play"></i>See it live</a><a class="lnk" href="../../cases/">All five cases</a></div>
+      </div>
+      <figure class="shot"><div class="frame"><img src="../../site/img/cases/radio.webp" width="960" height="720" alt="Radio: a teal block like a portable radio with a carrying bar and a grille."><i class="sweep"></i></div></figure>
+    </div>
+  </section>
+  <div class="wrap doc-grid">
+    <aside class="doc-side">
+    <details class="side" open>
+      <summary><span class="lbl">Documents</span><span class="here">Radio</span></summary>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../../guide/">All documents</a></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../">All cases</a></li><li><a href="../pod/">Pod and dock</a></li><li><a href="../link/">Link</a></li><li><a href="../terminal/">Terminal</a></li><li><a href="../console/">Console</a></li><li><a href="./" aria-current="page">Radio</a><ol><li><a href="#what-goes-inside">What goes inside</a></li><li><a href="#parts">Parts</a></li><li><a href="#colours">Colours</a></li><li><a href="#printing-bambu-studio-or-orcaslicer">Printing (Bambu Studio or OrcaSlicer)</a></li><li><a href="#putting-it-together">Putting it together</a></li><li><a href="#changing-it">Changing it</a></li><li><a href="#licence">Licence</a></li><li><a href="#downloads">Downloads</a></li></ol></li></ul></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../../guide/runtime/">Runtime</a></li><li><a href="../../guide/web-studio/">Web studio</a></li><li><a href="../../guide/mac-app/">The Mac app</a></li><li><a href="../../guide/serial/">Serial and flashing</a></li><li><a href="../../guide/wireless/">Boards on Wi-Fi</a></li><li><a href="../../guide/wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../../guide/cockpit/">Agent cockpit</a></li><li><a href="../../guide/agents/">Agents</a></li><li><a href="../../guide/opencode/">OpenCode</a></li><li><a href="../../guide/t3/">T3 Code</a></li><li><a href="../../guide/agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../../guide/screens/">Desk pages</a></li><li><a href="../../guide/deck/">Deck</a></li><li><a href="../../guide/printer/">Printer</a></li><li><a href="../../guide/overhead/">Overhead</a></li><li><a href="../../guide/widgets/">Widgets</a></li><li><a href="../../guide/make/">Make a page</a></li><li><a href="../../guide/widget-brief/">The widget brief</a></li><li><a href="../../guide/hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../../guide/protocol/">Wire protocol</a></li></ul></li></ul></nav>
+    </details>
+    </aside>
+    <article class="prose">
+<p>It comes in two sizes, one for each board Glance runs on:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Board</th>
+<th>Print files</th>
+<th>Pictures</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2.4&quot; ESP32-2432S024</td>
+<td><a href="./#downloads"><code>print/</code></a></td>
+<td><a href="https://github.com/unxsist/glance/tree/main/hardware/cases/radio/img"><code>img/</code></a></td>
+</tr>
+<tr>
+<td>2.8&quot; ESP32-2432S028 (micro-USB, or USB-C and micro-USB)</td>
+<td><a href="./#downloads-28"><code>print/2.8in/</code></a></td>
+<td><a href="https://github.com/unxsist/glance/tree/main/hardware/cases/radio/img/2.8in"><code>img/2.8in/</code></a></td>
+</tr>
+</tbody>
+</table></div>
+<p><img src="../../site/img/hw/radio/hero.webp" alt="The 2.4&quot; radio" loading="lazy" decoding="async" width="1400" height="962"></p>
+<div class="gallery" style="--n:2"><figure><img src="../../site/img/hw/radio/front.webp" alt="Front" loading="lazy" decoding="async" width="1400" height="962"></figure><figure><img src="../../site/img/hw/radio/back.webp" alt="Back" loading="lazy" decoding="async" width="1400" height="962"></figure><figure><img src="../../site/img/hw/radio/inside.webp" alt="Inside, back off" loading="lazy" decoding="async" width="1400" height="962"></figure><figure><img src="../../site/img/hw/radio/exploded.webp" alt="Exploded" loading="lazy" decoding="async" width="1400" height="962"></figure></div>
+<p>The black block behind the grille is the speaker, the grey one in the
+exploded view the cell.</p>
+<p><img src="../../site/img/hw/radio/2.8in/hero.webp" alt="The 2.8&quot; radio" loading="lazy" decoding="async" width="1400" height="962"></p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th></th>
+<th>2.4&quot;</th>
+<th>2.8&quot;</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Width × height</td>
+<td>113 × 68 mm</td>
+<td>129 × 80 mm</td>
+</tr>
+<tr>
+<td>Height with the carrying bar</td>
+<td>83 mm</td>
+<td>97 mm</td>
+</tr>
+<tr>
+<td>Depth</td>
+<td>25.5 mm</td>
+<td>26.5 mm</td>
+</tr>
+</tbody>
+</table></div>
+<p>It stands on its bottom edge.</p>
+<p>On the 2.8&quot; board the RGB LED is on the back, so the 2.8&quot; radio has a light
+pipe through the board's cover instead of the light bar through the front,
+and the LED shows as a pilot light through a small round window in the back.</p>
+<h2 id="what-goes-inside">What goes inside <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#what-goes-inside">#</a></h2>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Speaker</td>
+<td>30 × 20 mm, at most 7 mm thick, 8 Ω, with a 2-pin JST 1.25 plug</td>
+<td>Sold as a &quot;2030&quot; cavity speaker, 1 to 2 W. It lies wide behind the grille, in both sizes. Optional.</td>
+</tr>
+<tr>
+<td>Cell (2.4&quot; only)</td>
+<td>603450 LiPo: 50 × 34 × 6 mm, 3.7 V, about 1000 mAh, with protection circuit and a 2-pin JST 1.25 plug</td>
+<td>Optional. See the battery notes below.</td>
+</tr>
+<tr>
+<td>USB plug</td>
+<td>straight, up to 24 mm long from the board's edge</td>
+<td>The cable bends inside and leaves through the back. On the 2.8&quot; board, into either socket.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The pocket for the cell is 53.5 × 35.5 mm between four corners, with 7.6 mm
+between the back and the board's cover; a thinner or smaller cell wants a
+piece of foam.</p>
+<p>The 2.8&quot; board has no battery connector, so the 2.8&quot; radio runs from USB and
+its cell pocket stays empty.</p>
+<p><strong>Battery notes (2.4&quot; board):</strong></p>
+<ul>
+<li>The board has a 2-pin connector with BAT printed next to it, nearer the
+USB corner; the speaker connector is nearer the middle of the bottom edge.
+Check the markings on your own board, and its documentation for whether
+it charges a cell.</li>
+<li><strong>Polarity.</strong> Cells with a JST 1.25 plug come wired both ways round. Compare
+the plug with the + and − on the board before it goes in; the wrong way can
+destroy the board or the cell.</li>
+<li>Use a cell with a protection circuit, do not squeeze it into the pocket, and
+do not leave a home-built battery device charging unattended.</li>
+</ul>
+<h2 id="parts">Parts <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#parts">#</a></h2>
+<p>The same files in both folders, already turned the way they print.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Files</th>
+<th>Colours</th>
+<th>Size on the bed, 2.4&quot; (mm)</th>
+<th>Size on the bed, 2.8&quot; (mm)</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fit test</td>
+<td><code>fit-test.teal.stl</code></td>
+<td>any one</td>
+<td>80 × 49 × 10</td>
+<td>92 × 56 × 8</td>
+<td>The seat only. Print this first.</td>
+</tr>
+<tr>
+<td>Body</td>
+<td><code>radio-body.{teal,red,cream}.stl</code></td>
+<td>3</td>
+<td>113 × 83 × 26</td>
+<td>129 × 97 × 27</td>
+<td>Front down. The colours are only in the first 0.6 mm.</td>
+</tr>
+<tr>
+<td>Light bar (2.4&quot;) or light pipe (2.8&quot;)</td>
+<td><code>radio-lightbar.clear.stl</code></td>
+<td>clear</td>
+<td>5 × 16 × 6</td>
+<td>8 × 8 × 5</td>
+<td>Solid.</td>
+</tr>
+<tr>
+<td>Cover</td>
+<td><code>radio-cover.teal.stl</code></td>
+<td>1</td>
+<td>76 × 45 × 6</td>
+<td>88 × 52 × 7</td>
+<td>Holds the board. Outside down.</td>
+</tr>
+<tr>
+<td>Back</td>
+<td><code>radio-back.teal.stl</code></td>
+<td>1</td>
+<td>108 × 64 × 15</td>
+<td>124 × 76 × 16</td>
+<td>Outside down. Carries the speaker's post and the cell's corners.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Roughly 75 g of filament at 15 % infill (2.8&quot;: about 100 g).</p>
+<p>Each part also comes as <code>&lt;part&gt;.step</code> (every colour as its own solid) and as
+a plain <code>&lt;part&gt;.3mf</code> (one object per colour).</p>
+<h2 id="colours">Colours <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#colours">#</a></h2>
+<p>A teal body with a cream face plate; the tuning scale and &quot;GLANCE&quot; are the
+body's teal showing through the cream, and the needle is red. Cream and one
+strong body colour is the idea: orange, red or olive do as well as teal.</p>
+<h2 id="printing-bambu-studio-or-orcaslicer">Printing (Bambu Studio or OrcaSlicer) <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#printing-bambu-studio-or-orcaslicer">#</a></h2>
+<ul>
+<li>Import the three <code>radio-body.*.stl</code> together, answer <em>Yes</em> to &quot;load these
+files as a single object with multiple parts&quot;, and give each part its
+filament. The colours change in the first three layers only. The cream
+plate covers most of the front, so this is the case with the most purging.</li>
+<li>0.4 mm nozzle, 0.2 mm layers, 3 walls, 15 % infill. No part needs support.</li>
+<li>PLA or PETG; PETG for the cover and the back if PLA latches break.</li>
+<li>The body prints front down, so the plate decides the look of the front.</li>
+<li>Light bar or pipe: 100 % infill.</li>
+</ul>
+<h2 id="putting-it-together">Putting it together <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#putting-it-together">#</a></h2>
+<ol>
+<li>Take the microSD card out of the board if there is one.</li>
+<li><strong>2.4&quot;:</strong> push the light bar into its slot from the inside of the body.
+<strong>2.8&quot;:</strong> push the light pipe through the round hole in the cover from the
+inside, until its flange lies flat on the cover.</li>
+<li>Lay the body front down. Lay the speaker between the two ribs behind the
+grille, cone towards the grille.</li>
+<li>Lower the board onto the four pins, screen down, the USB socket(s) towards
+the grille.</li>
+<li>Plug the speaker into the speaker connector at the board's bottom edge (and,
+on the 2.4&quot; board, the cell into the battery connector, if you use one).
+The wall under the connectors is cut away for the plugs.</li>
+<li>The cover tilts in: hook its two fixed tabs into the windows on the USB
+side, then swing the other side down until the three latches click.</li>
+<li>Plug in the USB cable and lead it down behind the grille side.</li>
+<li>Lay the cell on the cover if you use one, wires towards the bottom. Press
+the back in until its four latches click (two in the top, two in the
+bottom), with the cable in the notch at its bottom edge. The post on the
+back holds the speaker against the grille; its four corners hold the cell.</li>
+</ol>
+<p>To take the back off, push a pin into the four small windows in the top and
+bottom of the body. BOOT and RST are reachable with a paper clip through the
+slot in the back, without opening anything.</p>
+<p>The carrying bar is printed with the body and is there for the look.</p>
+<p>Glance's firmware leaves the board's speaker output alone; the pocket is
+there for firmware that drives it.</p>
+<h2 id="changing-it">Changing it <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#changing-it">#</a></h2>
+<p><a href="https://github.com/unxsist/glance/blob/main/hardware/cases/radio/radio.py"><code>radio.py</code></a> has the speaker's and the cell's sizes at the top
+(<code>SPEAKER</code>, <code>CELL</code>) and the sizes for each board (<code>SIZES</code>): change them for
+the parts you have, and the checks tell you whether they still fit. The boards
+and everything that touches them are in
+<a href="https://github.com/unxsist/glance/blob/main/hardware/cases/common/glance_case.py"><code>../common/glance_case.py</code></a>.</p>
+<div class="pre"><span class="lang">sh</span><pre><code>uv run --with build123d==0.14.0 python hardware/cases/build.py radio
+uv run --with build123d==0.14.0 --with trimesh --with rtree python hardware/cases/build.py radio --check
+</code></pre></div>
+<p>Add <code>--board 2432s024</code> or <code>--board 2432s028</code> to build one size only.</p>
+<h2 id="licence">Licence <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#licence">#</a></h2>
+<p><a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>: share and
+remix freely with credit, do not sell the files or prints. The originals to
+remix from are here: the script, the <code>.step</code> and the <code>.stl</code> files. See
+<a href="https://github.com/unxsist/glance/blob/main/hardware/LICENSE">../../LICENSE</a>.</p>
+
+<section class="downloads" aria-labelledby="downloads">
+  <h2 id="downloads">Downloads</h2>
+  <p>Every part, already turned the way it prints: one STL per colour, the part as a plain 3MF (one object per colour), and as STEP (every colour its own solid) to remix from. The files come straight from the repository.</p>
+  
+  <h3 id="downloads-24">For the 2.4" ESP32-2432S024</h3>
+  <ul class="parts"><li><div class="nm"><b>Fit test</b><span class="mono dim">fit-test</span></div><div class="fl"><span class="k">STL</span><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/radio/print/fit-test.teal.stl" title="fit-test.teal.stl, 178 kB"><i class="sw" data-c="teal"></i>teal</a></div><div class="fl"><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/radio/print/fit-test.3mf" title="fit-test.3mf, 35 kB">3MF</a><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/radio/print/fit-test.step" title="fit-test.step, 234 kB">STEP</a></div></li><li><div class="nm"><b>Body</b><span class="mono dim">radio-body</span></div><div class="fl"><span class="k">STL</span><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/radio/print/radio-body.cream.stl" title="radio-body.cream.stl, 106 kB"><i class="sw" data-c="cream"></i>cream</a><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/radio/print/radio-body.red.stl" title="radio-body.red.stl, 1 kB"><i class="sw" data-c="red"></i>red</a><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/radio/print/radio-body.teal.stl" title="radio-body.teal.stl, 300 kB"><i class="sw" data-c="teal"></i>teal</a></div><div class="fl"><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/radio/print/radio-body.3mf" title="radio-body.3mf, 80 kB">3MF</a><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/radio/print/radio-body.step" title="radio-body.step, 2.4 MB">STEP</a></div></li><li><div class="nm"><b>Light bar (2.4&quot;) or light pipe (2.8&quot;)</b><span class="mono dim">radio-lightbar</span></div><div class="fl"><span class="k">STL</span><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/radio/print/radio-lightbar.clear.stl" title="radio-lightbar.clear.stl, 27 kB"><i class="sw" data-c="clear"></i>clear</a></div><div class="fl"><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/radio/print/radio-lightbar.3mf" title="radio-lightbar.3mf, 7 kB">3MF</a><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/radio/print/radio-lightbar.step" title="radio-lightbar.step, 49 kB">STEP</a></div></li><li><div class="nm"><b>Cover</b><span class="mono dim">radio-cover</span></div><div class="fl"><span class="k">STL</span><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/radio/print/radio-cover.teal.stl" title="radio-cover.teal.stl, 78 kB"><i class="sw" data-c="teal"></i>teal</a></div><div class="fl"><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/radio/print/radio-cover.3mf" title="radio-cover.3mf, 17 kB">3MF</a><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/radio/print/radio-cover.step" title="radio-cover.step, 549 kB">STEP</a></div></li><li><div class="nm"><b>Back</b><span class="mono dim">radio-back</span></div><div class="fl"><span class="k">STL</span><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/radio/print/radio-back.teal.stl" title="radio-back.teal.stl, 61 kB"><i class="sw" data-c="teal"></i>teal</a></div><div class="fl"><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/radio/print/radio-back.3mf" title="radio-back.3mf, 13 kB">3MF</a><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/radio/print/radio-back.step" title="radio-back.step, 962 kB">STEP</a></div></li></ul>
+  <p class="more-dl"><a class="btn sm" href="https://github.com/unxsist/glance/tree/main/hardware/cases/radio/print"><i class="ic s16 i-git"></i>These files on GitHub</a></p>
+  <h3 id="downloads-28">For the 2.8" ESP32-2432S028</h3>
+  <ul class="parts"><li><div class="nm"><b>Fit test</b><span class="mono dim">fit-test</span></div><div class="fl"><span class="k">STL</span><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/radio/print/2.8in/fit-test.teal.stl" title="fit-test.teal.stl, 152 kB"><i class="sw" data-c="teal"></i>teal</a></div><div class="fl"><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/radio/print/2.8in/fit-test.3mf" title="fit-test.3mf, 30 kB">3MF</a><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/radio/print/2.8in/fit-test.step" title="fit-test.step, 208 kB">STEP</a></div></li><li><div class="nm"><b>Body</b><span class="mono dim">radio-body</span></div><div class="fl"><span class="k">STL</span><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/radio/print/2.8in/radio-body.cream.stl" title="radio-body.cream.stl, 96 kB"><i class="sw" data-c="cream"></i>cream</a><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/radio/print/2.8in/radio-body.red.stl" title="radio-body.red.stl, 1 kB"><i class="sw" data-c="red"></i>red</a><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/radio/print/2.8in/radio-body.teal.stl" title="radio-body.teal.stl, 278 kB"><i class="sw" data-c="teal"></i>teal</a></div><div class="fl"><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/radio/print/2.8in/radio-body.3mf" title="radio-body.3mf, 72 kB">3MF</a><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/radio/print/2.8in/radio-body.step" title="radio-body.step, 2.5 MB">STEP</a></div></li><li><div class="nm"><b>Light bar (2.4&quot;) or light pipe (2.8&quot;)</b><span class="mono dim">radio-lightbar</span></div><div class="fl"><span class="k">STL</span><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/radio/print/2.8in/radio-lightbar.clear.stl" title="radio-lightbar.clear.stl, 35 kB"><i class="sw" data-c="clear"></i>clear</a></div><div class="fl"><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/radio/print/2.8in/radio-lightbar.3mf" title="radio-lightbar.3mf, 9 kB">3MF</a><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/radio/print/2.8in/radio-lightbar.step" title="radio-lightbar.step, 13 kB">STEP</a></div></li><li><div class="nm"><b>Cover</b><span class="mono dim">radio-cover</span></div><div class="fl"><span class="k">STL</span><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/radio/print/2.8in/radio-cover.teal.stl" title="radio-cover.teal.stl, 90 kB"><i class="sw" data-c="teal"></i>teal</a></div><div class="fl"><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/radio/print/2.8in/radio-cover.3mf" title="radio-cover.3mf, 18 kB">3MF</a><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/radio/print/2.8in/radio-cover.step" title="radio-cover.step, 533 kB">STEP</a></div></li><li><div class="nm"><b>Back</b><span class="mono dim">radio-back</span></div><div class="fl"><span class="k">STL</span><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/radio/print/2.8in/radio-back.teal.stl" title="radio-back.teal.stl, 75 kB"><i class="sw" data-c="teal"></i>teal</a></div><div class="fl"><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/radio/print/2.8in/radio-back.3mf" title="radio-back.3mf, 16 kB">3MF</a><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/radio/print/2.8in/radio-back.step" title="radio-back.step, 982 kB">STEP</a></div></li></ul>
+  <p class="more-dl"><a class="btn sm" href="https://github.com/unxsist/glance/tree/main/hardware/cases/radio/print/2.8in"><i class="ic s16 i-git"></i>These files on GitHub</a></p>
+  <p class="more-dl"><a class="btn sm" href="https://github.com/unxsist/glance/blob/main/hardware/cases/radio/radio.py"><i class="ic s16 i-code"></i>The case's script</a>
+  <span class="dim">CC BY-NC 4.0: share and remix with credit, do not sell the files or prints.</span></p>
+</section>
+<nav class="prevnext" aria-label="Next and previous"><a class="card pn prev" href="../console/"><span class="lbl">Previous</span><b>Console</b></a><span></span></nav>
+    </article>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="../../" style="margin-bottom:16px"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+      <p>Desk displays for your computer and your AI coding agents, on 2.4″ touch boards that cost a few euros.</p>
+      <p>This site sets no cookies and loads nothing from other sites: its fonts, scripts and 3D library are served from here.</p>
+    </div>
+    <div>
+      <span class="lbl">Project</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance">Source on GitHub</a></li>
+        <li><a href="../../guide/">Documentation</a></li>
+        <li><a href="https://github.com/unxsist/glance/releases">Changelog</a></li>
+        <li><a href="https://github.com/unxsist/glance/issues">Issues</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Get going</span>
+      <ul>
+        <li><a href="../../flash/">Flash a board</a></li>
+        <li><a href="../../#try">Try it without a board</a></li>
+        <li><a href="../../guide/mac-app/#install">Mac app</a></li>
+        <li><a href="../../cases/">Printable cases</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Licences</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance/blob/main/LICENSE">Code: MIT</a></li>
+        <li><a href="https://github.com/unxsist/glance/blob/main/hardware/LICENSE">Cases: CC BY-NC 4.0</a></li>
+        <li><a href="../../credits/">Fonts and libraries</a></li>
+      </ul>
+    </div>
+    <div class="fine">
+      <span>Backdrops and icons are painted for the project.</span>
+    </div>
+  </div>
+</footer>
+<script src="../../site/js/docs.js" defer></script>
+</body>
+</html>

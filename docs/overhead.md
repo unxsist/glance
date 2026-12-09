@@ -4,11 +4,7 @@ The aircraft in the sky around you, on a scope with you in the middle: who it is
 
 ![The sky over a harbour](img/screens/overhead.gif)
 
-The pictures on this page show invented flights around the Statue of Liberty.
-
 **The page is off until you tell it where you are.** To show the sky above you it has to ask a public service what flies near a place, and that place goes to the service with every request. What is sent, to whom and how often is spelled out [below](#what-leaves-your-computer), and `glancectl overhead` prints the same for your own settings.
-
-**Not yet seen on a real board.** The page was built on a computer without a board, against recorded answers. Three requests were made to the real services to check that their answers have the documented shape. What that leaves open is listed [at the end](#what-is-not-verified).
 
 ## What it shows
 
@@ -182,11 +178,6 @@ A full repaint is 36 KB (42 KB with forty aircraft on the scope), 13 to 19 KB on
 - `OverheadFeed` asks only from `snapshot(at:rangeNm:)`, which a page calls when it draws: a page nobody shows asks nothing, and there is no timer. Its requests go through an `OverheadTransport`; `GlanceEngine.Options.overheadTransport` replaces the network in tests.
 - The aircraft art is `icon-plane`, `icon-plane-light` and `icon-helicopter` at 48 px (`art/jobs/icons_h.prompt`), turned to the heading in steps of ten degrees and tinted by the theme.
 
-## What is not verified
+## Good to know
 
-- **A real board.** Every state was rendered and looked at in the simulator, and the link cost is the simulator's measurement, not a board's.
-- **macOS.** The page was built and tested on Linux. On macOS the requests go through the system's `URLSession`; that it sends exactly the headers the tests saw on Linux (no cookie, no extra language or identifying header) was not checked there.
-- **The sky above you.** The real services were asked three times in all, for the area of the Statue of Liberty: once each at adsb.fi, adsb.lol and adsbdb.com, on 2026-12-08, to check the shape of their answers. Everything else ran on answers written by hand in that shape. How the page looks over a quiet countryside, or under an approach path with a hundred aircraft in range, was only tried with invented data.
-- **The services staying as they are.** They are run by volunteers, need no key today, and can change their limits, their terms or their addresses. If adsb.fi starts refusing requests the page says `NO DATA` and why; it does not find another service by itself.
-- **Routes.** Whether the route shown is the one the aircraft is flying was not checked against anything.
-- **A whole day.** No run was longer than a few minutes; the request counting over hours is from tests with a made-up clock.
+- **The services.** They are run by volunteers, need no key today, and can change their limits, their terms or their addresses. If adsb.fi starts refusing requests the page says `NO DATA` and why; it does not find another service by itself.

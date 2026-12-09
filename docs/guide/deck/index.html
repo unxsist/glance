@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deck · Glance</title>
+<meta name="description" content="Deck: Glance documentation.">
+<meta name="theme-color" content="#0a0d12">
+<link rel="icon" href="../../site/img/favicon.png">
+<link rel="apple-touch-icon" href="../../site/img/touch-icon.png">
+<link rel="preload" href="../../site/fonts/Orbitron.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../site/fonts/ChakraPetch-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../site/css/site.css">
+<link rel="stylesheet" href="../../site/css/docs.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="bg quiet" aria-hidden="true"><div class="drift"><i class="city"></i><i class="sky"></i></div><i class="grain"></i></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Glance, home"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+    <nav aria-label="Site">
+      <a href="../../">Home</a>
+      <a href="../../#cases">Live cases</a>
+      <a href="../../guide/" aria-current="true">Docs</a>
+      <a href="../../cases/">Cases</a>
+      <a href="../../flash/">Flasher</a>
+    </nav>
+    <div class="tools">
+      <a class="btn sm" href="../../flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
+      <a class="btn sm gh" href="https://github.com/unxsist/glance"><i class="ic s16 i-git"></i>GitHub</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="docs-main is-guide">
+  <div class="wrap doc-grid">
+    <aside class="doc-side">
+    <details class="side" open>
+      <summary><span class="lbl">Documents</span><span class="here">Deck</span></summary>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="../mac-app/">The Mac app</a></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="../wireless/">Boards on Wi-Fi</a></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="../t3/">T3 Code</a></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="./" aria-current="page">Deck</a><ol><li><a href="#the-file">The file</a></li><li><a href="#home-assistant">Home Assistant</a></li><li><a href="#trust">Trust</a></li><li><a href="#recipes">Recipes</a></li><li><a href="#icons">Icons</a></li><li><a href="#built-in-deck">Built-in deck</a></li><li><a href="#platforms">Platforms</a></li><li><a href="#costs">Costs</a></li></ol></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
+    </details>
+    </aside>
+    <article class="prose">
+<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-sparkle"></i>Pages</p><h1>Deck</h1></header><p>A page of big painted keys, like a stream deck: tap a key to run a command, open something, press a key chord, change the volume, call a webhook, show another page or launch an agent. Keys can light up from live state (a lamp that is on, a muted microphone, a failing build) and show a short value (<code>45%</code>, <code>3 PRs</code>, <code>PASS</code>). A key can also be a thing in your home: name a <a href="#home-assistant">Home Assistant</a> entity and the key shows its state and switches it.</p>
+<p><img src="../../img/screens/deck.png" alt="The built-in deck" loading="lazy" decoding="async" width="640" height="480"> <img src="../../img/screens/deck-custom.png" alt="A developer's own deck" loading="lazy" decoding="async" width="640" height="480"></p>
+<ul>
+<li>
+<p>Page id: <code>deck</code>. It is in the default page set, right after the cockpit pages.</p>
+</li>
+<li>
+<p>Configuration: <code>~/.config/glance/deck.json</code> (or <code>$XDG_CONFIG_HOME/glance/deck.json</code>). Without the file the board shows a built-in deck for the platform (see <a href="../../deck/deck-linux.json">deck-linux.json</a> and <a href="../../deck/deck-macos.json">deck-macos.json</a>; copy one to start your own).</p>
+</li>
+<li>
+<p>The file is checked every two seconds and reloaded when it changes. A file that is not valid JSON keeps the last good deck on screen, and the header shows a warning badge. Tap the header to read the problems. A single bad key is drawn as a red broken key with its reason. The rest of the deck still works.</p>
+</li>
+<li>
+<p>Touch: tap a key to fire it. Long-press runs the key's <code>hold</code> action, or fires keys marked <code>&quot;confirm&quot;: &quot;hold&quot;</code>. Swipe up or down for the next or previous deck page.
+<img src="../../img/screens/deck-failed.png" alt="A failed key and its banner" loading="lazy" decoding="async" width="640" height="480"></p>
+</li>
+<li>
+<p>While an action runs the key shows a sweep, then a green check (and the command's last output line) or a red cross with a short reason (<code>exit 2: no rule to make target</code>, <code>timed out</code>, <code>HTTP 500</code>, <code>cannot reach 10.0.0.40</code>). A failure also shows a banner; tap it to dismiss it. Nothing blocks drawing: actions and state commands run in the background.</p>
+</li>
+</ul>
+<h2 id="the-file">The file <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#the-file">#</a></h2>
+<div class="pre"><span class="lang">json</span><pre><code>{
+  &quot;columns&quot;: 4,
+  &quot;rows&quot;: 3,
+  &quot;pages&quot;: [
+    { &quot;name&quot;: &quot;Desk&quot;, &quot;keys&quot;: [
+      { &quot;label&quot;: &quot;Mute&quot;, &quot;icon&quot;: &quot;mute&quot;, &quot;media&quot;: &quot;mute&quot;, &quot;state&quot;: &quot;muted&quot; },
+      { &quot;label&quot;: &quot;Build&quot;, &quot;icon&quot;: &quot;code&quot;, &quot;tone&quot;: &quot;ok&quot;, &quot;run&quot;: &quot;make -j8&quot;, &quot;cwd&quot;: &quot;~/src/app&quot;, &quot;timeout&quot;: 600 },
+      null,
+      { &quot;label&quot;: &quot;Docs&quot;, &quot;open&quot;: &quot;https://developer.apple.com/documentation&quot; }
+    ] },
+    { &quot;name&quot;: &quot;Home&quot;, &quot;columns&quot;: 3, &quot;rows&quot;: 2, &quot;keys&quot;: [ ... ] }
+  ]
+}
+</code></pre></div>
+<ul>
+<li><code>columns</code> (1 to 5) and <code>rows</code> (1 to 4) set the grid, for the whole file or per page. The default is 4 × 3. At 4 × 3 each key is about 75 × 67 px; at 5 × 4 about 59 × 49 px, still finger-sized.</li>
+<li>Keys fill the grid in reading order. <code>null</code> or <code>{}</code> leaves a gap. Keys beyond one page's slots continue on more pages with the same name (<code>Desk 1</code>, <code>Desk 2</code>).</li>
+<li><code>{&quot;keys&quot;: [...]}</code> or a bare array is a one-page deck.</li>
+<li>Unknown fields are ignored, so comments can go in a <code>&quot;note&quot;</code> field.</li>
+</ul>
+<h3 id="a-key">A key <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#a-key">#</a></h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>label</code></td>
+<td>Text on the key. Keep it short (about 8 characters at 4 columns). Defaults to something from the action.</td>
+</tr>
+<tr>
+<td><code>icon</code></td>
+<td>An icon name (list below).</td>
+</tr>
+<tr>
+<td><code>iconLit</code></td>
+<td>The icon while the key is lit, e.g. <code>mic-off</code> on a microphone key.</td>
+</tr>
+<tr>
+<td><code>tone</code></td>
+<td><code>accent</code> (cyan, default), <code>accent2</code> (magenta), <code>ok</code> (green), <code>warn</code> (yellow), <code>danger</code> (red), <code>dim</code> (grey). The theme decides the actual colours.</td>
+</tr>
+<tr>
+<td><em>one action</em></td>
+<td>Exactly one of the action fields below, or <code>entity</code> (see <a href="#home-assistant">Home Assistant</a>).</td>
+</tr>
+<tr>
+<td><code>hold</code></td>
+<td>Another action, run on a long press: <code>&quot;hold&quot;: { &quot;open&quot;: &quot;http://homeassistant.local:8123&quot; }</code>.</td>
+</tr>
+<tr>
+<td><code>state</code></td>
+<td>Where the key's live state comes from (see State). A key may have only <code>state</code> and no action: it shows a value and a tap refreshes it.</td>
+</tr>
+<tr>
+<td><code>confirm</code></td>
+<td><code>true</code> asks with a sheet every time, <code>&quot;hold&quot;</code> fires only on a long press (a tap says so), <code>false</code> never asks. Default: <code>false</code>, except <code>launch</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="actions">Actions <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#actions">#</a></h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Does</th>
+<th>Options beside it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>run</code></td>
+<td>Runs a shell command with <code>/bin/sh -c</code>, as you, with your environment plus <code>GLANCE_KEY</code> (the label). Exit 0 is success; the last output line is shown. An array (<code>[&quot;notify-send&quot;, &quot;hi there&quot;]</code>) is quoted for you.</td>
+<td><code>cwd</code> (default: your home), <code>timeout</code> in seconds (default 30; the whole process group is killed)</td>
+</tr>
+<tr>
+<td><code>open</code></td>
+<td>Opens a URL, file or folder in its default app (<code>xdg-open</code>; <code>open</code> on macOS). <code>~</code> works.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>app</code></td>
+<td>Starts an app. <code>terminal</code> and <code>browser</code> mean your default ones. Other names are desktop entries (<code>firefox</code>, <code>org.gnome.Nautilus</code>) or programs on Linux, app names (<code>Spotify</code>, <code>Visual Studio Code</code>) on macOS.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>keys</code></td>
+<td>Presses a key chord in the focused window: <code>ctrl+shift+m</code>, <code>cmd+space</code>, <code>super+l</code>, <code>f5</code>, <code>ctrl++</code>. Modifiers: <code>ctrl</code>, <code>shift</code>, <code>alt</code> (<code>option</code>), <code>cmd</code> (<code>super</code>, <code>win</code>, <code>meta</code>). Keys: letters, digits, <code>enter</code>, <code>esc</code>, <code>tab</code>, <code>space</code>, <code>backspace</code>, <code>delete</code>, arrows (<code>up</code>), <code>home</code>, <code>end</code>, <code>pageup</code>, <code>f1</code> to <code>f12</code>, or an X keysym such as <code>XF86AudioMute</code>.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>text</code></td>
+<td>Types text into the focused window.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>media</code></td>
+<td><code>play-pause</code>, <code>play</code>, <code>pause</code>, <code>next</code>, <code>previous</code>, <code>stop</code> go to the player on the Now playing page (MPRIS on Linux; Music or Spotify on macOS); with no player, the desktop's media key. <code>volume-up</code>, <code>volume-down</code>, <code>mute</code>, <code>mic-mute</code> change the system mixer (<code>wpctl</code>, else <code>pactl</code>; AppleScript on macOS, where mic mute sets the input volume to 0 and back).</td>
+<td></td>
+</tr>
+<tr>
+<td><code>http</code></td>
+<td>Sends a request. A string is the URL; an object has <code>url</code>, <code>method</code>, <code>headers</code>, <code>body</code>. Success is a 2xx reply. A JSON <code>body</code> is sent as JSON. Without a body it is a GET, with one a POST.</td>
+<td><code>method</code>, <code>headers</code>, <code>body</code>, <code>timeout</code> (default 10)</td>
+</tr>
+<tr>
+<td><code>page</code></td>
+<td>Shows another Glance page (<code>playing</code>, <code>clock</code>, <code>focus</code>, <code>cockpit</code>, <code>launch</code>, a widget id).</td>
+<td><code>board</code>: show it on another board instead, by name or id (<code>&quot;board&quot;: &quot;left&quot;</code>).</td>
+</tr>
+<tr>
+<td><code>deck</code></td>
+<td>Shows another page of this deck, by name or number (<code>&quot;deck&quot;: 2</code>).</td>
+<td></td>
+</tr>
+<tr>
+<td><code>launch</code></td>
+<td>Starts an agent from a preset in <code>presets.json</code> (see <a href="../opencode/">OpenCode</a>), by name. Asks first unless <code>&quot;confirm&quot;: false</code>.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>steps</code></td>
+<td>Several actions in order; stops at the first failure (<code>step 2: exit 1</code>). <code>[{ &quot;media&quot;: &quot;pause&quot; }, { &quot;app&quot;: &quot;terminal&quot; }]</code></td>
+<td><code>delay</code> in seconds between steps</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>${NAME}</code>, <code>${env:NAME}</code> and <code>${file:~/.config/glance/ha-token}</code> in <code>http</code> URLs, headers and bodies are replaced when the request is sent, so tokens can stay out of the deck file. In <code>run</code> commands use the shell's own <code>$NAME</code>.</p>
+<h3 id="state">State <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#state">#</a></h3>
+<div class="pre"><span class="lang">json</span><pre><code>&quot;state&quot;: &quot;muted&quot;
+&quot;state&quot;: &quot;systemctl --user is-active syncthing&quot;
+&quot;state&quot;: { &quot;run&quot;: &quot;gh pr list --json number --jq length&quot;, &quot;show&quot;: true, &quot;interval&quot;: 60, &quot;cwd&quot;: &quot;~/src/app&quot; }
+&quot;state&quot;: { &quot;http&quot;: &quot;http://homeassistant.local:8123/api/states/light.desk&quot;,
+           &quot;headers&quot;: { &quot;Authorization&quot;: &quot;Bearer ${file:~/.config/glance/ha-token}&quot; },
+           &quot;field&quot;: &quot;state&quot;, &quot;on&quot;: &quot;^on$&quot; }
+</code></pre></div>
+<ul>
+<li>A string is a built-in probe (<code>muted</code>, <code>mic-muted</code>, <code>volume</code>, <code>playing</code>) or else a shell command.</li>
+<li>An object has one source: <code>run</code> (with <code>cwd</code>), <code>http</code> (a URL or an object like the action's, with <code>headers</code>) or <code>probe</code>.</li>
+<li><strong>Lit</strong>: without <code>on</code>, lit means the command exited 0 (or the reply was 2xx). With <code>on</code>, a case-insensitive regular expression, lit means the output (or the <code>field</code>) contains a match and the command succeeded.</li>
+<li><code>field</code>: a dotted path into JSON output (<code>state</code>, <code>attributes.brightness</code>, <code>items.0.name</code>); its value becomes the output.</li>
+<li><code>show: true</code> puts the first line of the output (or the field) on the key, large, with the label below it.</li>
+<li>A script can drive the whole key by printing a JSON object with any of <code>lit</code>, <code>value</code>, <code>label</code>, <code>icon</code>, <code>tone</code>: <code>{&quot;lit&quot;: true, &quot;value&quot;: &quot;PASS&quot;, &quot;tone&quot;: &quot;ok&quot;}</code>.</li>
+<li><code>interval</code> in seconds, default 10 (probes: 5); <code>timeout</code> default 5. State is polled only while the page is visible, and every key's state is read again right after any key is pressed (so a toggle shows its new state at once).</li>
+<li>The probes: <code>muted</code> (output muted; with <code>show</code>, the volume or <code>MUTED</code>), <code>mic-muted</code>, <code>volume</code> (lit unless muted, shows the level), <code>playing</code> (something plays on the Now playing page; costs nothing extra).</li>
+</ul>
+<h2 id="home-assistant">Home Assistant <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#home-assistant">#</a></h2>
+<p><img src="../../img/screens/deck-home.png" alt="A home on the deck" loading="lazy" decoding="async" width="640" height="480"> <img src="../../img/screens/deck-home-kinds.png" alt="Every other kind of entity" loading="lazy" decoding="async" width="640" height="480"></p>
+<p>A key for something in your home is one line: the entity's id.</p>
+<div class="pre"><span class="lang">json</span><pre><code>{
+  &quot;homeAssistant&quot;: { &quot;url&quot;: &quot;http://homeassistant.local:8123&quot;, &quot;token&quot;: &quot;${file:~/.config/glance/ha-token}&quot; },
+  &quot;pages&quot;: [
+    { &quot;name&quot;: &quot;Home&quot;, &quot;columns&quot;: 3, &quot;rows&quot;: 2, &quot;keys&quot;: [
+      { &quot;entity&quot;: &quot;light.desk_lamp&quot; },
+      { &quot;entity&quot;: &quot;light.ceiling&quot; },
+      { &quot;entity&quot;: &quot;scene.movie&quot; },
+      { &quot;entity&quot;: &quot;sensor.office_temperature&quot; },
+      { &quot;entity&quot;: &quot;media_player.living_room&quot; },
+      { &quot;entity&quot;: &quot;switch.printer_plug&quot; }
+    ] }
+  ]
+}
+</code></pre></div>
+<p>The key takes the entity's name from Home Assistant, an icon from its kind, and its state from Home Assistant every three seconds while the key is on screen. A tap does the obvious thing:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Entity</th>
+<th>The key shows</th>
+<th>A tap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>light</code>, <code>switch</code>, <code>fan</code>, <code>input_boolean</code> (and <code>siren</code>, <code>humidifier</code>, <code>automation</code>, <code>remote</code>)</td>
+<td>lit when on; a dimmed lamp's brightness, a fan's speed</td>
+<td>toggles it</td>
+</tr>
+<tr>
+<td><code>scene</code>, <code>script</code>, <code>button</code>, <code>input_button</code></td>
+<td>its name (a script is lit while it runs)</td>
+<td>turns it on, or presses it</td>
+</tr>
+<tr>
+<td><code>cover</code></td>
+<td><code>OPEN</code>, <code>CLOSED</code>, or how far open (<code>40%</code>); lit unless closed</td>
+<td>toggles it</td>
+</tr>
+<tr>
+<td><code>media_player</code></td>
+<td><code>PLAYING</code>, <code>PAUSED</code>, <code>IDLE</code>; lit while playing</td>
+<td>play or pause</td>
+</tr>
+<tr>
+<td><code>sensor</code></td>
+<td>the number, large, with its unit small beside it</td>
+<td>nothing (a tap asks again)</td>
+</tr>
+<tr>
+<td><code>binary_sensor</code></td>
+<td>a word for its kind: <code>OPEN</code>/<code>CLOSED</code> for a door, <code>MOTION</code>/<code>CLEAR</code>, <code>WET</code>/<code>DRY</code>, <code>ALERT</code>/<code>OK</code> for smoke and the like, else <code>ON</code>/<code>OFF</code>; lit when on, amber when on is bad news (a leak, smoke)</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td><code>climate</code></td>
+<td>the room's temperature, the target small (<code>SET 21.0</code>); lit while it heats or cools</td>
+<td>nothing in this version</td>
+</tr>
+<tr>
+<td><code>lock</code></td>
+<td><code>LOCKED</code>, <code>UNLOCKED</code>, <code>JAMMED</code>; lit when not locked</td>
+<td><strong>only on a hold</strong>: unlocks when locked, locks otherwise</td>
+</tr>
+<tr>
+<td><code>alarm_control_panel</code></td>
+<td><code>DISARMED</code>, <code>HOME</code>, <code>AWAY</code>, <code>TRIGGERED</code>; lit when armed</td>
+<td><strong>only on a hold</strong>: arms (away) when disarmed, disarms otherwise</td>
+</tr>
+<tr>
+<td><code>person</code>, <code>device_tracker</code></td>
+<td><code>HOME</code>, <code>AWAY</code>, or the zone</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>anything else</td>
+<td>its state as text</td>
+<td>nothing, unless the key names a <code>service</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Beside <code>entity</code> a key takes the usual <code>label</code>, <code>icon</code>, <code>tone</code>, <code>hold</code> and <code>confirm</code>, and two fields of its own:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>entity</code></td>
+<td>The entity id, as Home Assistant shows it: <code>light.desk_lamp</code>.</td>
+</tr>
+<tr>
+<td><code>label</code>, <code>icon</code></td>
+<td>Your own name and icon instead of the entity's.</td>
+</tr>
+<tr>
+<td><code>service</code></td>
+<td>What a tap calls instead of the default: <code>&quot;turn_on&quot;</code> (the entity's own kind) or <code>&quot;light.turn_on&quot;</code>. This is how a key gets a tap for a kind that has none: <code>{ &quot;entity&quot;: &quot;vacuum.robot&quot;, &quot;service&quot;: &quot;start&quot; }</code>.</td>
+</tr>
+<tr>
+<td><code>data</code></td>
+<td>Service data sent beside the entity id: <code>&quot;data&quot;: { &quot;brightness&quot;: 180 }</code>. A code for an alarm goes here as a file reference, <code>&quot;data&quot;: { &quot;code&quot;: &quot;${file:~/.config/glance/alarm-code}&quot; }</code>, never as the code itself.</td>
+</tr>
+<tr>
+<td><code>confirm</code></td>
+<td>A lock or an alarm acts only on a one-second hold (<code>&quot;confirm&quot;: &quot;hold&quot;</code>) unless the key says <code>true</code> (a sheet asks) or <code>false</code> (a tap acts). Other entities act on a tap unless the key says otherwise.</td>
+</tr>
+<tr>
+<td><code>hold</code></td>
+<td>A second action on a long press, any action: <code>&quot;hold&quot;: { &quot;deck&quot;: &quot;Lights&quot; }</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>An entity key has no <code>run</code>, <code>http</code> or <code>state</code> of its own.</p>
+<h3 id="setting-it-up">Setting it up <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#setting-it-up">#</a></h3>
+<div class="pre"><span class="lang">sh</span><pre><code>glancectl home connect http://homeassistant.local:8123
+glancectl home entities light
+glancectl home add light.desk_lamp scene.movie sensor.office_temperature
+</code></pre></div>
+<ul>
+<li><strong><code>connect</code></strong> asks for a long-lived access token (in Home Assistant: your profile, Security, Long-lived access tokens, Create token). You paste it and it is not shown. Glance asks the address whether the token is right (<code>GET /api/</code>), and only then writes the token to <code>~/.config/glance/ha-token</code>, readable by you alone (mode 0600), and the <code>homeAssistant</code> object to <code>deck.json</code>. The token is never an argument, is never printed, and is not in <code>deck.json</code>: that names the file. For a script, <code>--token-file FILE</code> or <code>--token-stdin</code>.</li>
+<li><strong><code>entities</code></strong> lists what the instance has, with the state and name of each; a word after it narrows the list to ids and names that contain it.</li>
+<li><strong><code>add</code></strong> writes one key per entity to the deck page <code>Home</code>, at the end (<code>--page NAME</code> for another page). An entity that already has a key gets no second one. It asks the instance whether each entity exists first; <code>--no-check</code> skips that.</li>
+<li><strong><code>glancectl home</code></strong> by itself says which instance the deck uses, whether its token is still accepted, and which entities have a key.</li>
+</ul>
+<p>If there was no <code>deck.json</code> yet, <code>connect</code> starts it from the built-in deck, so the keys the board had are still there. The board picks the file up within two seconds. The Home page is the last one: swipe up on the deck, or give a key <code>&quot;deck&quot;: &quot;Home&quot;</code>.</p>
+<p>The address is the one you open Home Assistant at, with its port. Glance does not look for the instance on your network.</p>
+<h3 id="the-first-press">The first press <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#the-first-press">#</a></h3>
+<p><img src="../../img/screens/deck-home-approve.png" alt="The board asks before a key's first use" loading="lazy" decoding="async" width="640" height="480"> <img src="../../img/screens/deck-home-trouble.png" alt="Keys in trouble" loading="lazy" decoding="async" width="640" height="480"></p>
+<p>A new entity key is marked <code>NEW</code>, and until you have tapped it once and allowed it on the board it sends nothing, not even the request for its state. The sheet shows the four things the permission is tied to: the address the token goes to, the file the token comes from, what a press calls, and which entity is read. Change any of them in the file and the key asks again. This is the same rule as for <code>http</code> keys, and for the same reason: whoever can write <code>deck.json</code> could otherwise point your token at another address, or send another file in its place.</p>
+<p>It does mean one tap and one Allow for every key you add.</p>
+<h3 id="when-something-is-wrong">When something is wrong <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#when-something-is-wrong">#</a></h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>On the key</th>
+<th>What it means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>dimmed, <code>OFFLINE</code> or <code>--</code></td>
+<td>Home Assistant says the entity is <code>unavailable</code>: it cannot reach the device.</td>
+</tr>
+<tr>
+<td>dimmed, <code>TOKEN?</code></td>
+<td>Home Assistant answered and refused the token (it was deleted, or the file is gone). Run <code>glancectl home connect</code> again.</td>
+</tr>
+<tr>
+<td>dimmed, <code>NO REPLY</code></td>
+<td>Home Assistant did not answer. The key keeps showing the last state it knew, dimmed, and asks again every three seconds.</td>
+</tr>
+<tr>
+<td>dimmed, <code>NO ENTITY</code></td>
+<td>Home Assistant has no entity of that id (it was renamed or removed).</td>
+</tr>
+<tr>
+<td>a red cross and a banner after a press</td>
+<td>The call failed; the banner says why (<code>Home Assistant refused the token</code>, <code>Home Assistant: HTTP 400</code>).</td>
+</tr>
+<tr>
+<td>a red broken key</td>
+<td>The key cannot be read: tap it, or the header, for the reason (no <code>homeAssistant</code> object, an id that is not one, a token written into the file).</td>
+</tr>
+</tbody>
+</table></div>
+<p>A token written into <code>deck.json</code> itself is refused: <code>&quot;token&quot;</code> has to be a <code>${file:…}</code> (or <code>${env:…}</code>) reference.</p>
+<h3 id="what-a-key-does-in-full">What a key does, in full <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#what-a-key-does-in-full">#</a></h3>
+<p>An entity key is two requests of Home Assistant's <a href="https://developers.home-assistant.io/docs/api/rest/">REST API</a>, both with <code>Authorization: Bearer &lt;token&gt;</code>:</p>
+<ul>
+<li>its state: <code>GET &lt;url&gt;/api/states/&lt;entity_id&gt;</code>, every three seconds while its deck page is on screen. Only the keys you can see ask, each for itself; the whole list of states is never fetched.</li>
+<li>its action: <code>POST &lt;url&gt;/api/services/&lt;domain&gt;/&lt;service&gt;</code> with <code>{&quot;entity_id&quot;: &quot;…&quot;}</code> and your <code>data</code>. A third of a second later the key asks for its state again and shows that, so a lamp's key ends in the lamp's new state. A lock or an alarm is asked for its state first and gets the opposite.</li>
+</ul>
+<p>Written out by hand with the deck's general <code>http</code> action and <code>http</code> state, the lamp above is this key, which still works and is what to reach for when a hub is not Home Assistant:</p>
+<div class="pre"><span class="lang">json</span><pre><code>{ &quot;label&quot;: &quot;Lamp&quot;, &quot;icon&quot;: &quot;lamp&quot;, &quot;iconLit&quot;: &quot;bulb&quot;, &quot;tone&quot;: &quot;warn&quot;,
+  &quot;http&quot;: &quot;http://homeassistant.local:8123/api/services/light/toggle&quot;,
+  &quot;headers&quot;: { &quot;Authorization&quot;: &quot;Bearer ${file:~/.config/glance/ha-token}&quot; },
+  &quot;body&quot;: { &quot;entity_id&quot;: &quot;light.desk_lamp&quot; },
+  &quot;state&quot;: { &quot;http&quot;: &quot;http://homeassistant.local:8123/api/states/light.desk_lamp&quot;,
+             &quot;headers&quot;: { &quot;Authorization&quot;: &quot;Bearer ${file:~/.config/glance/ha-token}&quot; },
+             &quot;field&quot;: &quot;state&quot;, &quot;on&quot;: &quot;^on$&quot;, &quot;interval&quot;: 5 },
+  &quot;hold&quot;: { &quot;open&quot;: &quot;http://homeassistant.local:8123&quot; } }
+</code></pre></div>
+<h3 id="good-to-know">Good to know <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#good-to-know">#</a></h3>
+<ul>
+<li>A device that takes longer than a third of a second to change shows its old state on the key for up to three seconds.</li>
+<li>The state words in the table are those of Home Assistant's documentation; an integration that reports something else is shown as it reports it.</li>
+<li><code>https://</code> instances with a certificate your computer does not trust (a self-signed one): the request is refused and the key says <code>NO REPLY</code>. A certificate your computer trusts, or <code>http://</code> on your own network, works.</li>
+<li>Alarms: many need a code to disarm, and some to arm. Without <code>data.code</code> such a call fails and the banner says so.</li>
+<li>The Mac app's deck editor keeps entity keys and the <code>homeAssistant</code> object through an edit, but it shows such a key's action as text and does not edit it.</li>
+<li>With the computer asleep the keys are dead: the engine that asks Home Assistant runs on your computer, not on the board.</li>
+</ul>
+<h2 id="trust">Trust <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#trust">#</a></h2>
+<p><img src="../../img/screens/deck-approve.png" alt="Approving a new key" loading="lazy" decoding="async" width="640" height="480"></p>
+<p>A deck file can run anything as you, and boards will later be reachable over the network. So:</p>
+<ul>
+<li><strong>Keys from the file that run code ask once, on the board.</strong> That means <code>run</code>, <code>http</code>, <code>entity</code>, <code>app</code>, <code>keys</code>, <code>text</code>, <code>open</code> of anything but an <code>http(s)</code> URL, a <code>steps</code> list containing one of those, and <code>run</code> or <code>http</code> state. The first tap shows a sheet with everything the key does (the command, directory, timeout, URL, headers, state command, hold action). Long commands page; Allow works only after the last page has been shown. Allow and Cancel swap sides so that the button under your finger is never Allow.</li>
+<li><strong>The approval is the whole key.</strong> Its label, action, hold action and state source together are its fingerprint. Change any of them (a different command, a new header) and the key asks again. Its icon, colour and position do not count.</li>
+<li>Approvals are stored in <code>~/.local/state/glance/deck-approved.json</code> (<code>$XDG_STATE_HOME</code>), outside the config folder and mode 0600, so a tool that may only write in the config folder (a sync client, an editor confined to it, a page Glance made, which cannot read the config folder at all) cannot approve its own keys by writing the approvals next to it. It is a list of plain fingerprints, not a signature: <strong>any program running as you</strong> (a shell, or a coding agent with one) can write both files, and then a new key runs on the first tap without asking. The approval protects you from a deck file you did not expect to change, not from code that already runs as you.</li>
+<li><strong>Unsafe files are locked.</strong> If <code>deck.json</code> is owned by another user or writable by others, or its folder is writable by others (without the sticky bit) or owned by another user, every code-running key shows LOCKED and does not run (media, page and deck keys still work). <code>chmod go-w ~/.config/glance/deck.json</code> fixes it.</li>
+<li>Keys marked NEW are waiting for approval; their state commands do not run until then.</li>
+<li><code>media</code>, <code>page</code>, <code>deck</code> and <code>launch</code> need no approval: they cannot run arbitrary code. <code>launch</code> asks every time by default, because it starts an agent that runs with your permissions.</li>
+<li>The built-in deck is trusted (it is part of Glance).</li>
+<li><code>&quot;confirm&quot;: true</code> adds a sheet every time (deploys); <code>&quot;confirm&quot;: &quot;hold&quot;</code> makes a key fire only on a long press (lock screen, sleep), so a brush of the screen does nothing.</li>
+</ul>
+<h2 id="recipes">Recipes <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#recipes">#</a></h2>
+<p>A desk lamp through Home Assistant: lit when it is on, toggled on tap, the Home Assistant page on a long press. The address and the token are in the <code>homeAssistant</code> object at the top of the file (<a href="#home-assistant">Home Assistant</a> has the rest, and the same key written out as requests).</p>
+<div class="pre"><span class="lang">json</span><pre><code>{ &quot;entity&quot;: &quot;light.desk_lamp&quot;, &quot;hold&quot;: { &quot;open&quot;: &quot;http://homeassistant.local:8123&quot; } }
+</code></pre></div>
+<p>A lamp that always comes on at a third of its brightness, and a robot vacuum, which has no tap of its own:</p>
+<div class="pre"><span class="lang">json</span><pre><code>{ &quot;entity&quot;: &quot;light.desk_lamp&quot;, &quot;service&quot;: &quot;turn_on&quot;, &quot;data&quot;: { &quot;brightness_pct&quot;: 33 } }
+{ &quot;entity&quot;: &quot;vacuum.robot&quot;, &quot;label&quot;: &quot;Clean&quot;, &quot;service&quot;: &quot;start&quot; }
+</code></pre></div>
+<p>A lamp on a smart plug with a local HTTP API (a Shelly here) needs no token. Note the <code>on</code>: without it the key would be lit whenever the plug answers.</p>
+<div class="pre"><span class="lang">json</span><pre><code>{ &quot;label&quot;: &quot;Lamp&quot;, &quot;icon&quot;: &quot;lamp&quot;, &quot;iconLit&quot;: &quot;bulb&quot;, &quot;tone&quot;: &quot;warn&quot;,
+  &quot;http&quot;: &quot;http://10.0.0.40/relay/0?turn=toggle&quot;,
+  &quot;state&quot;: { &quot;http&quot;: &quot;http://10.0.0.40/relay/0&quot;, &quot;field&quot;: &quot;ison&quot;, &quot;on&quot;: &quot;^true$&quot; } }
+</code></pre></div>
+<p>A lamp you switch with a command:</p>
+<div class="pre"><span class="lang">json</span><pre><code>{ &quot;label&quot;: &quot;Lamp&quot;, &quot;icon&quot;: &quot;lamp&quot;, &quot;iconLit&quot;: &quot;bulb&quot;, &quot;tone&quot;: &quot;warn&quot;,
+  &quot;run&quot;: &quot;~/bin/lamp toggle&quot;, &quot;state&quot;: { &quot;run&quot;: &quot;~/bin/lamp status&quot;, &quot;on&quot;: &quot;on&quot; } }
+</code></pre></div>
+<p>More:</p>
+<div class="pre"><span class="lang">json</span><pre><code>{ &quot;label&quot;: &quot;Tests&quot;, &quot;icon&quot;: &quot;test&quot;, &quot;run&quot;: &quot;swift test 2&gt;&amp;1 | tail -1&quot;, &quot;cwd&quot;: &quot;~/src/app&quot;, &quot;timeout&quot;: 900 },
+{ &quot;label&quot;: &quot;CI&quot;, &quot;icon&quot;: &quot;test&quot;, &quot;state&quot;: { &quot;run&quot;: &quot;gh run list -L1 --json conclusion --jq '.[0].conclusion'&quot;, &quot;cwd&quot;: &quot;~/src/app&quot;, &quot;on&quot;: &quot;^success$&quot;, &quot;show&quot;: true, &quot;interval&quot;: 120 } },
+{ &quot;label&quot;: &quot;PRs&quot;, &quot;icon&quot;: &quot;git&quot;, &quot;state&quot;: { &quot;run&quot;: &quot;gh pr list --json number --jq length&quot;, &quot;cwd&quot;: &quot;~/src/app&quot;, &quot;show&quot;: true, &quot;interval&quot;: 120 },
+  &quot;hold&quot;: { &quot;open&quot;: &quot;https://github.com/me/app/pulls&quot; } },
+{ &quot;label&quot;: &quot;Deploy&quot;, &quot;icon&quot;: &quot;deploy&quot;, &quot;tone&quot;: &quot;danger&quot;, &quot;run&quot;: &quot;./deploy.sh production&quot;, &quot;cwd&quot;: &quot;~/src/app&quot;, &quot;confirm&quot;: true, &quot;timeout&quot;: 600 },
+{ &quot;label&quot;: &quot;Fix CI&quot;, &quot;icon&quot;: &quot;agent&quot;, &quot;tone&quot;: &quot;accent2&quot;, &quot;launch&quot;: &quot;fix-ci&quot; },
+{ &quot;label&quot;: &quot;Standup&quot;, &quot;icon&quot;: &quot;calendar&quot;, &quot;steps&quot;: [{ &quot;media&quot;: &quot;pause&quot; }, { &quot;open&quot;: &quot;https://meet.example.com/standup&quot; }], &quot;delay&quot;: 1 },
+{ &quot;label&quot;: &quot;Camera&quot;, &quot;icon&quot;: &quot;camera&quot;, &quot;iconLit&quot;: &quot;camera-off&quot;, &quot;keys&quot;: &quot;ctrl+shift+o&quot; },
+{ &quot;label&quot;: &quot;Music&quot;, &quot;icon&quot;: &quot;music&quot;, &quot;page&quot;: &quot;playing&quot;, &quot;board&quot;: &quot;left&quot; },
+{ &quot;label&quot;: &quot;Syncthing&quot;, &quot;icon&quot;: &quot;link&quot;, &quot;run&quot;: &quot;systemctl --user restart syncthing&quot;,
+  &quot;state&quot;: &quot;systemctl --user is-active syncthing&quot; }
+</code></pre></div>
+<h2 id="icons">Icons <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#icons">#</a></h2>
+<p><code>play pause next previous volume mute mic mic-off camera camera-off music shuffle repeat record headphones lamp bulb power plug fan home browser git deploy code test bug keyboard monitor brightness timer folder coffee chat mail calendar</code> and the kit's <code>running idle needs-you done failed retrying shell edit read search web think task allow deny stop send launch back more cpu memory network disk clock usb bolt cost agent settings lock bell temperature battery link sparkle</code>, and for the home <code>blinds garage thermostat unlock shield door motion drop tv</code>. An unknown name is listed as a problem in the header (the key still works, without an icon). <code>glance-sim render kit-icons-deck</code> shows the deck icons.</p>
+<h2 id="built-in-deck">Built-in deck <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#built-in-deck">#</a></h2>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Page</th>
+<th>Keys</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Desk</td>
+<td>Prev, Play (lit while playing), Next, Playing (the page), Vol -, Vol +, Mute (shows the volume), Mic (lit when muted), Terminal, Browser, Agents (cockpit), Lock (hold; <code>loginctl lock-session</code> on Linux, ctrl+cmd+Q on macOS)</td>
+</tr>
+<tr>
+<td>System</td>
+<td>Load, Free /, Uptime, IP (live values), Clock, Focus, Vitals, Launch (pages), Files / Finder (your home), then Bright + and Bright - (<code>brightnessctl</code>) on Linux, Sleep (hold) and Shot (cmd+shift+4) on macOS, and Deck (opens the config folder)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Copied into <code>deck.json</code>, the System page's live values are code-running state and ask for approval once each.</p>
+<h2 id="platforms">Platforms <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#platforms">#</a></h2>
+<p>Everything that touches the host goes through <code>DeskPlatform</code> (<code>app/Sources/GlanceScreens/Desk/Host/</code>):</p>
+<ul>
+<li><strong>Linux</strong> (<code>LinuxDeskPlatform</code>): <code>xdg-open</code> (or <code>gio open</code>); desktop entries via <code>gtk-launch</code>; <code>xdg-terminal-exec</code>, <code>$TERMINAL</code> or a known terminal; <code>wtype</code> on Wayland or <code>xdotool</code> on X11 for keys and text; <code>wpctl</code> (PipeWire) or <code>pactl</code> (PulseAudio) for volume. A missing tool is reported on the key (<code>needs wtype</code>).</li>
+<li><strong>macOS</strong> (<code>MacDeskPlatform</code>): <code>open</code>, <code>open -a</code>; <code>osascript</code> with System Events for keys and text (text is passed as an argument, never spliced into the script), and AppleScript <code>set volume</code> for volume. Keys and text need the Accessibility permission for Glance; macOS asks the first time.</li>
+<li>Commands run through <code>HostProcess</code> (<code>posix_spawn</code>, own process group, output capped at 64 KB, the whole group killed on timeout; apps are started detached so they outlive Glance).</li>
+</ul>
+<h2 id="costs">Costs <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#costs">#</a></h2>
+<p>A full repaint of the deck is 42 KB (budget 45 KB); key presses, results and value changes repaint only the keys involved (under 10 KB), and a running key's sweep averages under 1 KB/s. A page of six Home Assistant keys is 32 KB. Twelve of them with seven lit, each with an icon, a value and a name, is 47 KB as RLE (<code>glance-sim cost deck-home-kinds</code>): 2 KB over the budget on boards with firmware before 0.4, and 14 KB on the others, which take DEFLATE.</p>
+
+<nav class="prevnext" aria-label="Next and previous"><a class="card pn prev" href="../screens/"><span class="lbl">Previous</span><b>Desk pages</b></a><a class="card pn next" href="../printer/"><span class="lbl">Next</span><b>Printer</b></a></nav>
+    </article>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="../../" style="margin-bottom:16px"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+      <p>Desk displays for your computer and your AI coding agents, on 2.4″ touch boards that cost a few euros.</p>
+      <p>This site sets no cookies and loads nothing from other sites: its fonts, scripts and 3D library are served from here.</p>
+    </div>
+    <div>
+      <span class="lbl">Project</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance">Source on GitHub</a></li>
+        <li><a href="../../guide/">Documentation</a></li>
+        <li><a href="https://github.com/unxsist/glance/releases">Changelog</a></li>
+        <li><a href="https://github.com/unxsist/glance/issues">Issues</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Get going</span>
+      <ul>
+        <li><a href="../../flash/">Flash a board</a></li>
+        <li><a href="../../#try">Try it without a board</a></li>
+        <li><a href="../../guide/mac-app/#install">Mac app</a></li>
+        <li><a href="../../cases/">Printable cases</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Licences</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance/blob/main/LICENSE">Code: MIT</a></li>
+        <li><a href="https://github.com/unxsist/glance/blob/main/hardware/LICENSE">Cases: CC BY-NC 4.0</a></li>
+        <li><a href="../../credits/">Fonts and libraries</a></li>
+      </ul>
+    </div>
+    <div class="fine">
+      <span>Backdrops and icons are painted for the project.</span>
+    </div>
+  </div>
+</footer>
+<script src="../../site/js/docs.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HUD kit · Glance</title>
+<meta name="description" content="HUD kit: Glance documentation.">
+<meta name="theme-color" content="#0a0d12">
+<link rel="icon" href="../../site/img/favicon.png">
+<link rel="apple-touch-icon" href="../../site/img/touch-icon.png">
+<link rel="preload" href="../../site/fonts/Orbitron.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../site/fonts/ChakraPetch-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../site/css/site.css">
+<link rel="stylesheet" href="../../site/css/docs.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="bg quiet" aria-hidden="true"><div class="drift"><i class="city"></i><i class="sky"></i></div><i class="grain"></i></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Glance, home"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+    <nav aria-label="Site">
+      <a href="../../">Home</a>
+      <a href="../../#cases">Live cases</a>
+      <a href="../../guide/" aria-current="true">Docs</a>
+      <a href="../../cases/">Cases</a>
+      <a href="../../flash/">Flasher</a>
+    </nav>
+    <div class="tools">
+      <a class="btn sm" href="../../flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
+      <a class="btn sm gh" href="https://github.com/unxsist/glance"><i class="ic s16 i-git"></i>GitHub</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="docs-main is-guide">
+  <div class="wrap doc-grid">
+    <aside class="doc-side">
+    <details class="side" open>
+      <summary><span class="lbl">Documents</span><span class="here">HUD kit</span></summary>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="../mac-app/">The Mac app</a></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="../wireless/">Boards on Wi-Fi</a></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="../t3/">T3 Code</a></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="./" aria-current="page">HUD kit</a><ol><li><a href="#functions">Functions</a></li><li><a href="#budget">Budget</a></li><li><a href="#art-pipeline">Art pipeline</a></li></ol></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
+    </details>
+    </aside>
+    <article class="prose">
+<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-sparkle"></i>Pages</p><h1>HUD kit</h1></header><p>Every Glance screen is built from <code>HUD</code> (in <code>app/Sources/GlanceCore/UI/</code>). The chrome is painted art: machined gunmetal frames with chamfered corners and inset light lines, glyph icons, and holographic agent portraits. All of it is greyscale and is re-coloured at draw time through a luminance ramp, so the three themes re-skin every frame, icon and face while keeping the painted shading.</p>
+<p>Use the kit and you inherit the look. Do not draw chrome yourself, and do not hard-code colours: pass a <code>HUD.Tone</code> and the theme does the rest.</p>
+<p><img src="../../img/kit-neon.png" alt="Kit pages, Neon" loading="lazy" decoding="async" width="1952" height="1472"></p>
+<details><summary>Amber and Matrix</summary>
+<p><img src="../../img/kit-amber.png" alt="Kit pages, Amber" loading="lazy" decoding="async" width="1952" height="1472">
+<img src="../../img/kit-matrix.png" alt="Kit pages, Matrix" loading="lazy" decoding="async" width="1952" height="1472"></p>
+</details>
+<p>Render these yourself: <code>glance-sim sheet --prefix kit --theme amber --scale 2 --out /tmp/kit.png</code>, or one page with <code>glance-sim render kit-rows --scale 3</code>. The gallery pages are <code>kit</code> (basics), <code>kit-rows</code>, <code>kit-sheet</code>, <code>kit-icons</code>, <code>kit-avatars</code>, <code>kit-brand</code> and <code>kit-cockpit</code> (an example page built only from the kit).</p>
+<h2 id="functions">Functions <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#functions">#</a></h2>
+<p>All take <code>(canvas, context, ...)</code>, draw inside the rect they are given and read colours from <code>context.theme</code>. Each falls back to code-drawn chrome when its image is missing.</p>
+<p>Screens and frames</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>What it draws</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>background</code></td>
+<td>Flat dark fill plus the painted backplate's corner brackets. Call first.</td>
+</tr>
+<tr>
+<td><code>header(title:trailing:)</code></td>
+<td>22 px title strip; returns the area below it.</td>
+</tr>
+<tr>
+<td><code>footer(hint:trailing:)</code></td>
+<td>16 px hint strip at the bottom; returns the area above it.</td>
+</tr>
+<tr>
+<td><code>panel(rect, title:tone:highlighted:)</code></td>
+<td>Content panel; <code>highlighted</code> lights it, highlighted with <code>.warn</code>/<code>.danger</code> adds hazard marks. Returns the content rect.</td>
+</tr>
+<tr>
+<td><code>sheet(rect, title:tone:dim:)</code></td>
+<td>Modal sheet over a dimmed screen. Returns the content rect.</td>
+</tr>
+<tr>
+<td><code>backplate(idle:tone:)</code></td>
+<td>Full-screen frame for boot and idle pages.</td>
+</tr>
+<tr>
+<td><code>frame(name, rect, tone:)</code></td>
+<td>Any 9-slice frame by image name; returns its content rect, or nil if the art is missing.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Controls and rows</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>What it draws</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>button(rect, label:tone:pressed:enabled:)</code></td>
+<td>Touch key, 44 px tall or more; <code>pressed</code> lights the face.</td>
+</tr>
+<tr>
+<td><code>tabs(rect, labels:selected:tone:)</code></td>
+<td>Segmented control; returns each segment's rect for hit-testing.</td>
+</tr>
+<tr>
+<td><code>row(rect, title:subtitle:leading:trailing:tone:highlighted:)</code></td>
+<td>List row (<code>HUD.rowHeight</code> = 44) with <code>.icon(name)</code> or <code>.avatar(id)</code> at the left and a value at the right.</td>
+</tr>
+<tr>
+<td><code>toast(rect, text:icon:tone:)</code></td>
+<td>Banner with an icon well, about 30 to 36 px tall.</td>
+</tr>
+<tr>
+<td><code>badge(at:text:tone:)</code></td>
+<td>Small lit tag; returns its width.</td>
+</tr>
+<tr>
+<td><code>dot(center:tone:pulsing:)</code></td>
+<td>Status light.</td>
+</tr>
+<tr>
+<td><code>attentionMarker(count:)</code></td>
+<td>The &quot;agents need you&quot; chip the deck draws on every page.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Data</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>What it draws</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bar(rect, value:tone:segments:)</code></td>
+<td>Segmented bar; 10 px or taller gets the painted recessed track.</td>
+</tr>
+<tr>
+<td><code>sparkline(rect, values:tone:maxValue:)</code></td>
+<td>Filled line chart, newest on the right.</td>
+</tr>
+<tr>
+<td><code>gauge(center:radius:value:tone:thickness:)</code></td>
+<td>270 degree ring with a painted tick bezel.</td>
+</tr>
+<tr>
+<td><code>stat(at:label:value:tone:)</code></td>
+<td>Small label over a value.</td>
+</tr>
+<tr>
+<td><code>readout(at:value:unit:label:tone:size:align:)</code></td>
+<td>Big numeral (<code>.small</code> 24, <code>.medium</code> 36, <code>.large</code> 56, <code>.huge</code> 80 px) with unit and caption. <code>.large</code>/<code>.huge</code> faces have digits and <code>:.%$-+/</code> only.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Art</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>What it draws</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>icon(name, at:/center:, size:tone:)</code></td>
+<td>Glyph icon, 24 or 16 px. Names in <code>HUD.iconNames</code>.</td>
+</tr>
+<tr>
+<td><code>avatar(id:, rect, tone:)</code></td>
+<td>Agent portrait in a round bezel; the same id always gets the same face (<code>avatarIndex(for:)</code>) and tone (<code>avatarTone(for:)</code>). Best at 48 or 96 px.</td>
+</tr>
+<tr>
+<td><code>wordmark(rect, tone:)</code>, <code>emblem(rect, tone:)</code></td>
+<td>GLANCE logo and the eye emblem, fitted into the rect.</td>
+</tr>
+<tr>
+<td><code>art(context, name)</code>, <code>slice(context, name)</code>, <code>ramp(tone, theme)</code></td>
+<td>Lower level: an image or nil, its 9-slice metadata, the ramp for a tone.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Icons: agent states <code>running idle needs-you done failed retrying</code>; tools <code>shell edit read search web think task</code>; actions <code>allow deny stop send launch back more</code>; system <code>cpu memory network disk clock usb bolt cost</code>; extras <code>agent settings lock bell temperature battery link sparkle</code>.</p>
+<p>Colourising, in <code>Graphics/Colorize.swift</code>: <code>Ramp</code> maps luminance to colour (<code>Ramp.neon(color, theme:)</code> for chrome and portraits, <code>Ramp.glyph(color, theme:)</code> for icons); <code>Bitmap.colorized(_:)</code>; <code>Canvas.draw(_:at:ramp:)</code>, <code>Canvas.draw(_:in:ramp:)</code> and <code>Canvas.drawNineSlice(_:in:insets:insetsX:ramp:)</code>. Derived bitmaps (re-coloured, scaled, 9-sliced) are cached in <code>ArtCache.shared</code>, so chrome drawn every frame costs one blit.</p>
+<h2 id="budget">Budget <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#budget">#</a></h2>
+<p>A full repaint goes over a ~90 KB/s link as RGB565 PackBits. Keep a screen under about 45 KB: <code>glance-sim cost [id]</code> prints the estimate. Flat dark areas cost almost nothing; painted art costs roughly 2 bytes per pixel. A 48 px avatar is about 3 KB, so a page with three rows of avatars, a gauge and two buttons lands near 42 KB. Prefer icons over avatars in dense lists, and redraw only what changed for live data.</p>
+<h2 id="art-pipeline">Art pipeline <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#art-pipeline">#</a></h2>
+<p>All non-text art is generated with GPT image through Codex <code>$imagegen</code>.</p>
+<ul>
+<li><code>art/jobs/_style.txt</code> is the style bible, sent with every job; <code>_frame_rules.txt</code> is added to 9-slice jobs. Prompts are <code>art/jobs/&lt;job&gt;.prompt</code> (items are lines like <code>3. name.png (1536x512): ...</code>), optional <code>&lt;job&gt;.refs</code> lists reference images copied into the job folder.</li>
+<li><code>art/tools/jobs.sh &lt;job&gt; ...</code> runs jobs, at most 4 at a time, into <code>art/inbox/&lt;job&gt;/</code> (git-ignored) and relaunches a job that stops early; prompts skip files that already exist.</li>
+<li><code>art/assets.json</code> picks which raw files are kept (<code>import</code>, copied to <code>art/src/</code>) and how each becomes runtime assets (<code>assets</code>: 9-slice frames with corner insets and content padding, trimmed images, icon sheets cut by grid, the bezel, the hero, the icns).</li>
+<li><code>uv run --with pillow python scripts/build-assets.py [--import] [filter ...]</code> writes <code>app/Assets/img/*.qoi</code> plus <code>img/art.json</code> (9-slice metadata), <code>app/Support/Glance.icns</code>, <code>app/Support/bezel.png</code> + <code>bezel.json</code> and <code>docs/img/hero.png</code>. Previews of every output land in <code>art/work/preview/</code> (git-ignored).</li>
+<li>Mockups that set the direction are in <code>art/mockups/</code> (B, machined holo-hardware, was chosen; C's portraits and corner brackets were folded in).</li>
+</ul>
+<p>To add an icon: add it to a sheet prompt (or a new sheet), run the job, add its name to the sheet's <code>names</code> in <code>art/assets.json</code> and to <code>HUD.iconNames</code>, rebuild, and look at <code>kit-icons</code> in all three themes.</p>
+
+<nav class="prevnext" aria-label="Next and previous"><a class="card pn prev" href="../widget-brief/"><span class="lbl">Previous</span><b>The widget brief</b></a><a class="card pn next" href="../protocol/"><span class="lbl">Next</span><b>Wire protocol</b></a></nav>
+    </article>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="../../" style="margin-bottom:16px"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+      <p>Desk displays for your computer and your AI coding agents, on 2.4″ touch boards that cost a few euros.</p>
+      <p>This site sets no cookies and loads nothing from other sites: its fonts, scripts and 3D library are served from here.</p>
+    </div>
+    <div>
+      <span class="lbl">Project</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance">Source on GitHub</a></li>
+        <li><a href="../../guide/">Documentation</a></li>
+        <li><a href="https://github.com/unxsist/glance/releases">Changelog</a></li>
+        <li><a href="https://github.com/unxsist/glance/issues">Issues</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Get going</span>
+      <ul>
+        <li><a href="../../flash/">Flash a board</a></li>
+        <li><a href="../../#try">Try it without a board</a></li>
+        <li><a href="../../guide/mac-app/#install">Mac app</a></li>
+        <li><a href="../../cases/">Printable cases</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Licences</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance/blob/main/LICENSE">Code: MIT</a></li>
+        <li><a href="https://github.com/unxsist/glance/blob/main/hardware/LICENSE">Cases: CC BY-NC 4.0</a></li>
+        <li><a href="../../credits/">Fonts and libraries</a></li>
+      </ul>
+    </div>
+    <div class="fine">
+      <span>Backdrops and icons are painted for the project.</span>
+    </div>
+  </div>
+</footer>
+<script src="../../site/js/docs.js" defer></script>
+</body>
+</html>

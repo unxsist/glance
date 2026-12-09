@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glance Console · Glance</title>
+<meta name="description" content="A low control-desk wedge for the key deck: the screen lies back at 28° like a section of a mixing desk, between two thick end cheeks, with four write-on fields under the four columns of keys. It holds">
+<meta name="theme-color" content="#0a0d12">
+<link rel="icon" href="../../site/img/favicon.png">
+<link rel="apple-touch-icon" href="../../site/img/touch-icon.png">
+<link rel="preload" href="../../site/fonts/Orbitron.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../site/fonts/ChakraPetch-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../site/css/site.css">
+<link rel="stylesheet" href="../../site/css/docs.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="bg quiet" aria-hidden="true"><div class="drift"><i class="city"></i><i class="sky"></i></div><i class="grain"></i></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Glance, home"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+    <nav aria-label="Site">
+      <a href="../../">Home</a>
+      <a href="../../#cases">Live cases</a>
+      <a href="../../guide/">Docs</a>
+      <a href="../../cases/" aria-current="true">Cases</a>
+      <a href="../../flash/">Flasher</a>
+    </nav>
+    <div class="tools">
+      <a class="btn sm" href="../../flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
+      <a class="btn sm gh" href="https://github.com/unxsist/glance"><i class="ic s16 i-git"></i>GitHub</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="docs-main is-case">
+  <section class="case-hero">
+    <div class="wrap">
+      <div class="copy">
+        <p class="eyebrow"><span class="mono">04</span> Printable case · CC BY-NC 4.0</p>
+        <h1>Console</h1>
+        <p class="role">A control-desk wedge for the key deck</p>
+        <div class="lead">A low control-desk wedge for the key deck: the screen lies back at 28° like a
+section of a mixing desk, between two thick end cheeks, with four write-on
+fields under the four columns of keys. It holds one board. Part of the
+<a href="../">case family</a>.</div>
+        <div class="ctas"><a class="btn pri" href="#downloads"><i class="ic s16 i-deploy"></i>Downloads</a><a class="btn" href="../../#cases"><i class="ic s16 i-play"></i>See it live</a><a class="lnk" href="../../cases/">All five cases</a></div>
+      </div>
+      <figure class="shot"><div class="frame"><img src="../../site/img/cases/console.webp" width="960" height="720" alt="Console: a low black wedge between two wooden cheeks, with write-on fields under the keys."><i class="sweep"></i></div></figure>
+    </div>
+  </section>
+  <div class="wrap doc-grid">
+    <aside class="doc-side">
+    <details class="side" open>
+      <summary><span class="lbl">Documents</span><span class="here">Console</span></summary>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../../guide/">All documents</a></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../">All cases</a></li><li><a href="../pod/">Pod and dock</a></li><li><a href="../link/">Link</a></li><li><a href="../terminal/">Terminal</a></li><li><a href="./" aria-current="page">Console</a><ol><li><a href="#parts">Parts</a></li><li><a href="#colours">Colours</a></li><li><a href="#printing-bambu-studio-or-orcaslicer">Printing (Bambu Studio or OrcaSlicer)</a></li><li><a href="#putting-it-together">Putting it together</a></li><li><a href="#changing-it">Changing it</a></li><li><a href="#licence">Licence</a></li><li><a href="#downloads">Downloads</a></li></ol></li><li><a href="../radio/">Radio</a></li></ul></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../../guide/runtime/">Runtime</a></li><li><a href="../../guide/web-studio/">Web studio</a></li><li><a href="../../guide/mac-app/">The Mac app</a></li><li><a href="../../guide/serial/">Serial and flashing</a></li><li><a href="../../guide/wireless/">Boards on Wi-Fi</a></li><li><a href="../../guide/wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../../guide/cockpit/">Agent cockpit</a></li><li><a href="../../guide/agents/">Agents</a></li><li><a href="../../guide/opencode/">OpenCode</a></li><li><a href="../../guide/t3/">T3 Code</a></li><li><a href="../../guide/agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../../guide/screens/">Desk pages</a></li><li><a href="../../guide/deck/">Deck</a></li><li><a href="../../guide/printer/">Printer</a></li><li><a href="../../guide/overhead/">Overhead</a></li><li><a href="../../guide/widgets/">Widgets</a></li><li><a href="../../guide/make/">Make a page</a></li><li><a href="../../guide/widget-brief/">The widget brief</a></li><li><a href="../../guide/hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../../guide/protocol/">Wire protocol</a></li></ul></li></ul></nav>
+    </details>
+    </aside>
+    <article class="prose">
+<p>It comes in two sizes, one for each board Glance runs on:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Board</th>
+<th>Print files</th>
+<th>Pictures</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2.4&quot; ESP32-2432S024</td>
+<td><a href="./#downloads"><code>print/</code></a></td>
+<td><a href="https://github.com/unxsist/glance/tree/main/hardware/cases/console/img"><code>img/</code></a></td>
+</tr>
+<tr>
+<td>2.8&quot; ESP32-2432S028 (micro-USB, or USB-C and micro-USB)</td>
+<td><a href="./#downloads-28"><code>print/2.8in/</code></a></td>
+<td><a href="https://github.com/unxsist/glance/tree/main/hardware/cases/console/img/2.8in"><code>img/2.8in/</code></a></td>
+</tr>
+</tbody>
+</table></div>
+<p><img src="../../site/img/hw/console/hero.webp" alt="The 2.4&quot; console" loading="lazy" decoding="async" width="1400" height="962"></p>
+<div class="gallery" style="--n:2"><figure><img src="../../site/img/hw/console/front.webp" alt="Front" loading="lazy" decoding="async" width="1400" height="962"></figure><figure><img src="../../site/img/hw/console/side.webp" alt="Side" loading="lazy" decoding="async" width="1400" height="962"></figure><figure><img src="../../site/img/hw/console/back.webp" alt="Back" loading="lazy" decoding="async" width="1400" height="962"></figure><figure><img src="../../site/img/hw/console/exploded.webp" alt="Exploded" loading="lazy" decoding="async" width="1400" height="962"></figure></div>
+<p><img src="../../site/img/hw/console/2.8in/hero.webp" alt="The 2.8&quot; console" loading="lazy" decoding="async" width="1400" height="962"></p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th></th>
+<th>2.4&quot;</th>
+<th>2.8&quot;</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Width, cheeks included</td>
+<td>123 mm</td>
+<td>137 mm</td>
+</tr>
+<tr>
+<td>Depth</td>
+<td>75 mm</td>
+<td>88 mm</td>
+</tr>
+<tr>
+<td>Height at the back</td>
+<td>44 mm</td>
+<td>52 mm</td>
+</tr>
+</tbody>
+</table></div>
+<p>On the 2.8&quot; board the RGB LED is on the back, so the 2.8&quot; console has a light
+pipe through the board's cover instead of the light bar through the panel,
+and the LED glows under the wedge, on the desk.</p>
+<h2 id="parts">Parts <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#parts">#</a></h2>
+<p>The same files in both folders, already turned the way they print.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Files</th>
+<th>Colours</th>
+<th>Size on the bed, 2.4&quot; (mm)</th>
+<th>Size on the bed, 2.8&quot; (mm)</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fit test</td>
+<td><code>fit-test.black.stl</code></td>
+<td>any one</td>
+<td>80 × 49 × 10</td>
+<td>92 × 56 × 9</td>
+<td>The seat only, with this case's front. Print this first.</td>
+</tr>
+<tr>
+<td>Body</td>
+<td><code>console-body.{black,white,amber}.stl</code></td>
+<td>3</td>
+<td>107 × 71 × 42</td>
+<td>119 × 85 × 50</td>
+<td>Panel down. The colours are only in the first 0.6 mm.</td>
+</tr>
+<tr>
+<td>Light bar (2.4&quot;) or light pipe (2.8&quot;)</td>
+<td><code>console-lightbar.clear.stl</code></td>
+<td>clear</td>
+<td>5 × 16 × 6</td>
+<td>8 × 8 × 5</td>
+<td>Solid. The 2.4&quot; bar has its own length: not interchangeable with other cases' bars.</td>
+</tr>
+<tr>
+<td>Cover</td>
+<td><code>console-cover.black.stl</code></td>
+<td>1</td>
+<td>76 × 45 × 6</td>
+<td>88 × 52 × 7</td>
+<td>Holds the board. Outside down.</td>
+</tr>
+<tr>
+<td>Cheeks</td>
+<td><code>console-cheek-left.wood.stl</code>, <code>console-cheek-right.wood.stl</code></td>
+<td>1</td>
+<td>46 × 75 × 10 each</td>
+<td>53 × 89 × 11 each</td>
+<td>Outside down. Wood-filled PLA, or any colour.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Roughly 90 g of filament at 15 % infill (2.8&quot;: about 125 g).</p>
+<p>Each part also comes as <code>&lt;part&gt;.step</code> (every colour as its own solid) and as
+a plain <code>&lt;part&gt;.3mf</code> (one object per colour).</p>
+<h2 id="colours">Colours <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#colours">#</a></h2>
+<p>A black panel, white write-on fields, lettering and level marks, the last two
+level marks in amber, and cheeks in wood-filled PLA. The white fields take a
+pencil or a paint marker: write what your four columns of keys do. Walnut or
+any brown works for the cheeks if you have no wood filament; black makes it a
+plain rack unit.</p>
+<h2 id="printing-bambu-studio-or-orcaslicer">Printing (Bambu Studio or OrcaSlicer) <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#printing-bambu-studio-or-orcaslicer">#</a></h2>
+<ul>
+<li>Import the three <code>console-body.*.stl</code> together, answer <em>Yes</em> to &quot;load these
+files as a single object with multiple parts&quot;, and give each part its
+filament. The colours change in the first three layers only.</li>
+<li>0.4 mm nozzle, 0.2 mm layers, 3 walls, 15 % infill. No part needs support:
+the body is open underneath and prints panel down, its front and back walls
+lean at most 28° from upright, and the rails have 45° flanks.</li>
+<li>Wood-filled filament wants a 0.6 mm nozzle on many printers, or at least a
+hardened 0.4; the cheeks are simple enough for either.</li>
+<li>The body prints panel down, so the plate decides the look of the panel:
+textured PEI gives a matte desk surface.</li>
+<li>Light bar or pipe: 100 % infill.</li>
+</ul>
+<h2 id="putting-it-together">Putting it together <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#putting-it-together">#</a></h2>
+<ol>
+<li>Take the microSD card out of the board if there is one.</li>
+<li><strong>2.4&quot;:</strong> push the light bar into its slot from the inside of the body.
+<strong>2.8&quot;:</strong> push the light pipe through the round hole in the cover from the
+inside, until its flange lies flat on the cover.</li>
+<li>Lay the body panel down and lower the board onto the four pins, screen
+down, the USB socket(s) towards the side with the opening.</li>
+<li>The cover tilts in: hook its two fixed tabs into the windows on the USB
+side, then swing the other side down until the three latches click.</li>
+<li>Cable, one of two ways:
+<ul>
+<li>a <strong>straight plug</strong> through the opening in the left cheek, after the
+cheeks are on (on the 2.8&quot; board into either socket);</li>
+<li>an <strong>angled plug</strong> inside (there are 11.5 mm beside the board's edge, in
+both sizes; plug it in before step 3), with the cable leaving through the
+notch under the back wall.</li>
+</ul>
+</li>
+<li>Push each cheek onto its side of the body from below: two rails on the
+cheek slide into two sockets in the body until they stop. The rails run at
+right angles to the panel, not straight up, so the cheek moves up and
+forwards. The console stands on its cheeks; the body hangs 0.6 mm above
+the desk between them, so its weight keeps it down on the rails. A drop of
+glue fixes a cheek for good.</li>
+</ol>
+<p>To open it, pull the cheeks off the way they went on and release the cover's
+latches from underneath with a small screwdriver. BOOT and RST are reachable
+from underneath with a paper clip, through the opening at the cover's bottom
+edge, without taking anything apart.</p>
+<p>For a smooth desk, put stick-on rubber feet under the cheeks.</p>
+<h2 id="changing-it">Changing it <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#changing-it">#</a></h2>
+<p><a href="https://github.com/unxsist/glance/blob/main/hardware/cases/console/console.py"><code>console.py</code></a> has the tilt, and the sizes of the wedge and the
+cheeks for each board (<code>SIZES</code>), at the top; the write-on fields and the level
+marks are in <code>graphics()</code>. The boards and everything that touches them are in
+<a href="https://github.com/unxsist/glance/blob/main/hardware/cases/common/glance_case.py"><code>../common/glance_case.py</code></a>.</p>
+<div class="pre"><span class="lang">sh</span><pre><code>uv run --with build123d==0.14.0 python hardware/cases/build.py console
+uv run --with build123d==0.14.0 --with trimesh --with rtree python hardware/cases/build.py console --check
+</code></pre></div>
+<p>Add <code>--board 2432s024</code> or <code>--board 2432s028</code> to build one size only. The
+sockets for the cheeks' rails are 0.2 mm larger than the rails on every side
+(the <code>rail(...)</code> cuts in <code>console.py</code>); wood filament may want a little more.</p>
+<h2 id="licence">Licence <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#licence">#</a></h2>
+<p><a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>: share and
+remix freely with credit, do not sell the files or prints. The originals to
+remix from are here: the script, the <code>.step</code> and the <code>.stl</code> files. See
+<a href="https://github.com/unxsist/glance/blob/main/hardware/LICENSE">../../LICENSE</a>.</p>
+
+<section class="downloads" aria-labelledby="downloads">
+  <h2 id="downloads">Downloads</h2>
+  <p>Every part, already turned the way it prints: one STL per colour, the part as a plain 3MF (one object per colour), and as STEP (every colour its own solid) to remix from. The files come straight from the repository.</p>
+  
+  <h3 id="downloads-24">For the 2.4" ESP32-2432S024</h3>
+  <ul class="parts"><li><div class="nm"><b>Fit test</b><span class="mono dim">fit-test</span></div><div class="fl"><span class="k">STL</span><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/fit-test.black.stl" title="fit-test.black.stl, 178 kB"><i class="sw" data-c="black"></i>black</a></div><div class="fl"><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/fit-test.3mf" title="fit-test.3mf, 35 kB">3MF</a><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/fit-test.step" title="fit-test.step, 235 kB">STEP</a></div></li><li><div class="nm"><b>Body</b><span class="mono dim">console-body</span></div><div class="fl"><span class="k">STL</span><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/console-body.amber.stl" title="console-body.amber.stl, 1 kB"><i class="sw" data-c="amber"></i>amber</a><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/console-body.black.stl" title="console-body.black.stl, 294 kB"><i class="sw" data-c="black"></i>black</a><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/console-body.white.stl" title="console-body.white.stl, 73 kB"><i class="sw" data-c="white"></i>white</a></div><div class="fl"><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/console-body.3mf" title="console-body.3mf, 72 kB">3MF</a><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/console-body.step" title="console-body.step, 1.7 MB">STEP</a></div></li><li><div class="nm"><b>Light bar (2.4&quot;) or light pipe (2.8&quot;)</b><span class="mono dim">console-lightbar</span></div><div class="fl"><span class="k">STL</span><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/console-lightbar.clear.stl" title="console-lightbar.clear.stl, 27 kB"><i class="sw" data-c="clear"></i>clear</a></div><div class="fl"><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/console-lightbar.3mf" title="console-lightbar.3mf, 7 kB">3MF</a><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/console-lightbar.step" title="console-lightbar.step, 49 kB">STEP</a></div></li><li><div class="nm"><b>Cover</b><span class="mono dim">console-cover</span></div><div class="fl"><span class="k">STL</span><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/console-cover.black.stl" title="console-cover.black.stl, 78 kB"><i class="sw" data-c="black"></i>black</a></div><div class="fl"><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/console-cover.3mf" title="console-cover.3mf, 17 kB">3MF</a><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/console-cover.step" title="console-cover.step, 549 kB">STEP</a></div></li><li><div class="nm"><b>Cheeks</b><span class="mono dim">console-cheek-left</span></div><div class="fl"><span class="k">STL</span><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/console-cheek-left.wood.stl" title="console-cheek-left.wood.stl, 29 kB"><i class="sw" data-c="wood"></i>wood</a></div><div class="fl"><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/console-cheek-left.3mf" title="console-cheek-left.3mf, 8 kB">3MF</a><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/console-cheek-left.step" title="console-cheek-left.step, 116 kB">STEP</a></div></li><li><div class="nm"><b>Cheeks</b><span class="mono dim">console-cheek-right</span></div><div class="fl"><span class="k">STL</span><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/console-cheek-right.wood.stl" title="console-cheek-right.wood.stl, 15 kB"><i class="sw" data-c="wood"></i>wood</a></div><div class="fl"><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/console-cheek-right.3mf" title="console-cheek-right.3mf, 5 kB">3MF</a><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/console-cheek-right.step" title="console-cheek-right.step, 84 kB">STEP</a></div></li></ul>
+  <p class="more-dl"><a class="btn sm" href="https://github.com/unxsist/glance/tree/main/hardware/cases/console/print"><i class="ic s16 i-git"></i>These files on GitHub</a></p>
+  <h3 id="downloads-28">For the 2.8" ESP32-2432S028</h3>
+  <ul class="parts"><li><div class="nm"><b>Fit test</b><span class="mono dim">fit-test</span></div><div class="fl"><span class="k">STL</span><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/2.8in/fit-test.black.stl" title="fit-test.black.stl, 152 kB"><i class="sw" data-c="black"></i>black</a></div><div class="fl"><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/2.8in/fit-test.3mf" title="fit-test.3mf, 30 kB">3MF</a><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/2.8in/fit-test.step" title="fit-test.step, 209 kB">STEP</a></div></li><li><div class="nm"><b>Body</b><span class="mono dim">console-body</span></div><div class="fl"><span class="k">STL</span><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/2.8in/console-body.amber.stl" title="console-body.amber.stl, 1 kB"><i class="sw" data-c="amber"></i>amber</a><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/2.8in/console-body.black.stl" title="console-body.black.stl, 266 kB"><i class="sw" data-c="black"></i>black</a><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/2.8in/console-body.white.stl" title="console-body.white.stl, 73 kB"><i class="sw" data-c="white"></i>white</a></div><div class="fl"><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/2.8in/console-body.3mf" title="console-body.3mf, 66 kB">3MF</a><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/2.8in/console-body.step" title="console-body.step, 1.7 MB">STEP</a></div></li><li><div class="nm"><b>Light bar (2.4&quot;) or light pipe (2.8&quot;)</b><span class="mono dim">console-lightbar</span></div><div class="fl"><span class="k">STL</span><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/2.8in/console-lightbar.clear.stl" title="console-lightbar.clear.stl, 35 kB"><i class="sw" data-c="clear"></i>clear</a></div><div class="fl"><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/2.8in/console-lightbar.3mf" title="console-lightbar.3mf, 9 kB">3MF</a><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/2.8in/console-lightbar.step" title="console-lightbar.step, 13 kB">STEP</a></div></li><li><div class="nm"><b>Cover</b><span class="mono dim">console-cover</span></div><div class="fl"><span class="k">STL</span><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/2.8in/console-cover.black.stl" title="console-cover.black.stl, 90 kB"><i class="sw" data-c="black"></i>black</a></div><div class="fl"><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/2.8in/console-cover.3mf" title="console-cover.3mf, 18 kB">3MF</a><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/2.8in/console-cover.step" title="console-cover.step, 533 kB">STEP</a></div></li><li><div class="nm"><b>Cheeks</b><span class="mono dim">console-cheek-left</span></div><div class="fl"><span class="k">STL</span><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/2.8in/console-cheek-left.wood.stl" title="console-cheek-left.wood.stl, 29 kB"><i class="sw" data-c="wood"></i>wood</a></div><div class="fl"><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/2.8in/console-cheek-left.3mf" title="console-cheek-left.3mf, 8 kB">3MF</a><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/2.8in/console-cheek-left.step" title="console-cheek-left.step, 116 kB">STEP</a></div></li><li><div class="nm"><b>Cheeks</b><span class="mono dim">console-cheek-right</span></div><div class="fl"><span class="k">STL</span><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/2.8in/console-cheek-right.wood.stl" title="console-cheek-right.wood.stl, 15 kB"><i class="sw" data-c="wood"></i>wood</a></div><div class="fl"><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/2.8in/console-cheek-right.3mf" title="console-cheek-right.3mf, 5 kB">3MF</a><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/console/print/2.8in/console-cheek-right.step" title="console-cheek-right.step, 84 kB">STEP</a></div></li></ul>
+  <p class="more-dl"><a class="btn sm" href="https://github.com/unxsist/glance/tree/main/hardware/cases/console/print/2.8in"><i class="ic s16 i-git"></i>These files on GitHub</a></p>
+  <p class="more-dl"><a class="btn sm" href="https://github.com/unxsist/glance/blob/main/hardware/cases/console/console.py"><i class="ic s16 i-code"></i>The case's script</a>
+  <span class="dim">CC BY-NC 4.0: share and remix with credit, do not sell the files or prints.</span></p>
+</section>
+<nav class="prevnext" aria-label="Next and previous"><a class="card pn prev" href="../terminal/"><span class="lbl">Previous</span><b>Terminal</b></a><a class="card pn next" href="../radio/"><span class="lbl">Next</span><b>Radio</b></a></nav>
+    </article>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="../../" style="margin-bottom:16px"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+      <p>Desk displays for your computer and your AI coding agents, on 2.4″ touch boards that cost a few euros.</p>
+      <p>This site sets no cookies and loads nothing from other sites: its fonts, scripts and 3D library are served from here.</p>
+    </div>
+    <div>
+      <span class="lbl">Project</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance">Source on GitHub</a></li>
+        <li><a href="../../guide/">Documentation</a></li>
+        <li><a href="https://github.com/unxsist/glance/releases">Changelog</a></li>
+        <li><a href="https://github.com/unxsist/glance/issues">Issues</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Get going</span>
+      <ul>
+        <li><a href="../../flash/">Flash a board</a></li>
+        <li><a href="../../#try">Try it without a board</a></li>
+        <li><a href="../../guide/mac-app/#install">Mac app</a></li>
+        <li><a href="../../cases/">Printable cases</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Licences</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance/blob/main/LICENSE">Code: MIT</a></li>
+        <li><a href="https://github.com/unxsist/glance/blob/main/hardware/LICENSE">Cases: CC BY-NC 4.0</a></li>
+        <li><a href="../../credits/">Fonts and libraries</a></li>
+      </ul>
+    </div>
+    <div class="fine">
+      <span>Backdrops and icons are painted for the project.</span>
+    </div>
+  </div>
+</footer>
+<script src="../../site/js/docs.js" defer></script>
+</body>
+</html>

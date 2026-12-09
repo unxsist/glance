@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Serial ports and flashing · Glance</title>
+<meta name="description" content="Serial ports and flashing: Glance documentation.">
+<meta name="theme-color" content="#0a0d12">
+<link rel="icon" href="../../site/img/favicon.png">
+<link rel="apple-touch-icon" href="../../site/img/touch-icon.png">
+<link rel="preload" href="../../site/fonts/Orbitron.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../site/fonts/ChakraPetch-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../site/css/site.css">
+<link rel="stylesheet" href="../../site/css/docs.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="bg quiet" aria-hidden="true"><div class="drift"><i class="city"></i><i class="sky"></i></div><i class="grain"></i></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Glance, home"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+    <nav aria-label="Site">
+      <a href="../../">Home</a>
+      <a href="../../#cases">Live cases</a>
+      <a href="../../guide/" aria-current="true">Docs</a>
+      <a href="../../cases/">Cases</a>
+      <a href="../../flash/">Flasher</a>
+    </nav>
+    <div class="tools">
+      <a class="btn sm" href="../../flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
+      <a class="btn sm gh" href="https://github.com/unxsist/glance"><i class="ic s16 i-git"></i>GitHub</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="docs-main is-guide">
+  <div class="wrap doc-grid">
+    <aside class="doc-side">
+    <details class="side" open>
+      <summary><span class="lbl">Documents</span><span class="here">Serial and flashing</span></summary>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="../mac-app/">The Mac app</a></li><li><a href="./" aria-current="page">Serial and flashing</a><ol><li><a href="#the-boards">The boards</a></li><li><a href="#the-link">The link</a></li><li><a href="#serialport">SerialPort</a></li><li><a href="#auto-reset">Auto-reset</a></li><li><a href="#discovery-and-hot-plug">Discovery and hot-plug</a></li><li><a href="#flasher">Flasher</a></li><li><a href="#notes-from-the-boards">Notes from the boards</a></li><li><a href="#trying-it-on-a-real-board">Trying it on a real board</a></li></ol></li><li><a href="../wireless/">Boards on Wi-Fi</a></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="../t3/">T3 Code</a></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
+    </details>
+    </aside>
+    <article class="prose">
+<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-monitor"></i>Running Glance</p><h1>Serial ports and flashing</h1></header><p><code>GlanceSerial</code> is how the Mac app reaches the boards: it opens and configures
+USB serial ports, finds boards and notices them coming and going, and flashes
+the ESP32 without esptool. Code: <code>app/Sources/GlanceSerial/</code>. Tests:
+<code>app/Tests/GlanceSerialTests/</code>.</p>
+<h2 id="the-boards">The boards <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#the-boards">#</a></h2>
+<p>Glance runs on two ESP32 boards with a 320x240 panel. Each has its own
+firmware image (PlatformIO envs <code>esp32-2432s024</code> and <code>esp32-2432s028</code>, both
+from the same source; <code>scripts/build-firmware.sh</code> builds both):</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th></th>
+<th>ESP32-2432S024 (2.4&quot;)</th>
+<th>ESP32-2432S028 (2.8&quot;)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Panel (HSPI)</td>
+<td>SCK 14, MOSI 13, MISO 12, CS 15, DC 2; ILI9341 or ST7789</td>
+<td>the same</td>
+</tr>
+<tr>
+<td>Backlight</td>
+<td>GPIO 27</td>
+<td>GPIO 21</td>
+</tr>
+<tr>
+<td>Touch</td>
+<td>XPT2046 on the panel's bus (CS 33), or CST820 on I2C (SDA 33, SCL 32, INT 21)</td>
+<td>XPT2046 on its own pins through VSPI: CLK 25, MOSI 32, MISO 39, CS 33, IRQ 36</td>
+</tr>
+<tr>
+<td>RGB LED, light sensor</td>
+<td>4 / 16 / 17, active low; LDR on 34</td>
+<td>the same</td>
+</tr>
+<tr>
+<td>USB</td>
+<td>USB-C, CH340</td>
+<td>micro-USB (and USB-C on a later revision), CH340C</td>
+</tr>
+</tbody>
+</table></div>
+<p>The two cannot share an image: GPIO 21 drives the 2.8&quot;'s backlight but is the
+CST820's interrupt output on a capacitive 2.4&quot;, and GPIO 27 is the 2.4&quot;'s
+backlight but a free connector pin on the 2.8&quot;. Both use the same module and
+the same panel bus, and both come with either panel controller, so nothing
+tells them apart without driving a pin of the other board's touch
+controller. The 2.4&quot; image sends the <code>INFO</code> it always has; the 2.8&quot; image
+adds its board to it (<a href="../protocol/#device-to-host">Wire protocol</a>), which is how the
+Mac app and <code>glanced flash</code> pick the image for a board that runs Glance.</p>
+<p>The 2.8&quot; pins come from the vendor's schematic (ESP32-2432S028 V0.1) and
+agree with the ESP32-Cheap-Yellow-Display community repository, LovyanGFX's
+autodetect entries for the board and rzeldent's PlatformIO board
+definitions. On the 2.8&quot; the ILI9341 batch runs with LovyanGFX's rotation
+turned half a turn (as in LovyanGFX's own entry for it), so both batches show
+the same picture and share one touch mapping. Colours are BGR without
+inversion on both, as LovyanGFX's entries for the board set them. A batch
+that shows a negative picture is put right on the board itself, with the
+BOOT step on the splash, or with <code>CONFIG</code> key 3; red and blue swapped is key 4
+(<a href="../protocol/#7-config-keys">Wire protocol</a>).</p>
+<h2 id="the-link">The link <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#the-link">#</a></h2>
+<ul>
+<li>USB (USB-C on the 2.4&quot;, micro-USB on the 2.8&quot;) to a WCH <strong>CH340</strong> bridge (USB <code>1a86:7523</code>). macOS names it
+<code>/dev/cu.usbserial-&lt;location&gt;</code> with Apple's driver, <code>/dev/cu.wchusbserial&lt;location&gt;</code>
+with WCH's; Linux names it <code>/dev/ttyUSB&lt;n&gt;</code>.</li>
+<li><strong>921600 baud, 8N1, no flow control</strong> for the Glance protocol
+(<a href="../protocol/">Wire protocol</a>), optionally faster after the handshake (see
+&quot;A faster line&quot;), and 460800, 230400 or 115200 on a port that cannot do
+921600 (<a href="../protocol/#91-base-rate">Wire protocol, 9.1</a>); 115200 for the ROM
+bootloader until the flasher switches up.</li>
+</ul>
+<h2 id="serialport"><code>SerialPort</code> <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#serialport">#</a></h2>
+<p><code>SerialPort(path:options:)</code> is the <code>ByteTransport</code> the board protocol uses.</p>
+<ul>
+<li>Opens with <code>O_RDWR | O_NOCTTY | O_NONBLOCK</code>: never becomes the controlling
+terminal, never waits for carrier. <code>TIOCEXCL</code> then refuses any second open,
+so esptool or a terminal cannot grab a port the app is using (and vice
+versa: close the app's connection before flashing with something else).</li>
+<li>Raw mode: <code>cfmakeraw</code>, <code>CS8</code>, no parity, one stop bit, <code>CLOCAL | CREAD</code>, no
+RTS/CTS or XON/XOFF, and <strong><code>HUPCL</code> cleared</strong> so closing does not drop DTR/RTS
+(see below).</li>
+<li>One I/O thread per port polls the descriptor and a wake-up pipe. <code>write</code>
+appends to a queue and returns; the thread writes as much as the driver takes
+and handles short writes and <code>EAGAIN</code>. <code>close()</code> gives queued bytes up to
+0.5 s to drain.</li>
+<li>Received bytes go to <code>onReceive</code> in order on the port's <code>callbackQueue</code>.
+Bytes that arrive before <code>onReceive</code> is set are kept and delivered once it is.</li>
+<li>Unplugging shows up as <code>read</code> returning 0 or failing with <code>ENXIO</code>/<code>EIO</code>
+(or <code>POLLHUP</code> with nothing to read). The port then closes itself and calls
+<code>onClose(SerialPortError.disconnected)</code>. A <code>close()</code> from our side ends with
+<code>onClose(nil)</code>. <code>onClose</code> fires exactly once, even if set late.</li>
+<li>The port stays open until <code>close()</code> or an unplug; dropping the last
+reference does not close it (the I/O thread holds one).</li>
+</ul>
+<h3 id="baud-rates">Baud rates <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#baud-rates">#</a></h3>
+<p>Any rate, standard or not (115200, 921600, 2000000, 250000 all work):</p>
+<ul>
+<li><strong>macOS:</strong> <code>tcsetattr</code> with a placeholder speed, then the <code>IOSSIOSPEED</code>
+ioctl with the real one. Any later <code>tcsetattr</code> would reset the speed, so
+nothing calls it afterwards. Also sets <code>IOSSDATALAT</code> to 1 ms so the driver
+hands over received bytes promptly instead of batching them.</li>
+<li><strong>Linux:</strong> <code>termios2</code> with <code>BOTHER</code> (<code>TCGETS2</code>/<code>TCSETS2</code>) for every rate, so
+nothing depends on which <code>Bxxx</code> constants or which glibc <code>speed_t</code> encoding
+the system has.</li>
+</ul>
+<p><code>setBaudRate</code> can be called on an open port (the flasher does). <code>driverBaudRate()</code>
+reads back what the driver reports.</p>
+<h3 id="a-faster-line">A faster line <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#a-faster-line">#</a></h3>
+<p>Firmware 0.2 can run the Glance protocol at 1.5 or 2 Mbaud after the
+handshake (protocol.md, section 9). Since 0.3.3 the host <strong>tries it by
+default</strong>: 2 Mbaud first, then 1.5, and back to the base rate when the line
+does not carry it (a second or two, once per port: a rate that never carried
+anything on a port is not tried there again while the program runs). It
+matters most on a Mac whose driver cannot do 921600 and sits at 460800.</p>
+<ul>
+<li><strong>glanced / the app:</strong> <code>&quot;link&quot;: { &quot;fasterLine&quot;: false }</code> in the config
+(runtime.md) turns it off. The log shows <code>asking the board for 2000000 baud</code>, then <code>line now at 2000000 baud</code> or why it fell back, and
+the app's board details show a &quot;Line&quot; row (rate, fallbacks, KB sent as
+JPEG; <code>LinkStatistics.lineRate</code> and friends for other tools).</li>
+<li><strong>On its own:</strong> <code>glance-proto monitor PORT --fast</code> (prints the line rate in
+its <code>STATS</code> lines).</li>
+<li><strong>A board on another machine:</strong> <code>firmware/tools/bridge.py</code> follows the rate
+by watching the traffic (it switches after passing on an accepted
+<code>SPEED_REPLY</code>, and back to 921600 after <code>BYE</code> or 3 s without a valid packet
+from the board). Update the copy on that machine, with <code>glanceproto.py</code> next
+to it.</li>
+</ul>
+<p>What happens when the line does not carry the rate, all automatic:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Failure</th>
+<th>Host</th>
+<th>Board</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Board refuses the rate</td>
+<td>tries 1.5 Mbaud next</td>
+<td>stays at 921600</td>
+</tr>
+<tr>
+<td>No <code>SPEED_REPLY</code> within 0.5 s</td>
+<td>strike, handshake again at 921600</td>
+<td>if it switched: back after 1.5 s</td>
+</tr>
+<tr>
+<td>No <code>INFO</code> at the new rate within 1 s</td>
+<td>strike, back to 921600, handshake</td>
+<td>no valid packet within 1.5 s: back to 921600</td>
+</tr>
+<tr>
+<td>Line fails later (unplug, noise)</td>
+<td>resync; after 1.5 s at the fast rate without an answer: strike, back to 921600</td>
+<td>2.5 s without a valid packet: back to 921600</td>
+</tr>
+<tr>
+<td>Host closes (<code>BYE</code>), board resets</td>
+<td>next connection starts at 921600</td>
+<td>back to 921600 at once</td>
+</tr>
+</tbody>
+</table></div>
+<p>After two strikes the session stays at 921600 until the board reconnects. In
+every case the next handshake repaints the screen, so nothing is left
+half-drawn. <code>SpeedTests</code> (GlanceProtocolTests) runs each row against the
+virtual board, whose transport garbles bytes whenever the two ends disagree
+on the rate, and <code>scripts/test-protocol.sh</code> checks the firmware's timers. To
+switch it off again, remove the key or set it to <code>false</code>.</p>
+<h3 id="a-faster-panel-clock-an-experiment">A faster panel clock (an experiment) <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#a-faster-panel-clock-an-experiment">#</a></h3>
+<p>Pushing pixels to the panel is the largest thing a board does with a frame:
+0.415 us a pixel at the default SPI clock of 40 MHz, 32 ms for a full
+screen (protocol.md, section 10). The ESP32 can clock the bus at 80 MHz
+(the bus divides 80 MHz by a whole number, so there is nothing between 40
+and 80). Whether a panel and its wiring take that is not something a
+datasheet settles: these panels are routinely run faster than the write
+cycle their sheets guarantee, and how far depends on the panel, the board's
+traces and the temperature. Only trying shows.
+<strong>The default stays 40.</strong> To try 80 on a board with firmware 0.5:</p>
+<div class="pre"><pre><code>glancectl panel-clock 80<span class="c">              # --board NAME for one of several</span>
+glancectl panel-clock default<span class="c">         # back to 40</span>
+</code></pre></div>
+<p>or <code>POST /v1/boards/&lt;board&gt;/panel-clock</code> with <code>{&quot;mhz&quot;: 80}</code> (<code>null</code> for the
+default), or <code>glance-proto send PORT config 6 80</code> (<code>config 6 -1</code>) without
+the app. The board applies it to the next thing it draws, answers with a
+<code>LOG</code> line (<code>config 6=80 saved</code>), and <strong>keeps it across restarts</strong>; the
+host repaints the screen.</p>
+<p>A clock that is too fast shows as wrong pixels, not as a dead board:
+sparkles or coloured specks, colours that are off in whole rectangles,
+rectangles drawn a few pixels or a whole row out of place, or a picture
+that is right when the board is cold and breaks up after a few minutes.
+The idle screen, drawn by the board itself, goes wrong in the same way.
+Nothing on the link depends on the panel (the panel is write-only for the
+board once it is running), so the way back always works, also with an
+unreadable picture: <code>glancectl panel-clock default</code>. If it holds, compare
+the <code>panel N us</code> figure of the firmware's <code>deflate:</code> and <code>slide:</code> log lines
+before and after: at 80 MHz it should be about half.</p>
+<h2 id="auto-reset">Auto-reset <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#auto-reset">#</a></h2>
+<p>Both boards, like most ESP32 dev boards, wire the bridge's DTR and RTS
+to the chip's EN (reset) and GPIO0 (boot mode) through two cross-coupled
+transistors. &quot;Asserted&quot; below means the bridge drives the pin low, which is
+what <code>true</code> means in <code>ModemLines</code>.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>DTR</th>
+<th>RTS</th>
+<th>EN</th>
+<th>GPIO0</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>released</td>
+<td>released</td>
+<td>high</td>
+<td>high</td>
+<td>runs</td>
+</tr>
+<tr>
+<td>asserted</td>
+<td>asserted</td>
+<td>high</td>
+<td>high</td>
+<td>runs</td>
+</tr>
+<tr>
+<td>released</td>
+<td>asserted</td>
+<td><strong>low</strong></td>
+<td>high</td>
+<td>held in reset</td>
+</tr>
+<tr>
+<td>asserted</td>
+<td>released</td>
+<td>high</td>
+<td><strong>low</strong></td>
+<td>boot pin pulled low</td>
+</tr>
+</tbody>
+</table></div>
+<p>The chip only resets while RTS alone is asserted, and only boots the ROM
+loader if GPIO0 is low at the moment EN rises.</p>
+<p><strong>Opening without a reset.</strong> POSIX has no way to open a tty without the driver
+touching the modem lines: on open, Linux and macOS assert DTR and RTS together.
+With the circuit above, both asserted is harmless, so a driver that sets both
+in one USB request (the Linux <code>ch341</code> driver does) does not reset the board.
+Right after opening, <code>SerialPort</code> sets both lines to released in a single
+<code>TIOCMSET</code> (<code>Options.modemLinesAfterOpen = .idle</code>; <code>nil</code> leaves them alone),
+and <code>HUPCL</code> is cleared so closing leaves them as they are. What remains out of
+our hands is whether Apple's CH34x driver changes DTR and RTS in one request on
+open; if it does not, the board may see a brief reset pulse. The EN line's RC
+filter usually swallows such a glitch. <code>HardwareTests.testOpeningDoesNotReset</code>
+checks exactly this on a real board. The protocol layer must tolerate a reset
+on open regardless (<a href="../protocol/">Wire protocol</a>, section 1).</p>
+<p><strong>Deliberate resets</strong> are <code>ResetSequence</code>s. Each step writes both lines in one
+ioctl, so no step passes through an unintended combination (esptool's
+&quot;UnixTight&quot; reset):</p>
+<ul>
+<li><code>ResetSequence.runFirmware</code> (esptool <code>--after hard-reset</code>): RTS alone for
+100 ms (EN low, GPIO0 high), then both released. The firmware restarts.
+<code>SerialPort.resetToFirmware()</code>.</li>
+<li><code>ResetSequence.bootloader()</code> (esptool <code>--before default-reset</code>): released,
+both asserted, RTS alone (in reset) for 100 ms, DTR alone (EN rises with
+GPIO0 low) for 50 ms, released. The chip starts the ROM serial bootloader.
+<code>bootloaderSlow</code> holds GPIO0 for 550 ms for boards with a slow EN capacitor;
+the flasher alternates the two, as esptool does.
+<code>SerialPort.resetToBootloader()</code>.</li>
+</ul>
+<p>A port without modem lines (pseudo-terminals, some network bridges) throws
+<code>SerialPortError.modemControl</code> with <code>ENOTTY</code>/<code>EINVAL</code>;
+<code>isModemControlUnsupported</code> tells callers to fall back to &quot;hold BOOT, press
+EN&quot;.</p>
+<h2 id="discovery-and-hot-plug">Discovery and hot-plug <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#discovery-and-hot-plug">#</a></h2>
+<p><code>SerialDiscovery.list()</code> returns <code>SerialDevice</code>s, likely boards first. Each has
+the node path, a <code>USBIdentity</code> (vendor and product id, serial number,
+manufacturer, product, location) when the port is USB, the <code>SerialBridge</code>
+family, and a <code>BoardLikelihood</code>:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Bridge</th>
+<th>USB ids</th>
+<th>Likelihood</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CH340/CH341</td>
+<td><code>1a86:7523</code>, <code>7522</code>, <code>5523</code> (any other <code>1a86</code> too)</td>
+<td><code>glanceBoard</code></td>
+</tr>
+<tr>
+<td>CH9102/CH343/CH342</td>
+<td><code>1a86:55d2</code>-<code>55d5</code>, <code>55d8</code></td>
+<td><code>esp32Board</code></td>
+</tr>
+<tr>
+<td>CP210x</td>
+<td><code>10c4:ea60</code>, <code>ea61</code>, <code>ea63</code>, <code>ea70</code>, <code>ea71</code></td>
+<td><code>esp32Board</code></td>
+</tr>
+<tr>
+<td>Espressif USB-Serial/JTAG</td>
+<td><code>303a:1001</code></td>
+<td><code>esp32Board</code></td>
+</tr>
+<tr>
+<td>Espressif native USB (TinyUSB)</td>
+<td><code>303a:*</code></td>
+<td><code>esp32Board</code></td>
+</tr>
+<tr>
+<td>FTDI</td>
+<td><code>0403:6001</code>, <code>6010</code>, <code>6011</code>, <code>6014</code>, <code>6015</code></td>
+<td><code>possible</code></td>
+</tr>
+<tr>
+<td>PL2303</td>
+<td><code>067b:2303</code>, <code>23a3</code>, <code>23c3</code>, <code>23d3</code></td>
+<td><code>possible</code></td>
+</tr>
+<tr>
+<td>anything else USB</td>
+<td></td>
+<td><code>unlikely</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Without USB details only the node name is left; <code>wchusbserial*</code>,
+<code>SLAB_USBtoUART*</code>, <code>usbserial-*</code> and the like then rate <code>possible</code> at most.
+<code>stableKey</code> identifies a board across replugs: the USB serial number if there
+is one, else the USB location (CH340s have no serial number, so two identical
+boards are told apart by which socket they are in).</p>
+<ul>
+<li><strong>macOS:</strong> IOKit. Matches <code>IOSerialBSDClient</code> services, takes
+<code>IOCalloutDevice</code> (the <code>/dev/cu.*</code> node; <code>tty.*</code> nodes wait for carrier and
+are skipped), and searches parent entries for <code>idVendor</code>, <code>idProduct</code>,
+<code>USB Serial Number</code>, <code>USB Vendor Name</code>, <code>USB Product Name</code> and <code>locationID</code>.</li>
+<li><strong>Linux:</strong> <code>/sys/class/tty/*/device</code>, resolved and walked up to the first
+directory with <code>idVendor</code>. Only USB ttys are listed. The location is the
+sysfs bus path (<code>1-3.4</code>). The roots are parameters, which is how the tests
+run it against a fixture tree.</li>
+</ul>
+<p><code>PortWatcher</code> rescans once a second and reports <code>PortChanges</code> (added,
+removed) on its queue; the initial scan reports everything present as added.
+On macOS it also subscribes to IOKit publish/terminate notifications for serial
+services and rescans 0.2 s after each, so a plugged-in board shows up at once;
+the timer stays as a safety net.</p>
+<h2 id="flasher">Flasher <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#flasher">#</a></h2>
+<p><code>ESP32Flasher</code> speaks Espressif's ROM serial bootloader protocol directly, so
+the app can flash a board without esptool or Python. Sources: Espressif's
+&quot;Serial Protocol&quot; page and esptool 5.7.0's <code>loader.py</code>, <code>cmds.py</code>,
+<code>targets/esp32.py</code> and <code>esp_pylib/serial_reset.py</code>.</p>
+<div class="pre"><span class="lang">swift</span><pre><code>let chip = try ESP32Flasher.flash(
+    portPath: &quot;/dev/cu.usbserial-1420&quot;,
+    regions: [.init(offset: 0x1000, data: bootloader),
+              .init(offset: 0x8000, data: partitions),
+              .init(offset: 0x10000, data: app)],
+    progress: { p in /* p.stage, p.fraction */ },
+    log: { line in print(line) })
+</code></pre></div>
+<p>Blocking; run it off the main thread. Close the app's own connection to the
+board first (the port is exclusive). For finer control create
+<code>ESP32Flasher(link:options:)</code> on an open <code>SerialPort</code> and call <code>connect()</code>,
+<code>write(_:)</code>, <code>resetAfter()</code>, and <code>cancel()</code> from another thread.</p>
+<p>What it does, in esptool's terms (<code>--chip esp32 --no-stub write-flash</code>):</p>
+<ol>
+<li>Sets 115200 baud, resets into the bootloader (DTR/RTS, alternating the
+50 ms and 550 ms variants), and sends SYNC (<code>07 07 12 20</code> + 32 × <code>55</code>) up to
+5 times per reset, 7 resets. The ROM answers a SYNC eight times; the extras
+are drained. Text the ROM prints at boot is kept: <code>boot:0x13</code> without
+&quot;waiting for download&quot; means GPIO0 was not low, and the error says so.</li>
+<li>Reads <code>0x40001000</code> and requires the ESP32 magic <code>0x00F01D83</code>. Reads eFuse
+words 1, 2, 3, 5 and <code>APB_CTL_DATE</code> for the MAC and a description such as
+<code>ESP32-D0WD-V3 (revision v3.1)</code>.</li>
+<li>Optional baud change (<code>transferBaudRate</code>, default 921600). The ESP32 ROM
+sets its UART divider from a crystal frequency it estimated against its
+drifting 8 MHz clock, so the rate sent is scaled by that error (reads
+<code>RTC_CNTL</code> calibration <code>0x3FF5F06C</code> and eFuse word 4; esptool
+<code>ESP32ROM.change_baud</code>). Second word 0 (ROM form). Host switches after the
+reply, waits 50 ms, discards input. Then it reads the chip magic again at
+the new rate (three tries, 0.3 s each). No answer means this bridge, driver
+or cable cannot carry the rate: the flasher resets into the bootloader and
+takes the next rate down (<code>fallbackBaudRates</code>: 460800, 230400, then the
+connect rate). A transfer that fails later at a fast rate (timeout, ROM
+error, wrong MD5) is started again one rate lower in the same way. Without
+a reset line (BOOT held by hand) a lost chip cannot be fetched back, and
+the error says to enter the bootloader again and use a lower speed.</li>
+<li><code>SPI_ATTACH</code> (pins from eFuse, 0 on a WROOM-32, plus the ROM-only legacy
+word) and <code>SPI_SET_PARAMS</code> (4 MB, 64 KB block, 4 KB sector, 256 B page,
+mask <code>0xFFFF</code>).</li>
+<li>Per region (4 KB aligned, non-overlapping, inside the flash, padded to 4
+bytes with <code>FF</code>):
+<ul>
+<li>uncompressed: <code>FLASH_BEGIN(size, blocks, 0x400, offset)</code> (the ROM erases
+now; timeout 40 s/MB), then <code>FLASH_DATA</code> 1 KB blocks, last one padded
+with <code>FF</code>, each <code>size, seq, 0, 0, data</code> with checksum <code>0xEF ^ data…</code>;</li>
+<li>compressed (<code>options.compress</code>): the image deflated by the built-in
+zlib-format compressor (<code>Deflate</code>, no dependency), <code>FLASH_DEFL_BEGIN</code>
+with the uncompressed size rounded up to 1 KB, then <code>FLASH_DEFL_DATA</code> 1 KB
+blocks; each block's timeout follows from how much flash it inflates to.</li>
+<li>Each block is retried up to 3 times on a timeout, a ROM error or a garbled
+reply.</li>
+<li>No <code>FLASH_END</code>/<code>FLASH_DEFL_END</code>: on the ROM that exits the loader (esptool
+skips it too).</li>
+<li><code>SPI_FLASH_MD5(offset, size)</code>; the ROM answers with 32 hex characters,
+compared against the local MD5.</li>
+</ul>
+</li>
+<li><code>ResetSequence.runFirmware</code> (<code>after = .hardReset</code>).</li>
+</ol>
+<p>Progress (<code>FlashProgress</code>) reports a stage (<code>connecting</code>, <code>changingBaud</code>,
+<code>erasing</code>, <code>writing</code>, <code>verifying</code>, <code>resetting</code>, <code>done</code>), uncompressed bytes
+written over all regions, and <code>fraction</code>; it updates once per 1 KB packet.
+Errors are <code>FlashError</code> with plain messages (<code>noSync</code> with a boot-mode hint,
+<code>wrongChip</code>, <code>timeout(command:)</code>, <code>rom(ESPROMError)</code>, <code>md5Mismatch</code>,
+<code>disconnected</code>, <code>cancelled</code>, …).</p>
+<p><strong>Compression is off by default.</strong> esptool only compresses by default when its
+stub runs; on the bare ROM path it is opt-in (<code>--compress</code>). The Glance
+flasher follows that; turning it on roughly halves transfer time for typical
+firmware.</p>
+<p><strong>No stub.</strong> esptool normally uploads a small &quot;stub&quot; program into RAM first,
+which is faster and erases as it goes. Glance does not, to avoid shipping that
+binary. Expect ROM-speed flashing: the ROM erases the whole region before it
+acknowledges <code>FLASH_BEGIN</code> (seconds for a large app; the timeout allows 40 s
+per MB, as esptool does), and uncompressed data cannot go faster than the
+link's ~90 KB/s.</p>
+<h3 id="the-simulated-bootloader">The simulated bootloader <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#the-simulated-bootloader">#</a></h3>
+<p><code>Tests/GlanceSerialTests/Support/SimulatedROM.swift</code> plays the ROM on the
+master side of a pseudo-terminal while the flasher drives a real <code>SerialPort</code>
+on the slave. It is stricter than a chip: it rejects commands before SYNC,
+flash commands before <code>SPI_ATTACH</code>, the stub's 20-byte BEGIN or 4-byte
+<code>SPI_ATTACH</code>, wrong block sizes, unpadded blocks, out-of-order sequence
+numbers, bad checksums, a <code>DEFL_BEGIN</code> size not rounded to 1 KB, a compressed
+stream a strict inflater refuses, MD5 requests in mid-download, <code>FLASH_END</code>;
+flash is modelled as NOR (erase to <code>FF</code>, programming only clears bits). It
+injects faults on request: a byte lost from a data packet (with or without an
+error reply), a corrupted checksum, a board that goes silent, a wrong MD5,
+ignored SYNCs.</p>
+<p><strong>Cross-checked against esptool.</strong> When esptool is installed
+(<code>uv tool install esptool</code>), <code>EsptoolCrossCheckTests</code> runs
+<code>esptool --chip esp32 --no-stub --before no-reset write-flash</code> against the
+simulator, then the Glance flasher against a fresh one:</p>
+<ul>
+<li>the image esptool sends arrives intact and esptool trips no simulator check;</li>
+<li>uncompressed: the SYNC, <code>SPI_ATTACH</code>, <code>SPI_SET_PARAMS</code>, <code>FLASH_BEGIN</code>, every
+<code>FLASH_DATA</code> and <code>SPI_FLASH_MD5</code> frame from Glance is <strong>byte-identical</strong> to
+esptool's (including SLIP escapes);</li>
+<li>compressed: the same <code>FLASH_DEFL_BEGIN</code> erase size, block size and offset,
+identical <code>CHANGE_BAUDRATE</code> (this check is what found the ESP32 baud-scaling
+quirk above), the same MD5 request, and the built-in compressor's stream is
+accepted by zlib (and comes out slightly smaller than <code>zlib.compress(…, 9)</code>
+on the test data).</li>
+</ul>
+<p>esptool additionally sends <code>GET_SECURITY_INFO</code> (to detect the chip; the ESP32
+ROM rejects it) and SPI register writes (to read the flash id). Glance needs
+neither.</p>
+<p>This proves the flasher agrees with esptool's bytes and with the simulator's
+reading of the protocol.</p>
+<h2 id="notes-from-the-boards">Notes from the boards <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#notes-from-the-boards">#</a></h2>
+<h3 id="first-flash-attempt-from-a-mac-2026-12-08">First flash attempt from a Mac (2026-12-08) <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#first-flash-attempt-from-a-mac-2026-12-08">#</a></h3>
+<p>The Mac app's Flash tab on <code>/dev/cu.usbserial-2110</code> (the CH340 under Apple's
+own driver): reset into the bootloader, sync, chip and MAC read all worked at
+115200. After the switch to 921600 the board never answered (<code>SPI_ATTACH</code>
+timed out); nothing was written. The same board carried 921600 on Windows, so
+the rate itself is within the CH340's reach. From
+0.3.1 the flasher checks each rate and steps down by itself (step 3 above),
+and its log shows which rate held.</p>
+<p>With the 0.3.1 flasher the same Mac wrote and verified the image at 460800
+(&quot;No answer at 921600 baud … to use 460800&quot;, 948 KB in 31 s). The flashed
+firmware (0.3.0) then never answered the app: the display link only spoke
+921600. So on this Mac 921600 does not work at all through Apple's CH340
+driver, while 115200 and 460800 do. One explanation that fits is a driver that derives the CH340 divisor the way old Linux drivers
+did, which lands 7% off at 921600 and close at 460800. Firmware and host
+0.3.2 therefore look for a base rate that works
+(<a href="../protocol/#91-base-rate">Wire protocol, 9.1</a>).</p>
+<h3 id="first-run-on-a-real-board-2026-12-08">First run on a real board (2026-12-08) <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#first-run-on-a-real-board-2026-12-08">#</a></h3>
+<p>An ESP32-2432S024<strong>R</strong> (resistive), plugged into a Windows PC and driven from
+the Linux dev box through <code>firmware/tools/bridge.py</code>:</p>
+<ul>
+<li><strong>Link:</strong> handshake, frames, ACK pacing and touch reports work at 921600 baud
+through the CH340. 546 frames of the animated cockpit at 10 fps, 0 CRC
+errors, 0 timeouts.</li>
+<li><strong>Panel:</strong> this batch answers RDDID with <code>81 81 B3</code>: an ST7789-family chip,
+BGR, no inversion. Firmware 0.1.0 only knew <code>85 85 52</code> and drove it as an
+ILI9341, which showed a mirrored portrait picture with red and blue swapped
+(the ILI9341's power command C0h is the ST7789's LCMCTRL). Fixed in 0.1.1:
+every panel with a real RDDID is an ST7789.</li>
+<li><strong>Touch:</strong> the XPT2046 is detected and its default mapping puts taps on the
+right corners.</li>
+<li><strong>Download mode from Windows does not work by reset lines.</strong> Windows sets
+DTR and RTS with separate driver calls about 1 to 2 ms apart; EN on this
+board rises faster than that, so the chip samples GPIO0 high and boots
+normally (<code>boot:0x13</code>). Linux and macOS switch both lines in one call.
+Firmware 0.1.1 adds a way that needs no timing: <code>REBOOT</code> with mode 1 does a
+full chip reset, and a host that holds GPIO0 low with DTR lands in download
+mode. <code>firmware/tools/flash-windows.py</code> does that, and falls back to
+waiting for someone to hold BOOT on older firmware.</li>
+</ul>
+<h3 id="bring-up-tools">Bring-up tools <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#bring-up-tools">#</a></h3>
+<p><code>firmware/tools/</code> holds small Python scripts (pyserial, esptool) for a board
+on a machine that cannot run the Swift tools:</p>
+<ul>
+<li>
+<p><code>probe.py [PORT] [SECONDS] [--reset] [--hello] [--send config:KEY:VALUE] [--send reboot]</code>
+prints the boot text, <code>LOG</code> and <code>INFO</code> packets.</p>
+</li>
+<li>
+<p><code>flash-windows.py</code> is esptool with the reset described above; same arguments
+as esptool.</p>
+</li>
+<li>
+<p><code>bridge.py [PORT] [BAUD]</code> pipes the port to stdin/stdout so an engine
+elsewhere can drive the board:</p>
+<div class="pre"><span class="lang">sh</span><pre><code>socat PTY,link=/tmp/ttyGlance,raw,echo=0 EXEC:'ssh winbox python -u bridge.py COM3 921600'
+glanced run --board /tmp/ttyGlance
+</code></pre></div>
+</li>
+</ul>
+<h2 id="trying-it-on-a-real-board">Trying it on a real board <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#trying-it-on-a-real-board">#</a></h2>
+<p>On a Mac with a board plugged in (no other program holding the port):</p>
+<div class="pre"><span class="lang">sh</span><pre><code>cd app
+<span class="c"># Which port? Lists every port with bridge, ids and likelihood.</span>
+GLANCE_SERIAL_PORT=/dev/cu.usbserial-1420 swift test --filter HardwareTests/testDiscoveryFindsTheBoard
+<span class="c"># Does opening the port reset the board? (Expect no &quot;rst:0x&quot; banner.)</span>
+GLANCE_SERIAL_PORT=/dev/cu.usbserial-1420 swift test --filter HardwareTests/testOpeningDoesNotReset
+<span class="c"># Enter the bootloader, read chip and MAC, switch to 921600, reset back. Writes nothing.</span>
+GLANCE_SERIAL_PORT=/dev/cu.usbserial-1420 GLANCE_TRACE=1 swift test --filter HardwareTests/testConnectReadsChipAndResetsBack
+<span class="c"># Flash (destructive). Offsets in hex, as esptool takes them.</span>
+GLANCE_SERIAL_PORT=/dev/cu.usbserial-1420 \
+GLANCE_FLASH=0x1000=bootloader.bin,0x8000=partitions.bin,0x10000=firmware.bin \
+  swift test --filter HardwareTests/testFlash
+<span class="c"># The same with compression.</span>
+GLANCE_FLASH_COMPRESS=1 GLANCE_SERIAL_PORT=… GLANCE_FLASH=… swift test --filter HardwareTests/testFlash
+</code></pre></div>
+<p>Compare with esptool on the same board (<code>pip install esptool</code> or
+<code>uv tool install esptool</code>):</p>
+<div class="pre"><span class="lang">sh</span><pre><code>esptool --chip esp32 --port /dev/cu.usbserial-1420 --no-stub read-mac<span class="c">          # same MAC?</span>
+esptool --chip esp32 --port /dev/cu.usbserial-1420 --no-stub --trace read-mac<span class="c">   # reset + sync on the wire</span>
+esptool --chip esp32 --port /dev/cu.usbserial-1420 read-flash 0x10000 0x1000 back.bin<span class="c">   # what landed</span>
+</code></pre></div>
+<p>First things to check, in order: the reset into the bootloader works (else
+try the slow variant, or BOOT+EN by hand with <code>before = .noReset</code>); the
+baud switch to 921600 holds (the log says which rate was used);
+uncompressed flashing verifies; compressed flashing verifies; the firmware
+starts after the hard reset; opening the port for the Glance protocol does not
+reset the board.</p>
+
+<nav class="prevnext" aria-label="Next and previous"><a class="card pn prev" href="../mac-app/"><span class="lbl">Previous</span><b>The Mac app</b></a><a class="card pn next" href="../wireless/"><span class="lbl">Next</span><b>Boards on Wi-Fi</b></a></nav>
+    </article>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="../../" style="margin-bottom:16px"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+      <p>Desk displays for your computer and your AI coding agents, on 2.4″ touch boards that cost a few euros.</p>
+      <p>This site sets no cookies and loads nothing from other sites: its fonts, scripts and 3D library are served from here.</p>
+    </div>
+    <div>
+      <span class="lbl">Project</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance">Source on GitHub</a></li>
+        <li><a href="../../guide/">Documentation</a></li>
+        <li><a href="https://github.com/unxsist/glance/releases">Changelog</a></li>
+        <li><a href="https://github.com/unxsist/glance/issues">Issues</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Get going</span>
+      <ul>
+        <li><a href="../../flash/">Flash a board</a></li>
+        <li><a href="../../#try">Try it without a board</a></li>
+        <li><a href="../../guide/mac-app/#install">Mac app</a></li>
+        <li><a href="../../cases/">Printable cases</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Licences</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance/blob/main/LICENSE">Code: MIT</a></li>
+        <li><a href="https://github.com/unxsist/glance/blob/main/hardware/LICENSE">Cases: CC BY-NC 4.0</a></li>
+        <li><a href="../../credits/">Fonts and libraries</a></li>
+      </ul>
+    </div>
+    <div class="fine">
+      <span>Backdrops and icons are painted for the project.</span>
+    </div>
+  </div>
+</footer>
+<script src="../../site/js/docs.js" defer></script>
+</body>
+</html>

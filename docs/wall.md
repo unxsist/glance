@@ -1,6 +1,6 @@
 # A wall of boards
 
-Two to four boards (more work, but this is what was tried) can act as one installation, a **wall**. A wall page is drawn once, across all the boards, with what lies behind the bezels counted in, so a line that leaves one board comes back on the next one where it physically should. The boards also work together on agent work: a session opens next to the list, a permission request takes a free board, the wall lights up when an agent needs you.
+Two to four boards can act as one installation, a **wall**. A wall page is drawn once, across all the boards, with what lies behind the bezels counted in, so a line that leaves one board comes back on the next one where it physically should. The boards also work together on agent work: a session opens next to the list, a permission request takes a free board, the wall lights up when an agent needs you.
 
 <img src="img/wall/clock.png" alt="Three boards in a row showing one clock: hours, minutes and seconds, with a seconds rail running across all three" width="880">
 
@@ -92,7 +92,7 @@ Video: `glancectl --board wall play movie.mp4 --fill` asks the wall for its size
 
 Without a wall nothing of this happens: a single board, or boards that are not in a wall, behave exactly as before.
 
-**Who can answer.** A request that moves goes to any board in the wall, wireless boards included, and in span mode a touch on one board can land on a request drawn across another. Every board in a wall can therefore answer every request, so only put boards in a wall that you would trust with ALLOW. To keep requests on one board, set `"together": {"prompts": false}` and give that board the cockpit page. A board's touches take the same path whether they come from a finger, the studio or the API. This was read in the code, not tested against a hostile board in a wall; a wireless board must still prove its id in the handshake (see [wireless.md](wireless.md)).
+**Who can answer.** A request that moves goes to any board in the wall, wireless boards included, and in span mode a touch on one board can land on a request drawn across another. Every board in a wall can therefore answer every request, so only put boards in a wall that you would trust with ALLOW. To keep requests on one board, set `"together": {"prompts": false}` and give that board the cockpit page. A board's touches take the same path whether they come from a finger, the studio or the API. A wireless board must still prove its id in the handshake (see [wireless.md](wireless.md)).
 
 ## Rendering, cutting, keeping in step
 

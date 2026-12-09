@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A wall of boards · Glance</title>
+<meta name="description" content="A wall of boards: Glance documentation.">
+<meta name="theme-color" content="#0a0d12">
+<link rel="icon" href="../../site/img/favicon.png">
+<link rel="apple-touch-icon" href="../../site/img/touch-icon.png">
+<link rel="preload" href="../../site/fonts/Orbitron.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../site/fonts/ChakraPetch-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../site/css/site.css">
+<link rel="stylesheet" href="../../site/css/docs.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="bg quiet" aria-hidden="true"><div class="drift"><i class="city"></i><i class="sky"></i></div><i class="grain"></i></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Glance, home"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+    <nav aria-label="Site">
+      <a href="../../">Home</a>
+      <a href="../../#cases">Live cases</a>
+      <a href="../../guide/" aria-current="true">Docs</a>
+      <a href="../../cases/">Cases</a>
+      <a href="../../flash/">Flasher</a>
+    </nav>
+    <div class="tools">
+      <a class="btn sm" href="../../flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
+      <a class="btn sm gh" href="https://github.com/unxsist/glance"><i class="ic s16 i-git"></i>GitHub</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="docs-main is-guide">
+  <div class="wrap doc-grid">
+    <aside class="doc-side">
+    <details class="side" open>
+      <summary><span class="lbl">Documents</span><span class="here">A wall of boards</span></summary>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="../mac-app/">The Mac app</a></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="../wireless/">Boards on Wi-Fi</a></li><li><a href="./" aria-current="page">A wall of boards</a><ol><li><a href="#setting-one-up">Setting one up</a></li><li><a href="#pages">Pages</a></li><li><a href="#touch">Touch</a></li><li><a href="#boards-working-together">Boards working together</a></li><li><a href="#rendering-cutting-keeping-in-step">Rendering, cutting, keeping in step</a></li><li><a href="#trying-it-without-boards">Trying it without boards</a></li><li><a href="#api">API</a></li><li><a href="#code">Code</a></li></ol></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="../t3/">T3 Code</a></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
+    </details>
+    </aside>
+    <article class="prose">
+<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-monitor"></i>Running Glance</p><h1>A wall of boards</h1></header><p>Two to four boards can act as one installation, a <strong>wall</strong>. A wall page is drawn once, across all the boards, with what lies behind the bezels counted in, so a line that leaves one board comes back on the next one where it physically should. The boards also work together on agent work: a session opens next to the list, a permission request takes a free board, the wall lights up when an agent needs you.</p>
+<img src="../../img/wall/clock.png" alt="Three boards in a row showing one clock: hours, minutes and seconds, with a seconds rail running across all three" width="880" loading="lazy" decoding="async" height="199">
+<h2 id="setting-one-up">Setting one up <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#setting-one-up">#</a></h2>
+<p>With the boards on the desk in front of you:</p>
+<div class="pre"><span class="lang">sh</span><pre><code>glancectl wall arrange<span class="c">            # every board shows TAP</span>
+</code></pre></div>
+<p>Tap the boards from left to right (top row first; add <code>--columns 2</code> for two rows). Each shows its number and place as you go; tap one again to undo. A board that sits upside down (USB socket on the right) gets <strong>FLIP</strong> before you tap it; the board turns its picture and the wall knows its margins are swapped. <strong>DONE</strong> ends early. When the last board is tapped the wall is saved and shows a test card:</p>
+<img src="../../img/wall/align-2x2.png" alt="Four boards, the top right one upside down, showing a test card of diagonal lines and a circle that cross the bezels" width="640" loading="lazy" decoding="async" height="394">
+<p>Tap <strong>−</strong> and <strong>+</strong> until the diagonal lines run straight across the bezels. That is the spacing in millimetres between neighbouring boards' edges (0 is touching; negative means overlapping, as with boards tucked behind each other). <strong>DONE</strong> goes to the first wall page.</p>
+<p><code>glancectl wall identify</code> shows every board's name and place, big, for a few seconds.</p>
+<p>Without touching the boards:</p>
+<div class="pre"><span class="lang">sh</span><pre><code>glancectl wall set Desk Side Shelf<span class="c">            # one row, left to right (names or ids)</span>
+glancectl wall set A B C D --columns 2<span class="c">        # two rows of two</span>
+glancectl wall spacing 1.5<span class="c">                    # mm between boards' edges (X [Y])</span>
+glancectl wall pin Shelf<span class="c">                      # Shelf keeps its own pages (a deck, say)</span>
+glancectl wall pages split,wall-clock,wall-media
+glancectl wall sync aligned<span class="c">                   # or barrier (below)</span>
+glancectl wall<span class="c">                                # what it is and how it runs</span>
+glancectl wall off<span class="c">                            # every board on its own again</span>
+</code></pre></div>
+<h3 id="in-the-config">In the config <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#in-the-config">#</a></h3>
+<p><code>config.json</code> keeps it under <code>wall</code>:</p>
+<div class="pre"><span class="lang">json</span><pre><code>&quot;wall&quot;: {
+  &quot;rows&quot;: [[&quot;240ac4aaaaaa&quot;, &quot;240ac4bbbbbb&quot;], [&quot;240ac4cccccc&quot;, null]],
+  &quot;spacing&quot;: { &quot;x&quot;: 0, &quot;y&quot;: 0 },
+  &quot;pages&quot;: [&quot;split&quot;, &quot;wall-clock&quot;, &quot;wall-pulse&quot;, &quot;wall-matrix&quot;, &quot;wall-media&quot;],
+  &quot;pinned&quot;: [],
+  &quot;together&quot;: { &quot;companion&quot;: true, &quot;prompts&quot;: true, &quot;alert&quot;: true },
+  &quot;sync&quot;: &quot;aligned&quot;
+}
+</code></pre></div>
+<p><code>rows</code> go from the top, boards from the left; <code>null</code> is an empty place. Which way up a board is comes from its own <code>flipped</code> setting. Boards can only be turned over (0 or 180 degrees): the firmware rotates by 180 only and every page is landscape, so portrait boards would show the split pages on their side. Portrait was left out.</p>
+<h3 id="geometry">Geometry <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#geometry">#</a></h3>
+<p>A board outline is 73 x 43.5 mm with 48.96 x 36.72 mm of glass, not centred: 13.1 mm of board on the USB side, 11.2 mm on the other. On the wall canvas a pixel is 0.153 mm, so two touching boards have a 159 px gap between their pictures (24.3 mm). A row of three is a 1277 x 240 canvas. Turning a board over swaps its left and right (and top and bottom) margins, which moves its picture 12.5 px; the geometry does this, which is why the wall is described by edge spacing and not by gaps between pictures.</p>
+<h2 id="pages">Pages <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#pages">#</a></h2>
+<p>The wall has its own deck. <code>split</code> gives each board its own pages as usual (the default at start). The others span the wall:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Page</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>wall-clock</code></td>
+<td>Hours, minutes, seconds on the first three boards in big digits, a rail of 60 seconds running across all of them; a fourth board shows agents, date and facts</td>
+</tr>
+<tr>
+<td><code>wall-pulse</code></td>
+<td>The pulse monitor as one long strip: ECG (token throughput), CPU and network lanes run across every board</td>
+</tr>
+<tr>
+<td><code>wall-matrix</code></td>
+<td>Digital rain over the whole wall; the &quot;needs you&quot; message reads across the boards' glass, skipping the bezels</td>
+</tr>
+<tr>
+<td><code>wall-media</code></td>
+<td>Pictures, GIFs and videos from the media folder cropped to the wall's shape, scanning in from the top; travels as JPEG</td>
+</tr>
+<tr>
+<td><code>wall-video</code></td>
+<td>Appears while something plays across the wall (<code>glancectl --board wall play</code>)</td>
+</tr>
+<tr>
+<td><code>wall-align</code></td>
+<td>The spacing test card</td>
+</tr>
+</tbody>
+</table></div>
+<img src="../../img/wall/pulse.gif" alt="The pulse monitor running across three boards" width="880" loading="lazy" decoding="async" height="199">
+<img src="../../img/wall/video-testcard.png" alt="A test video across three boards: the diagonal bar continues at the same slope across both bezels" width="880" loading="lazy" decoding="async" height="199">
+<p>Video: <code>glancectl --board wall play movie.mp4 --fill</code> asks the wall for its size, scales frames to the whole canvas and sends them once; each board gets its part. The wall reports <code>linkFPS</code> as the slowest board's.</p>
+<h2 id="touch">Touch <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#touch">#</a></h2>
+<ul>
+<li>On a spanning page a touch on any board goes to the wall page, in wall coordinates. A horizontal swipe on any board is a swipe of the whole wall: next or previous wall page, going round at the ends. Vertical swipes and taps belong to the page (media: tap for the next picture).</li>
+<li>On <code>split</code>, each board swipes through its own pages; a swipe past a board's first or last page moves the whole wall to its next (or previous) wall page. So from anywhere, a few swipes reach the wall pages, and swiping on from the last wall page gets back to <code>split</code>.</li>
+<li><code>glancectl wall page wall-clock|next|prev|split</code>, the studio and a deck key with target <code>wall</code> change what the whole wall shows.</li>
+<li><code>glancectl --board wall tap X Y</code> taps at a point of the wall canvas; <code>--board wall swipe left</code> swipes it. Taps through the API on a wall board take the same path as a finger's.</li>
+</ul>
+<h2 id="boards-working-together">Boards working together <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#boards-working-together">#</a></h2>
+<ul>
+<li><strong>Companion.</strong> Tapping a session on a board's cockpit list opens its detail on the nearest free neighbour that has the cockpit page; the list stays where it is. Going back (or the list board leaving) returns the neighbour to what it showed. Swiping the neighbour elsewhere keeps your choice.</li>
+<li><strong>A request takes a free board.</strong> When a new permission request or question arrives, it opens on a board nobody has touched for 15 seconds, not pinned and not already lent out: the neighbour of the board touched last, else the far end of the wall. One board shows requests at a time; answered, it shows the next waiting one or goes back. In span mode the wall closes up over the others.</li>
+<li><strong>The wall reacts.</strong> A warning-coloured light runs along the top and bottom edges of every board outward from the board with the request, twice, in 1.6 s. It was chosen over flashing whole screens because it costs a few KB on each link.</li>
+<li><strong>Pinned boards</strong> keep their own pages: they never span, are never lent out.</li>
+<li><strong>Boards come and go.</strong> A board unplugged, pinned or lent out leaves a hole; the pages lay themselves out over the boards that remain. With fewer than two, the wall shows <code>split</code> and goes back to its page when a second board returns.</li>
+</ul>
+<img src="../../img/wall/prompt-2x2.png" alt="Four boards: three show the pulse wall page, the fourth shows a permission request" width="640" loading="lazy" decoding="async" height="394">
+<p>Without a wall nothing of this happens: a single board, or boards that are not in a wall, behave exactly as before.</p>
+<p><strong>Who can answer.</strong> A request that moves goes to any board in the wall, wireless boards included, and in span mode a touch on one board can land on a request drawn across another. Every board in a wall can therefore answer every request, so only put boards in a wall that you would trust with ALLOW. To keep requests on one board, set <code>&quot;together&quot;: {&quot;prompts&quot;: false}</code> and give that board the cockpit page. A board's touches take the same path whether they come from a finger, the studio or the API. A wireless board must still prove its id in the handshake (see <a href="../wireless/">Boards on Wi-Fi</a>).</p>
+<h2 id="rendering-cutting-keeping-in-step">Rendering, cutting, keeping in step <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#rendering-cutting-keeping-in-step">#</a></h2>
+<p>Each render tick the wall draws its current page once on the wall canvas and cuts it into the boards' 320 x 240 parts (photo regions are carried over, so pictures still travel as JPEG). The parts go into each board's normal frame slot; each board's link then sends only what changed on that board.</p>
+<p>Each board has its own link and acknowledges frames at its own pace. <strong>Step-keeping (barrier):</strong> the wall renders frame N+1 only when every board has drawn frame N (its ACK came, or its part did not change, or its link found nothing to send). No board is ever more than one wall frame ahead, and the wall runs at the pace of its slowest link. A board that does not answer within a second is left behind for that frame. <strong>Aligned</strong> (the default) also hands each faster board its part later by how much sooner it usually finishes (measured per board, up to 250 ms), so all boards finish drawing at about the same moment.</p>
+<p>Measured on three virtual boards paced like real links (release build, <code>GLANCE_VIRTUAL_BAUD=921600,2000000,2000000</code>: one board at the base rate, two at 2 Mbaud), <code>wall-matrix</code>, skew between the first and last board finishing one frame:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Median</th>
+<th>95th percentile</th>
+<th>Max</th>
+<th>Wall fps</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>barrier</td>
+<td>9.3 ms</td>
+<td>19.2 ms</td>
+<td>26.1 ms</td>
+<td>8.9</td>
+</tr>
+<tr>
+<td>aligned</td>
+<td>7.5 ms</td>
+<td>15.1 ms</td>
+<td>20.4 ms</td>
+<td>8.9</td>
+</tr>
+</tbody>
+</table></div>
+<p>Across 125 frames no board was ever more than one wall frame apart, with no stragglers. Video across three boards at 921600 baud each: 14 frames/s sent, skew median 12 ms. A 60 Hz panel draws a frame in 17 ms, so a median under 10 ms is inside one refresh. <code>glancectl wall</code> prints these numbers live.</p>
+<p>Link cost per board (<code>glance-sim wall cost all</code>, three boards, 921600 baud; budget 45 KB a repaint, 30 KB/s animating):</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Page</th>
+<th>Repaint per board</th>
+<th>Steady per board</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>wall-clock</td>
+<td>8 to 13 KB</td>
+<td>0.2 to 2.8 KB/s</td>
+</tr>
+<tr>
+<td>wall-pulse</td>
+<td>10 to 14 KB</td>
+<td>1.6 KB/s</td>
+</tr>
+<tr>
+<td>wall-matrix</td>
+<td>11 KB</td>
+<td>10 to 14 KB/s</td>
+</tr>
+<tr>
+<td>wall-media</td>
+<td>4 to 12 KB with JPEG (48 to 66 KB exact)</td>
+<td>0 between pictures</td>
+</tr>
+<tr>
+<td>wall-align</td>
+<td>21 to 24 KB</td>
+<td>0</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="trying-it-without-boards">Trying it without boards <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#trying-it-without-boards">#</a></h2>
+<div class="pre"><span class="lang">sh</span><pre><code>glanced demo --wall<span class="c">                          # three virtual boards as a wall, paced like serial links</span>
+glanced demo --wall --boards 4<span class="c">               # two rows of two</span>
+GLANCE_VIRTUAL_BAUD=921600,2000000 glanced run --virtual 3 --config /tmp/w/config.json --control-config /tmp/w/control.json
+glance-sim wall render all --boards 3 --out /tmp/wall --scale 2<span class="c">          # every wall page as one image, in bezels</span>
+glance-sim wall render wall-clock --boards 4 --columns 2 --flip 2 --missing 3
+glance-sim wall frames wall-pulse --fps 10 --seconds 3 --out /tmp/pulse<span class="c">  # frame sequence</span>
+glance-sim wall cost all<span class="c">                     # per-board link cost, in step</span>
+</code></pre></div>
+<p><code>GLANCE_VIRTUAL_BAUD</code> (a rate, or a comma list in the order the virtual boards were made) slows virtual boards to a serial line's speed; <code>GlanceEngine.Options.virtualLineRate</code> does the same in code.</p>
+<h2 id="api">API <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#api">#</a></h2>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Call</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /v1/wall</code></td>
+<td><code>{&quot;wall&quot;: {...}, &quot;pages&quot;: [...]}</code>: mode (<code>split</code>, <code>span</code>, <code>arranging</code>, <code>identifying</code>), page, pages, canvas size, columns, rows, gap (px), every board with column, row, flipped, pinned, live, role (<code>wall</code>, <code>own</code>, <code>pinned</code>, <code>companion</code>, <code>prompt</code>, <code>missing</code>), page, rect and outline on the canvas; settings; sync stats (<code>fps</code>, <code>skewMedianMs</code>, <code>skew95Ms</code>, <code>skewMaxMs</code>, <code>framesApart</code>, <code>latencyMs</code>, <code>stragglers</code>)</td>
+</tr>
+<tr>
+<td><code>PUT /v1/wall</code></td>
+<td><code>{&quot;rows&quot;: [[...]]}</code> or <code>{&quot;boards&quot;: [...], &quot;columns&quot;: N}</code> plus settings</td>
+</tr>
+<tr>
+<td><code>PATCH /v1/wall</code></td>
+<td><code>spacing</code>, <code>pages</code>, <code>pinned</code>, <code>together</code>, <code>sync</code></td>
+</tr>
+<tr>
+<td><code>DELETE /v1/wall</code></td>
+<td>no wall</td>
+</tr>
+<tr>
+<td><code>POST /v1/wall/arrange</code>, <code>DELETE /v1/wall/arrange</code></td>
+<td>arrange by touch <code>{boards?, columns?}</code>; stop</td>
+</tr>
+<tr>
+<td><code>POST /v1/wall/identify</code></td>
+<td><code>{seconds?}</code></td>
+</tr>
+<tr>
+<td><code>POST /v1/wall/page</code></td>
+<td><code>{&quot;page&quot;: id or next, prev, split}</code></td>
+</tr>
+<tr>
+<td><code>GET /v1/wall/screenshot</code></td>
+<td>PNG of the whole wall, `?scale=1..4&amp;bezels=0</td>
+</tr>
+<tr>
+<td><code>/v1/boards/wall/...</code></td>
+<td><code>video/frame</code>, <code>video</code> (GET: <code>width</code>, <code>height</code>, <code>linkFPS</code>), <code>screenshot</code>, <code>page</code>, <code>touch</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The studio's state carries the same <code>wall</code> object; the studio lays boards out in their rows and columns, turned-over boards turned.</p>
+<p>In Swift (<code>GlanceRuntime</code>, for the Mac app): <code>engine.wall: WallSnapshot?</code>, <code>engine.wallPages</code>, <code>setWall(_:)</code>, <code>updateWall { $0.spacingX = 1 }</code>, <code>showWallPage(_:)</code>, <code>arrangeWall(boards:columns:)</code>, <code>cancelArranging()</code>, <code>identifyBoards(seconds:)</code>, <code>wallPicture(scale:bezels:fromBoards:)</code>, <code>showWallVideoFrame(_:)</code>, <code>wallVideoStatus()</code>, <code>stopWallVideo()</code>. Observe <code>.boards</code> for changes.</p>
+<h2 id="code">Code <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#code">#</a></h2>
+<ul>
+<li><code>GlanceCore/UI/Wall/</code>: <code>WallGeometry</code> (outline, layout, canvas, cut, touch mapping), <code>WallScreen</code>, <code>WallPicture</code> (the wall in bezels).</li>
+<li><code>GlanceScreens/Wall/</code>: the wall pages and <code>WallCatalog</code>.</li>
+<li><code>GlanceRuntime/Wall/</code>: <code>WallSettings</code> (config), <code>WallSync</code> (step-keeping), <code>WallState</code>, <code>Engine+Wall</code> (deck, rendering, touch), <code>Engine+WallTogether</code> (companion, prompts, arranging, video, snapshot), <code>WallRoutes</code> (API).</li>
+<li><code>GlanceProtocol/PacedTransport</code>: a line's speed on a virtual board.</li>
+</ul>
+
+<nav class="prevnext" aria-label="Next and previous"><a class="card pn prev" href="../wireless/"><span class="lbl">Previous</span><b>Boards on Wi-Fi</b></a><a class="card pn next" href="../cockpit/"><span class="lbl">Next</span><b>Agent cockpit</b></a></nav>
+    </article>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="../../" style="margin-bottom:16px"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+      <p>Desk displays for your computer and your AI coding agents, on 2.4″ touch boards that cost a few euros.</p>
+      <p>This site sets no cookies and loads nothing from other sites: its fonts, scripts and 3D library are served from here.</p>
+    </div>
+    <div>
+      <span class="lbl">Project</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance">Source on GitHub</a></li>
+        <li><a href="../../guide/">Documentation</a></li>
+        <li><a href="https://github.com/unxsist/glance/releases">Changelog</a></li>
+        <li><a href="https://github.com/unxsist/glance/issues">Issues</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Get going</span>
+      <ul>
+        <li><a href="../../flash/">Flash a board</a></li>
+        <li><a href="../../#try">Try it without a board</a></li>
+        <li><a href="../../guide/mac-app/#install">Mac app</a></li>
+        <li><a href="../../cases/">Printable cases</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Licences</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance/blob/main/LICENSE">Code: MIT</a></li>
+        <li><a href="https://github.com/unxsist/glance/blob/main/hardware/LICENSE">Cases: CC BY-NC 4.0</a></li>
+        <li><a href="../../credits/">Fonts and libraries</a></li>
+      </ul>
+    </div>
+    <div class="fine">
+      <span>Backdrops and icons are painted for the project.</span>
+    </div>
+  </div>
+</footer>
+<script src="../../site/js/docs.js" defer></script>
+</body>
+</html>

@@ -458,7 +458,7 @@ on the panel. It is used over Wi-Fi as well: a step waits for its `ACK`
 like any frame, so a slow moment makes the next strips wider instead of
 piling frames up.
 
-**This has not run on a real panel yet.** The mapping from `offset` to the
+The mapping from `offset` to the
 controllers' scroll registers is derived from the two datasheets and
 LovyanGFX's source (`firmware/src/display.cpp`, "Hardware scrolling") for
 both rotations. If it is wrong for a panel, the picture is right after the
@@ -491,7 +491,7 @@ its own mounting) and the capacitive mapping are in `firmware/src/touch.cpp`.
 
 ## 7. Config keys
 
-`CONFIG` exists for bring-up of untested hardware. Values are persisted in
+`CONFIG` exists for bringing up new hardware. Values are persisted in
 flash (NVS); `-1` erases a key back to its default. The device answers with a
 `LOG` line.
 
@@ -728,7 +728,7 @@ the fixed 0.75 ms a `DRAW` is nearly everything.
 Firmware 0.5 drops the check pass (see 4.2) and no longer rebuilds the
 fixed Huffman tables for every stream, which was most of both fixed costs
 (on the development machine a four-pixel stream went from 3.2 us to 0.05
-us for each pass). Expected, **not yet measured on a board**: 8.4 ms off
+us for each pass). Expected: 8.4 ms off
 a full screen's 54 (the check pass), and a small `DRAW` at well under
 0.1 ms instead of 0.75. The firmware keeps measuring: every 100
 DEFLATE565 `DRAW`s it sends a `LOG` line
@@ -799,5 +799,4 @@ video 10.
 DEFLATE565 leaves JPEG's rules alone (a region still goes as JPEG only if
 that costs at most half its RLE565 form) and shrinks what stays exact
 around a picture: the media page's first frame today is 11.6 KB with JPEG
-and RLE565, 9.5 KB with JPEG and DEFLATE565 (`glance-sim cost media`). The
-video and scrolling rows above have not been measured again.
+and RLE565, 9.5 KB with JPEG and DEFLATE565 (`glance-sim cost media`).

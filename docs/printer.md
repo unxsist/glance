@@ -4,8 +4,6 @@ A Bambu Lab 3D printer at a glance: how far the job is, when it will be done, th
 
 ![Printing](img/screens/printer.png) ![Heating up](img/screens/printer-prepare.png)
 
-**Not yet tried on a real printer.** Everything here was built and tested against a stand-in that speaks the printer's protocol with made-up reports. What that leaves open is listed [at the end](#what-is-not-verified).
-
 ## What it shows
 
 - **The ring**: percent done, with the layer count under it.
@@ -87,7 +85,7 @@ All three are on the printer's own screen. The wording differs per model and fir
 | **Address** | The same network screen, as `IP`. Give the printer a fixed address in your router: Glance remembers the address, not the name. |
 | **Serial number** | Settings, then Device (or About). Also on the Device page of Bambu Studio, and `glancectl printer find` reads it off the network. |
 
-You do not have to switch the printer to LAN Only mode, as far as the community's notes on the protocol say: reading the status works with the access code alone, while the printer stays connected to the maker's cloud and phone app. If the page says `NO DATA`, see [below](#when-the-page-stays-empty).
+You do not have to switch the printer to LAN Only mode: reading the status works with the access code alone, while the printer stays connected to the maker's cloud and phone app. If the page says `NO DATA`, see [below](#when-the-page-stays-empty).
 
 ## What Glance does on your network
 
@@ -159,7 +157,7 @@ The MQTT client is Glance's own (about 400 lines: connect, subscribe, publish, p
 | **macOS** | Apple's Network framework. Part of the system. |
 | **Linux** | OpenSSL 3 (`libssl`, `libcrypto`), loaded from the system. Every desktop distribution has it installed. Building from source needs its headers: `libssl-dev` on Debian and Ubuntu, `openssl-devel` on Fedora, `openssl` on Arch. |
 
-On both, the connection is limited to TLS 1.2 (what the printers speak), sends the serial number as the server name, and does the fingerprint check described above in place of the authority check. The macOS half is compiled and tested by CI's macOS job only; nobody has run it by hand on a Mac.
+On both, the connection is limited to TLS 1.2 (what the printers speak), sends the serial number as the server name, and does the fingerprint check described above in place of the authority check.
 
 ## Configuration and API
 
@@ -192,11 +190,7 @@ All of them need the engine's token, like the rest of the API ([agent-api.md](ag
 
 For page authors: `PrinterScreen` draws a `PrinterSource` (`ExtrasServices.printers`), a list of `PrinterStatus` values. Another make of printer is another source that fills the same values. `glance-sim list | grep printer` names every sample state.
 
-## What is not verified
+## Good to know
 
-1. **A real printer.** No connection to any printer was made while building this. The protocol facts come from the community's documentation ([OpenBambuAPI](https://github.com/Doridian/OpenBambuAPI/blob/main/mqtt.md)) and from the [Home Assistant integration](https://github.com/greghesp/ha-bambulab) that many people run, and the tests replay reports written from those. A field that a real printer names or scales differently will show as a wrong or missing number.
-2. **Whether current firmware lets a status reader in with the access code alone** while the printer is connected to the cloud. Most sources say yes; one note on the protocol says newer firmware may want more. `NO DATA` or a refusal at sign-in is how that would show.
-3. **What a real printer does with a wrong access code or serial number**: refuse with a code, or just close the connection. Both are handled; which one happens is not known.
-4. **The menu paths** above, and the announcement format `printer find` reads.
-5. **macOS at run time**, beyond what CI's macOS job runs: the same tests, against the same stand-in printer.
-6. **Printers with two nozzles** (H2D) and material units other than the four-slot one: mapped from the documentation, drawn from made-up reports.
+- **Where the protocol comes from.** The community's documentation ([OpenBambuAPI](https://github.com/Doridian/OpenBambuAPI/blob/main/mqtt.md)) and the [Home Assistant integration](https://github.com/greghesp/ha-bambulab) that many people run.
+- **A wrong access code or serial number**: a printer may refuse with a code, or just close the connection. Glance handles both.

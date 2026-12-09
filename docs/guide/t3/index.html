@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>T3 Code in the cockpit · Glance</title>
+<meta name="description" content="T3 Code in the cockpit: Glance documentation.">
+<meta name="theme-color" content="#0a0d12">
+<link rel="icon" href="../../site/img/favicon.png">
+<link rel="apple-touch-icon" href="../../site/img/touch-icon.png">
+<link rel="preload" href="../../site/fonts/Orbitron.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../site/fonts/ChakraPetch-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../site/css/site.css">
+<link rel="stylesheet" href="../../site/css/docs.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="bg quiet" aria-hidden="true"><div class="drift"><i class="city"></i><i class="sky"></i></div><i class="grain"></i></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Glance, home"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+    <nav aria-label="Site">
+      <a href="../../">Home</a>
+      <a href="../../#cases">Live cases</a>
+      <a href="../../guide/" aria-current="true">Docs</a>
+      <a href="../../cases/">Cases</a>
+      <a href="../../flash/">Flasher</a>
+    </nav>
+    <div class="tools">
+      <a class="btn sm" href="../../flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
+      <a class="btn sm gh" href="https://github.com/unxsist/glance"><i class="ic s16 i-git"></i>GitHub</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="docs-main is-guide">
+  <div class="wrap doc-grid">
+    <aside class="doc-side">
+    <details class="side" open>
+      <summary><span class="lbl">Documents</span><span class="here">T3 Code</span></summary>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="../mac-app/">The Mac app</a></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="../wireless/">Boards on Wi-Fi</a></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="./" aria-current="page">T3 Code</a><ol><li><a href="#what-the-board-shows">What the board shows</a></li><li><a href="#setting-it-up">Setting it up</a></li><li><a href="#if-the-board-shows-no-t3-threads">If the board shows no T3 threads</a></li><li><a href="#the-api">The API</a></li><li><a href="#how-glance-reads-t3">How Glance reads T3</a></li><li><a href="#good-to-know">Good to know</a></li><li><a href="#code">Code</a></li></ol></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
+    </details>
+    </aside>
+    <article class="prose">
+<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-agent"></i>Agents</p><h1>T3 Code in the cockpit</h1></header><p><a href="https://github.com/pingdotgg/t3code">T3 Code</a> runs coding agents (Claude Code, Codex and others) in threads, on this computer and on other machines. Glance reads those threads and shows them in the cockpit next to the sessions it gets from OpenCode (<a href="../opencode/">OpenCode</a>) and from hooks (<a href="../agents/">Agents</a>): what is working, what has finished, and what waits for you.</p>
+<p>Nothing is installed for it. When T3 Code runs on the computer that runs Glance, its threads appear. When it does not, nothing changes.</p>
+<h2 id="what-the-board-shows">What the board shows <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#what-the-board-shows">#</a></h2>
+<p>Each thread is one session of the agent behind it: a Claude Code thread shows as Claude Code, a Codex thread as Codex.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Where</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Overview row</td>
+<td>Title, status, the project, <code>@ machine</code> for a thread on another machine, and <code>· t3</code>.</td>
+</tr>
+<tr>
+<td>Session detail</td>
+<td><code>Claude Code in T3 · model</code>, the run time, the folder, what it does now, and the end of the conversation.</td>
+</tr>
+<tr>
+<td>Host name</td>
+<td><code>T3 CODE</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Thread status in T3</th>
+<th>On the board</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>preparing</code>, <code>queued</code>, <code>starting</code>, <code>running</code></td>
+<td>Running. The last open step is the activity: a command, an edit, a search, thinking, writing.</td>
+</tr>
+<tr>
+<td>any, with a pending approval or question</td>
+<td><strong>Needs you</strong>, with the request: <code>approve in T3 Code: git push origin main</code> or <code>answer in T3 Code: Yearly price</code>.</td>
+</tr>
+<tr>
+<td><code>waiting</code>, nothing pending</td>
+<td>Running.</td>
+</tr>
+<tr>
+<td><code>completed</code></td>
+<td>Done.</td>
+</tr>
+<tr>
+<td><code>failed</code></td>
+<td>Failed, with the error.</td>
+</tr>
+<tr>
+<td><code>interrupted</code>, <code>cancelled</code>, <code>rolled_back</code>, <code>idle</code></td>
+<td>Idle.</td>
+</tr>
+</tbody>
+</table></div>
+<p>A finished thread stays for 15 minutes after its last change. Threads you filed away in T3 (settled) are not shown.</p>
+<h3 id="the-board-watches-you-answer-in-t3-code">The board watches; you answer in T3 Code <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#the-board-watches-you-answer-in-t3-code">#</a></h3>
+<p>A thread that waits for an approval or an answer lights the board like any other request, and its text is on the row. The button on its detail page says <strong>In T3 Code</strong> and cannot be pressed: the answer is given in T3 Code.</p>
+<p>This is a limit of T3 Code, not a choice:</p>
+<ul>
+<li><strong>Approvals</strong> cannot be given through the interface T3 offers other programs. Its request tool says so itself: approvals are not listed, and it &quot;cannot approve a permission request&quot;. Only T3's own apps can approve.</li>
+<li><strong>Questions</strong> can be answered through that interface, but only with a sign-in that may also start, message and stop threads in every project. Glance signs in read-only on purpose, so a board cannot change anything in T3. Answering questions from the board is therefore not built.</li>
+</ul>
+<p>Glance also cannot reply to, stop or start a T3 thread, for the same reason. T3 does not report tokens or cost to other programs, so those tiles stay empty.</p>
+<h3 id="a-thread-that-also-reports-through-hooks-shows-once">A thread that also reports through hooks shows once <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#a-thread-that-also-reports-through-hooks-shows-once">#</a></h3>
+<p>If you installed Glance's hooks for Claude Code or Codex (<code>glancectl hooks install</code>), an agent that T3 starts on this computer reports twice: through its hooks, and as a T3 thread. T3 puts the thread's id in the agent's environment (<code>T3CODE_THREAD_ID</code>), the hooks pass it along (<code>t3Thread</code> in the report), and the cockpit shows one session:</p>
+<ul>
+<li>The hook session stays. It knows more of the moment (the tool call, tokens, cost) and its permission prompts can be answered on the board.</li>
+<li>It is marked as running in T3 Code, takes the thread's title when it has none, and shows a request that only T3 knows about (<code>approve in T3 Code: ...</code>).</li>
+<li>When the hook session ends, the thread shows as a T3 thread again.</li>
+</ul>
+<p>Threads on other machines only arrive through T3, so they are never doubled.</p>
+<h2 id="setting-it-up">Setting it up <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#setting-it-up">#</a></h2>
+<p><strong>T3 Code on this computer: nothing to do.</strong> Start T3 Code (the desktop app or <code>t3 serve</code>), and its threads appear within a few seconds. The first time, Glance signs in by itself. In T3 Code it is listed under <strong>Settings → Sharing &amp; access</strong> as &quot;Glance&quot;, with read-only access. Remove it there to revoke it; Glance then signs in again unless the source is off.</p>
+<p><strong>Machines linked to this computer's T3: nothing to do either.</strong> If the T3 server on this computer is linked to your other machines (T3 Code: <strong>Settings → Labs → Linked environments</strong>, then link them, or <code>t3 environment link &lt;url&gt; --pairing-code &lt;code&gt;</code>), their threads appear too, each with its machine's name. Glance asks the local server, and the server asks the others.</p>
+<p><strong>T3 servers this computer's T3 is not linked to.</strong> A T3 app can also connect straight to a remote server without the local server being linked to it. Glance cannot see those connections; they belong to the app. Two ways to get such a machine's threads:</p>
+<ol>
+<li>
+<p>Link it to this computer's T3 server, as above. Recommended: Glance then needs nothing, and renews its own sign-in.</p>
+</li>
+<li>
+<p>Or tell Glance about the server in <code>t3.json</code> (below), with a one-time code made on that machine:</p>
+<div class="pre"><span class="lang">sh</span><pre><code>t3 auth pairing create --scope orchestration:read --ttl 10m
+</code></pre></div>
+<p>The code works once. Glance trades it for a read-only sign-in that lasts 30 days and keeps that; when it ends, make a new code. Prefer an <code>https</code> address (T3 Connect, Tailscale HTTPS): over plain <code>http</code> the code and the sign-in cross your network unencrypted.</p>
+</li>
+</ol>
+<h3 id="t3json">t3.json <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#t3json">#</a></h3>
+<p>In Glance's config folder (<code>~/.config/glance/</code>, or <code>$XDG_CONFIG_HOME/glance/</code>), next to <code>hosts.json</code>. Every field is optional, and so is the file.</p>
+<div class="pre"><span class="lang">json</span><pre><code>{
+  &quot;enabled&quot;: true,
+  &quot;home&quot;: &quot;~/.t3&quot;,
+  &quot;command&quot;: &quot;~/.local/bin/t3&quot;,
+  &quot;servers&quot;: [
+    { &quot;url&quot;: &quot;https://devbox.example.ts.net&quot;, &quot;name&quot;: &quot;devbox&quot;, &quot;pairingCode&quot;: &quot;XXXX-XXXX&quot; }
+  ]
+}
+</code></pre></div>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>enabled</code></td>
+<td><code>false</code> turns the source off.</td>
+</tr>
+<tr>
+<td><code>home</code></td>
+<td>The T3 home to read, when it is not <code>$T3CODE_HOME</code> or <code>~/.t3</code>.</td>
+</tr>
+<tr>
+<td><code>command</code></td>
+<td>The <code>t3</code> command, when Glance does not find it (also <code>$GLANCE_T3_CLI</code>).</td>
+</tr>
+<tr>
+<td><code>servers</code></td>
+<td>T3 servers to read directly: <code>url</code>, optional <code>name</code> (the machine name on the board), <code>pairingCode</code>, and <code>&quot;enabled&quot;: false</code> to skip one.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The file is read again every few seconds, so a change needs no restart.</p>
+<h3 id="turning-it-off">Turning it off <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#turning-it-off">#</a></h3>
+<p>Any of these:</p>
+<ul>
+<li><code>&quot;enabled&quot;: false</code> in <code>t3.json</code>.</li>
+<li><code>GLANCE_T3=off</code> in the engine's environment (<code>on</code> forces it on, over the file).</li>
+<li><code>glanced run --t3 off</code>.</li>
+<li><code>POST /v1/agents/sources/t3</code> with <code>{&quot;enabled&quot;: false}</code>, which writes the file for you.</li>
+</ul>
+<p>Off means off: no look at T3's files, no sign-in, nothing on the board.</p>
+<h3 id="where-things-are-kept">Where things are kept <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#where-things-are-kept">#</a></h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>~/.config/glance/t3.json</code></td>
+<td>Your settings. Written with owner-only access when Glance writes it.</td>
+</tr>
+<tr>
+<td><code>~/.config/glance/t3-state.json</code></td>
+<td>The sign-ins Glance got, by server address. Owner-only. Delete it to make Glance sign in again.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Glance itself writes nothing in T3's folder. The sign-in is made by T3's own command and shows in T3's settings.</p>
+<h2 id="if-the-board-shows-no-t3-threads">If the board shows no T3 threads <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#if-the-board-shows-no-t3-threads">#</a></h2>
+<div class="pre"><span class="lang">sh</span><pre><code>glance-watch t3
+</code></pre></div>
+<p>prints what Glance finds, step by step: whether the source is on, the T3 home and whether a server runs there, the <code>t3</code> command, each server, each machine with its thread counts, and the result. It names machines but no thread, folder or sign-in, so the output can be passed on as it is. <code>glance-watch t3 --threads</code> adds the threads.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>It says</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>nothing there</code></td>
+<td>No T3 home at that path. T3 Code has not run for this user, or uses another home: set <code>home</code> in <code>t3.json</code>.</td>
+</tr>
+<tr>
+<td><code>T3 Code was here, no server running</code></td>
+<td>The server writes <code>userdata/server-runtime.json</code> while it runs. Start T3 Code.</td>
+</tr>
+<tr>
+<td><code>t3 command: not found</code></td>
+<td>Glance needs the command once, to sign in. In T3 Code, <strong>Settings → About → t3 command → Install</strong> puts it in <code>~/.local/bin</code>; or set <code>GLANCE_T3_CLI</code> or <code>command</code> to it.</td>
+</tr>
+<tr>
+<td><code>links: none</code></td>
+<td>The server answered, with its own threads only. Other machines need a link to this server (Labs → Linked environments) or an entry in <code>servers</code>.</td>
+</tr>
+<tr>
+<td><code>machine ... (linked, unreachable)</code></td>
+<td>T3 itself cannot reach that machine now.</td>
+</tr>
+<tr>
+<td><code>needs a pairing code</code> / <code>already used</code></td>
+<td>A server in <code>servers</code> needs a new code (see above).</td>
+</tr>
+</tbody>
+</table></div>
+<p>The same is in the control API: <code>GET /v1/agents/sources</code>.</p>
+<h2 id="the-api">The API <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#the-api">#</a></h2>
+<p>On the control server, with the token, like the rest of <code>/v1/agents</code> (<a href="../agents/#http">Agents</a>).</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Request</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /v1/agents/sources</code></td>
+<td><code>{&quot;sources&quot;: [ ... ]}</code>: the sources that report by themselves. Today that is T3 Code.</td>
+</tr>
+<tr>
+<td><code>POST /v1/agents/sources/t3</code></td>
+<td>Body <code>{&quot;enabled&quot;: true | false}</code>. Writes the switch to <code>t3.json</code> and replies like the <code>GET</code>.</td>
+</tr>
+<tr>
+<td><code>GET /v1/agents/sessions</code></td>
+<td>T3 threads are in this list, with <code>&quot;via&quot;: &quot;T3 Code&quot;</code>, <code>machine</code>, and <code>waitingFor</code> when they need you.</td>
+</tr>
+</tbody>
+</table></div>
+<p>A source:</p>
+<div class="pre"><span class="lang">json</span><pre><code>{
+  &quot;id&quot;: &quot;t3&quot;, &quot;name&quot;: &quot;T3 Code&quot;, &quot;reports&quot;: &quot;itself&quot;,
+  &quot;found&quot;: true, &quot;installed&quot;: true, &quot;enabled&quot;: true,
+  &quot;state&quot;: &quot;live&quot;, &quot;detail&quot;: null,
+  &quot;servers&quot;: [{ &quot;host&quot;: &quot;t3code&quot;, &quot;name&quot;: &quot;T3 Code&quot;, &quot;url&quot;: &quot;http://127.0.0.1:3773&quot;, &quot;local&quot;: true, &quot;version&quot;: &quot;0.1.8&quot;, &quot;state&quot;: &quot;live&quot;, &quot;detail&quot;: null }],
+  &quot;machines&quot;: [
+    { &quot;id&quot;: &quot;…&quot;, &quot;name&quot;: &quot;studio&quot;, &quot;server&quot;: &quot;t3code&quot;, &quot;linked&quot;: false, &quot;status&quot;: &quot;reachable&quot;, &quot;threads&quot;: 3, &quot;running&quot;: 1, &quot;needsYou&quot;: 0 },
+    { &quot;id&quot;: &quot;…&quot;, &quot;name&quot;: &quot;devbox&quot;, &quot;server&quot;: &quot;t3code&quot;, &quot;linked&quot;: true, &quot;status&quot;: &quot;reachable&quot;, &quot;threads&quot;: 2, &quot;running&quot;: 1, &quot;needsYou&quot;: 1 }
+  ]
+}
+</code></pre></div>
+<ul>
+<li><code>found</code>: a T3 server is being read. <code>installed</code>: T3 Code has run on this computer.</li>
+<li><code>state</code>: <code>off</code>, <code>absent</code> (no T3 Code here and no server listed), <code>stopped</code> (T3 Code is here, its server is not running), <code>starting</code>, <code>live</code>, <code>error</code>. <code>detail</code> says what is wrong.</li>
+<li>A server's <code>state</code> can also be <code>signin</code>: it needs a pairing code.</li>
+<li>A machine's <code>status</code>: <code>reachable</code>, <code>unreachable</code>, <code>expired</code> (its link ran out).</li>
+<li><code>enabled</code> is false, with <code>state</code> <code>off</code>, when this engine's cockpit does not read T3 at all (a sample cockpit, <code>--cockpit none</code>).</li>
+</ul>
+<h2 id="how-glance-reads-t3">How Glance reads T3 <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#how-glance-reads-t3">#</a></h2>
+<p>T3 Code has no document that describes an interface for a program like Glance. It has one for &quot;outside agents&quot;, and Glance uses that. Below, <strong>documented</strong> means T3's own user guide says it (<code>docs/user/</code> in its repository); <strong>observed</strong> means it was found in T3's source and confirmed against a running server, and may change without notice.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>How</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Where T3 keeps its data</td>
+<td><code>$T3CODE_HOME</code>, else <code>~/.t3</code>, on every platform; state under <code>userdata/</code>.</td>
+<td>Documented (<code>--base-dir</code>, <code>T3CODE_HOME</code>, <code>~/.t3/userdata</code>).</td>
+</tr>
+<tr>
+<td>Is a server running, and where</td>
+<td>It writes <code>userdata/server-runtime.json</code> (<code>pid</code>, <code>origin</code>, <code>serverVersion</code>) while it runs and removes it when it stops. Glance also checks that the process is alive.</td>
+<td>Observed. T3's maintainer docs mention the file; its fields are not documented.</td>
+</tr>
+<tr>
+<td>Is it T3</td>
+<td><code>GET /.well-known/t3/environment</code>, no sign-in: the environment's id, name and version.</td>
+<td>Observed.</td>
+</tr>
+<tr>
+<td>The interface</td>
+<td>The MCP endpoint <code>/mcp</code>: JSON-RPC over HTTP, tools such as <code>t3_thread_list</code> and <code>t3_thread_read</code>.</td>
+<td>Documented as the way outside agents work with an environment (&quot;Outside agents&quot;). The tools' fields are not; they come from the server's own tool list.</td>
+</tr>
+<tr>
+<td>Signing in</td>
+<td>OAuth with a one-time pairing code: register a client, approve it with the code as read-only, trade the grant for a token (<code>/oauth/mcp/register</code>, <code>/decision</code>, <code>/token</code>, PKCE S256).</td>
+<td>The code and the read-only level are documented; the three requests are observed. This is what the sign-in page of T3 does when you paste a code.</td>
+</tr>
+<tr>
+<td>Getting a code without a person</td>
+<td><code>t3 auth pairing create --scope orchestration:read --ttl 5m --json</code> on the server's machine.</td>
+<td>Documented command. Running it for the user is Glance's choice: it needs the <code>t3</code> command and access to the T3 home, which the user's own programs have.</td>
+</tr>
+<tr>
+<td>Other machines</td>
+<td><code>t3_environment_links</code> lists the machines the server is linked to; the tools Glance uses take an <code>environmentId</code> and then run there.</td>
+<td>Linking is documented (Labs). The tool and the parameter are observed. With &quot;Linked environments&quot; off the tool does not exist, and Glance shows the server's own threads only.</td>
+</tr>
+<tr>
+<td>Which agent</td>
+<td><code>providerInstanceId</code> on the thread, resolved through <code>orchestrator_capabilities</code> (<code>driverKind</code>: <code>claudeAgent</code>, <code>codex</code>, ...).</td>
+<td>Observed.</td>
+</tr>
+<tr>
+<td>What it waits for</td>
+<td><code>pendingRequestCount</code> on a thread read; <code>t3_pending_request</code> lists and reads questions; the text of an approval comes from the thread's timeline.</td>
+<td>Observed. See below for what was not seen live.</td>
+</tr>
+<tr>
+<td>One thread, one session</td>
+<td><code>T3CODE_THREAD_ID</code> in the environment of the agents T3 starts.</td>
+<td>Observed (Claude Code; set in the Codex adapter's source too).</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Read-only is enforced by T3.</strong> With Glance's sign-in, a tool that changes anything is refused by the server (&quot;this MCP client was approved for read-only access&quot;). Glance also never calls one.</p>
+<p><strong>No live stream, so it polls, lightly.</strong> This T3 version has no event stream for outside programs (its apps use a private WebSocket). Glance asks each machine for its active threads every 2 seconds while something runs and every 5 seconds otherwise, for recently finished ones every 10 seconds, and reads a thread's detail only when its <code>updatedAt</code>, item count or status changed (and every 10 seconds while it runs). A read takes the last eight timeline items. A machine that stops answering keeps its threads on the board for two minutes.</p>
+<p><strong>Why not the database.</strong> <code>~/.t3/userdata</code> holds a SQLite database with all of this. Glance does not open it: its layout changes with T3 versions (dozens of migrations so far), it holds nothing of other machines, and reading a database that another program is writing is fragile.</p>
+<h2 id="good-to-know">Good to know <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#good-to-know">#</a></h2>
+<ul>
+<li><strong>The T3 desktop app on a Mac, with threads on remote servers.</strong> The desktop app's server writes <code>~/.t3/userdata/server-runtime.json</code>; Glance looks for the <code>t3</code> command in <code>PATH</code>, <code>~/.local/bin</code>, <code>~/bin</code> and <code>~/.t3/runtime/versions/*/</code>; and remote threads are visible only when the Mac's own server is <strong>linked</strong> to the remote ones, not when the app merely connects to them. <code>glance-watch t3</code> shows which of these fails.</li>
+<li><strong>Windows.</strong> The paths are handled: <code>%USERPROFILE%\.t3</code>, <code>t3.exe</code>, <code>;</code> in <code>PATH</code>.</li>
+<li><strong>Newer T3 versions.</strong> T3 moves fast. A tool that goes missing shows as <code>error</code> with the server's message in <code>detail</code>.</li>
+</ul>
+<h2 id="code">Code <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#code">#</a></h2>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Finding the T3 home, the server and the command</td>
+<td><code>app/Sources/GlanceCockpit/T3/T3Discovery.swift</code></td>
+</tr>
+<tr>
+<td>Sign-in and the <code>/mcp</code> tools</td>
+<td><code>T3/T3Client.swift</code>, <code>T3/T3Crypto.swift</code> (SHA-256 for PKCE)</td>
+</tr>
+<tr>
+<td>Threads to sessions, and the merge with hook sessions</td>
+<td><code>T3/T3Reducer.swift</code></td>
+</tr>
+<tr>
+<td>Polling, <code>t3.json</code>, the kept sign-in, status</td>
+<td><code>T3/T3Source.swift</code></td>
+</tr>
+<tr>
+<td><code>glance-watch t3</code></td>
+<td><code>T3/T3Report.swift</code></td>
+</tr>
+<tr>
+<td><code>/v1/agents/sources</code></td>
+<td><code>app/Sources/GlanceRuntime/AgentRoutes.swift</code></td>
+</tr>
+<tr>
+<td>Gallery samples (<code>glance-sim list</code>, <code>cockpit-t3*</code>)</td>
+<td><code>app/Sources/GlanceScreens/Cockpit/T3Samples.swift</code></td>
+</tr>
+<tr>
+<td>Tests</td>
+<td><code>app/Tests/GlanceCockpitTests/T3Tests.swift</code> (a fake server), <code>T3EndToEndTests.swift</code> (real <code>t3</code> servers on temp folders; skipped without T3 Code), <code>app/Tests/GlanceRuntimeTests/T3RouteTests.swift</code></td>
+</tr>
+</tbody>
+</table></div>
+
+<nav class="prevnext" aria-label="Next and previous"><a class="card pn prev" href="../opencode/"><span class="lbl">Previous</span><b>OpenCode</b></a><a class="card pn next" href="../agent-api/"><span class="lbl">Next</span><b>Agent API</b></a></nav>
+    </article>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="../../" style="margin-bottom:16px"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+      <p>Desk displays for your computer and your AI coding agents, on 2.4″ touch boards that cost a few euros.</p>
+      <p>This site sets no cookies and loads nothing from other sites: its fonts, scripts and 3D library are served from here.</p>
+    </div>
+    <div>
+      <span class="lbl">Project</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance">Source on GitHub</a></li>
+        <li><a href="../../guide/">Documentation</a></li>
+        <li><a href="https://github.com/unxsist/glance/releases">Changelog</a></li>
+        <li><a href="https://github.com/unxsist/glance/issues">Issues</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Get going</span>
+      <ul>
+        <li><a href="../../flash/">Flash a board</a></li>
+        <li><a href="../../#try">Try it without a board</a></li>
+        <li><a href="../../guide/mac-app/#install">Mac app</a></li>
+        <li><a href="../../cases/">Printable cases</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Licences</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance/blob/main/LICENSE">Code: MIT</a></li>
+        <li><a href="https://github.com/unxsist/glance/blob/main/hardware/LICENSE">Cases: CC BY-NC 4.0</a></li>
+        <li><a href="../../credits/">Fonts and libraries</a></li>
+      </ul>
+    </div>
+    <div class="fine">
+      <span>Backdrops and icons are painted for the project.</span>
+    </div>
+  </div>
+</footer>
+<script src="../../site/js/docs.js" defer></script>
+</body>
+</html>

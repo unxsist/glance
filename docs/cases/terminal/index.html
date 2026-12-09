@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glance Terminal · Glance</title>
+<meta name="description" content="A small video terminal for the agent cockpit: a deep head that narrows to the back, the screen set in a dark mask, slits in the top, on a foot that leans it back 8°. It holds one board. Part of the ca">
+<meta name="theme-color" content="#0a0d12">
+<link rel="icon" href="../../site/img/favicon.png">
+<link rel="apple-touch-icon" href="../../site/img/touch-icon.png">
+<link rel="preload" href="../../site/fonts/Orbitron.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../site/fonts/ChakraPetch-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../site/css/site.css">
+<link rel="stylesheet" href="../../site/css/docs.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="bg quiet" aria-hidden="true"><div class="drift"><i class="city"></i><i class="sky"></i></div><i class="grain"></i></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Glance, home"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+    <nav aria-label="Site">
+      <a href="../../">Home</a>
+      <a href="../../#cases">Live cases</a>
+      <a href="../../guide/">Docs</a>
+      <a href="../../cases/" aria-current="true">Cases</a>
+      <a href="../../flash/">Flasher</a>
+    </nav>
+    <div class="tools">
+      <a class="btn sm" href="../../flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
+      <a class="btn sm gh" href="https://github.com/unxsist/glance"><i class="ic s16 i-git"></i>GitHub</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="docs-main is-case">
+  <section class="case-hero">
+    <div class="wrap">
+      <div class="copy">
+        <p class="eyebrow"><span class="mono">03</span> Printable case · CC BY-NC 4.0</p>
+        <h1>Terminal</h1>
+        <p class="role">A small video terminal for the agent cockpit</p>
+        <div class="lead">A small video terminal for the agent cockpit: a deep head that narrows to the
+back, the screen set in a dark mask, slits in the top, on a foot that leans
+it back 8°. It holds one board. Part of the <a href="../">case family</a>.</div>
+        <div class="ctas"><a class="btn pri" href="#downloads"><i class="ic s16 i-deploy"></i>Downloads</a><a class="btn" href="../../#cases"><i class="ic s16 i-play"></i>See it live</a><a class="lnk" href="../../cases/">All five cases</a></div>
+      </div>
+      <figure class="shot"><div class="frame"><img src="../../site/img/cases/terminal.webp" width="960" height="720" alt="Terminal: an ivory head like a small video terminal, on a foot."><i class="sweep"></i></div></figure>
+    </div>
+  </section>
+  <div class="wrap doc-grid">
+    <aside class="doc-side">
+    <details class="side" open>
+      <summary><span class="lbl">Documents</span><span class="here">Terminal</span></summary>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../../guide/">All documents</a></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../">All cases</a></li><li><a href="../pod/">Pod and dock</a></li><li><a href="../link/">Link</a></li><li><a href="./" aria-current="page">Terminal</a><ol><li><a href="#parts">Parts</a></li><li><a href="#colours">Colours</a></li><li><a href="#printing-bambu-studio-or-orcaslicer">Printing (Bambu Studio or OrcaSlicer)</a></li><li><a href="#putting-it-together">Putting it together</a></li><li><a href="#changing-it">Changing it</a></li><li><a href="#licence">Licence</a></li><li><a href="#downloads">Downloads</a></li></ol></li><li><a href="../console/">Console</a></li><li><a href="../radio/">Radio</a></li></ul></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../../guide/runtime/">Runtime</a></li><li><a href="../../guide/web-studio/">Web studio</a></li><li><a href="../../guide/mac-app/">The Mac app</a></li><li><a href="../../guide/serial/">Serial and flashing</a></li><li><a href="../../guide/wireless/">Boards on Wi-Fi</a></li><li><a href="../../guide/wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../../guide/cockpit/">Agent cockpit</a></li><li><a href="../../guide/agents/">Agents</a></li><li><a href="../../guide/opencode/">OpenCode</a></li><li><a href="../../guide/t3/">T3 Code</a></li><li><a href="../../guide/agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../../guide/screens/">Desk pages</a></li><li><a href="../../guide/deck/">Deck</a></li><li><a href="../../guide/printer/">Printer</a></li><li><a href="../../guide/overhead/">Overhead</a></li><li><a href="../../guide/widgets/">Widgets</a></li><li><a href="../../guide/make/">Make a page</a></li><li><a href="../../guide/widget-brief/">The widget brief</a></li><li><a href="../../guide/hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../../guide/protocol/">Wire protocol</a></li></ul></li></ul></nav>
+    </details>
+    </aside>
+    <article class="prose">
+<p>It comes in two sizes, one for each board Glance runs on:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Board</th>
+<th>Print files</th>
+<th>Pictures</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2.4&quot; ESP32-2432S024</td>
+<td><a href="./#downloads"><code>print/</code></a></td>
+<td><a href="https://github.com/unxsist/glance/tree/main/hardware/cases/terminal/img"><code>img/</code></a></td>
+</tr>
+<tr>
+<td>2.8&quot; ESP32-2432S028 (micro-USB, or USB-C and micro-USB)</td>
+<td><a href="./#downloads-28"><code>print/2.8in/</code></a></td>
+<td><a href="https://github.com/unxsist/glance/tree/main/hardware/cases/terminal/img/2.8in"><code>img/2.8in/</code></a></td>
+</tr>
+</tbody>
+</table></div>
+<p><img src="../../site/img/hw/terminal/hero.webp" alt="The 2.4&quot; terminal on its foot" loading="lazy" decoding="async" width="1400" height="962"></p>
+<div class="gallery" style="--n:2"><figure><img src="../../site/img/hw/terminal/front.webp" alt="Front" loading="lazy" decoding="async" width="1400" height="962"></figure><figure><img src="../../site/img/hw/terminal/side.webp" alt="Side" loading="lazy" decoding="async" width="1400" height="962"></figure><figure><img src="../../site/img/hw/terminal/back.webp" alt="Back" loading="lazy" decoding="async" width="1400" height="962"></figure><figure><img src="../../site/img/hw/terminal/exploded.webp" alt="Exploded" loading="lazy" decoding="async" width="1400" height="962"></figure></div>
+<p><img src="../../site/img/hw/terminal/2.8in/hero.webp" alt="The 2.8&quot; terminal on its foot" loading="lazy" decoding="async" width="1400" height="962"></p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th></th>
+<th>2.4&quot;</th>
+<th>2.8&quot;</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Front of the head</td>
+<td>106 × 76 mm</td>
+<td>121 × 87 mm</td>
+</tr>
+<tr>
+<td>Depth of the head</td>
+<td>54 mm</td>
+<td>62 mm</td>
+</tr>
+<tr>
+<td>Height on its foot</td>
+<td>96 mm</td>
+<td>108 mm</td>
+</tr>
+<tr>
+<td>Foot</td>
+<td>78 × 68 mm</td>
+<td>90 × 78 mm</td>
+</tr>
+</tbody>
+</table></div>
+<p>On the 2.8&quot; board the RGB LED is on the back, so the 2.8&quot; terminal has a light
+pipe through the board's cover instead of the light bar through the front,
+and the LED glows inside the head, out of the slits in the top.</p>
+<h2 id="parts">Parts <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#parts">#</a></h2>
+<p>The same files in both folders, already turned the way they print.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Files</th>
+<th>Colours</th>
+<th>Size on the bed, 2.4&quot; (mm)</th>
+<th>Size on the bed, 2.8&quot; (mm)</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fit test</td>
+<td><code>fit-test.ivory.stl</code></td>
+<td>any one</td>
+<td>80 × 49 × 11</td>
+<td>92 × 56 × 10</td>
+<td>The seat only, with this case's thicker front. Print this first.</td>
+</tr>
+<tr>
+<td>Head</td>
+<td><code>terminal-head.{ivory,brown,green}.stl</code></td>
+<td>3</td>
+<td>106 × 76 × 54</td>
+<td>121 × 87 × 62</td>
+<td>Front down. The colours are only in the first 0.6 mm.</td>
+</tr>
+<tr>
+<td>Light bar (2.4&quot;) or light pipe (2.8&quot;)</td>
+<td><code>terminal-lightbar.clear.stl</code></td>
+<td>clear</td>
+<td>5 × 16 × 7</td>
+<td>8 × 8 × 5</td>
+<td>Solid. The 2.4&quot; bar is longer than the other cases' bars: not interchangeable.</td>
+</tr>
+<tr>
+<td>Cover</td>
+<td><code>terminal-cover.brown.stl</code></td>
+<td>1</td>
+<td>76 × 45 × 6</td>
+<td>88 × 52 × 7</td>
+<td>Holds the board. Outside down.</td>
+</tr>
+<tr>
+<td>Back</td>
+<td><code>terminal-back.brown.stl</code></td>
+<td>1</td>
+<td>83 × 55 × 2</td>
+<td>96 × 64 × 2</td>
+<td>Closes the head. Outside down.</td>
+</tr>
+<tr>
+<td>Foot</td>
+<td><code>terminal-foot.brown.stl</code></td>
+<td>1</td>
+<td>78 × 68 × 22</td>
+<td>90 × 78 × 23</td>
+<td>As it stands.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Roughly 120 g of filament at 15 % infill (2.8&quot;: about 155 g), most of it the
+head.</p>
+<p>Each part also comes as <code>&lt;part&gt;.step</code> (every colour as its own solid) and as
+a plain <code>&lt;part&gt;.3mf</code> (one object per colour).</p>
+<h2 id="colours">Colours <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#colours">#</a></h2>
+<p>An ivory head, a dark brown screen mask, back and foot, &quot;GLANCE&quot; in brown
+with a green block cursor after it. Beige and brown are the point; any light
+shell with a dark mask keeps the idea. The cursor is the one spot of colour:
+green or amber.</p>
+<h2 id="printing-bambu-studio-or-orcaslicer">Printing (Bambu Studio or OrcaSlicer) <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#printing-bambu-studio-or-orcaslicer">#</a></h2>
+<ul>
+<li>Import the three <code>terminal-head.*.stl</code> together, answer <em>Yes</em> to &quot;load
+these files as a single object with multiple parts&quot;, and give each part its
+filament. The colours change in the first three layers only.</li>
+<li>0.4 mm nozzle, 0.2 mm layers, 3 walls, 15 % infill. No part needs support:
+the head narrows as it goes up, the slits bridge 2.2 mm, the flat roof of
+the USB opening bridges its width (14 mm on the 2.4&quot;, 25 mm on the 2.8&quot;),
+and the rail under the head has 45° flanks.</li>
+<li>PLA or PETG; PETG for the cover and the back if PLA latches break.</li>
+<li>The head prints front down, so the plate decides the look of the front.</li>
+<li>Light bar or pipe: 100 % infill.</li>
+</ul>
+<h2 id="putting-it-together">Putting it together <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#putting-it-together">#</a></h2>
+<ol>
+<li>Take the microSD card out of the board if there is one.</li>
+<li><strong>2.4&quot;:</strong> push the light bar into its slot from the inside of the head.
+<strong>2.8&quot;:</strong> push the light pipe through the round hole in the cover from the
+inside, until its flange lies flat on the cover.</li>
+<li>Lay the head front down and lower the board through the open back onto the
+four pins, screen down, the USB socket(s) towards the side with the
+opening.</li>
+<li>The cover tilts in: hook its two fixed tabs into the windows on the USB
+side, then swing the other side down until the three latches click.</li>
+<li>Cable, one of two ways:
+<ul>
+<li>a <strong>straight plug</strong> through the opening in the left side of the head,
+after the board is in (on the 2.8&quot; board into either socket);</li>
+<li>an <strong>angled plug</strong> inside the head (there are 11 mm beside the board's
+edge, 12.5 mm in the 2.8&quot;; plug it in before step 3), with the cable
+leaving through the notch at the bottom of the back.</li>
+</ul>
+</li>
+<li>Press the back in until its four latches click (two in the top, two in the
+bottom of the head).</li>
+<li>Slide the head onto the foot's rail from the front until it stops.</li>
+</ol>
+<p>To take the back off, push a pin into the four small windows in the top and
+underside of the head. The cover's latches are released from inside the head
+with a small screwdriver. BOOT and RST are reachable with the back off,
+through the opening at the cover's bottom edge.</p>
+<p>The front is 3.4 mm thick here (2.0 on the Pod), so the screen sits a little
+deeper behind its window: that, and the mask round it, is the terminal look.</p>
+<h2 id="changing-it">Changing it <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#changing-it">#</a></h2>
+<p><a href="https://github.com/unxsist/glance/blob/main/hardware/cases/terminal/terminal.py"><code>terminal.py</code></a> has the head's sizes for each board (<code>SIZES</code>),
+the lean and the height of the foot at the top; the boards and everything that
+touches them are in <a href="https://github.com/unxsist/glance/blob/main/hardware/cases/common/glance_case.py"><code>../common/glance_case.py</code></a>.</p>
+<div class="pre"><span class="lang">sh</span><pre><code>uv run --with build123d==0.14.0 python hardware/cases/build.py terminal
+uv run --with build123d==0.14.0 --with trimesh --with rtree python hardware/cases/build.py terminal --check
+</code></pre></div>
+<p>Add <code>--board 2432s024</code> or <code>--board 2432s028</code> to build one size only.</p>
+<h2 id="licence">Licence <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#licence">#</a></h2>
+<p><a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>: share and
+remix freely with credit, do not sell the files or prints. The originals to
+remix from are here: the script, the <code>.step</code> and the <code>.stl</code> files. See
+<a href="https://github.com/unxsist/glance/blob/main/hardware/LICENSE">../../LICENSE</a>.</p>
+
+<section class="downloads" aria-labelledby="downloads">
+  <h2 id="downloads">Downloads</h2>
+  <p>Every part, already turned the way it prints: one STL per colour, the part as a plain 3MF (one object per colour), and as STEP (every colour its own solid) to remix from. The files come straight from the repository.</p>
+  
+  <h3 id="downloads-24">For the 2.4" ESP32-2432S024</h3>
+  <ul class="parts"><li><div class="nm"><b>Fit test</b><span class="mono dim">fit-test</span></div><div class="fl"><span class="k">STL</span><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/fit-test.ivory.stl" title="fit-test.ivory.stl, 181 kB"><i class="sw" data-c="ivory"></i>ivory</a></div><div class="fl"><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/fit-test.3mf" title="fit-test.3mf, 36 kB">3MF</a><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/fit-test.step" title="fit-test.step, 235 kB">STEP</a></div></li><li><div class="nm"><b>Head</b><span class="mono dim">terminal-head</span></div><div class="fl"><span class="k">STL</span><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/terminal-head.brown.stl" title="terminal-head.brown.stl, 109 kB"><i class="sw" data-c="brown"></i>brown</a><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/terminal-head.green.stl" title="terminal-head.green.stl, 1 kB"><i class="sw" data-c="green"></i>green</a><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/terminal-head.ivory.stl" title="terminal-head.ivory.stl, 346 kB"><i class="sw" data-c="ivory"></i>ivory</a></div><div class="fl"><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/terminal-head.3mf" title="terminal-head.3mf, 90 kB">3MF</a><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/terminal-head.step" title="terminal-head.step, 1.7 MB">STEP</a></div></li><li><div class="nm"><b>Light bar (2.4&quot;) or light pipe (2.8&quot;)</b><span class="mono dim">terminal-lightbar</span></div><div class="fl"><span class="k">STL</span><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/terminal-lightbar.clear.stl" title="terminal-lightbar.clear.stl, 27 kB"><i class="sw" data-c="clear"></i>clear</a></div><div class="fl"><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/terminal-lightbar.3mf" title="terminal-lightbar.3mf, 7 kB">3MF</a><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/terminal-lightbar.step" title="terminal-lightbar.step, 49 kB">STEP</a></div></li><li><div class="nm"><b>Cover</b><span class="mono dim">terminal-cover</span></div><div class="fl"><span class="k">STL</span><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/terminal-cover.brown.stl" title="terminal-cover.brown.stl, 78 kB"><i class="sw" data-c="brown"></i>brown</a></div><div class="fl"><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/terminal-cover.3mf" title="terminal-cover.3mf, 17 kB">3MF</a><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/terminal-cover.step" title="terminal-cover.step, 549 kB">STEP</a></div></li><li><div class="nm"><b>Back</b><span class="mono dim">terminal-back</span></div><div class="fl"><span class="k">STL</span><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/terminal-back.brown.stl" title="terminal-back.brown.stl, 63 kB"><i class="sw" data-c="brown"></i>brown</a></div><div class="fl"><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/terminal-back.3mf" title="terminal-back.3mf, 13 kB">3MF</a><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/terminal-back.step" title="terminal-back.step, 987 kB">STEP</a></div></li><li><div class="nm"><b>Foot</b><span class="mono dim">terminal-foot</span></div><div class="fl"><span class="k">STL</span><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/terminal-foot.brown.stl" title="terminal-foot.brown.stl, 35 kB"><i class="sw" data-c="brown"></i>brown</a></div><div class="fl"><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/terminal-foot.3mf" title="terminal-foot.3mf, 9 kB">3MF</a><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/terminal-foot.step" title="terminal-foot.step, 109 kB">STEP</a></div></li></ul>
+  <p class="more-dl"><a class="btn sm" href="https://github.com/unxsist/glance/tree/main/hardware/cases/terminal/print"><i class="ic s16 i-git"></i>These files on GitHub</a></p>
+  <h3 id="downloads-28">For the 2.8" ESP32-2432S028</h3>
+  <ul class="parts"><li><div class="nm"><b>Fit test</b><span class="mono dim">fit-test</span></div><div class="fl"><span class="k">STL</span><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/2.8in/fit-test.ivory.stl" title="fit-test.ivory.stl, 155 kB"><i class="sw" data-c="ivory"></i>ivory</a></div><div class="fl"><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/2.8in/fit-test.3mf" title="fit-test.3mf, 31 kB">3MF</a><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/2.8in/fit-test.step" title="fit-test.step, 209 kB">STEP</a></div></li><li><div class="nm"><b>Head</b><span class="mono dim">terminal-head</span></div><div class="fl"><span class="k">STL</span><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/2.8in/terminal-head.brown.stl" title="terminal-head.brown.stl, 92 kB"><i class="sw" data-c="brown"></i>brown</a><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/2.8in/terminal-head.green.stl" title="terminal-head.green.stl, 1 kB"><i class="sw" data-c="green"></i>green</a><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/2.8in/terminal-head.ivory.stl" title="terminal-head.ivory.stl, 313 kB"><i class="sw" data-c="ivory"></i>ivory</a></div><div class="fl"><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/2.8in/terminal-head.3mf" title="terminal-head.3mf, 80 kB">3MF</a><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/2.8in/terminal-head.step" title="terminal-head.step, 1.6 MB">STEP</a></div></li><li><div class="nm"><b>Light bar (2.4&quot;) or light pipe (2.8&quot;)</b><span class="mono dim">terminal-lightbar</span></div><div class="fl"><span class="k">STL</span><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/2.8in/terminal-lightbar.clear.stl" title="terminal-lightbar.clear.stl, 35 kB"><i class="sw" data-c="clear"></i>clear</a></div><div class="fl"><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/2.8in/terminal-lightbar.3mf" title="terminal-lightbar.3mf, 9 kB">3MF</a><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/2.8in/terminal-lightbar.step" title="terminal-lightbar.step, 13 kB">STEP</a></div></li><li><div class="nm"><b>Cover</b><span class="mono dim">terminal-cover</span></div><div class="fl"><span class="k">STL</span><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/2.8in/terminal-cover.brown.stl" title="terminal-cover.brown.stl, 90 kB"><i class="sw" data-c="brown"></i>brown</a></div><div class="fl"><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/2.8in/terminal-cover.3mf" title="terminal-cover.3mf, 18 kB">3MF</a><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/2.8in/terminal-cover.step" title="terminal-cover.step, 533 kB">STEP</a></div></li><li><div class="nm"><b>Back</b><span class="mono dim">terminal-back</span></div><div class="fl"><span class="k">STL</span><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/2.8in/terminal-back.brown.stl" title="terminal-back.brown.stl, 63 kB"><i class="sw" data-c="brown"></i>brown</a></div><div class="fl"><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/2.8in/terminal-back.3mf" title="terminal-back.3mf, 13 kB">3MF</a><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/2.8in/terminal-back.step" title="terminal-back.step, 987 kB">STEP</a></div></li><li><div class="nm"><b>Foot</b><span class="mono dim">terminal-foot</span></div><div class="fl"><span class="k">STL</span><a class="dl" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/2.8in/terminal-foot.brown.stl" title="terminal-foot.brown.stl, 35 kB"><i class="sw" data-c="brown"></i>brown</a></div><div class="fl"><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/2.8in/terminal-foot.3mf" title="terminal-foot.3mf, 9 kB">3MF</a><a class="dl fmt" href="https://github.com/unxsist/glance/raw/main/hardware/cases/terminal/print/2.8in/terminal-foot.step" title="terminal-foot.step, 109 kB">STEP</a></div></li></ul>
+  <p class="more-dl"><a class="btn sm" href="https://github.com/unxsist/glance/tree/main/hardware/cases/terminal/print/2.8in"><i class="ic s16 i-git"></i>These files on GitHub</a></p>
+  <p class="more-dl"><a class="btn sm" href="https://github.com/unxsist/glance/blob/main/hardware/cases/terminal/terminal.py"><i class="ic s16 i-code"></i>The case's script</a>
+  <span class="dim">CC BY-NC 4.0: share and remix with credit, do not sell the files or prints.</span></p>
+</section>
+<nav class="prevnext" aria-label="Next and previous"><a class="card pn prev" href="../link/"><span class="lbl">Previous</span><b>Link</b></a><a class="card pn next" href="../console/"><span class="lbl">Next</span><b>Console</b></a></nav>
+    </article>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="../../" style="margin-bottom:16px"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+      <p>Desk displays for your computer and your AI coding agents, on 2.4″ touch boards that cost a few euros.</p>
+      <p>This site sets no cookies and loads nothing from other sites: its fonts, scripts and 3D library are served from here.</p>
+    </div>
+    <div>
+      <span class="lbl">Project</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance">Source on GitHub</a></li>
+        <li><a href="../../guide/">Documentation</a></li>
+        <li><a href="https://github.com/unxsist/glance/releases">Changelog</a></li>
+        <li><a href="https://github.com/unxsist/glance/issues">Issues</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Get going</span>
+      <ul>
+        <li><a href="../../flash/">Flash a board</a></li>
+        <li><a href="../../#try">Try it without a board</a></li>
+        <li><a href="../../guide/mac-app/#install">Mac app</a></li>
+        <li><a href="../../cases/">Printable cases</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Licences</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance/blob/main/LICENSE">Code: MIT</a></li>
+        <li><a href="https://github.com/unxsist/glance/blob/main/hardware/LICENSE">Cases: CC BY-NC 4.0</a></li>
+        <li><a href="../../credits/">Fonts and libraries</a></li>
+      </ul>
+    </div>
+    <div class="fine">
+      <span>Backdrops and icons are painted for the project.</span>
+    </div>
+  </div>
+</footer>
+<script src="../../site/js/docs.js" defer></script>
+</body>
+</html>

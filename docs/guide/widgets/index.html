@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Widgets · Glance</title>
+<meta name="description" content="Widgets: Glance documentation.">
+<meta name="theme-color" content="#0a0d12">
+<link rel="icon" href="../../site/img/favicon.png">
+<link rel="apple-touch-icon" href="../../site/img/touch-icon.png">
+<link rel="preload" href="../../site/fonts/Orbitron.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../site/fonts/ChakraPetch-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../site/css/site.css">
+<link rel="stylesheet" href="../../site/css/docs.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="bg quiet" aria-hidden="true"><div class="drift"><i class="city"></i><i class="sky"></i></div><i class="grain"></i></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Glance, home"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+    <nav aria-label="Site">
+      <a href="../../">Home</a>
+      <a href="../../#cases">Live cases</a>
+      <a href="../../guide/" aria-current="true">Docs</a>
+      <a href="../../cases/">Cases</a>
+      <a href="../../flash/">Flasher</a>
+    </nav>
+    <div class="tools">
+      <a class="btn sm" href="../../flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
+      <a class="btn sm gh" href="https://github.com/unxsist/glance"><i class="ic s16 i-git"></i>GitHub</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="docs-main is-guide">
+  <div class="wrap doc-grid">
+    <aside class="doc-side">
+    <details class="side" open>
+      <summary><span class="lbl">Documents</span><span class="here">Widgets</span></summary>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="../mac-app/">The Mac app</a></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="../wireless/">Boards on Wi-Fi</a></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="../t3/">T3 Code</a></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="./" aria-current="page">Widgets</a><ol><li><a href="#the-contract">The contract</a></li><li><a href="#errors">Errors</a></li><li><a href="#the-typescript-helper">The TypeScript helper</a></li><li><a href="#tips">Tips</a></li></ol></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
+    </details>
+    </aside>
+    <article class="prose">
+<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-sparkle"></i>Pages</p><h1>Widgets</h1></header><p>A widget is a page you write yourself, as a script. Every file in the widget folder becomes a page called <code>widget:&lt;name&gt;</code> on every board, and is reloaded when you save it. Widgets can be written in TypeScript, JavaScript, Python, shell, or anything executable, by you or by an agent.</p>
+<p>Rather not write it yourself? <a href="../make/">Describe the page</a> and your coding agent writes it, Glance checks it, and you install it. The <a href="../widget-brief/">widget brief</a> is the short version of this page that the agent works from.</p>
+<p>The folder is <code>~/.config/glance/widgets/</code> unless <code>widgetFolder</code> in the <a href="../runtime/#configuration">config</a> says otherwise (<code>glanced run --widgets DIR</code> overrides both). Examples ship in <a href="https://github.com/unxsist/glance/tree/main/widgets/examples"><code>widgets/examples/</code></a>:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><img src="../../site/img/docs/widgets-examples-shots-github-actions.webp" alt="CI" loading="lazy" decoding="async" width="640" height="480"></td>
+<td><img src="../../site/img/docs/widgets-examples-shots-git-status.webp" alt="Git" loading="lazy" decoding="async" width="640" height="480"></td>
+</tr>
+<tr>
+<td><code>github-actions.ts</code>: the latest GitHub Actions runs, via <code>gh</code>.</td>
+<td><code>git-status.ts</code>: branch, sync state, changes and recent commits.</td>
+</tr>
+<tr>
+<td><img src="../../site/img/docs/widgets-examples-shots-world-clock.webp" alt="World clock" loading="lazy" decoding="async" width="640" height="480"></td>
+<td><img src="../../site/img/docs/widgets-examples-shots-load-radar.webp" alt="Radar" loading="lazy" decoding="async" width="640" height="480"></td>
+</tr>
+<tr>
+<td><code>world-clock.ts</code>: local time and three cities; tap one to focus it. Long-running, one frame a second.</td>
+<td><code>load-radar.ts</code>: an animated radar sweep over the CPU cores (8 fps). Tap to switch to load averages.</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>disks.py</code> shows free disk space in plain Python, without the helper.</p>
+<p>Three were <a href="../make/">made by describing them</a> and kept unedited; each says at the top what it was made from:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><img src="../../site/img/docs/widgets-examples-shots-made-weather.webp" alt="Weather" loading="lazy" decoding="async" width="640" height="480"></td>
+<td><img src="../../site/img/docs/widgets-examples-shots-made-cube-clock.webp" alt="Cube" loading="lazy" decoding="async" width="640" height="480"></td>
+<td><img src="../../site/img/docs/widgets-examples-shots-made-pomodoro.webp" alt="Pomodoro" loading="lazy" decoding="async" width="640" height="480"></td>
+</tr>
+<tr>
+<td><code>made-weather.ts</code> (Codex): Amsterdam's weather from Open-Meteo, no key.</td>
+<td><code>made-cube-clock.ts</code> (Claude Code): a rotating wireframe cube over the time, 4 fps.</td>
+<td><code>made-pomodoro.ts</code> (Claude Code): tap to start or pause, hold to reset.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Try them: <code>glanced run --virtual 1 --cockpit sample --widgets widgets/examples</code>, or render them to PNG with <code>glanced shot --standalone --widgets widgets/examples --pages widget:git-status --out /tmp/shots</code>.</p>
+<h2 id="the-contract">The contract <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#the-contract">#</a></h2>
+<p>A widget <strong>prints one JSON document per line on stdout</strong>. Each line is a list of draw commands (the same commands agents use, see <a href="../agent-api/#draw-commands">Agent API</a>), either a bare array or <code>{&quot;commands&quot;: [...]}</code>, and <strong>replaces the whole page</strong>. The page starts on the HUD background. Colours given as theme roles (<code>&quot;accent&quot;</code>, <code>&quot;ok@0.3&quot;</code>) follow each board's theme.</p>
+<div class="pre"><span class="lang">sh</span><pre><code><span class="c">#!/bin/sh</span>
+<span class="c"># glance: interval=30 title=&quot;Uptime&quot;</span>
+echo &quot;[{\&quot;op\&quot;:\&quot;header\&quot;,\&quot;title\&quot;:\&quot;UPTIME\&quot;},{\&quot;op\&quot;:\&quot;text\&quot;,\&quot;text\&quot;:\&quot;$(uptime -p)\&quot;,\&quot;x\&quot;:12,\&quot;y\&quot;:40,\&quot;font\&quot;:\&quot;label\&quot;}]&quot;
+</code></pre></div>
+<ul>
+<li><strong>A script that exits</strong> runs again <code>interval</code> seconds later (default 60).</li>
+<li><strong>A script that keeps running</strong> can animate: print a new line whenever the page should change. Lines that arrive faster than the board can show them are skipped; only the newest counts.</li>
+<li>A line <code>{&quot;error&quot;: &quot;message&quot;}</code> shows Glance's error page with your message (for example &quot;gh is not signed in&quot;). The next good line replaces it.</li>
+<li>Write logs to <strong>stderr</strong>. The last lines appear on the error page when something fails. Stdout is only for frames.</li>
+</ul>
+<h3 id="header">Header <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#header">#</a></h3>
+<p>An optional comment in the first 30 lines, in any comment style (<code>//</code>, <code>#</code>, <code>--</code>, <code>/* */</code>):</p>
+<div class="pre"><span class="lang">ts</span><pre><code>// glance: interval=30 title=&quot;CI&quot; timeout=20 runtime=deno
+</code></pre></div>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>interval</code></td>
+<td>Seconds between runs of a script that exits (<code>30</code>, <code>30s</code>, <code>5m</code>, <code>1h</code>). Declaring it also means the script must exit within <code>timeout</code>.</td>
+<td>60</td>
+</tr>
+<tr>
+<td><code>title</code></td>
+<td>Page title in menus and on the error page.</td>
+<td>file name</td>
+</tr>
+<tr>
+<td><code>timeout</code></td>
+<td>Seconds to the first frame; with <code>interval</code>, also the longest a run may take.</td>
+<td>30</td>
+</tr>
+<tr>
+<td><code>runtime</code></td>
+<td><code>bun</code>, <code>deno</code> or <code>node</code> for <code>.ts</code>/<code>.js</code>/<code>.mjs</code>.</td>
+<td>first installed</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="how-it-is-run">How it is run <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#how-it-is-run">#</a></h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>Command</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.ts</code>, <code>.mts</code>, <code>.js</code>, <code>.mjs</code></td>
+<td><code>bun run</code>, <code>deno run --allow-all</code>, or <code>node</code> (with <code>--experimental-strip-types</code> for TypeScript: Node 22.6 or later). The first one installed wins, in the order bun, node, deno; <code>widgetRuntime</code> in the config or <code>runtime=</code> in the header picks one.</td>
+</tr>
+<tr>
+<td><code>.py</code></td>
+<td><code>python3 -u</code></td>
+</tr>
+<tr>
+<td><code>.sh</code></td>
+<td><code>sh</code></td>
+</tr>
+<tr>
+<td>anything else that is executable</td>
+<td>run directly (use a shebang)</td>
+</tr>
+</tbody>
+</table></div>
+<p>A widget runs as you, with your rights and unconfined. So, as ssh does with its config, Glance does not run a widget file that another user owns or that others may write, and runs nothing from a widget folder that another user owns or that others may write without the sticky bit (<code>chmod go-w</code> fixes either; the log says which file was refused). Note that support files in the folder (<code>_lib.ts</code>, <code>glance.ts</code>) are not checked one by one: keep the folder your own.</p>
+<p>Not pages: files starting with <code>.</code> or <code>_</code>, <code>glance.ts</code>, <code>*.d.ts</code>, <code>README*</code>, data files (<code>.json</code>, <code>.md</code>, ...) and anything in subfolders. Put shared code in <code>_lib.ts</code> or a subfolder; a change to a non-page file in the folder restarts every widget.</p>
+<p>Scripts run with the widget folder as working directory. Glance searches the usual install locations (<code>~/.bun/bin</code>, <code>~/.deno/bin</code>, mise shims, Homebrew, <code>/usr/local/bin</code>) as well as <code>PATH</code>, and gives the script that search path as its <code>PATH</code>, so tools like <code>gh</code> and <code>git</code> are found even when the Mac app was started from the Dock.</p>
+<h3 id="environment">Environment <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#environment">#</a></h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GLANCE_WIDTH</code>, <code>GLANCE_HEIGHT</code></td>
+<td><code>320</code>, <code>240</code></td>
+</tr>
+<tr>
+<td><code>GLANCE_THEME</code></td>
+<td><code>neon</code>, <code>amber</code> or <code>matrix</code> (the global theme)</td>
+</tr>
+<tr>
+<td><code>GLANCE_COLOR_&lt;ROLE&gt;</code></td>
+<td>hex of each role: <code>BACKGROUND PANEL EDGE TEXT DIM ACCENT ACCENT2 OK WARN DANGER</code></td>
+</tr>
+<tr>
+<td><code>GLANCE_THEME_JSON</code></td>
+<td>the same as one JSON object</td>
+</tr>
+<tr>
+<td><code>GLANCE_WIDGET</code></td>
+<td>the widget's name</td>
+</tr>
+<tr>
+<td><code>GLANCE_RUN</code></td>
+<td>1 for the first run, then 2, 3, ...</td>
+</tr>
+<tr>
+<td><code>GLANCE_INTERVAL</code></td>
+<td>the interval in seconds</td>
+</tr>
+<tr>
+<td><code>GLANCE_TOUCH</code></td>
+<td>the touch that started this run (see below), as JSON</td>
+</tr>
+<tr>
+<td><code>GLANCE_STATE_DIR</code></td>
+<td>a folder for small state kept between runs</td>
+</tr>
+</tbody>
+</table></div>
+<p>The theme variables follow the global theme; a widget is restarted when it changes. A board with its own theme still draws role colours in its theme.</p>
+<h3 id="touches">Touches <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#touches">#</a></h3>
+<p>Taps, long presses and vertical swipes on the page arrive on <strong>stdin</strong>, one JSON object per line:</p>
+<div class="pre"><span class="lang">json</span><pre><code>{&quot;type&quot;:&quot;tap&quot;,&quot;x&quot;:120,&quot;y&quot;:88,&quot;board&quot;:&quot;240ac4123456&quot;,&quot;t&quot;:512.3}
+{&quot;type&quot;:&quot;longpress&quot;,&quot;x&quot;:120,&quot;y&quot;:88,&quot;board&quot;:&quot;240ac4123456&quot;,&quot;t&quot;:515.0}
+{&quot;type&quot;:&quot;swipe&quot;,&quot;direction&quot;:&quot;up&quot;,&quot;x&quot;:160,&quot;y&quot;:200,&quot;board&quot;:&quot;240ac4123456&quot;,&quot;t&quot;:518.9}
+</code></pre></div>
+<p>Horizontal swipes change pages and never reach the widget. A long-running script reads stdin as it goes. A script that has exited is started at once by a tap, with the touch in <code>GLANCE_TOUCH</code> and on stdin, so &quot;tap to refresh&quot; works for every widget. On the error page a tap retries immediately.</p>
+<h2 id="errors">Errors <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#errors">#</a></h2>
+<p>Anything that goes wrong shows on the page instead of taking anything else down:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>What you see</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No interpreter for the file</td>
+<td>&quot;No JavaScript runtime found. Install bun, deno or node ...&quot;</td>
+</tr>
+<tr>
+<td>The script exits non-zero or crashes</td>
+<td>&quot;Exited with status 3.&quot; plus the last stderr lines</td>
+</tr>
+<tr>
+<td>It exits without printing a frame</td>
+<td>&quot;Exited without printing a frame.&quot;</td>
+</tr>
+<tr>
+<td>A line is not JSON, or has no valid command</td>
+<td>&quot;Line 2 is not JSON: ... It starts: ...&quot;</td>
+</tr>
+<tr>
+<td>No frame within <code>timeout</code>, or a run with <code>interval</code> still going after <code>timeout</code></td>
+<td>the timeout and what to change</td>
+</tr>
+<tr>
+<td>More than 60 frames a second, more than 8 MB a second, or a line over 4 MB</td>
+<td>&quot;Printing more than 60 frames per second.&quot;</td>
+</tr>
+</tbody>
+</table></div>
+<p>Invalid individual commands are skipped and noted on stderr's list; the rest is drawn. After a failure Glance waits 2 s, then 4, 8, ... up to 5 minutes before retrying; a good run resets the delay. Saving the file retries at once.</p>
+<h2 id="the-typescript-helper">The TypeScript helper <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#the-typescript-helper">#</a></h2>
+<p><a href="https://github.com/unxsist/glance/blob/main/widgets/glance.ts"><code>widgets/glance.ts</code></a> types every draw command and adds a few conveniences. It uses only erasable TypeScript, so bun, deno and node run it without a build step. Import it with its extension (and <code>type</code> for types):</p>
+<div class="pre"><span class="lang">ts</span><pre><code>// glance: interval=30 title=&quot;Deploys&quot;
+import { draw, show, showError, run, ago, type Command } from &quot;../glance.ts&quot;;
+
+let deploys;
+try {
+  deploys = JSON.parse(run(&quot;kubectl&quot;, [&quot;get&quot;, &quot;deploy&quot;, &quot;-o&quot;, &quot;json&quot;])).items;
+} catch (e) {
+  showError(&quot;kubectl failed: &quot; + e.message);
+  process.exit(0);
+}
+const page: Command[] = [draw.background(), draw.header(&quot;DEPLOYS&quot;, String(deploys.length))];
+deploys.slice(0, 5).forEach((d, i) =&gt; {
+  const ready = d.status.readyReplicas ?? 0, want = d.spec.replicas;
+  page.push(
+    draw.text(d.metadata.name, 12, 30 + i * 40, { font: &quot;labelBold&quot; }),
+    draw.bar(12, 52 + i * 40, 296, 8, ready / want, { tone: ready === want ? &quot;ok&quot; : &quot;warn&quot; }),
+  );
+});
+show(page);
+</code></pre></div>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Export</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>draw.*</code></td>
+<td>One builder per command: <code>background()</code>, <code>header(title, trailing?)</code>, <code>text(text, x, y, {font, color, align, maxWidth})</code>, <code>paragraph</code>, <code>rect</code>, <code>gradient</code>, <code>line</code>, <code>polyline</code>, <code>polygon</code>, <code>circle</code>, <code>ring</code>, <code>panel</code>, <code>button</code>, <code>bar</code>, <code>sparkline</code>, <code>gauge</code>, <code>badge</code>, <code>dot</code>, <code>stat</code>, <code>image</code>, <code>pixels</code>, <code>scanlines</code>, <code>clear</code>.</td>
+</tr>
+<tr>
+<td><code>show(commands)</code></td>
+<td>Prints one frame.</td>
+</tr>
+<tr>
+<td><code>showError(message)</code></td>
+<td>Shows the error page with a message.</td>
+</tr>
+<tr>
+<td><code>animate(ms, t =&gt; commands)</code></td>
+<td>Shows a frame every <code>ms</code>; exceptions become the error page.</td>
+</tr>
+<tr>
+<td><code>onTouch(handler)</code>, <code>hit(touch, x, y, w, h)</code></td>
+<td>Touches from stdin, and hit-testing.</td>
+</tr>
+<tr>
+<td><code>launchTouch</code></td>
+<td>The touch that started this run, or null.</td>
+</tr>
+<tr>
+<td><code>theme</code>, <code>screen</code>, <code>widgetName</code></td>
+<td>Theme colours as hex, the screen size, the widget's name.</td>
+</tr>
+<tr>
+<td><code>run(program, args)</code></td>
+<td>Runs a program, returns stdout, throws with stderr.</td>
+</tr>
+<tr>
+<td><code>state.load(fallback)</code>, <code>state.save(value)</code></td>
+<td>JSON kept between runs.</td>
+</tr>
+<tr>
+<td><code>ago(date)</code>, <code>duration(seconds)</code>, <code>short(text, max)</code>, <code>clamp01(v)</code></td>
+<td>Formatting.</td>
+</tr>
+<tr>
+<td><code>Command</code>, <code>Color</code>, <code>Tone</code>, <code>Font</code>, <code>Touch</code></td>
+<td>The types.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="tips">Tips <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#tips">#</a></h2>
+<ul>
+<li>The screen is 320x240 and 2.4&quot; or 2.8&quot; across. Use <code>labelBold</code> or bigger for anything that matters, <code>small</code> for detail, nothing smaller than <code>small</code> for text you need to read.</li>
+<li>The deck draws the page dots in the bottom 4 pixels and the &quot;needs you&quot; marker over the top-right 44x30; keep those clear (the header's <code>trailing</code> text sits under the marker only while agents wait).</li>
+<li>Every frame travels over a ~90 KB/s serial link. Flat colours are cheap. Animate small things (a sweep, a dot, a number) rather than the whole page, and keep long-running animations at 10 frames a second or less.</li>
+<li>Test a widget by running it: <code>node --experimental-strip-types my-widget.ts</code> prints its frames. Look at it on a virtual board with <code>glanced shot --standalone --widgets DIR --pages widget:my-widget</code>.</li>
+</ul>
+
+<nav class="prevnext" aria-label="Next and previous"><a class="card pn prev" href="../overhead/"><span class="lbl">Previous</span><b>Overhead</b></a><a class="card pn next" href="../make/"><span class="lbl">Next</span><b>Make a page</b></a></nav>
+    </article>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="../../" style="margin-bottom:16px"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+      <p>Desk displays for your computer and your AI coding agents, on 2.4″ touch boards that cost a few euros.</p>
+      <p>This site sets no cookies and loads nothing from other sites: its fonts, scripts and 3D library are served from here.</p>
+    </div>
+    <div>
+      <span class="lbl">Project</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance">Source on GitHub</a></li>
+        <li><a href="../../guide/">Documentation</a></li>
+        <li><a href="https://github.com/unxsist/glance/releases">Changelog</a></li>
+        <li><a href="https://github.com/unxsist/glance/issues">Issues</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Get going</span>
+      <ul>
+        <li><a href="../../flash/">Flash a board</a></li>
+        <li><a href="../../#try">Try it without a board</a></li>
+        <li><a href="../../guide/mac-app/#install">Mac app</a></li>
+        <li><a href="../../cases/">Printable cases</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Licences</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance/blob/main/LICENSE">Code: MIT</a></li>
+        <li><a href="https://github.com/unxsist/glance/blob/main/hardware/LICENSE">Cases: CC BY-NC 4.0</a></li>
+        <li><a href="../../credits/">Fonts and libraries</a></li>
+      </ul>
+    </div>
+    <div class="fine">
+      <span>Backdrops and icons are painted for the project.</span>
+    </div>
+  </div>
+</footer>
+<script src="../../site/js/docs.js" defer></script>
+</body>
+</html>

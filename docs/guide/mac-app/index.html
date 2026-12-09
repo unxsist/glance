@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Mac app · Glance</title>
+<meta name="description" content="The Mac app: Glance documentation.">
+<meta name="theme-color" content="#0a0d12">
+<link rel="icon" href="../../site/img/favicon.png">
+<link rel="apple-touch-icon" href="../../site/img/touch-icon.png">
+<link rel="preload" href="../../site/fonts/Orbitron.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../site/fonts/ChakraPetch-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../site/css/site.css">
+<link rel="stylesheet" href="../../site/css/docs.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="bg quiet" aria-hidden="true"><div class="drift"><i class="city"></i><i class="sky"></i></div><i class="grain"></i></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Glance, home"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+    <nav aria-label="Site">
+      <a href="../../">Home</a>
+      <a href="../../#cases">Live cases</a>
+      <a href="../../guide/" aria-current="true">Docs</a>
+      <a href="../../cases/">Cases</a>
+      <a href="../../flash/">Flasher</a>
+    </nav>
+    <div class="tools">
+      <a class="btn sm" href="../../flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
+      <a class="btn sm gh" href="https://github.com/unxsist/glance"><i class="ic s16 i-git"></i>GitHub</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="docs-main is-guide">
+  <div class="wrap doc-grid">
+    <aside class="doc-side">
+    <details class="side" open>
+      <summary><span class="lbl">Documents</span><span class="here">The Mac app</span></summary>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="./" aria-current="page">The Mac app</a><ol><li><a href="#install">Install</a></li><li><a href="#menu-bar">Menu bar</a></li><li><a href="#the-studio">The studio</a></li><li><a href="#screen-mirror">Screen mirror</a></li><li><a href="#self-test">Self-test</a></li><li><a href="#building">Building</a></li><li><a href="#releasing">Releasing</a></li><li><a href="#screenshots">Screenshots</a></li></ol></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="../wireless/">Boards on Wi-Fi</a></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="../t3/">T3 Code</a></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
+    </details>
+    </aside>
+    <article class="prose">
+<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-monitor"></i>Running Glance</p><h1>The Mac app</h1></header><p><code>Glance.app</code> is a menu bar app with a studio window, built on the same engine as <code>glanced</code> (<code>GlanceEngine</code>). The engine starts with the app and runs until you quit. It finds boards on USB, drives their pages, serves the control API that <code>glancectl</code> and the MCP server use, and runs your widgets. The app adds a window onto all of that.</p>
+<p>It needs an Apple Silicon Mac running macOS 26 or later.</p>
+<p><img src="../../img/mac/studio-boards.png" alt="The studio, Boards tab" loading="lazy" decoding="async" width="1360" height="712"></p>
+<h2 id="install">Install <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#install">#</a></h2>
+<div class="pre"><span class="lang">sh</span><pre><code>curl -fsSL https://raw.githubusercontent.com/unxsist/glance/main/install.sh | bash
+</code></pre></div>
+<p>The script downloads the latest release to <code>~/Applications</code>, signs it on your Mac (ad hoc), runs the self-test, prints the result and starts the app. Glance is not notarized; signing it locally is what lets it run.</p>
+<h2 id="menu-bar">Menu bar <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#menu-bar">#</a></h2>
+<p>The icon shows how many agents are running. When an agent is waiting on you (a permission or a question), it changes to a bell with that count; while a page is being made it shows a wand. Click the icon to open the panel:</p>
+<ul>
+<li>running agents, agents that need you (with which agent: OpenCode, Claude Code or Codex), and what each one is waiting for;</li>
+<li>a page being made, with its progress, or <strong>Ready to install</strong> when it waits for you;</li>
+<li>hosts that are not reachable;</li>
+<li>every board with its page (pick one to jump to it) and its brightness;</li>
+<li><strong>Studio</strong>, <strong>+ Virtual board</strong> and <strong>Quit</strong>.</li>
+</ul>
+<p><img src="../../img/mac/menubar.png" alt="The menu bar panel" loading="lazy" decoding="async" width="340" height="677"></p>
+<h2 id="the-studio">The studio <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#the-studio">#</a></h2>
+<p>Open it from the menu bar. Its tabs:</p>
+<p><strong>Boards.</strong> Each board is a live mirror inside the board's bezel. Click a mirror to touch the board, and drag across it to swipe. Prev, Next and the page menu change pages, and Boot restarts the board. Select a board to open its inspector, where you can:</p>
+<ul>
+<li>rename it;</li>
+<li>choose its pages: add, remove or reorder them, or reset the list;</li>
+<li>set its theme and brightness;</li>
+<li>turn it upside down;</li>
+<li>turn on auto-dim from the light sensor.</li>
+</ul>
+<p>Drop a picture (PNG, JPEG, HEIC, GIF, ...) or a video (MP4, MOV) on a mirror to show it on that board's canvas page. <strong>Colour</strong> sends it as it is (as JPEG to boards with firmware 0.2 or later, about 10 KB a picture); <strong>Holo</strong> posterises it into the board's theme colours, which is cheaper still and matches the other pages. Videos are decoded by macOS and paced to what the board's link carries; <strong>Stop</strong> or a swipe on the board ends them.</p>
+<p><strong>+ Virtual board</strong> adds an on-screen board that behaves like a real one, which is handy for trying pages and widgets.</p>
+<div class="gallery" style="--n:2"><figure><img src="../../img/mac/studio-boards.png" alt="Boards" loading="lazy" decoding="async" width="1360" height="712"></figure><figure><img src="../../img/mac/studio-boards-picture.png" alt="A photo dropped on a board" loading="lazy" decoding="async" width="1360" height="712"></figure></div>
+<p><strong>Wall.</strong> Boards hung next to each other act as one screen (<a href="../wall/">A wall of boards</a>). The tab shows the wall as the boards draw it, each in its bezel and the right way up. Move the spacing slider while the <strong>Test card</strong> is up until its lines run straight across the bezels. <strong>Arrange by tapping</strong> makes every board show TAP: tap them left to right, top row first. <strong>Identify</strong> shows each board's name and place. Pick the wall page (each board its own, panoramic clock, wall pulse, wall rain, wall media), turn boards over, pin a board so it keeps its own pages, and choose what happens when an agent needs you. Without a wall, the tab offers to make one from the boards you pick.</p>
+<div class="gallery" style="--n:2"><figure><img src="../../img/mac/studio-wall-span.png" alt="A wall of three showing the wall pulse" loading="lazy" decoding="async" width="1360" height="712"></figure><figure><img src="../../img/mac/studio-wall-arrange.png" alt="Arranging by tapping" loading="lazy" decoding="async" width="1360" height="712"></figure></div>
+<p><strong>Wi-Fi.</strong> Boards with the preview firmware can run from any charger (<a href="../wireless/">Boards on Wi-Fi</a>). Plug one in, type the network name and password, and press <strong>Send to board</strong>: the password goes over the USB cable to the board and nowhere else (the app does not keep, log or save it, and the field empties as soon as it is sent). The tab lists the boards on Wi-Fi with their signal, state, network, address and pairing, and lets you <strong>Forget network</strong> (the board turns Wi-Fi off) or <strong>Unpair</strong> a lost board (this Mac stops accepting it).</p>
+<p><img src="../../img/mac/studio-wifi.png" alt="Wi-Fi" loading="lazy" decoding="async" width="1360" height="712"></p>
+<p><strong>Agents.</strong> Shows every session from OpenCode, Claude Code and Codex (each marked with its agent), the hosts, and a <strong>Needs you</strong> list. From that list you can allow, always allow or deny a permission, or open a question in OpenCode. The whole request is shown; one that hides characters (bidi overrides, zero-width or control characters, shown as <code>?</code>) can only be denied here, as on the board. <strong>Agent hooks</strong> shows whether the <code>claude</code> and <code>codex</code> CLIs are installed and whether Glance's hooks are in their settings; <strong>Install…</strong> and <strong>Remove…</strong> show the exact change to <code>~/.claude/settings.json</code> or <code>~/.codex</code> as a diff before writing it, keep the rest of your settings and leave a backup next to each file. To pair another machine, start OpenCode there with <code>opencode service set hostname 0.0.0.0</code>, get a code with <code>glance-watch pair-code</code>, and enter the address and code here.</p>
+<div class="gallery" style="--n:2"><figure><img src="../../img/mac/studio-agents.png" alt="Agents" loading="lazy" decoding="async" width="1360" height="712"></figure><figure><img src="../../img/mac/studio-agents-amber.png" alt="Agents, amber theme" loading="lazy" decoding="async" width="1360" height="712"></figure></div>
+<p><strong>Make a page.</strong> Describe a page and your own coding agent (Claude Code or Codex, with your own sign-in) writes it as a widget (<a href="../make/">Make a page</a>). The cost limit and what it will cost at most are shown before you start. While it works you see its steps and drafts; when it is done you see the page in all three themes, what the code does (the programs it runs, the hosts it talks to, what it writes) and the code itself. Nothing runs as a page until you press <strong>Install</strong>, which approves exactly that code (by its hash); code that needs care asks you to tick that you read it. <strong>Change</strong> on a made page starts a refinement.</p>
+<p><img src="../../img/mac/studio-make-ready.png" alt="A made page waiting for approval" loading="lazy" decoding="async" width="1360" height="712"></p>
+<p><strong>Deck.</strong> The keys of the deck page as they look on the board, with a live mirror of a board that shows it. Select a key to change its label, icon, colour and what it does (a page, a URL, an app, a key chord, typed text, a media key, a command), move it, or add pages; changes are written to <code>deck.json</code> and show on the boards at once. Keys that run something on your Mac wait for approval: the <strong>Waiting for your approval</strong> list shows exactly what each one runs, and <strong>Allow</strong> approves it (approvals are kept outside the config folder). <strong>Open the file</strong> opens <code>deck.json</code> in your editor.</p>
+<p><img src="../../img/mac/studio-deck-edit.png" alt="Editing a deck key" loading="lazy" decoding="async" width="1360" height="712"></p>
+<p><strong>Flash.</strong> Puts the Glance firmware on a new board. Pick the serial port (the CYD's CH340 shows up as <code>/dev/cu.usbserial-…</code> or <code>/dev/cu.wchusbserial…</code>), the board and the firmware, and press <strong>Flash</strong>. A board that already runs Glance says which board it is, and the tab picks that one; otherwise choose the 2.4&quot; ESP32-2432S024 or the 2.8&quot; ESP32-2432S028 (the screen tells them apart: about 61 mm corner to corner on the 2.4&quot;, 71 mm on the 2.8&quot;). <strong>Stable</strong> is the release most boards run; <strong>Preview</strong> is the newest build, ahead of stable (flash Stable again if it misbehaves). Both channels, for both boards, are bundled with the app. The tab shows progress and the full flasher log. If the board does not connect, hold BOOT, tap RST, release BOOT and try again.</p>
+<p><img src="../../img/mac/studio-flash-preview.png" alt="Flash, preview firmware chosen" loading="lazy" decoding="async" width="1360" height="712"></p>
+<p><strong>Agent access.</strong> Covers three things:</p>
+<ul>
+<li>The control API's address and token. <code>glancectl</code> and the MCP server read both from <code>~/.config/glance/control.json</code>, so local agents need no setup.</li>
+<li>The bundled <code>glancectl</code> and <code>glanced</code>, which you can link into a folder on your PATH (<code>/opt/homebrew/bin</code>, <code>/usr/local/bin</code>, <code>~/.local/bin</code> or <code>~/bin</code>). The links point into the app, so they keep working after an update.</li>
+<li>Ready-to-copy MCP configuration for OpenCode, Claude Code and Codex, and a <strong>Send a test card</strong> button.</li>
+</ul>
+<p><img src="../../img/mac/studio-access.png" alt="Agent access" loading="lazy" decoding="async" width="1360" height="712"></p>
+<p><strong>Widgets.</strong> Lists each widget with its state and its last error (with the script's stderr); a script that other users can write to does not run and says so. You can show a widget on a board or reveal its file. The tab also shows the folder (with <strong>Open folder</strong>), the runtimes it found (bun, node, deno, python3), and the widget contract. <strong>Install examples</strong> copies the bundled examples into your folder. See <a href="../widgets/">Widgets</a>.</p>
+<p><img src="../../img/mac/studio-widgets.png" alt="Widgets" loading="lazy" decoding="async" width="1360" height="712"></p>
+<p><strong>Settings.</strong> Covers:</p>
+<ul>
+<li>the theme (neon, amber or matrix) for the window and for every board that has none of its own;</li>
+<li>open at login;</li>
+<li>the media and widget folders;</li>
+<li>the control server (on or off, LAN access, port);</li>
+<li>night dimming;</li>
+<li>the screen mirror;</li>
+<li>version and log location.</li>
+</ul>
+<p><img src="../../img/mac/studio-settings.png" alt="Settings" loading="lazy" decoding="async" width="1360" height="712"></p>
+<h2 id="screen-mirror">Screen mirror <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#screen-mirror">#</a></h2>
+<p><code>screen-mirror</code> is a page that shows part of your Mac's screen on a board. Set it up in <strong>Settings › Screen mirror</strong>:</p>
+<ul>
+<li>pick the display;</li>
+<li>drag the region (it stays 4:3, the board's shape);</li>
+<li>choose <strong>Holo</strong>, which posterises to the theme's colours and keeps up at several frames per second over USB, or <strong>Colour</strong>, a full-colour picture at about one frame per second;</li>
+<li>set the frame rate.</li>
+</ul>
+<p>Then add the page to a board under <strong>Boards › Pages</strong>, or press <strong>Show on a board</strong>. Tapping the page on the board switches between the two looks.</p>
+<p>The page needs the Screen Recording permission. Until you grant it, the board shows a message instead of a picture. The settings panel has a button that asks for the permission and one that opens System Settings. Because the app is signed ad hoc, macOS treats every update as a new app and may drop the permission. If the page asks again after an update, turn Glance off and on in <strong>System Settings › Privacy &amp; Security › Screen &amp; System Audio Recording</strong>, or reset it with <code>tccutil reset ScreenCapture io.github.unxsist.glance</code> and allow it again.</p>
+<p>Capture only runs while a board is showing the page, and it stops a few seconds after the last frame is needed.</p>
+<h2 id="self-test">Self-test <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#self-test">#</a></h2>
+<div class="pre"><span class="lang">sh</span><pre><code>~/Applications/Glance.app/Contents/MacOS/Glance --doctor [--doctor-out DIR] [--doctor-live]
+</code></pre></div>
+<p>Each check prints one line, marked <code>ok</code>, <code>info</code>, <code>warn</code> or <code>FAIL</code>. It checks:</p>
+<ul>
+<li>the app's version, commit and signature, and the system;</li>
+<li>the bundled assets, fonts, both firmware images (stable and preview, with their versions) and widget examples;</li>
+<li>whether <code>glancectl</code> and <code>glanced</code> are on your PATH, and that the bundled copies run;</li>
+<li>the config;</li>
+<li>serial devices;</li>
+<li>the local OpenCode server and each paired host (each probed with a timeout);</li>
+<li>the control API;</li>
+<li>the widgets and their runtimes;</li>
+<li>the Screen Recording permission and the login item;</li>
+<li>the widget sandbox (<code>sandbox-exec</code>): a confined script may write its own folder, may not write elsewhere and can read; then <code>glanced widget-check</code> on a bundled example;</li>
+<li>the hook installer on throwaway copies of Claude Code and Codex settings: install, detect, idempotent, your own settings kept, backup, remove;</li>
+<li>pictures through ImageIO (a JPEG and a HEIC it writes and reads back, colours checked);</li>
+<li>the desk actions' AppleScript (text and key names reach <code>osascript</code> as one argument) and the volume probe the deck's volume key reads;</li>
+<li>the now-playing poll, and that it did not start Music or Spotify.</li>
+</ul>
+<p>It then runs the engine for real: a virtual board must go live, send frames and change page on a swipe, and the control API must accept a card and return a screenshot. With that engine it also checks the bundled <code>glancectl</code> as an agent runs it (<code>hooks install</code> into a throwaway settings file, <code>hook claude</code> with a session start and a prompt, the session listed, <code>hooks uninstall</code>), a photo dropped on the board (in colour it must arrive as JPEG; in holo), a short video it writes with AVFoundation and plays back, and a board on Wi-Fi: a stand-in (the firmware's model on the real wireless code) finds the listener, passes the pairing handshake and receives encrypted frames. The board's frame is saved as <code>doctor-board.png</code> (in DIR, or the log folder). The command exits with status 1 if anything failed. Nothing touches your agent settings, your config or your players.</p>
+<p><code>--doctor-live</code> adds the checks that change something for a moment and put it back: the volume key (down, then restored), the mute key (twice), opening an app and a file (both quit again), a key press through System Events (needs the Accessibility permission), and Wi-Fi discovery by broadcast with the listener on every interface. CI runs it on every push.</p>
+<p>The app's log is <code>~/Library/Logs/Glance/glance.log</code>.</p>
+<p>Other flags:</p>
+<ul>
+<li><code>--demo</code> runs on sample agents with virtual boards (three as a wall, one on Wi-Fi), a sample deck, a page being made by a scripted agent, and a throwaway config.</li>
+<li><code>--studio TAB</code> opens the studio at launch (boards, wall, wifi, agents, make, deck, widgets, flash, access, settings).</li>
+<li><code>--version</code> prints the version.</li>
+</ul>
+<h2 id="building">Building <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#building">#</a></h2>
+<div class="pre"><span class="lang">sh</span><pre><code>scripts/build-app.sh<span class="c">        # dist/Glance.app and dist/Glance.app.tar.gz</span>
+</code></pre></div>
+<p>On a Mac this uses the local toolchain. On Linux it cross-compiles with a Darwin Swift SDK and signs with <code>rcodesign</code>. The bundle holds:</p>
+<ul>
+<li><code>Contents/MacOS</code>: <code>Glance</code>, <code>glancectl</code> and <code>glanced</code>;</li>
+<li><code>Contents/Resources</code>: the runtime assets, the studio's fonts and bezel, the firmware (<code>Firmware/</code> stable, <code>Firmware/preview/</code> preview), the example widgets (<code>Widgets/</code>) and the demo's photo (<code>Demo/</code>).</li>
+</ul>
+<p>CI (<code>.github/workflows/ci.yml</code>) runs on every push:</p>
+<ul>
+<li>Linux: builds, runs the tests and the protocol conformance test.</li>
+<li>macOS (the newest runner image): builds and tests natively, builds the bundle, verifies its signature, runs <code>--doctor --doctor-live</code>, then launches the app with <code>--demo --capture</code> to screenshot every studio tab, the states above (a wall spanning a page and being arranged, a page waiting for approval, a deck key being edited, a dropped photo, the preview firmware) and the menu bar panel. The screenshots (<code>macos-screens</code>) and the bundle (<code>Glance.app</code>) are uploaded as artifacts.</li>
+</ul>
+<h2 id="releasing">Releasing <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#releasing">#</a></h2>
+<ol>
+<li>
+<p>Bump <code>VERSION</code> and merge to <code>main</code>.</p>
+</li>
+<li>
+<p>Tag the commit and push the tag:</p>
+<div class="pre"><span class="lang">sh</span><pre><code>git tag v0.2.0 &amp;&amp; git push origin v0.2.0
+</code></pre></div>
+</li>
+<li>
+<p>CI runs both jobs on the tag. If they pass, the <code>release</code> job publishes the bundle the macOS job built and tested as the release for that tag, and <code>install.sh</code> picks it up as the latest release.</p>
+</li>
+</ol>
+<p>To release by hand instead, download the <code>Glance.app</code> artifact from a green run (<code>gh run download &lt;run&gt; -n Glance.app</code>), or build it with <code>scripts/build-app.sh</code>. Then publish it:</p>
+<div class="pre"><span class="lang">sh</span><pre><code>gh release create v0.2.0 Glance.app.tar.gz
+</code></pre></div>
+<h2 id="screenshots">Screenshots <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#screenshots">#</a></h2>
+<p>The images on this page come from CI. The macOS job launches the bundle with <code>--demo --capture DIR</code>, which uses sample agents, three virtual boards hung as a wall (Desk, Shelf, Side), a board on Wi-Fi (Kitchen, a stand-in on the real wireless code over loopback), a sample deck, pages made by a scripted agent through the real check and approval, and a throwaway config. At each step the app saves AppKit's own rendering of the window, and <code>.github/scripts/capture.sh</code> takes a real <code>screencapture</code> of the runner's 1024x768 display next to it. A status item click sent from inside the app does not open the menu bar panel on the runner, so <code>menubar.png</code> is the same panel drawn in an offscreen window.</p>
+
+<nav class="prevnext" aria-label="Next and previous"><a class="card pn prev" href="../web-studio/"><span class="lbl">Previous</span><b>Web studio</b></a><a class="card pn next" href="../serial/"><span class="lbl">Next</span><b>Serial and flashing</b></a></nav>
+    </article>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="../../" style="margin-bottom:16px"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+      <p>Desk displays for your computer and your AI coding agents, on 2.4″ touch boards that cost a few euros.</p>
+      <p>This site sets no cookies and loads nothing from other sites: its fonts, scripts and 3D library are served from here.</p>
+    </div>
+    <div>
+      <span class="lbl">Project</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance">Source on GitHub</a></li>
+        <li><a href="../../guide/">Documentation</a></li>
+        <li><a href="https://github.com/unxsist/glance/releases">Changelog</a></li>
+        <li><a href="https://github.com/unxsist/glance/issues">Issues</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Get going</span>
+      <ul>
+        <li><a href="../../flash/">Flash a board</a></li>
+        <li><a href="../../#try">Try it without a board</a></li>
+        <li><a href="../../guide/mac-app/#install">Mac app</a></li>
+        <li><a href="../../cases/">Printable cases</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Licences</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance/blob/main/LICENSE">Code: MIT</a></li>
+        <li><a href="https://github.com/unxsist/glance/blob/main/hardware/LICENSE">Cases: CC BY-NC 4.0</a></li>
+        <li><a href="../../credits/">Fonts and libraries</a></li>
+      </ul>
+    </div>
+    <div class="fine">
+      <span>Backdrops and icons are painted for the project.</span>
+    </div>
+  </div>
+</footer>
+<script src="../../site/js/docs.js" defer></script>
+</body>
+</html>

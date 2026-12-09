@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent cockpit screens · Glance</title>
+<meta name="description" content="Agent cockpit screens: Glance documentation.">
+<meta name="theme-color" content="#0a0d12">
+<link rel="icon" href="../../site/img/favicon.png">
+<link rel="apple-touch-icon" href="../../site/img/touch-icon.png">
+<link rel="preload" href="../../site/fonts/Orbitron.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../site/fonts/ChakraPetch-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../site/css/site.css">
+<link rel="stylesheet" href="../../site/css/docs.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="bg quiet" aria-hidden="true"><div class="drift"><i class="city"></i><i class="sky"></i></div><i class="grain"></i></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Glance, home"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+    <nav aria-label="Site">
+      <a href="../../">Home</a>
+      <a href="../../#cases">Live cases</a>
+      <a href="../../guide/" aria-current="true">Docs</a>
+      <a href="../../cases/">Cases</a>
+      <a href="../../flash/">Flasher</a>
+    </nav>
+    <div class="tools">
+      <a class="btn sm" href="../../flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
+      <a class="btn sm gh" href="https://github.com/unxsist/glance"><i class="ic s16 i-git"></i>GitHub</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="docs-main is-guide">
+  <div class="wrap doc-grid">
+    <aside class="doc-side">
+    <details class="side" open>
+      <summary><span class="lbl">Documents</span><span class="here">Agent cockpit</span></summary>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="../mac-app/">The Mac app</a></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="../wireless/">Boards on Wi-Fi</a></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="./" aria-current="page">Agent cockpit</a><ol><li><a href="#agents-cockpit">Agents (cockpit)</a></li><li><a href="#session-detail">Session detail</a></li><li><a href="#permission-prompt">Permission prompt</a></li><li><a href="#question-prompt">Question prompt</a></li><li><a href="#quick-replies">Quick replies</a></li><li><a href="#launcher-launch">Launcher (launch)</a></li><li><a href="#for-the-engine">For the engine</a></li><li><a href="#budget">Budget</a></li><li><a href="#gallery">Gallery</a></li></ol></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="../t3/">T3 Code</a></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
+    </details>
+    </aside>
+    <article class="prose">
+<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-agent"></i>Agents</p><h1>Agent cockpit screens</h1></header><p>Two deck pages turn a board into a cockpit for your OpenCode agents. Both read and drive a <code>CockpitStore</code> (see <a href="../opencode/">OpenCode</a>). The code lives in <code>app/Sources/GlanceScreens/Cockpit/</code>.</p>
+<p>Claude Code and Codex sessions join the same pages through hooks, and so does an OpenCode that reports through its plugin instead of its server (<a href="../agents/">Agents</a>). They can be approved and (Claude Code, OpenCode) answered from the board, but not replied to, stopped or opened on the Mac, so their panes show only the buttons that work. T3 Code's threads join them too, read from T3 itself and watch-only: a thread that waits for you says <code>approve in T3 Code</code> or <code>answer in T3 Code</code> (<a href="../t3/">T3 Code</a>).</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Page id</th>
+<th>Screen</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cockpit</code></td>
+<td><code>CockpitScreen</code></td>
+<td>Every session, plus session detail, permission and question prompts, quick replies and stop, all inside this one page</td>
+</tr>
+<tr>
+<td><code>launch</code></td>
+<td><code>LauncherScreen</code></td>
+<td>Presets from <code>presets.json</code> as big tiles</td>
+</tr>
+</tbody>
+</table></div>
+<p>Horizontal swipes always belong to the deck, so everything below happens inside a page: tapping something opens a pane over the list, and BACK (or swiping down) closes it.</p>
+<h2 id="agents-cockpit">Agents (<code>cockpit</code>) <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#agents-cockpit">#</a></h2>
+<p><img src="../../img/cockpit/cockpit.png" alt="Overview" loading="lazy" decoding="async" width="640" height="480"></p>
+<ul>
+<li><strong>Summary strip</strong>: how many sessions are running, how many requests wait on you (pulsing), the spend rate in $/h and token throughput, each over its own sparkline.</li>
+<li><strong>Sessions</strong>, most urgent first (needs you, then running, then recent): portrait, title, cost, a status chip, project and host, the run clock (or how long it has waited, or how long ago it was active), and what it is doing now. Subagents fold into their parent's row (&quot;+1 sub&quot;). Running rows have a scan light sweeping along their bottom edge and a live light on the portrait; rows that need you glow and pulse.</li>
+<li><strong>Host trouble</strong> (unreachable, auth failed) sits in the footer as fine print in the warning colour.</li>
+<li>Three rows fit. <strong>Swipe up or down</strong> to scroll; a scrollbar and &quot;4-6 OF 9&quot; show where you are. <strong>Tap a row</strong> to open it.</li>
+<li>With no sessions it shows a standby panel and which hosts it is watching.</li>
+</ul>
+<h2 id="session-detail">Session detail <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#session-detail">#</a></h2>
+<p><img src="../../img/cockpit/cockpit-detail.png" alt="Detail" loading="lazy" decoding="async" width="640" height="480"></p>
+<p>Portrait, title, agent and model, status with the run clock, and the working directory; the current activity with its tool icon; the last lines of output in a terminal (with a blinking cursor while it runs); a throughput sparkline, cost and tokens.</p>
+<ul>
+<li><strong>REPLY</strong> opens quick replies. When the session (or one of its subagents) needs you, this button becomes <strong>ANSWER</strong> and opens the request.</li>
+<li><strong>ON MAC</strong> opens <code>opencode://session/&lt;id&gt;</code> on the Mac. It is hidden when the engine gives no <code>openURL</code>.</li>
+<li><strong>STOP</strong> is only enabled while it runs, and asks first. The confirm button sits on the opposite side of the sheet, so a double tap cannot stop a run.</li>
+<li><strong>SUBAGENTS</strong> (top right, when there are any) opens the child session, or a list when there are several. A child shows <strong>PARENT</strong> there instead.</li>
+</ul>
+<p><img src="../../img/cockpit/cockpit-stop.png" alt="Stop" loading="lazy" decoding="async" width="640" height="480"></p>
+<h2 id="permission-prompt">Permission prompt <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#permission-prompt">#</a></h2>
+<p><img src="../../img/cockpit/cockpit-permission.png" alt="Permission" loading="lazy" decoding="async" width="640" height="480"></p>
+<p>Who is asking (portrait, session, project, host, agent, how long it has waited) and exactly what: the action, a chip with the raw tool name, the resource wrapped over up to four lines, and the pattern an &quot;always&quot; would save. <strong>ALLOW</strong>, <strong>ALWAYS</strong> and <strong>DENY</strong> are 46 px tall. After a reply the next pending request takes its place; when none is left the prompt closes. A request answered elsewhere leaves by itself.</p>
+<h2 id="question-prompt">Question prompt <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#question-prompt">#</a></h2>
+<p>The question, then its options as tiles, four per page (<strong>MORE</strong> or a vertical swipe pages through). Single choice: tap to pick, <strong>SEND</strong>. Multi-select fields (<code>PICK ANY</code>) toggle a check on each tile. Forms with several questions show one per page with <strong>NEXT</strong>; a single choice there moves on by itself. <strong>SKIP</strong> dismisses the question (the agent sees it declined).</p>
+<p><img src="../../img/cockpit/cockpit-question-multi.png" alt="Multi-select" loading="lazy" decoding="async" width="640" height="480"></p>
+<p>A question with no options needs typing, which the board cannot do: it offers <strong>OPEN ON MAC</strong> and <strong>DISMISS</strong>.</p>
+<p><img src="../../img/cockpit/cockpit-question-typing.png" alt="Needs typing" loading="lazy" decoding="async" width="640" height="480"></p>
+<h2 id="quick-replies">Quick replies <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#quick-replies">#</a></h2>
+<p><img src="../../img/cockpit/cockpit-replies.png" alt="Quick replies" loading="lazy" decoding="async" width="640" height="480"></p>
+<p>The replies from <code>replies.json</code> (or the defaults), six keys per page. A tap sends with the reply's own delivery: steer the running agent, or, for replies marked <code>queue</code>, wait until the run ends (those keys say &quot;AFTER RUN&quot;). A <strong>long press</strong> sends it the other way. On an idle session any reply starts a new run. After sending you are back on the detail with a banner.</p>
+<h2 id="launcher-launch">Launcher (<code>launch</code>) <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#launcher-launch">#</a></h2>
+<p><img src="../../img/cockpit/launch.png" alt="Launcher" loading="lazy" decoding="async" width="640" height="480"></p>
+<p>Presets as tiles, four per page (swipe up or down for more): name, host (red when it is not connected), project, agent and model, and the first words of the prompt. Tapping a tile shows what it will do (host, directory, agent, model, the whole prompt) with <strong>LAUNCH</strong> and <strong>CANCEL</strong>, so a stray touch never starts an agent. While the session is created the tile runs a progress sweep. Then a sheet offers <strong>OPEN IT</strong> (the new session's detail) or <strong>DONE</strong>; a failure says why and offers <strong>TRY AGAIN</strong>. With no presets the page explains where to add them.</p>
+<p><img src="../../img/cockpit/launch-done.png" alt="Launched" loading="lazy" decoding="async" width="640" height="480"></p>
+<h2 id="for-the-engine">For the engine <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#for-the-engine">#</a></h2>
+<ul>
+<li><code>CockpitScreen(environment:)</code> and <code>LauncherScreen(environment:)</code> (or the <code>init(store:openURL:replies:)</code> / <code>init(store:openURL:presets:)</code> forms). Presets and replies are read from <code>~/.config/glance/</code> and re-read every 10 s.</li>
+<li><code>CockpitScreen.showNextAttention() -&gt; Bool</code> opens the oldest pending request over the list; call it after <code>deck.show(&quot;cockpit&quot;)</code> when the &quot;needs you&quot; marker is tapped. <code>showSession(_:)</code> and <code>showOverview()</code> are there too.</li>
+<li>Call <code>draw</code>, <code>handle</code> and <code>setPressed</code> on one serial queue. Control calls run in a background task; their result shows as a banner under the header (tap it to dismiss) and follow-ups (advance to the next request, open the new session) run on the next <code>draw</code>. While a call is in flight or a banner is up, <code>framesPerSecond</code> is above zero, so the engine keeps drawing until the result is shown even if the store does not change.</li>
+<li><code>framesPerSecond</code>: overview 8 while a visible session runs (6 when one waits), detail 8 while running, prompts 4 to 6, otherwise 0.</li>
+</ul>
+<h2 id="budget">Budget <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#budget">#</a></h2>
+<p>Measured with <code>glance-sim cost</code> and <code>glance-sim linkcost --fps 8 --attention 2</code>:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Page</th>
+<th>Full repaint</th>
+<th>Animation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Overview (3 portraits)</td>
+<td>44.6 KB</td>
+<td>24.7 KB/s at 8 fps</td>
+</tr>
+<tr>
+<td>Detail, running</td>
+<td>44.7 KB (45.2 with the subagent tile)</td>
+<td>10.2 KB/s</td>
+</tr>
+<tr>
+<td>Permission</td>
+<td>33 KB</td>
+<td>9.8 KB/s</td>
+</tr>
+<tr>
+<td>Launcher</td>
+<td>about 35 KB</td>
+<td>under 1 KB/s while launching</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="gallery">Gallery <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#gallery">#</a></h2>
+<p><code>glance-sim list | grep -E '^(cockpit|launch)'</code> lists every state: <code>cockpit</code>, <code>cockpit-hosts</code>, <code>cockpit-scrolled</code>, <code>cockpit-empty</code>, <code>cockpit-detail</code>, <code>cockpit-detail-busy</code>, <code>-idle</code>, <code>-failed</code>, <code>-child</code>, <code>cockpit-stop</code>, <code>cockpit-permission</code>, <code>cockpit-question</code>, <code>-multi</code>, <code>-typing</code>, <code>cockpit-replies</code>, <code>cockpit-sent</code>, <code>launch</code>, <code>launch-empty</code>, <code>-confirm</code>, <code>-busy</code>, <code>-done</code>, <code>-error</code>. Contact sheets in the other themes: <a href="../../img/cockpit/sheet-amber.png">amber</a>, <a href="../../img/cockpit/sheet-matrix.png">matrix</a>.</p>
+
+<nav class="prevnext" aria-label="Next and previous"><a class="card pn prev" href="../wall/"><span class="lbl">Previous</span><b>A wall of boards</b></a><a class="card pn next" href="../agents/"><span class="lbl">Next</span><b>Agents</b></a></nav>
+    </article>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="../../" style="margin-bottom:16px"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+      <p>Desk displays for your computer and your AI coding agents, on 2.4″ touch boards that cost a few euros.</p>
+      <p>This site sets no cookies and loads nothing from other sites: its fonts, scripts and 3D library are served from here.</p>
+    </div>
+    <div>
+      <span class="lbl">Project</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance">Source on GitHub</a></li>
+        <li><a href="../../guide/">Documentation</a></li>
+        <li><a href="https://github.com/unxsist/glance/releases">Changelog</a></li>
+        <li><a href="https://github.com/unxsist/glance/issues">Issues</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Get going</span>
+      <ul>
+        <li><a href="../../flash/">Flash a board</a></li>
+        <li><a href="../../#try">Try it without a board</a></li>
+        <li><a href="../../guide/mac-app/#install">Mac app</a></li>
+        <li><a href="../../cases/">Printable cases</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Licences</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance/blob/main/LICENSE">Code: MIT</a></li>
+        <li><a href="https://github.com/unxsist/glance/blob/main/hardware/LICENSE">Cases: CC BY-NC 4.0</a></li>
+        <li><a href="../../credits/">Fonts and libraries</a></li>
+      </ul>
+    </div>
+    <div class="fine">
+      <span>Backdrops and icons are painted for the project.</span>
+    </div>
+  </div>
+</footer>
+<script src="../../site/js/docs.js" defer></script>
+</body>
+</html>

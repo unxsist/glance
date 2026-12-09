@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The printer page · Glance</title>
+<meta name="description" content="The printer page: Glance documentation.">
+<meta name="theme-color" content="#0a0d12">
+<link rel="icon" href="../../site/img/favicon.png">
+<link rel="apple-touch-icon" href="../../site/img/touch-icon.png">
+<link rel="preload" href="../../site/fonts/Orbitron.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../site/fonts/ChakraPetch-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../site/css/site.css">
+<link rel="stylesheet" href="../../site/css/docs.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="bg quiet" aria-hidden="true"><div class="drift"><i class="city"></i><i class="sky"></i></div><i class="grain"></i></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Glance, home"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+    <nav aria-label="Site">
+      <a href="../../">Home</a>
+      <a href="../../#cases">Live cases</a>
+      <a href="../../guide/" aria-current="true">Docs</a>
+      <a href="../../cases/">Cases</a>
+      <a href="../../flash/">Flasher</a>
+    </nav>
+    <div class="tools">
+      <a class="btn sm" href="../../flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
+      <a class="btn sm gh" href="https://github.com/unxsist/glance"><i class="ic s16 i-git"></i>GitHub</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="docs-main is-guide">
+  <div class="wrap doc-grid">
+    <aside class="doc-side">
+    <details class="side" open>
+      <summary><span class="lbl">Documents</span><span class="here">Printer</span></summary>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="../mac-app/">The Mac app</a></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="../wireless/">Boards on Wi-Fi</a></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="../t3/">T3 Code</a></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="./" aria-current="page">Printer</a><ol><li><a href="#what-it-shows">What it shows</a></li><li><a href="#setting-it-up">Setting it up</a></li><li><a href="#what-glance-does-on-your-network">What Glance does on your network</a></li><li><a href="#when-the-page-stays-empty">When the page stays empty</a></li><li><a href="#how-the-connection-is-made">How the connection is made</a></li><li><a href="#configuration-and-api">Configuration and API</a></li><li><a href="#good-to-know">Good to know</a></li></ol></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
+    </details>
+    </aside>
+    <article class="prose">
+<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-sparkle"></i>Pages</p><h1>The printer page</h1></header><p>A Bambu Lab 3D printer at a glance: how far the job is, when it will be done, the temperatures and the filament. The page id is <code>printer</code>. Glance reads the printer's status over your own network and sends it nothing that changes it.</p>
+<p><img src="../../img/screens/printer.png" alt="Printing" loading="lazy" decoding="async" width="640" height="480"> <img src="../../img/screens/printer-prepare.png" alt="Heating up" loading="lazy" decoding="async" width="640" height="480"></p>
+<h2 id="what-it-shows">What it shows <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#what-it-shows">#</a></h2>
+<ul>
+<li><strong>The ring</strong>: percent done, with the layer count under it.</li>
+<li><strong>The large digits</strong>: time left, hours and minutes. Under it, the clock time at which it will be done (with the weekday when that is not today), and what the printer is doing when that is not plain printing: <code>CHANGING FILAMENT</code>, <code>CALIBRATING NOZZLE OFFSET</code>.</li>
+<li><strong>Nozzle, bed, chamber</strong>: the temperature now and, after the slash, the one it is heading for. A heater on its way up is amber. A printer without a chamber sensor shows <code>--</code>.</li>
+<li><strong>Filament</strong>: one spool per slot of each material unit, in the filament's own colour, with its material. The one feeding the nozzle has a bracket around it. An empty slot is a grey ring. A printer without a material unit shows its spool holder.</li>
+</ul>
+<p><img src="../../img/screens/printer-paused.png" alt="Paused" loading="lazy" decoding="async" width="640" height="480"> <img src="../../img/screens/printer-done.png" alt="Done" loading="lazy" decoding="async" width="640" height="480"></p>
+<p>A pause says why (<code>FILAMENT RAN OUT</code>) and the page turns amber. <code>DONE</code> stays, with the time it finished, until the next job starts.</p>
+<p><img src="../../img/screens/printer-failed.png" alt="Failed" loading="lazy" decoding="async" width="640" height="480"> <img src="../../img/screens/printer-idle.png" alt="Idle" loading="lazy" decoding="async" width="640" height="480"></p>
+<p>A failed print shows which part reported it, how serious the printer says it is, the layer it stopped at and the printer's own code (<code>HMS_0700_2000_0002_0001</code>). Glance does not carry the texts for those codes: the printer's screen and the maker's wiki explain them. A print you stopped yourself is <code>STOPPED</code>, not a failure.</p>
+<p><img src="../../img/screens/printer-no-ams.png" alt="No material unit" loading="lazy" decoding="async" width="640" height="480"> <img src="../../img/screens/printer-long.png" alt="A long job" loading="lazy" decoding="async" width="640" height="480"></p>
+<h3 id="several-printers">Several printers <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#several-printers">#</a></h3>
+<p><img src="../../img/screens/printer-farm.png" alt="Two printers" loading="lazy" decoding="async" width="640" height="480"> <img src="../../img/screens/printer-sixteen.png" alt="Four material units" loading="lazy" decoding="async" width="640" height="480"></p>
+<p>The page shows one printer at a time: the one that needs you (failed, paused), else the one that is printing, else the first. The others are chips in the header with a dot in the colour of their state. Tap a chip, or anywhere in the header, to switch; your choice holds for five minutes and then the page follows the busiest printer again.</p>
+<h2 id="setting-it-up">Setting it up <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#setting-it-up">#</a></h2>
+<p>You need the printer and the computer running Glance on the same network, and the printer's <strong>access code</strong>.</p>
+<div class="pre"><pre><code>glancectl printer add
+</code></pre></div>
+<p>It listens for a few seconds for the printer announcing itself, asks for the access code (typed without echo), connects once and shows what it found:</p>
+<div class="pre"><pre><code>Listening for printers for 6 s ...
+Found X1C at 192.0.2.50, serial 01S00A000000000.
+Access code of X1C (on the printer's screen, 8 characters):
+Connecting to X1C at 192.0.2.50 ...
+  ok    reached 192.0.2.50:8883
+  ok    TLS handshake
+  ok    certificate sha256:3f0c…
+  ok    the printer accepted the access code
+  ok    listening on device/01S00A000000000/report
+  ok    status received after 0.4 s (1 report, 9120 bytes)
+
+X1C is printing, &quot;Glance case, tilted stand&quot;, 46%, layer 142/310, 108 min left, nozzle 220 C, bed 55 C, chamber 38 C, 7 of 8 filament slots filled.
+
+Glance will remember this printer by its certificate:
+  sha256:3f0c…
+and from now on refuse anything else that answers at its address.
+Save it? [Y/n]
+</code></pre></div>
+<p>Then put the page on a board:</p>
+<div class="pre"><pre><code>glancectl printer show<span class="c">            # the first board; --board NAME for another</span>
+</code></pre></div>
+<p>or add <code>printer</code> to the board's pages in the studio or the app.</p>
+<p>If the printer is not heard (a guest network or another VLAN keeps its announcements away), give its address and serial number yourself:</p>
+<div class="pre"><pre><code>glancectl printer add X1C --address 192.0.2.50 --serial 01S00A000000000
+</code></pre></div>
+<p><code>--address</code> is the printer's; <code>--host</code> is, as for every <code>glancectl</code> command, the computer Glance runs on. A second printer is another <code>glancectl printer add</code>, with a name of its own.</p>
+<p>The access code is never a command-line argument, because arguments are visible to every user of the computer. Type it when asked, or use <code>--code-file FILE</code> or <code>--code-stdin</code> in a script.</p>
+<h3 id="where-the-address-serial-number-and-access-code-are">Where the address, serial number and access code are <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#where-the-address-serial-number-and-access-code-are">#</a></h3>
+<p>All three are on the printer's own screen. The wording differs per model and firmware, so take these as directions, not as exact labels:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th></th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Access code</strong></td>
+<td>X1 series: Settings (the hexagon), then Network or LAN Only Mode; the code is shown there. P1 and A1 series: Settings, then WLAN (or Network); the line <code>Access Code</code>. A refresh button next to it makes a new code, after which Glance needs <code>glancectl printer add</code> again.</td>
+</tr>
+<tr>
+<td><strong>Address</strong></td>
+<td>The same network screen, as <code>IP</code>. Give the printer a fixed address in your router: Glance remembers the address, not the name.</td>
+</tr>
+<tr>
+<td><strong>Serial number</strong></td>
+<td>Settings, then Device (or About). Also on the Device page of Bambu Studio, and <code>glancectl printer find</code> reads it off the network.</td>
+</tr>
+</tbody>
+</table></div>
+<p>You do not have to switch the printer to LAN Only mode: reading the status works with the access code alone, while the printer stays connected to the maker's cloud and phone app. If the page says <code>NO DATA</code>, see <a href="#when-the-page-stays-empty">below</a>.</p>
+<h2 id="what-glance-does-on-your-network">What Glance does on your network <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#what-glance-does-on-your-network">#</a></h2>
+<ul>
+<li><strong>It connects to the printer itself</strong>, on TCP port 8883, with MQTT over TLS: the same local connection the maker's slicer uses in LAN mode. Nothing goes to the maker's cloud or to anyone else, and no account is involved.</li>
+<li><strong>It reads.</strong> After signing in with the access code it subscribes to the printer's status reports and publishes exactly one request: &quot;send me your full status&quot; (<code>pushing.pushall</code>), once per connection. X1 printers answer with the whole status every time; P1 and A1 printers send it once and then only what changed, which Glance merges. This page never sends a command that changes the printer: no pause, stop, light, speed or G-code. That one request is the only thing the code publishes, and a test holds it to that.</li>
+<li><strong>It listens for announcements only when you ask.</strong> <code>glancectl printer find</code>, and <code>printer add</code> without an address, listen for six seconds on UDP ports 2021 and 1990, where printers announce themselves. Nothing is sent and nothing is scanned. The running engine never listens there.</li>
+<li><strong>When the connection drops</strong> it tries again after 1, 2, 4, 8, 15 and then every 30 seconds. After a refused access code or a changed certificate it waits a minute between tries, because neither mends itself.</li>
+</ul>
+<h3 id="how-it-knows-it-is-your-printer">How it knows it is your printer <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#how-it-knows-it-is-your-printer">#</a></h3>
+<p>A printer's certificate is signed by the maker's own authority, for the serial number, not for an address, so the usual check a browser does cannot be applied. Glance uses <strong>trust on first use</strong> instead: <code>glancectl printer add</code> shows the fingerprint of the certificate the printer presented (SHA-256 over the certificate) and, when you say yes, stores it as <code>pin</code>. From then on every connection compares the fingerprint <strong>before</strong> the access code is sent, and a different certificate is refused: the page says <code>NOT TRUSTED</code>.</p>
+<p>What that means in plain words: the first connection believes whatever answers at the address you gave. Do the setup on a network you trust. After that, something else answering at the printer's address cannot get the access code out of Glance. A printer that was factory-reset or replaced has a new certificate; run <code>glancectl printer add</code> again.</p>
+<p>The running engine never trusts on first use: a printer in the configuration without a <code>pin</code> is not connected to.</p>
+<h3 id="the-access-code-is-a-secret">The access code is a secret <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#the-access-code-is-a-secret">#</a></h3>
+<p>It is written to its own file, <code>printers/&lt;name&gt;.code</code> next to Glance's configuration (so <code>~/.config/glance/printers/x1c.code</code>), readable by you only (mode 0600). The configuration holds a pointer to it, <code>${file:~/.config/glance/printers/x1c.code}</code>, never the code. The engine's API refuses a request that carries the code itself, so it cannot end up in the configuration or a log, and the API never gives it back.</p>
+<h2 id="when-the-page-stays-empty">When the page stays empty <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#when-the-page-stays-empty">#</a></h2>
+<p>The page says what is wrong and which command to run.</p>
+<p><img src="../../img/screens/printer-unreachable.png" alt="Never heard from" loading="lazy" decoding="async" width="640" height="480"> <img src="../../img/screens/printer-code.png" alt="Refused" loading="lazy" decoding="async" width="640" height="480"></p>
+<p><img src="../../img/screens/printer-untrusted.png" alt="Another certificate" loading="lazy" decoding="async" width="640" height="480"> <img src="../../img/screens/printer-silent.png" alt="Connected, no reports" loading="lazy" decoding="async" width="640" height="480"></p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>The page says</th>
+<th>What it means</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NO PRINTER SET UP</code></td>
+<td>No printer in the configuration.</td>
+<td><code>glancectl printer add</code></td>
+</tr>
+<tr>
+<td><code>CONNECTING</code></td>
+<td>The first attempt is under way.</td>
+<td>Wait ten seconds.</td>
+</tr>
+<tr>
+<td><code>OFFLINE</code>, no answer at its address</td>
+<td>Nothing answered: the printer is off or asleep, has another address now, or is on another network.</td>
+<td>Check the address on the printer's screen; <code>glancectl printer test</code>.</td>
+</tr>
+<tr>
+<td><code>ACCESS CODE</code></td>
+<td>The printer refused the code (or closed the connection at sign-in, which is how some firmware refuses).</td>
+<td>The code changes when refreshed on the printer. <code>glancectl printer add</code> again.</td>
+</tr>
+<tr>
+<td><code>NOT TRUSTED</code></td>
+<td>The certificate is not the remembered one.</td>
+<td>If the printer was reset or replaced: <code>glancectl printer add</code>. If not, something else answers at its address.</td>
+</tr>
+<tr>
+<td><code>NO DATA</code></td>
+<td>Signed in, but no report in 15 seconds.</td>
+<td>Check the serial number (a printer only lets you listen to its own). If it is right: turn on LAN Only mode and then Developer Mode on the printer. That disconnects it from the maker's cloud and phone app, so only do it if you accept that.</td>
+</tr>
+<tr>
+<td><code>OFFLINE</code>, last heard 11:14</td>
+<td>It worked and then stopped.</td>
+<td>Nothing: Glance keeps trying and the page comes back by itself.</td>
+</tr>
+</tbody>
+</table></div>
+<p><img src="../../img/screens/printer-offline.png" alt="It was there" loading="lazy" decoding="async" width="640" height="480"> <img src="../../img/screens/printer-none.png" alt="Nothing set up" loading="lazy" decoding="async" width="640" height="480"></p>
+<p><code>glancectl printer test</code> connects once, by hand, and says step by step how far it got:</p>
+<div class="pre"><pre><code>X1C: 192.0.2.50:8883, serial 01S00A000000000
+  ok    reached 192.0.2.50:8883
+  ok    TLS handshake
+  ok    the certificate is the remembered one
+  FAIL  the printer refused the access code
+
+Check the access code on the printer's screen (8 characters; it changes when you refresh it there) and run `glancectl printer add` again.
+</code></pre></div>
+<p><code>glancectl printer</code> lists every printer with what the engine hears from it, and the reason for the last failure. The engine's log has a line for each change, starting with <code>printer &lt;name&gt;:</code>.</p>
+<h3 id="reporting-a-problem">Reporting a problem <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#reporting-a-problem">#</a></h3>
+<div class="pre"><pre><code>glancectl printer test --dump printer-report.json
+</code></pre></div>
+<p>writes what the printer sent, with job names, serial numbers, addresses and network names replaced by <code>(removed)</code>, into a file only you can read. Look through it before you share it. Send it with the output of <code>glancectl printer test</code> and of <code>glancectl printer</code>. <code>--raw</code> keeps everything as the printer sent it; do not share that one.</p>
+<h2 id="how-the-connection-is-made">How the connection is made <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#how-the-connection-is-made">#</a></h2>
+<p>The MQTT client is Glance's own (about 400 lines: connect, subscribe, publish, ping, nothing else), so there is no helper program and nothing to install besides Glance.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th></th>
+<th>TLS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>macOS</strong></td>
+<td>Apple's Network framework. Part of the system.</td>
+</tr>
+<tr>
+<td><strong>Linux</strong></td>
+<td>OpenSSL 3 (<code>libssl</code>, <code>libcrypto</code>), loaded from the system. Every desktop distribution has it installed. Building from source needs its headers: <code>libssl-dev</code> on Debian and Ubuntu, <code>openssl-devel</code> on Fedora, <code>openssl</code> on Arch.</td>
+</tr>
+</tbody>
+</table></div>
+<p>On both, the connection is limited to TLS 1.2 (what the printers speak), sends the serial number as the server name, and does the fingerprint check described above in place of the authority check.</p>
+<h2 id="configuration-and-api">Configuration and API <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#configuration-and-api">#</a></h2>
+<p><code>glancectl printer add</code> writes this for you. In <code>config.json</code>:</p>
+<div class="pre"><span class="lang">json</span><pre><code>&quot;printers&quot;: [
+  {
+    &quot;name&quot;: &quot;X1C&quot;,
+    &quot;kind&quot;: &quot;bambu&quot;,
+    &quot;host&quot;: &quot;192.0.2.50&quot;,
+    &quot;serial&quot;: &quot;01S00A000000000&quot;,
+    &quot;accessCode&quot;: &quot;${file:~/.config/glance/printers/x1c.code}&quot;,
+    &quot;pin&quot;: &quot;sha256:3f0c…&quot;
+  }
+]
+</code></pre></div>
+<p><code>port</code> is 8883 unless you say otherwise. <code>accessCode</code> may also be <code>${env:NAME}</code>. <code>kind</code> is <code>bambu</code>; no other make is known yet.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Request</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /v1/printers</code></td>
+<td>Every printer: its settings (the access code as its pointer, and <code>accessCodeFound</code>), <code>link</code> (<code>connecting</code>, <code>online</code>, <code>silent</code>, <code>offline</code>), <code>fault</code> and <code>lastFault</code>, and the state the page draws: <code>phase</code>, <code>stage</code>, <code>progress</code>, <code>file</code>, <code>layer</code>, <code>totalLayers</code>, <code>secondsLeft</code>, <code>nozzles</code>, <code>bed</code>, <code>chamber</code>, <code>error</code>, <code>slots</code>, <code>updatedAt</code>.</td>
+</tr>
+<tr>
+<td><code>POST /v1/printers</code></td>
+<td>Add or replace one: <code>{name, host, serial, accessCode, pin, port?}</code>. <code>accessCode</code> must be a <code>${file:…}</code> or <code>${env:…}</code> pointer and <code>pin</code> a fingerprint.</td>
+</tr>
+<tr>
+<td><code>GET /v1/printers/&lt;id&gt;/report</code></td>
+<td>The printer's own merged report, as it sent it. It names your print job.</td>
+</tr>
+<tr>
+<td><code>DELETE /v1/printers/&lt;id&gt;</code></td>
+<td>Forget one. <code>glancectl printer remove NAME</code> also deletes its code file.</td>
+</tr>
+<tr>
+<td><code>POST /v1/printers/show</code></td>
+<td>Put the page on a board and show it: <code>{board?}</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>All of them need the engine's token, like the rest of the API (<a href="../agent-api/">Agent API</a>).</p>
+<p>For page authors: <code>PrinterScreen</code> draws a <code>PrinterSource</code> (<code>ExtrasServices.printers</code>), a list of <code>PrinterStatus</code> values. Another make of printer is another source that fills the same values. <code>glance-sim list | grep printer</code> names every sample state.</p>
+<h2 id="good-to-know">Good to know <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#good-to-know">#</a></h2>
+<ul>
+<li><strong>Where the protocol comes from.</strong> The community's documentation (<a href="https://github.com/Doridian/OpenBambuAPI">OpenBambuAPI</a>) and the <a href="https://github.com/greghesp/ha-bambulab">Home Assistant integration</a> that many people run.</li>
+<li><strong>A wrong access code or serial number</strong>: a printer may refuse with a code, or just close the connection. Glance handles both.</li>
+</ul>
+
+<nav class="prevnext" aria-label="Next and previous"><a class="card pn prev" href="../deck/"><span class="lbl">Previous</span><b>Deck</b></a><a class="card pn next" href="../overhead/"><span class="lbl">Next</span><b>Overhead</b></a></nav>
+    </article>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="../../" style="margin-bottom:16px"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+      <p>Desk displays for your computer and your AI coding agents, on 2.4″ touch boards that cost a few euros.</p>
+      <p>This site sets no cookies and loads nothing from other sites: its fonts, scripts and 3D library are served from here.</p>
+    </div>
+    <div>
+      <span class="lbl">Project</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance">Source on GitHub</a></li>
+        <li><a href="../../guide/">Documentation</a></li>
+        <li><a href="https://github.com/unxsist/glance/releases">Changelog</a></li>
+        <li><a href="https://github.com/unxsist/glance/issues">Issues</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Get going</span>
+      <ul>
+        <li><a href="../../flash/">Flash a board</a></li>
+        <li><a href="../../#try">Try it without a board</a></li>
+        <li><a href="../../guide/mac-app/#install">Mac app</a></li>
+        <li><a href="../../cases/">Printable cases</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Licences</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance/blob/main/LICENSE">Code: MIT</a></li>
+        <li><a href="https://github.com/unxsist/glance/blob/main/hardware/LICENSE">Cases: CC BY-NC 4.0</a></li>
+        <li><a href="../../credits/">Fonts and libraries</a></li>
+      </ul>
+    </div>
+    <div class="fine">
+      <span>Backdrops and icons are painted for the project.</span>
+    </div>
+  </div>
+</footer>
+<script src="../../site/js/docs.js" defer></script>
+</body>
+</html>

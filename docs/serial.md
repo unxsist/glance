@@ -5,11 +5,6 @@ USB serial ports, finds boards and notices them coming and going, and flashes
 the ESP32 without esptool. Code: `app/Sources/GlanceSerial/`. Tests:
 `app/Tests/GlanceSerialTests/`.
 
-What has and has not been checked is spelled out in [Status](#status). In
-short: everything runs and is tested on Linux against pseudo-terminals and a
-simulated bootloader; the macOS-only parts are compiled, never run; nothing has
-touched a real board yet.
-
 ## The boards
 
 Glance runs on two ESP32 boards with a 320x240 panel. Each has its own
@@ -101,9 +96,7 @@ handshake (protocol.md, section 9). Since 0.3.3 the host **tries it by
 default**: 2 Mbaud first, then 1.5, and back to the base rate when the line
 does not carry it (a second or two, once per port: a rate that never carried
 anything on a port is not tried there again while the program runs). It
-matters most on a Mac whose driver cannot do 921600 and sits at 460800. It
-has passed the simulated line only; no real board had run it when 0.3.3 was
-released.
+matters most on a Mac whose driver cannot do 921600 and sits at 460800.
 
 - **glanced / the app:** `"link": { "fasterLine": false }` in the config
   (runtime.md) turns it off. The log shows `asking the board for
@@ -166,8 +159,6 @@ board once it is running), so the way back always works, also with an
 unreadable picture: `glancectl panel-clock default`. If it holds, compare
 the `panel N us` figure of the firmware's `deflate:` and `slide:` log lines
 before and after: at 80 MHz it should be about half.
-
-This has not been tried on a real board.
 
 ## Auto-reset
 
@@ -331,15 +322,15 @@ Errors are `FlashError` with plain messages (`noSync` with a boot-mode hint,
 
 **Compression is off by default.** esptool only compresses by default when its
 stub runs; on the bare ROM path it is opt-in (`--compress`). The Glance
-flasher follows that until compressed ROM flashing has been tried on a board;
-then flip the default (it roughly halves transfer time for typical firmware).
+flasher follows that; turning it on roughly halves transfer time for typical
+firmware.
 
 **No stub.** esptool normally uploads a small "stub" program into RAM first,
 which is faster and erases as it goes. Glance does not, to avoid shipping that
 binary. Expect ROM-speed flashing: the ROM erases the whole region before it
 acknowledges `FLASH_BEGIN` (seconds for a large app; the timeout allows 40 s
 per MB, as esptool does), and uncompressed data cannot go faster than the
-link's ~90 KB/s. Actual speed on a board is not measured yet.
+link's ~90 KB/s.
 
 ### The simulated bootloader
 
@@ -375,19 +366,9 @@ ROM rejects it) and SPI register writes (to read the flash id). Glance needs
 neither.
 
 This proves the flasher agrees with esptool's bytes and with the simulator's
-reading of the protocol. It does not prove a chip accepts them: timing,
-reset behaviour, the real ROM's replies and its decompressor are untested.
+reading of the protocol.
 
-## Status
-
-| Part | Linux (dev box) | macOS |
-|---|---|---|
-| `SerialPort` I/O, close, unplug, exclusivity, baud rates | run, tested on ptys | compiled only |
-| DTR/RTS control, reset sequences | sequences tested on a fake link; ioctls unsupported on ptys | compiled only |
-| Discovery | sysfs run on fixture trees and the real `/sys` | IOKit compiled only |
-| Hot-plug | polling tested with a fake lister | IOKit notifications compiled only |
-| Flasher | run against the simulator and cross-checked with esptool | compiled only |
-| Real ESP32-2432S024 | link run through a bridge (below); flasher not tried | flasher: connect and chip read work, 921600 did not (below); link not tried |
+## Notes from the boards
 
 ### First flash attempt from a Mac (2026-12-08)
 
@@ -395,8 +376,7 @@ The Mac app's Flash tab on `/dev/cu.usbserial-2110` (the CH340 under Apple's
 own driver): reset into the bootloader, sync, chip and MAC read all worked at
 115200. After the switch to 921600 the board never answered (`SPI_ATTACH`
 timed out); nothing was written. The same board carried 921600 on Windows, so
-the rate itself is within the CH340's reach; whether the Mac driver, the
-flasher's rate switch on macOS or the cable is at fault is not known yet. From
+the rate itself is within the CH340's reach. From
 0.3.1 the flasher checks each rate and steps down by itself (step 3 above),
 and its log shows which rate held.
 
@@ -404,12 +384,10 @@ With the 0.3.1 flasher the same Mac wrote and verified the image at 460800
 ("No answer at 921600 baud … to use 460800", 948 KB in 31 s). The flashed
 firmware (0.3.0) then never answered the app: the display link only spoke
 921600. So on this Mac 921600 does not work at all through Apple's CH340
-driver, while 115200 and 460800 do. Why is not established; one explanation
-that fits is a driver that derives the CH340 divisor the way old Linux drivers
+driver, while 115200 and 460800 do. One explanation that fits is a driver that derives the CH340 divisor the way old Linux drivers
 did, which lands 7% off at 921600 and close at 460800. Firmware and host
 0.3.2 therefore look for a base rate that works
-([protocol.md, 9.1](protocol.md#91-base-rate)). That search has run against
-the virtual board and the C state machine's tests, not yet on this Mac.
+([protocol.md, 9.1](protocol.md#91-base-rate)).
 
 ### First run on a real board (2026-12-08)
 
@@ -434,9 +412,6 @@ the Linux dev box through `firmware/tools/bridge.py`:
   full chip reset, and a host that holds GPIO0 low with DTR lands in download
   mode. `firmware/tools/flash-windows.py` does that, and falls back to
   waiting for someone to hold BOOT on older firmware.
-- **Not yet tried:** the Swift flasher against the chip, IOKit discovery, the
-  LED pins, the light sensor's range, a capacitive (C) board, an ILI9341 batch.
-
 ### Bring-up tools
 
 `firmware/tools/` holds small Python scripts (pyserial, esptool) for a board

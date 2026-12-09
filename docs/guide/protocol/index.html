@@ -1,0 +1,1448 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glance wire protocol, version 1 · Glance</title>
+<meta name="description" content="Glance wire protocol, version 1: Glance documentation.">
+<meta name="theme-color" content="#0a0d12">
+<link rel="icon" href="../../site/img/favicon.png">
+<link rel="apple-touch-icon" href="../../site/img/touch-icon.png">
+<link rel="preload" href="../../site/fonts/Orbitron.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../site/fonts/ChakraPetch-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../site/css/site.css">
+<link rel="stylesheet" href="../../site/css/docs.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="bg quiet" aria-hidden="true"><div class="drift"><i class="city"></i><i class="sky"></i></div><i class="grain"></i></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Glance, home"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+    <nav aria-label="Site">
+      <a href="../../">Home</a>
+      <a href="../../#cases">Live cases</a>
+      <a href="../../guide/" aria-current="true">Docs</a>
+      <a href="../../cases/">Cases</a>
+      <a href="../../flash/">Flasher</a>
+    </nav>
+    <div class="tools">
+      <a class="btn sm" href="../../flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
+      <a class="btn sm gh" href="https://github.com/unxsist/glance"><i class="ic s16 i-git"></i>GitHub</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="docs-main is-guide">
+  <div class="wrap doc-grid">
+    <aside class="doc-side">
+    <details class="side" open>
+      <summary><span class="lbl">Documents</span><span class="here">Wire protocol</span></summary>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="../mac-app/">The Mac app</a></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="../wireless/">Boards on Wi-Fi</a></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="../t3/">T3 Code</a></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="./" aria-current="page">Wire protocol</a><ol><li><a href="#1-link">1. Link</a></li><li><a href="#2-framing">2. Framing</a></li><li><a href="#3-messages">3. Messages</a></li><li><a href="#4-pixels-and-encodings">4. Pixels and encodings</a></li><li><a href="#5-frames-and-flow-control">5. Frames and flow control</a></li><li><a href="#6-touch">6. Touch</a></li><li><a href="#7-config-keys">7. Config keys</a></li><li><a href="#8-state-machines-and-timing">8. State machines and timing</a></li><li><a href="#9-line-speed">9. Line speed</a></li><li><a href="#10-sizes-and-speed">10. Sizes and speed</a></li></ol></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
+    </details>
+    </aside>
+    <article class="prose">
+<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-usb"></i>The link</p><h1>Glance wire protocol, version 1</h1></header><p>The same packet stream also runs over Wi-Fi, inside an authenticated and
+encrypted TCP connection; <a href="../wireless/">Boards on Wi-Fi</a> describes that layer.</p>
+<p>The Mac renders, the board displays. This document is the single source of
+truth for the bytes on the USB serial link between the Glance host (the Mac
+app, <code>GlanceProtocol</code> in Swift) and a board (the ESP32 firmware, whose decoder
+is <code>firmware/lib/glance_proto</code>). Both ends, and the conformance test that
+checks them against each other, are written from this page. Change this page
+first.</p>
+<h2 id="1-link">1. Link <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#1-link">#</a></h2>
+<ul>
+<li>USB serial through the board's CH340 bridge, <strong>921600 baud, 8N1</strong>, no flow
+control. That is 92160 bytes/s of payload at best. A board starts at
+921600 after a reset. A host whose port cannot do that rate sends <code>HELLO</code>
+at 460800, 230400 or 115200 and the board comes to it (firmware 0.3.2,
+section 9.1). After the handshake a host may ask for a faster rate
+(<code>SPEED</code>, section 9), and both ends fall back by themselves when that rate
+does not work.</li>
+<li>Opening the port toggles DTR/RTS, which on these boards (classic ESP32
+auto-reset circuit) may reset the ESP32. The ROM bootloader then prints at
+115200 baud, which reads as garbage at 921600, followed by the firmware's
+plain-text boot log. The host must tolerate any amount of noise and
+(re)handshake whenever it sees an <code>INFO</code>.</li>
+<li>All multi-byte integers are <strong>little-endian</strong> unless stated otherwise (the
+ESP32 and the Mac are both little-endian). The two exceptions are the CRC
+(big-endian) and pixel data (big-endian RGB565, see 4).</li>
+</ul>
+<h2 id="2-framing">2. Framing <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#2-framing">#</a></h2>
+<p>Each packet on the wire is</p>
+<div class="pre"><pre><code>COBS( type:u8 | payload:0..4096 bytes | crc:u16 big-endian ) 0x00
+</code></pre></div>
+<ul>
+<li><strong>COBS</strong> (Consistent Overhead Byte Stuffing, Cheshire and Baker 1999) removes
+every 0x00 from the packet so 0x00 can delimit packets. Overhead is one byte
+per started block of 254 bytes.</li>
+<li><strong>CRC</strong> is CRC-16/CCITT-FALSE (poly 0x1021, init 0xFFFF, no reflection, no
+final xor; check value of ASCII <code>123456789</code> is 0x29B1) over <code>type</code> and
+<code>payload</code>, appended high byte first.</li>
+<li><strong>Maximum payload is 4096 bytes</strong> (<code>MAX_PAYLOAD</code>). The largest decoded
+packet is 4099 bytes and the largest encoded one 4116 bytes plus the
+delimiter. The device buffers one whole packet, checks the CRC and only then
+acts on it.</li>
+<li>A receiver collects bytes until 0x00. An empty frame (two delimiters in a
+row) is ignored silently. A frame that is longer than the maximum encoded
+size, fails COBS decoding, is shorter than 3 bytes, or fails the CRC is
+<strong>dropped and counted as an error</strong>; the receiver then starts afresh after
+the next 0x00. Senders may send a few 0x00 bytes at any time to flush a
+half-received frame on the other side (the host does this before every
+<code>HELLO</code>).</li>
+<li><strong>Unknown types are ignored</strong> (not an error). Receivers ignore extra
+trailing payload bytes on known types, so fields can be appended in later
+versions without bumping the version. A payload shorter than its fixed
+fields is an error: the packet is ignored and counted in the next <code>ACK</code>.</li>
+<li>Types 0x01 to 0x7F travel host to device, 0x80 to 0xFF device to host.</li>
+</ul>
+<h2 id="3-messages">3. Messages <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#3-messages">#</a></h2>
+<h3 id="host-to-device">Host to device <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#host-to-device">#</a></h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Name</th>
+<th>Payload</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0x01</td>
+<td><code>HELLO</code></td>
+<td><code>version:u8</code> (=1), <code>flags:u8</code> (0, reserved)</td>
+</tr>
+<tr>
+<td>0x02</td>
+<td><code>DRAW</code></td>
+<td><code>x:u16 y:u16 w:u16 h:u16 encoding:u8 data…</code> (see 4)</td>
+</tr>
+<tr>
+<td>0x03</td>
+<td><code>FRAME_END</code></td>
+<td><code>seq:u16</code></td>
+</tr>
+<tr>
+<td>0x04</td>
+<td><code>BACKLIGHT</code></td>
+<td><code>level:u8</code> (0 off to 255 full)</td>
+</tr>
+<tr>
+<td>0x05</td>
+<td><code>LED</code></td>
+<td><code>r:u8 g:u8 b:u8</code> (0 off to 255 full)</td>
+</tr>
+<tr>
+<td>0x06</td>
+<td><code>TIME</code></td>
+<td><code>unix:u32</code> (UTC seconds), <code>tz:i16</code> (minutes east of UTC). Also the heartbeat.</td>
+</tr>
+<tr>
+<td>0x07</td>
+<td><code>ROTATE</code></td>
+<td><code>flipped:u8</code> (0 = normal landscape, 1 = turned 180 degrees). Persisted. A change clears the screen and is answered with <code>INFO</code> with the <code>idle</code> flag (repaint fully).</td>
+</tr>
+<tr>
+<td>0x08</td>
+<td><code>TOUCH_CAL</code></td>
+<td>six <code>i32</code>: <code>ax bx cx ay by cy</code> (see 6). All zero restores the default. Persisted.</td>
+</tr>
+<tr>
+<td>0x09</td>
+<td><code>CONFIG</code></td>
+<td><code>key:u8 value:i32</code> (see 7). Persisted; most keys apply after <code>REBOOT</code>.</td>
+</tr>
+<tr>
+<td>0x0A</td>
+<td><code>REBOOT</code></td>
+<td>optional <code>mode:u8</code>. Absent or 0: the device restarts after flushing its output. 1 (firmware 0.1.1+): a full chip reset through the RTC watchdog, which re-reads the boot pins: a host holding GPIO0 low (DTR asserted, RTS not) gets the ROM's download mode without timing the reset lines.</td>
+</tr>
+<tr>
+<td>0x0B</td>
+<td><code>BYE</code></td>
+<td>none. The host is going away: the device shows its idle screen now, and goes back to 921600 baud if it was faster.</td>
+</tr>
+<tr>
+<td>0x0C</td>
+<td><code>SPEED</code></td>
+<td><code>baud:u32</code>. Firmware 0.2+: asks the device to switch line rates (see 9). Over Wi-Fi always answered with status 1.</td>
+</tr>
+<tr>
+<td>0x0D</td>
+<td><code>NET_JOIN</code></td>
+<td>Firmware 0.3+, <strong>USB only</strong>: network name, password, pairing key, host port and address hints; answered with <code>NET_STATUS</code>. See <a href="../wireless/#messages">Boards on Wi-Fi</a>.</td>
+</tr>
+<tr>
+<td>0x0E</td>
+<td><code>NET_FORGET</code></td>
+<td>Firmware 0.3+: forget the network and pairing key, Wi-Fi off; answered with an all-zero <code>NET_STATUS</code>.</td>
+</tr>
+<tr>
+<td>0x0F</td>
+<td><code>NET_QUERY</code></td>
+<td>Firmware 0.3+: answered with <code>NET_STATUS</code>.</td>
+</tr>
+<tr>
+<td>0x10</td>
+<td><code>SCROLL</code></td>
+<td><code>offset:u16</code>, 0 to 319. Firmware 0.5+ (<code>features</code> bit 0): the panel shows its frame memory shifted sideways, see 5.1.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="device-to-host">Device to host <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#device-to-host">#</a></h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Name</th>
+<th>Payload</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0x81</td>
+<td><code>INFO</code></td>
+<td>see below</td>
+</tr>
+<tr>
+<td>0x82</td>
+<td><code>ACK</code></td>
+<td><code>seq:u16 errors:u16</code></td>
+</tr>
+<tr>
+<td>0x83</td>
+<td><code>TOUCH</code></td>
+<td><code>phase:u8</code> (0 down, 1 move, 2 up), <code>x:u16 y:u16</code> logical, <code>rawX:u16 rawY:u16</code></td>
+</tr>
+<tr>
+<td>0x84</td>
+<td><code>BUTTON</code></td>
+<td><code>button:u8</code> (0 = BOOT), <code>event:u8</code> (0 down, 1 up, 2 short press, 3 long press)</td>
+</tr>
+<tr>
+<td>0x85</td>
+<td><code>LIGHT</code></td>
+<td><code>level:u16</code> raw 12-bit ADC reading of the light sensor</td>
+</tr>
+<tr>
+<td>0x86</td>
+<td><code>LOG</code></td>
+<td><code>level:u8</code> (0 info, 1 warning, 2 error), UTF-8 text</td>
+</tr>
+<tr>
+<td>0x87</td>
+<td><code>SPEED_REPLY</code></td>
+<td><code>baud:u32 status:u8</code> (0 switching now, 1 rate not offered), the answer to <code>SPEED</code> (see 9)</td>
+</tr>
+<tr>
+<td>0x88</td>
+<td><code>NET_STATUS</code></td>
+<td>Firmware 0.3+: the Wi-Fi state (never the password), on request and on every change. See <a href="../wireless/#messages">Boards on Wi-Fi</a>.</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>INFO</code> (34 bytes up to firmware 0.1, 38 from 0.2, 39 from an image for a
+board other than the ESP32-2432S024; hosts treat missing trailing fields as
+zero and ignore bytes past the ones they know):</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Offset</th>
+<th>Field</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td><code>protocol:u8</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td>1</td>
+<td><code>fwMajor:u8 fwMinor:u8 fwPatch:u8</code></td>
+<td>firmware version</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>width:u16 height:u16</code></td>
+<td>logical size, 320 x 240</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>panel:u8</code></td>
+<td>0 unknown, 1 ILI9341, 2 ST7789, 255 virtual</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>touch:u8</code></td>
+<td>0 none, 1 XPT2046 (resistive), 2 CST820 (capacitive), 255 virtual</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>uid:6 bytes</code></td>
+<td>the ESP32's factory MAC, stable per board</td>
+</tr>
+<tr>
+<td>16</td>
+<td><code>maxPayload:u16</code></td>
+<td>4096</td>
+</tr>
+<tr>
+<td>18</td>
+<td><code>flags:u8</code></td>
+<td>bit 0 <code>idle</code>: the screen does not show host content, repaint fully. bit 1 <code>boot</code>: first INFO since reset. bit 2 <code>timeSynced</code>. bit 3 <code>touchCalibrated</code> (a host calibration is stored). bit 4 <code>flipped</code> (rotated 180). bit 5 <code>wireless</code> (firmware has Wi-Fi, 0.3+). bit 6 <code>wirelessConfigured</code> (a network and pairing key are stored).</td>
+</tr>
+<tr>
+<td>19</td>
+<td><code>encodings:u8</code></td>
+<td>bit per supported encoding id (bit 0 RAW565, bit 1 RLE565, bit 2 JPEG, bit 3 DEFLATE565). A host sends a board only encodings it lists.</td>
+</tr>
+<tr>
+<td>20</td>
+<td><code>panelId:u32</code></td>
+<td>raw ID read from the panel (diagnostics)</td>
+</tr>
+<tr>
+<td>24</td>
+<td><code>resetReason:u8</code></td>
+<td><code>esp_reset_reason()</code></td>
+</tr>
+<tr>
+<td>25</td>
+<td><code>features:u8</code></td>
+<td>bit 0 <code>scroll</code>: the device takes <code>SCROLL</code> (firmware 0.5+). Other bits 0. Was reserved and 0 before 0.5.</td>
+</tr>
+<tr>
+<td>26</td>
+<td><code>uptimeMs:u32</code></td>
+<td></td>
+</tr>
+<tr>
+<td>30</td>
+<td><code>freeHeap:u32</code></td>
+<td></td>
+</tr>
+<tr>
+<td>34</td>
+<td><code>maxBaud:u32</code></td>
+<td>fastest rate <code>SPEED</code> may ask for; absent or 0: none (stay at 921600)</td>
+</tr>
+<tr>
+<td>38</td>
+<td><code>board:u8</code></td>
+<td>which board the image is built for: 0 ESP32-2432S024 (2.4&quot;), 1 ESP32-2432S028 (2.8&quot;). Sent by the 2.8&quot; image (firmware 0.4.0 and later builds for it); the 2.4&quot; image leaves it off, and absent means 0. Hosts use it to name the board and to pick the image when flashing.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-pixels-and-encodings">4. Pixels and encodings <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#4-pixels-and-encodings">#</a></h2>
+<p>The logical screen is 320 x 240 landscape, origin top left, in <strong>RGB565</strong>
+(5 bits red in the top bits, 6 green, 5 blue). On the wire every pixel is two
+bytes, <strong>high byte first</strong> (big-endian). That is the byte order the panel
+controllers expect on SPI, so the device streams data straight from the packet
+buffer to the panel without swapping. A host converts 8-bit RGB with
+<code>(r &amp; 0xF8) &lt;&lt; 8 | (g &amp; 0xFC) &lt;&lt; 3 | b &gt;&gt; 3</code>.</p>
+<p>A <code>DRAW</code> paints the rectangle <code>x, y, w, h</code> (w, h &gt;= 1, <code>x + w &lt;= 320</code>,
+<code>y + h &lt;= 240</code>) row by row, left to right, top to bottom. The data must
+describe exactly <code>w * h</code> pixels; anything else (short, long, out of bounds,
+unknown encoding) makes the whole packet an error and nothing is drawn: the
+device validates before it touches the panel. Every <code>DRAW</code> stands on its own;
+the host splits large areas into bands that fit in one payload.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Encoding</th>
+<th>Data</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td><code>RAW565</code></td>
+<td><code>w * h</code> pixels, 2 bytes each</td>
+</tr>
+<tr>
+<td>1</td>
+<td><code>RLE565</code></td>
+<td>a sequence of runs, see below</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>JPEG</code></td>
+<td>baseline JPEG scan with fixed tables, see 4.1 (firmware 0.2+: <code>encodings</code> bit 2)</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>DEFLATE565</code></td>
+<td>a raw DEFLATE stream of the RAW565 bytes, see 4.2 (firmware 0.4+: <code>encodings</code> bit 3)</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>RLE565</code> is PackBits over 16-bit pixels. Each run starts with a control byte
+<code>c</code>:</p>
+<ul>
+<li><code>c &lt; 0x80</code>: a <strong>literal</strong> run; <code>c + 1</code> pixels (1 to 128) follow, 2 bytes each.</li>
+<li><code>c &gt;= 0x80</code>: a <strong>repeat</strong> run; one pixel follows, repeated <code>(c &amp; 0x7F) + 2</code>
+times (2 to 129).</li>
+</ul>
+<p>Runs may cross row boundaries (the Swift encoder happens not to). The runs
+must add up to exactly <code>w * h</code>.</p>
+<h3 id="41-jpeg">4.1 JPEG <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#41-jpeg">#</a></h3>
+<p>RAW565, RLE565 and DEFLATE565 are exact. JPEG is lossy and only meant for photographic
+content (photos, video, rendered art), where it is 5 to 20 times smaller. A
+host must never send flat UI (text, icons, HUD panels) as JPEG; section 5
+says how the Swift host decides. The data of a JPEG <code>DRAW</code> is</p>
+<div class="pre"><pre><code>mode:u8 | qY:u8 | qC:u8 | scan…
+</code></pre></div>
+<ul>
+<li><code>mode</code>: 0 = 4:2:0 (one 16x16 MCU is four Y blocks, then one Cb, one Cr),
+1 = 4:4:4 (one 8x8 MCU is Y, Cb, Cr). Anything else is an error.</li>
+<li><code>qY</code>, <code>qC</code> (1 to 100): IJG quality of the luma and chroma quantisation
+tables. Each is the ITU T.81 Annex K example table (K.1 for luma, K.2 for
+chroma) scaled the IJG way: <code>scale = q &lt; 50 ? 5000 / q : 200 - 2q</code>, each
+entry <code>(base * scale + 50) / 100</code> in integer arithmetic, clamped to 1..255.</li>
+<li><code>scan</code>: the entropy-coded segment of one baseline, sequential, Huffman
+coded JPEG scan of exactly <code>w x h</code> pixels, three components in the order Y,
+Cb, Cr, interleaved MCU by MCU, left to right, top to bottom; no markers
+and no restart intervals. Huffman tables are the Annex K.3 standard
+tables (DC and AC luma for Y, DC and AC chroma for Cb and Cr). DC
+predictors start at 0 for every <code>DRAW</code>. A 0xFF byte in the data must be
+followed by a stuffed 0x00. The last byte is padded with 1 bits (the
+device accepts any padding bits, but nothing beyond the last byte that
+holds scan bits: trailing data is an error).</li>
+<li>Partial MCUs at the right and bottom edge are coded whole; the pixels
+outside <code>w x h</code> are discarded (the Swift encoder fills them by repeating
+the edge pixels).</li>
+<li><code>w * h</code> must be at most <strong>16384</strong> pixels (<code>GJ_MAX_PIXELS</code>): the device
+decodes a whole JPEG <code>DRAW</code> into a 32 KB buffer and only then draws it, so
+a malformed one draws nothing at all.</li>
+</ul>
+<p>Decoding is part of the protocol, so that the virtual board shows exactly
+what a real one does. Both <code>firmware/lib/glance_proto/src/glance_jpeg.c</code> and
+<code>GlanceCore</code>'s <code>JPEGDecoder</code> do, operation for operation:</p>
+<ol>
+<li>Dequantise: coefficient = value x table entry, clamped to -2048..2047.
+A DC difference category above 11, an AC size above 10, a run past
+coefficient 63, a code not in the table, or a DC value outside
+-2048..2047 makes the <code>DRAW</code> an error.</li>
+<li>Inverse DCT: the IJG &quot;islow&quot; integer algorithm as written in stb_image
+(12-bit constants, <code>(x + 512) &gt;&gt; 10</code> after the column pass,
+<code>(x + 65536 + (128 &lt;&lt; 17)) &gt;&gt; 17</code> after the row pass, clamped to 0..255;
+a column whose AC coefficients are all zero is <code>DC * 4</code>). See
+<code>idct_block</code> in <code>glance_jpeg.c</code> for the exact constants.</li>
+<li>Upsample 4:2:0 chroma by repetition (each chroma sample covers 2x2
+pixels; no smoothing).</li>
+<li>Colour: JFIF in 16.16 fixed point, with <code>cb, cr</code> minus 128:
+<code>R = Y + ((91881 cr + 32768) &gt;&gt; 16)</code>,
+<code>G = Y + ((-22554 cb - 46802 cr + 32768) &gt;&gt; 16)</code>,
+<code>B = Y + ((116130 cb + 32768) &gt;&gt; 16)</code>, each clamped to 0..255, then
+RGB565 by truncation as above.</li>
+</ol>
+<p>Every <code>DRAW</code> decodes on its own: a host cuts a picture at MCU rows (and, for
+a very wide picture, at MCU columns) into pieces that each fit one payload
+and the 16384-pixel buffer, and codes each piece as its own scan.</p>
+<p><code>scripts/test-protocol.sh</code> checks all of this: <code>glance-proto conformance</code>
+writes byte streams (photos, video, refinement, insets in UI, damaged and
+malformed JPEG <code>DRAW</code>s) with the pixels the Swift <code>VirtualBoard</code> shows for
+each, and the firmware's own parser and decoder, compiled for the host
+(<code>firmware/host/replay.c</code>), must produce the same pixels bit for bit. It
+also has both decoders read the same JFIF files, and fuzzes the C decoder
+under AddressSanitizer and UndefinedBehaviorSanitizer (<code>FUZZ_ROUNDS</code>,
+default 200000), then runs libFuzzer on whole <code>DRAW</code> packets
+(<code>firmware/host/fuzz_draw.c</code>, <code>FUZZ_SECONDS</code>, default 20) when clang has
+it. The board decodes whatever the host it is linked to sends: a host is
+trusted with the board, over USB or an authenticated Wi-Fi link. Independently, <code>JPEGTests</code> (GlanceCoreTests) checks the
+Swift encoder's tables byte for byte against libjpeg's (through ImageMagick)
+and decodes in both directions against ImageMagick, when installed.</p>
+<h3 id="42-deflate565">4.2 DEFLATE565 <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#42-deflate565">#</a></h3>
+<p>RLE565 only folds runs of one colour. Text, icons, borders and everything
+that repeats from the row above compress far better with DEFLATE: over the
+gallery's screens a full frame is about a third of its RLE565 size (section
+10). Firmware 0.4+ decodes it and says so with bit 3 of <code>encodings</code>; older
+firmware counts such a <code>DRAW</code> as an error, so a host sends it only to a board
+that lists it.</p>
+<p>The data of a DEFLATE565 <code>DRAW</code> is <strong>one complete raw DEFLATE stream</strong>
+(RFC 1951; no zlib or gzip header and no checksum, the packet's CRC covers
+it) that inflates to exactly <code>w * h * 2</code> bytes: the rectangle's pixels as
+RAW565 sends them, row by row, two bytes a pixel, high byte first.</p>
+<ul>
+<li><strong>Every <code>DRAW</code> is a stream of its own.</strong> It starts with a block header and
+ends with a final block; no history and no Huffman tables carry over to
+the next <code>DRAW</code>. A lost packet costs its own rectangle and nothing else.</li>
+<li>Stored, fixed-Huffman and dynamic-Huffman blocks are all allowed, in any
+number and order.</li>
+<li><strong>Window: 4096 bytes</strong> (<code>GZ_WINDOW</code>, zlib <code>windowBits</code> 12). A match
+distance above 4096, or above the number of bytes the stream has produced
+so far, is an error. (zlib with this window never reaches further than
+3834.)</li>
+<li>The stream ends in the last byte of the data: the bits left in that byte
+are padding and may be anything, a whole byte after the final block is an
+error. So is a stream that ends early or gives fewer or more than
+<code>w * h * 2</code> bytes.</li>
+<li>Also errors: block type 3; a stored block whose length and its complement
+disagree; more than 286 literal/length or more than 30 distance codes; a
+code that is over-subscribed, or incomplete (except, as in zlib, a
+literal/length or distance code that is a single code of one bit, and a
+distance code with no codes at all); a length repeat with nothing before
+it or running past the count; no end-of-block code; a bit pattern no code
+owns; length symbols 286 and 287; distance symbols 30 and 31.</li>
+<li><strong>Size limit: the stream must fit one <code>DRAW</code></strong>, so at most
+<code>maxPayload - 9</code> = <strong>4087 bytes</strong> of compressed data. Nothing else is
+limited: one <code>DRAW</code> may cover the whole screen (a flat screen is about
+170 bytes). A rectangle whose stream would be longer is cut by the host
+into bands of whole rows, each compressed on its own so that each fits.
+Starting afresh for every band costs 1 to 3 % against one long stream
+(measured on the gallery).</li>
+<li>A bad <code>DRAW</code> is counted in the next <code>ACK</code>, as with every encoding, and
+the host then repaints the whole screen (section 5). <strong>What it leaves on
+the panel depends on the firmware.</strong> Firmware 0.4 ran the whole stream
+through its decoder without output first and drew nothing of a bad one.
+Firmware 0.5 draws while it inflates, in one pass: a stream that goes
+wrong has put every full 4096-byte window (2048 pixels) before the fault
+on the panel, in row order from the top of its rectangle, and nothing
+after it. A stream that fails before its first window is full, which
+includes every stream for 2048 pixels or fewer, still draws nothing.
+A stream with bytes left over after its last block, or one that ends
+exactly a window short of its rectangle, has drawn everything it held.
+The check pass cost a third of the decode time (see 10) to protect
+against something the link's CRC already catches: a damaged packet never
+reaches the decoder. What is left is a host that sends a wrong stream,
+and that costs one repaint.</li>
+</ul>
+<p><strong>On the board</strong> (<code>firmware/lib/glance_proto/src/glance_inflate.c</code>, written
+for Glance, no ROM or library code): 11 KB of static memory and no heap.
+4 KB of that is the history ring, which is also the output buffer: pixels go
+to the panel 2048 at a time, each time the ring is full. The rest is two
+sets of Huffman tables (a 10-bit lookup for literals and lengths, 8-bit for
+distances, canonical tables behind them for longer codes): one for the
+block being read, and since firmware 0.5 one for DEFLATE's fixed code,
+built once and kept. Up to 0.4 (7.7 KB) the fixed tables were built again
+for every stream that used them, and small rectangles nearly all do: that
+was most of the 0.35 to 0.4 ms a <code>DRAW</code> cost whatever its size.</p>
+<p><strong>On the host</strong> (<code>Deflater</code> in <code>GlanceProtocol</code>): the system's zlib,
+<code>deflateInit2</code> with level 9, <code>windowBits</code> -12 and <code>memLevel</code> 8. For each
+rectangle the frame encoder compresses band by band (it tries a number of
+rows, corrects it by how full the packet came out and tries again, usually
+once or twice and at most five times per band) and sends every band in
+whichever form gets it onto the panel sooner: DEFLATE565 when it is smaller
+than RLE565/RAW565 by more bytes than the line carries in the time the
+board needs to inflate it (<code>DeflateCost</code>: 0.749 ms and 0.284 us a pixel for
+firmware 0.4, both passes, measured; 0.06 ms and 0.175 us a pixel for 0.5,
+the fixed part an estimate). At 2 Mbaud that is 150 bytes for a small
+rectangle on 0.4 and 12 on 0.5. A diff of a few pixels stays
+RLE565; noise stays RAW565. <code>&quot;link&quot;: { &quot;deflate&quot;: false }</code> in the config
+turns DEFLATE565 off for every board.</p>
+<p>What a decoder takes is part of the protocol, so the virtual board does not
+use zlib's inflate (which follows matches further back than 4 KB): <code>Inflate</code>
+in <code>GlanceProtocol</code> is <code>glance_inflate.c</code> in Swift, function for function.
+<code>scripts/test-protocol.sh</code> holds the two together: the C decoder inflates
+1368 zlib streams of every block type and size around the window, and
+hand-made ones (a distance of exactly 4096 and of 4097, an end-of-block-only
+code, each malformed header); the <code>deflate-*</code> conformance streams (every
+gallery screen full and animated, stored, fixed and dynamic blocks, large
+<code>DRAW</code>s that go round the ring up to 37 times, bad <code>DRAW</code>s that draw
+nothing and ones that leave windows on the panel, 400 damaged ones) must give the same pixels and counters in C and in Swift; the C
+decoder is fuzzed under AddressSanitizer and UndefinedBehaviorSanitizer with
+zlib as the reference (whatever it accepts, zlib must inflate to the same
+bytes), and libFuzzer covers DEFLATE565 <code>DRAW</code>s too.</p>
+<h2 id="5-frames-and-flow-control">5. Frames and flow control <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#5-frames-and-flow-control">#</a></h2>
+<p>A frame is any number of <code>DRAW</code> packets followed by <code>FRAME_END(seq)</code>. The
+device draws each <code>DRAW</code> as it arrives and answers <code>FRAME_END</code> with
+<code>ACK(seq, errors)</code>, where <code>errors</code> counts packets dropped (framing, CRC or bad
+<code>DRAW</code>) since its previous <code>ACK</code> or <code>HELLO</code>.</p>
+<p>The host:</p>
+<ul>
+<li>keeps a copy of the last frame it sent and sends only what changed (dirty
+rectangles; per band the smallest of RAW565, RLE565 and, for a board that
+lists it, DEFLATE565, see 4.2);</li>
+<li>may send photographic regions as JPEG (4.1). The Swift host decides per
+16x16 tile and per frame: a changed tile is a candidate if at least half
+of it lies in a region the screen marked as a photo (<code>Canvas.markPhoto</code>;
+the media page and video do), or if it looks photographic by itself (at
+least 64 distinct RGB565 colours and at least 150 of its 240 horizontal
+neighbours differing) inside a connected area of at least 24 such tiles.
+Candidate tiles are merged into rectangles; a rectangle goes as JPEG only
+if that costs at most half its exact form (as RLE565/RAW565, also for a
+board with DEFLATE565), and everything else goes exactly. A lossy tile that changes again is resent whole (its &quot;unchanged&quot;
+pixels on the board are only approximate). Once lossy tiles have been
+still for 0.4 s the host resends them at quality 90 (or exactly, when that
+is cheap), at most about 14 KB per frame. Quality for moving pictures
+follows the measured ACK times, between 30 and 85, aiming at 10 frames/s.
+A host that never sends JPEG is fully conforming;</li>
+<li>has at most one frame in flight: it sends the next frame only after the
+<code>ACK</code> for the previous one. Frames rendered meanwhile are simply never sent;
+the next frame is diffed against what was last sent, so nothing is lost;</li>
+<li>repaints fully when <code>errors &gt; 0</code> (a <code>DRAW</code> the device dropped, or since
+firmware 0.5 drew only the start of), after every handshake, and after an <code>INFO</code>
+with the <code>idle</code> or <code>boot</code> flag (an <code>idle</code> <code>INFO</code> that arrives while a full
+frame is in flight needs nothing more: that frame repaints everything);</li>
+<li>treats a missing <code>ACK</code> as a lost link: after <code>1 s + (frame bytes / 92160) s</code>
+it resyncs (see 8). Sequence numbers increment by one per frame and wrap at
+65535.</li>
+</ul>
+<p>A frame with no changes is not sent at all.</p>
+<h3 id="51-page-slides-by-scrolling-the-panel">5.1 Page slides by scrolling the panel <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#51-page-slides-by-scrolling-the-panel">#</a></h3>
+<p>A page change that slides sideways used to be a row of full screens: at
+2 Mbaud the line carries two or three of them in the 0.22 s the slide
+lasts, so that is all the eye gets. Both panel controllers (ILI9341 and
+ST7789) can instead show their frame memory shifted along the long side,
+which costs one command of a few bytes. <code>SCROLL</code> (firmware 0.5+, announced
+by <code>features</code> bit 0) exposes that:</p>
+<div class="pre"><pre><code>display column x shows frame-memory column (x + offset) mod 320
+</code></pre></div>
+<p>for <code>offset</code> 0 to 319. Nothing in memory moves, <code>DRAW</code> keeps addressing
+frame memory whatever the offset, and the offset is not persisted.</p>
+<p><strong>A slide to the left</strong> (the new page comes in from the right) writes the
+new page's columns into frame memory from left to right, a strip at a time,
+and moves the offset to the end of what has been written. Step by step, for
+strips of <code>w</code> columns starting at column <code>c</code>:</p>
+<div class="pre"><pre><code>DRAW  x=c y=0 w=w h=240   (one or more: a strip is cut into bands like any rectangle)
+SCROLL offset=(c + w) mod 320
+FRAME_END seq             -&gt; ACK
+</code></pre></div>
+<p>With the offset at <code>c + w</code> the panel shows memory columns <code>c + w</code> to 319
+(what is left of the old page) on its left and columns 0 to <code>c + w - 1</code>
+(the new page so far) on its right. After the last strip the offset is 320,
+sent as 0, and frame memory holds the new page. <strong>A slide to the right</strong> is
+the mirror image: strips from right to left (<code>x = 320 - c - w</code>), the offset
+counting down (<code>320 - c - w</code>).</p>
+<p>Each step is an ordinary frame with an ordinary <code>ACK</code>, so flow control, the
+error count and timeouts need nothing new.</p>
+<p><strong><code>DRAW</code> comes before <code>SCROLL</code></strong> inside a step, in both directions. Either
+order shows something wrong for a moment, because the strip being replaced
+is still on the panel when it is rewritten: <code>DRAW</code> first shows the new
+strip at the edge where the old page is leaving, for as long as the board
+needs to push the strip to the panel and read the 8-byte <code>SCROLL</code> behind it
+(1 to 3 ms for a strip). <code>SCROLL</code> first would show the stale strip at the
+edge where the new page comes in for the strip's whole time on the line as
+well (another 1 to 15 ms). The shorter one wins. If a panel turns out to take a new
+scroll offset only at the start of its next refresh, the wrong strip stays
+up to a refresh (about 16 ms) either way and the order matters less; it can
+be changed on the host alone.</p>
+<p><strong>The offset goes back to 0</strong> on <code>HELLO</code>, on <code>BYE</code>, whenever the device
+shows a screen of its own (idle, boot, settings: <code>SCROLL</code> is ignored while
+<code>idle</code>), and when the picture is turned (<code>ROTATE</code>, the BOOT button). A
+<code>SCROLL</code> with an offset above 319 or a payload shorter than two bytes
+changes nothing and is counted as an error in the next <code>ACK</code>. A device
+without the feature ignores <code>SCROLL</code> like any unknown type.</p>
+<p><strong>The host</strong> (<code>BoardSession.slide(to:direction:)</code>) runs the slide when a
+deck starts a sideways page change on a board with the feature; the deck
+then draws no transition of its own for that board. The page that slides
+in is the new page as rendered when the slide starts; frames rendered
+meanwhile are held back and the first one after the slide is diffed
+against that page. Boards without the feature, vertical slides and walls of
+boards keep the transition the host renders. Every way out ends with the
+offset at 0:</p>
+<ul>
+<li>an <code>ACK</code> with <code>errors &gt; 0</code> during a slide: the slide is given up, and the
+next frame is <code>SCROLL 0</code> followed by a full repaint of the new page;</li>
+<li>a second page change during a slide: the rest of the first slide goes as
+one step, then the next slide starts from its page;</li>
+<li>a lost link or a board that reset: the handshake's <code>HELLO</code> resets the
+board and the full repaint after it shows the new page;</li>
+<li>a turned picture: the <code>INFO</code> with <code>idle</code> leads to the same repaint.</li>
+</ul>
+<p><strong>Pacing.</strong> A slide lasts about 0.24 s and the line is busy for all of it,
+so its length is the page's own bytes and pixels plus a fixed cost for
+every step. The host learns both from the <code>ACK</code>s (a first guess of 4 ms a
+step and 45 bytes a column until then), fits as many steps as the time
+allows, and makes the strips narrow evenly from wide to 4 columns, which is
+an ease-out the link can carry. (A curve that starts at twice its average
+speed asks for more columns a second than 2 Mbaud delivers.) A line too
+slow for 12 steps in 0.24 s gets 12 steps and a longer slide.</p>
+<p>What the panel shows, on the modelled link (<code>glance-proto timeline</code>: a real
+session and virtual board, the measured board costs of section 10, 1 ms
+assumed each way for the USB bridge; pages <code>kit-rows</code> to <code>kit-cockpit</code>):</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th></th>
+<th>Positions shown</th>
+<th>Slide takes</th>
+<th>Longest stand-still</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2 Mbaud, firmware 0.4, host up to 0.4.1</td>
+<td>4</td>
+<td>413 ms (401 to 426)</td>
+<td>112 ms</td>
+</tr>
+<tr>
+<td>2 Mbaud, firmware 0.4, this host (see 10)</td>
+<td>3</td>
+<td>320 ms</td>
+<td>115 ms</td>
+</tr>
+<tr>
+<td>2 Mbaud, firmware 0.5, <code>link.slide</code> off</td>
+<td>3</td>
+<td>301 ms</td>
+<td>106 ms</td>
+</tr>
+<tr>
+<td><strong>2 Mbaud, firmware 0.5, panel scrolls</strong></td>
+<td><strong>40</strong></td>
+<td><strong>238 ms</strong></td>
+<td><strong>20 ms</strong></td>
+</tr>
+<tr>
+<td>921600 baud, firmware 0.4, host up to 0.4.1</td>
+<td>3</td>
+<td>633 ms</td>
+<td>227 ms</td>
+</tr>
+<tr>
+<td>921600 baud, firmware 0.5, panel scrolls</td>
+<td>11</td>
+<td>263 ms</td>
+<td>76 ms</td>
+</tr>
+<tr>
+<td>Wi-Fi (354 KB/s, 3 ms each way assumed), host renders</td>
+<td>4</td>
+<td>249 ms</td>
+<td>66 ms</td>
+</tr>
+<tr>
+<td>Wi-Fi, panel scrolls</td>
+<td>23</td>
+<td>237 ms</td>
+<td>17 ms</td>
+</tr>
+</tbody>
+</table></div>
+<p>&quot;Positions&quot; are the pictures between the old page and the whole new one,
+the last included. Other page pairs give 22 to 47 positions at 2 Mbaud. A
+step averages 550 bytes: 3.7 ms on the line, 0.5 ms to inflate and 0.8 ms
+on the panel. It is used over Wi-Fi as well: a step waits for its <code>ACK</code>
+like any frame, so a slow moment makes the next strips wider instead of
+piling frames up.</p>
+<p>The mapping from <code>offset</code> to the
+controllers' scroll registers is derived from the two datasheets and
+LovyanGFX's source (<code>firmware/src/display.cpp</code>, &quot;Hardware scrolling&quot;) for
+both rotations. If it is wrong for a panel, the picture is right after the
+slide and wrong during it: the new page appears in pieces at the wrong edge
+while the old one leaves the wrong way. <code>CONFIG</code> key 8 reverses it without
+reflashing, and <code>&quot;link&quot;: { &quot;slide&quot;: false }</code> turns the feature off. The
+firmware logs every slide: <code>slide: N steps in N ms (longest N ms), N px, decode N us, panel N us</code>.</p>
+<h2 id="6-touch">6. Touch <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#6-touch">#</a></h2>
+<p><code>TOUCH</code> reports logical landscape pixels in the orientation the user sees
+(the device applies the 180 degree flip itself), clamped to the screen.
+<code>down</code> starts a contact, <code>move</code> follows it (sent at most every 20 ms and only
+when the point moved), <code>up</code> ends it with the last point. <code>rawX, rawY</code> are the
+controller's own readings (12-bit for XPT2046, panel pixels for CST820), so
+the host can calibrate.</p>
+<p>Resistive calibration (<code>TOUCH_CAL</code>) maps raw readings to unflipped logical
+pixels with 16.16 fixed point:</p>
+<div class="pre"><pre><code>x = (ax * rawX + bx * rawY + cx) &gt;&gt; 16
+y = (ay * rawX + by * rawY + cy) &gt;&gt; 16
+</code></pre></div>
+<p>which covers scale, offset, swapped axes and mirroring. The firmware's
+default calibration (one per board: the 2.8&quot;'s XPT2046 has its own pins and
+its own mounting) and the capacitive mapping are in <code>firmware/src/touch.cpp</code>.</p>
+<h2 id="7-config-keys">7. Config keys <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#7-config-keys">#</a></h2>
+<p><code>CONFIG</code> exists for bringing up new hardware. Values are persisted in
+flash (NVS); <code>-1</code> erases a key back to its default. The device answers with a
+<code>LOG</code> line.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+<th>Values</th>
+<th>Applies</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>panel driver</td>
+<td>0 auto-detect, 1 ILI9341, 2 ST7789</td>
+<td>reboot</td>
+</tr>
+<tr>
+<td>2</td>
+<td>touch</td>
+<td>0 auto-detect, 1 none, 2 XPT2046, 3 CST820 (the 2.4&quot; image only: the 2.8&quot; has no capacitive controller and refuses 3)</td>
+<td>reboot</td>
+</tr>
+<tr>
+<td>3</td>
+<td>panel colour inversion</td>
+<td>0 off, 1 on. On the 2.8&quot; the BOOT step on the splash sets it too (see below)</td>
+<td>reboot</td>
+</tr>
+<tr>
+<td>4</td>
+<td>panel colour order</td>
+<td>0 RGB, 1 BGR</td>
+<td>reboot</td>
+</tr>
+<tr>
+<td>5</td>
+<td>RGB LED pins</td>
+<td>0 R4 G16 B17, 1 R4 G17 B16</td>
+<td>reboot</td>
+</tr>
+<tr>
+<td>6</td>
+<td>SPI write clock</td>
+<td>MHz, 10 to 80 (default 40; the bus makes it 80 / n, so 41 to 79 run at 40)</td>
+<td>now (firmware 0.5; reboot before). An experiment: see serial.md, &quot;A faster panel clock&quot;</td>
+</tr>
+<tr>
+<td>7</td>
+<td>idle timeout</td>
+<td>seconds, 2 to 600</td>
+<td>now</td>
+</tr>
+<tr>
+<td>8</td>
+<td>scroll direction (firmware 0.5)</td>
+<td>bit 0: reverse <code>SCROLL</code> in the normal rotation; bit 1: when turned 180 degrees. Default 0</td>
+<td>now</td>
+</tr>
+</tbody>
+</table></div>
+<p>Keys 1 and 3 can also be set on the board itself, for a panel that shows
+nothing usable to talk to: a press of BOOT while the splash says <code>PRESS BOOT NOW</code> steps to the next setting, saves it and restarts. The 2.4&quot; image steps
+the driver (auto, ILI9341, ST7789; the RGB LED lights white, red, green). The
+2.8&quot; image steps the driver and then the same three with the colours
+inverted (white, red, green, then yellow, magenta, cyan), so a batch that
+shows a negative picture is one press sequence away from the right one.</p>
+<h2 id="8-state-machines-and-timing">8. State machines and timing <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#8-state-machines-and-timing">#</a></h2>
+<p>Device (firmware and <code>VirtualBoard</code>):</p>
+<ul>
+<li>After boot it prints a plain-text log, then a 0x00, then sends <code>INFO</code> with
+the <code>boot</code> flag (and the <code>idle</code> flag) and shows the idle screen.</li>
+<li><code>HELLO</code> resets the error counter and is answered with <code>INFO</code>. If the major
+protocol version differs the device still answers (so the host can explain
+the mismatch) and ignores <code>DRAW</code>.</li>
+<li><strong>Idle</strong>: after 5 s (configurable) without a valid packet, or on <code>BYE</code>, the
+device shows its own clock face (time from the last <code>TIME</code>, counted forward
+locally; a &quot;waiting for Glance&quot; screen with diagnostics if it never got a
+<code>TIME</code>) and dims the backlight to a quarter of the host level.</li>
+<li>A <code>DRAW</code> while idle first clears the screen to black, restores the
+backlight, sends <code>INFO</code> with the <code>idle</code> flag (telling the host to repaint
+fully) and then applies the <code>DRAW</code>.</li>
+<li>Sends <code>LIGHT</code> every 2 s, also when idle. It doubles as the device heartbeat.</li>
+<li>A long press (1.5 s) of BOOT turns the picture 180 degrees locally (sent as
+<code>BUTTON</code> long press). Like <code>ROTATE</code>, it clears the screen and sends <code>INFO</code>
+with the <code>idle</code> flag when the host was drawing. Short presses are sent as
+<code>BUTTON</code> events; while idle they also step through the firmware's own pages.</li>
+<li><code>TOUCH</code> reports are sent whenever the panel is touched, also while idle.</li>
+</ul>
+<p>Host (<code>BoardSession</code>):</p>
+<div class="pre"><pre><code>            open port
+                |
+                v
+  +------&gt; CONNECTING --- send 0x00 x4 + HELLO now and every 500 ms
+  |             |
+  |        any INFO
+  |             v
+  |          READY ---- TIME every 1 s (heartbeat)
+  |             |       one frame in flight, next frame on ACK
+  |             |       INFO with idle/boot flag: full repaint
+  |             |
+  +---- ACK timeout, or no packet from the device for 5 s
+</code></pre></div>
+<p>Every time the host enters READY it sends <code>TIME</code>, then its current
+<code>BACKLIGHT</code>, <code>LED</code> and <code>ROTATE</code> settings, then (if it wants a faster line,
+see 9) <code>SPEED</code>, then a full frame.</p>
+<h2 id="9-line-speed">9. Line speed <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#9-line-speed">#</a></h2>
+<p>921600 baud carries a full colour frame in a second at worst. The CH340 and
+the ESP32's UART both run faster, but whether a given cable, hub and USB
+port do is only known by trying, so a faster rate is negotiated after every
+handshake, tried, and abandoned automatically. A board with firmware 0.2+
+lists <code>maxBaud</code> in <code>INFO</code>; the rates are <strong>921600, 1500000 and 2000000</strong>
+(the firmware offers up to 2000000). Nothing is persisted: every reset,
+reconnect and <code>BYE</code> starts at 921600 again.</p>
+<p>Exchange (host <code>H</code>, device <code>D</code>):</p>
+<div class="pre"><pre><code>H: HELLO                          (921600)
+D: INFO  maxBaud=2000000          (921600)
+H: TIME, BACKLIGHT, ...           (921600)
+H: SPEED 2000000                  (921600, nothing else in flight)
+D: SPEED_REPLY 2000000, status 0  (921600, flushed out) then switches
+H: switches, HELLO                (2000000)
+D: INFO                           (2000000)  -&gt; the host commits
+H: full frame ...                 (2000000)
+</code></pre></div>
+<p>Device rules:</p>
+<ul>
+<li><code>SPEED</code> with a rate it does not offer (not in the list above, or above
+its own <code>maxBaud</code>): <code>SPEED_REPLY(baud, 1)</code>, nothing changes.</li>
+<li>Otherwise <code>SPEED_REPLY(baud, 0)</code> at the old rate, wait until it has left
+the UART, switch, and drop any half-received frame.</li>
+<li><strong>Probation</strong>: if no valid packet arrives within <strong>1.5 s</strong> of the switch,
+go back to 921600.</li>
+<li>After that, <strong>2.5 s</strong> without a valid packet (a host heartbeat comes
+every second), or <code>BYE</code>, or a reset: back to 921600.</li>
+</ul>
+<p>Host rules (<code>BoardSession</code>):</p>
+<ul>
+<li>Only after a handshake, with no frame in flight, on a port that can change
+rates, and only for rates the device offers and the user allowed
+(fastest first). The default host setting is not to try at all (see
+<code>docs/serial.md</code>, &quot;A faster line&quot;).</li>
+<li>No <code>SPEED_REPLY</code> within <strong>0.5 s</strong>: give up (the device, if it did switch,
+falls back by itself).</li>
+<li>Status 1: try the next slower rate, if any.</li>
+<li>Status 0: switch the port, send <code>HELLO</code> at the new rate (and again every
+0.25 s); the rate counts only once an <code>INFO</code> arrives at it. No <code>INFO</code> within
+<strong>1.0 s</strong>: back to 921600.</li>
+<li>Later, at the fast rate, a lost link resyncs as usual (section 8); if
+<code>HELLO</code>s at the fast rate go unanswered for <strong>1.5 s</strong>, back to 921600.</li>
+<li>Every fallback is a strike: the port goes back to 921600, the failed rate
+is not tried again on this connection, and the host handshakes afresh
+(the device is back at 921600 within 2.5 s and answers). After <strong>two
+strikes</strong> the host stops trying faster rates on this connection.</li>
+</ul>
+<p>Frames are never lost in a fallback, only delayed: the handshake that
+follows repaints fully. <code>docs/serial.md</code> has the timings the tests check.</p>
+<h3 id="91-base-rate">9.1 Base rate <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#91-base-rate">#</a></h3>
+<p>Not every USB bridge and driver can do 921600. Seen on 2026-12-08: a CH340
+under macOS with Apple's driver carries 115200 and 460800 and nothing at
+921600, in either direction; the same board runs 921600 on Windows. So the
+rate a board listens for a host at, its <strong>base rate</strong>, is not fixed. It is
+one of <strong>921600, 460800, 230400, 115200</strong>, and the board follows the host
+(firmware 0.3.2; older firmware only ever listens at 921600):</p>
+<ul>
+<li>After a reset the base rate is 921600. Nothing is stored.</li>
+<li>Bytes that keep arriving without ever making a valid packet mean the host
+sends at another rate. The board then moves to the next base rate in the
+list, round and round, until a packet passes its CRC:
+<ul>
+<li>after 150 ms of such bytes when no packet has been valid at this rate
+yet;</li>
+<li>after 1 s of them once one has (a working link is not dropped for a
+burst of noise);</li>
+<li>bytes more than 1.5 s apart count as separate incidents, and a silent
+line moves nothing.</li>
+</ul>
+</li>
+<li><code>BYE</code> puts the board back in the first state: the next host is followed at
+once.</li>
+<li>A board that restarted and was brought to another rate by packets other
+than <code>HELLO</code> sends <code>INFO</code> with the boot flag there, because its boot <code>INFO</code>
+went out at 921600 where that host could not read it.</li>
+</ul>
+<p>The host sends <code>HELLO</code> every 100 ms while it looks. With no <code>INFO</code> for 1.5 s
+it moves to the next rate in the same list (4 s at a rate the board has
+answered at on this connection, so a restarting board is waited for). The
+board needs at most three hops of about 0.2 s, so it is at the host's rate
+well within that time. After two rounds with no answer (no board, or older
+firmware) the host keeps looking at one <code>HELLO</code> per 0.5 s and 3 s per rate.
+The Glance engine remembers the rate per port while it runs.</p>
+<p><code>SPEED</code> works from any base rate: the faster rates are tried from it, and
+&quot;back to 921600&quot; in the table above reads &quot;back to the base rate&quot;. ACK
+timeouts scale with the rate.</p>
+<h2 id="10-sizes-and-speed">10. Sizes and speed <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#10-sizes-and-speed">#</a></h2>
+<p>At 921600 baud the link carries about 92 KB/s, at 2000000 baud about
+200 KB/s. A full frame as a board with firmware before 0.4 gets it (RLE565)
+and as one with 0.4 does (DEFLATE565), in wire bytes including framing, and
+the time those bytes take on the link. Measured with <code>glance-sim cost all</code>
+(Neon theme) for the 22 screens pictured in <code>docs/img/screens</code>:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Screen</th>
+<th>RLE565</th>
+<th>DEFLATE565</th>
+<th>Ratio</th>
+<th>RLE565 at 921600</th>
+<th>DEFLATE565 at 921600</th>
+<th>RLE565 at 2 Mbaud</th>
+<th>DEFLATE565 at 2 Mbaud</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>clock</code></td>
+<td>27.4 KB</td>
+<td>8.6 KB</td>
+<td>3.2</td>
+<td>297 ms</td>
+<td>93 ms</td>
+<td>137 ms</td>
+<td>43 ms</td>
+</tr>
+<tr>
+<td><code>clock-orbital</code></td>
+<td>30.0 KB</td>
+<td>11.7 KB</td>
+<td>2.6</td>
+<td>326 ms</td>
+<td>127 ms</td>
+<td>150 ms</td>
+<td>59 ms</td>
+</tr>
+<tr>
+<td><code>clock-binary</code></td>
+<td>18.9 KB</td>
+<td>5.1 KB</td>
+<td>3.7</td>
+<td>205 ms</td>
+<td>56 ms</td>
+<td>94 ms</td>
+<td>26 ms</td>
+</tr>
+<tr>
+<td><code>clock-night</code></td>
+<td>4.7 KB</td>
+<td>1.2 KB</td>
+<td>4.0</td>
+<td>51 ms</td>
+<td>13 ms</td>
+<td>24 ms</td>
+<td>6 ms</td>
+</tr>
+<tr>
+<td><code>vitals</code></td>
+<td>36.9 KB</td>
+<td>10.2 KB</td>
+<td>3.6</td>
+<td>400 ms</td>
+<td>111 ms</td>
+<td>184 ms</td>
+<td>51 ms</td>
+</tr>
+<tr>
+<td><code>burn</code></td>
+<td>39.6 KB</td>
+<td>12.6 KB</td>
+<td>3.1</td>
+<td>430 ms</td>
+<td>137 ms</td>
+<td>198 ms</td>
+<td>63 ms</td>
+</tr>
+<tr>
+<td><code>pulse</code></td>
+<td>20.3 KB</td>
+<td>5.1 KB</td>
+<td>4.0</td>
+<td>220 ms</td>
+<td>56 ms</td>
+<td>102 ms</td>
+<td>26 ms</td>
+</tr>
+<tr>
+<td><code>radar</code></td>
+<td>35.2 KB</td>
+<td>12.8 KB</td>
+<td>2.7</td>
+<td>382 ms</td>
+<td>139 ms</td>
+<td>176 ms</td>
+<td>64 ms</td>
+</tr>
+<tr>
+<td><code>matrix</code></td>
+<td>10.2 KB</td>
+<td>2.6 KB</td>
+<td>3.9</td>
+<td>110 ms</td>
+<td>28 ms</td>
+<td>51 ms</td>
+<td>13 ms</td>
+</tr>
+<tr>
+<td><code>life</code></td>
+<td>8.7 KB</td>
+<td>1.3 KB</td>
+<td>6.9</td>
+<td>94 ms</td>
+<td>14 ms</td>
+<td>43 ms</td>
+<td>6 ms</td>
+</tr>
+<tr>
+<td><code>focus-running</code></td>
+<td>21.1 KB</td>
+<td>8.6 KB</td>
+<td>2.4</td>
+<td>229 ms</td>
+<td>94 ms</td>
+<td>106 ms</td>
+<td>43 ms</td>
+</tr>
+<tr>
+<td><code>focus-done</code></td>
+<td>22.3 KB</td>
+<td>8.3 KB</td>
+<td>2.7</td>
+<td>242 ms</td>
+<td>90 ms</td>
+<td>111 ms</td>
+<td>42 ms</td>
+</tr>
+<tr>
+<td><code>deck</code></td>
+<td>42.7 KB</td>
+<td>12.2 KB</td>
+<td>3.5</td>
+<td>464 ms</td>
+<td>132 ms</td>
+<td>214 ms</td>
+<td>61 ms</td>
+</tr>
+<tr>
+<td><code>deck-custom</code></td>
+<td>42.1 KB</td>
+<td>12.2 KB</td>
+<td>3.4</td>
+<td>457 ms</td>
+<td>133 ms</td>
+<td>211 ms</td>
+<td>61 ms</td>
+</tr>
+<tr>
+<td><code>deck-approve</code></td>
+<td>32.4 KB</td>
+<td>6.6 KB</td>
+<td>4.9</td>
+<td>351 ms</td>
+<td>71 ms</td>
+<td>162 ms</td>
+<td>33 ms</td>
+</tr>
+<tr>
+<td><code>deck-failed</code></td>
+<td>42.1 KB</td>
+<td>12.2 KB</td>
+<td>3.4</td>
+<td>456 ms</td>
+<td>133 ms</td>
+<td>210 ms</td>
+<td>61 ms</td>
+</tr>
+<tr>
+<td><code>playing</code></td>
+<td>40.0 KB</td>
+<td>13.2 KB</td>
+<td>3.0</td>
+<td>434 ms</td>
+<td>143 ms</td>
+<td>200 ms</td>
+<td>66 ms</td>
+</tr>
+<tr>
+<td><code>playing-color</code></td>
+<td>43.0 KB</td>
+<td>15.3 KB</td>
+<td>2.8</td>
+<td>467 ms</td>
+<td>166 ms</td>
+<td>215 ms</td>
+<td>77 ms</td>
+</tr>
+<tr>
+<td><code>playing-idle</code></td>
+<td>38.5 KB</td>
+<td>11.1 KB</td>
+<td>3.5</td>
+<td>418 ms</td>
+<td>121 ms</td>
+<td>192 ms</td>
+<td>56 ms</td>
+</tr>
+<tr>
+<td><code>media-empty</code></td>
+<td>23.2 KB</td>
+<td>7.2 KB</td>
+<td>3.2</td>
+<td>252 ms</td>
+<td>78 ms</td>
+<td>116 ms</td>
+<td>36 ms</td>
+</tr>
+<tr>
+<td><code>media-gif</code></td>
+<td>31.1 KB</td>
+<td>7.1 KB</td>
+<td>4.4</td>
+<td>338 ms</td>
+<td>77 ms</td>
+<td>156 ms</td>
+<td>36 ms</td>
+</tr>
+<tr>
+<td><code>media-holo</code></td>
+<td>15.6 KB</td>
+<td>6.2 KB</td>
+<td>2.5</td>
+<td>169 ms</td>
+<td>67 ms</td>
+<td>78 ms</td>
+<td>31 ms</td>
+</tr>
+<tr>
+<td><strong>these 22 together</strong></td>
+<td>626.0 KB</td>
+<td>191.4 KB</td>
+<td>3.3</td>
+<td>6.79 s</td>
+<td>2.08 s</td>
+<td>3.13 s</td>
+<td>0.96 s</td>
+</tr>
+<tr>
+<td>all 92 gallery screens together</td>
+<td>3185.1 KB</td>
+<td>1083.5 KB</td>
+<td>2.9</td>
+<td>34.6 s</td>
+<td>11.8 s</td>
+<td>15.9 s</td>
+<td>5.4 s</td>
+</tr>
+</tbody>
+</table></div>
+<p>Over all 92 the ratio runs from 1.7 (a photograph sent exactly) to 6.9, with
+3.1 in the middle. The densest HUD page (<code>kit-avatars</code>, sixteen painted
+portraits) goes from 59.3 to 27.0 KB.</p>
+<p>Other frames (<code>glance-proto sizes</code>):</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Frame</th>
+<th>RLE565</th>
+<th>DEFLATE565</th>
+<th>DEFLATE565 at 921600</th>
+<th>at 2 Mbaud</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Flat colour</td>
+<td>2.2 KB</td>
+<td>0.2 KB</td>
+<td>2 ms</td>
+<td>1 ms</td>
+</tr>
+<tr>
+<td>Noise (worst case: RAW565 either way)</td>
+<td>154.5 KB</td>
+<td>154.5 KB</td>
+<td>1.68 s</td>
+<td>0.77 s</td>
+</tr>
+<tr>
+<td>Typical animated diff (<code>kit</code>, 10 fps: sparkline, pulsing dot)</td>
+<td>2.0 to 2.2 KB</td>
+<td>1.5 to 1.6 KB</td>
+<td>17 ms</td>
+<td>8 ms</td>
+</tr>
+<tr>
+<td>Page swipe <code>kit</code> to <code>kit-rows</code>, largest frame (everything moves)</td>
+<td>41.2 KB</td>
+<td>18.6 KB</td>
+<td>202 ms</td>
+<td>93 ms</td>
+</tr>
+<tr>
+<td>The same swipe, all 9 frames</td>
+<td>237.5 KB</td>
+<td>109.1 KB</td>
+<td>1.18 s</td>
+<td>0.55 s</td>
+</tr>
+</tbody>
+</table></div>
+<p>Small animations were cheap already and gain a quarter. What used to be
+slow is anything that repaints most of the screen (a page change, a swipe,
+a tap that redraws a page): at 2 Mbaud such a frame spent 0.15 to 0.3 s on
+the link as RLE565 and spends 0.02 to 0.14 s as DEFLATE565. A swipe the
+host renders is still a full frame per step and is still paced by the
+<code>ACK</code>s, at about twice the frame rate it had; firmware 0.5 scrolls sideways
+swipes on the panel instead (section 5.1).</p>
+<p><strong>What decoding costs the board</strong> was measured on a real one (firmware
+0.4.0, ESP32-D0WD-V3, ST7789 at 40 MHz SPI, 2 Mbaud): an hour of the
+firmware's <code>deflate:</code> log lines, 767 samples of 100 <code>DRAW</code>s each, fitted by
+least squares over the pixels in each sample.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Per <code>DRAW</code></th>
+<th>Per pixel</th>
+<th>Full screen (76,800 px)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Check pass (firmware 0.4 only)</td>
+<td>349 us</td>
+<td>0.109 us</td>
+<td>8.4 ms</td>
+</tr>
+<tr>
+<td>Inflate</td>
+<td>400 us</td>
+<td>0.175 us</td>
+<td>13.4 ms</td>
+</tr>
+<tr>
+<td>Panel push (SPI, 40 MHz)</td>
+<td>about 0</td>
+<td>0.415 us</td>
+<td>31.9 ms</td>
+</tr>
+</tbody>
+</table></div>
+<p>So a full screen costs a 0.4 board 54 ms, against about 61 ms for its 12 KB
+on the line at 2 Mbaud, and the board works while later packets arrive.
+The panel is the largest part, not the decoder. In steady state that
+board saw about 33 small <code>DRAW</code>s a second averaging 85 pixels each, where
+the fixed 0.75 ms a <code>DRAW</code> is nearly everything.</p>
+<p>Firmware 0.5 drops the check pass (see 4.2) and no longer rebuilds the
+fixed Huffman tables for every stream, which was most of both fixed costs
+(on the development machine a four-pixel stream went from 3.2 us to 0.05
+us for each pass). Expected: 8.4 ms off
+a full screen's 54 (the check pass), and a small <code>DRAW</code> at well under
+0.1 ms instead of 0.75. The firmware keeps measuring: every 100
+DEFLATE565 <code>DRAW</code>s it sends a <code>LOG</code> line
+<code>deflate: 100 draws, N px, inflate N us, panel N us</code>
+(firmware 0.4 also had <code>check N us</code>; <code>glance-proto monitor</code> shows it), and
+after every page slide the <code>slide:</code> line of section 5.1.</p>
+<p><strong>Where the time between two frames goes</strong> (<code>glance-proto timeline</code>, the
+modelled link of 5.1, 2 Mbaud):</p>
+<ul>
+<li>A full-screen frame of a slide the host renders is 18 to 20 KB: 93 to
+100 ms on the line. The board's 67 ms (0.4) or 38 ms (0.5) of decoding
+and panel time almost all overlap with that; 5 ms (0.4) or 2 ms (0.5) are
+left after the last byte. The <code>ACK</code> is back 1 ms later. The line is the
+cost, which is why a slide is better served by sending less (5.1) than
+by decoding faster.</li>
+<li>The host used to add its own waits: a frame was rendered by a 50 Hz timer
+and picked up by the session's 10 ms tick, so a change reached the line
+up to 30 ms late, and a frame of a transition showed where the slide was
+when the frame was rendered, a whole frame time before it was seen. Now
+the engine renders when the session can send, hands a frame over at once
+after a touch or a timer render, and draws a transition for the moment
+its frame will land (the measured time of the last large frame, at most
+0.13 s). A small change (17 x 5 pixels, 33 a second) reaches the panel in
+6.6 ms at the median instead of 22.4 ms; a slide the host renders ends
+after 301 to 320 ms instead of 413.</li>
+</ul>
+<p>Not done, with what they would bring:</p>
+<ul>
+<li><em>Encoding the next frame while one is in flight.</em> The host's encode time
+(18 ms for the median full screen in a debug build, see below) sits
+between an <code>ACK</code> and the next write. It is not in the model above. Worth
+measuring on a Mac in a release build first.</li>
+<li><em>zlib level 6 instead of 9.</em> Less host time per band for a few percent
+more bytes; only matters if the encode time above turns out to.</li>
+<li><em>Two frames in flight.</em> Would hide the 1 ms <code>ACK</code> turnaround and the
+bridge's latency: 2 ms of a 5 ms slide step, nothing for a full screen.
+It needs a rule for which frame an error belongs to, so not without a
+board to test on.</li>
+<li><em>The decoder's inner loops in IRAM.</em> The per-pixel inflate cost (0.175
+us) is flash-cached code; unmeasured, and a tenth of the panel's share.</li>
+<li><em>A faster panel clock.</em> The panel is 0.415 us a pixel at 40 MHz, the
+largest cost on the board. 80 MHz would halve it if the panel and its
+wiring take it: an experiment, serial.md, &quot;A faster panel clock&quot;.</li>
+</ul>
+<p><strong>On the host</strong> every band is a stream of its own, so its size is only
+known by compressing it, and a full frame costs more than one pass of zlib
+at level 9: over 90 gallery screens 2.7 times the frame on average and
+4.6 times at most (8.5 calls on average, a guess and a correction for each
+of two to seven bands). That is 18 ms for the median screen and 32 ms for
+the slowest on the development machine (one thread, debug build), against
+60 ms on the link for a 12 KB frame at 2 Mbaud.</p>
+<p>With JPEG (<code>glance-sim linkcost --no-deflate</code>, 921600 baud, 10 s at 10
+frames/s asked; measured for firmware 0.2, so &quot;Exact&quot; is RLE565):</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Content</th>
+<th>Exact</th>
+<th>With JPEG</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Photo slideshow (media page, 3 s a photo), first frame</td>
+<td>61.6 KB, 0.67 s</td>
+<td>8.2 KB, 0.09 s</td>
+</tr>
+<tr>
+<td>Video, camera pan (<code>desk-pan</code>)</td>
+<td>1.4 frames/s, 66 KB a frame</td>
+<td>10 frames/s (the target), 4.8 KB a frame</td>
+</tr>
+<tr>
+<td>Video, busy fractal zoom (<code>mandel</code>)</td>
+<td>1.0 frames/s, 99 KB a frame</td>
+<td>9.7 frames/s, 8.8 KB a frame</td>
+</tr>
+<tr>
+<td>Scrolling UI (a mirrored window)</td>
+<td>2.6 frames/s, 35 KB a frame</td>
+<td>the same: UI stays exact</td>
+</tr>
+<tr>
+<td>Every HUD page (<code>glance-sim cost all</code>)</td>
+<td></td>
+<td>byte for byte the same</td>
+</tr>
+</tbody>
+</table></div>
+<p>At 2000000 baud the scrolling window gets 5.7 frames/s and the fractal
+video 10.</p>
+<p>DEFLATE565 leaves JPEG's rules alone (a region still goes as JPEG only if
+that costs at most half its RLE565 form) and shrinks what stays exact
+around a picture: the media page's first frame today is 11.6 KB with JPEG
+and RLE565, 9.5 KB with JPEG and DEFLATE565 (<code>glance-sim cost media</code>).</p>
+
+<nav class="prevnext" aria-label="Next and previous"><a class="card pn prev" href="../hud-kit/"><span class="lbl">Previous</span><b>HUD kit</b></a><span></span></nav>
+    </article>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="../../" style="margin-bottom:16px"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+      <p>Desk displays for your computer and your AI coding agents, on 2.4″ touch boards that cost a few euros.</p>
+      <p>This site sets no cookies and loads nothing from other sites: its fonts, scripts and 3D library are served from here.</p>
+    </div>
+    <div>
+      <span class="lbl">Project</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance">Source on GitHub</a></li>
+        <li><a href="../../guide/">Documentation</a></li>
+        <li><a href="https://github.com/unxsist/glance/releases">Changelog</a></li>
+        <li><a href="https://github.com/unxsist/glance/issues">Issues</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Get going</span>
+      <ul>
+        <li><a href="../../flash/">Flash a board</a></li>
+        <li><a href="../../#try">Try it without a board</a></li>
+        <li><a href="../../guide/mac-app/#install">Mac app</a></li>
+        <li><a href="../../cases/">Printable cases</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Licences</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance/blob/main/LICENSE">Code: MIT</a></li>
+        <li><a href="https://github.com/unxsist/glance/blob/main/hardware/LICENSE">Cases: CC BY-NC 4.0</a></li>
+        <li><a href="../../credits/">Fonts and libraries</a></li>
+      </ul>
+    </div>
+    <div class="fine">
+      <span>Backdrops and icons are painted for the project.</span>
+    </div>
+  </div>
+</footer>
+<script src="../../site/js/docs.js" defer></script>
+</body>
+</html>

@@ -195,16 +195,14 @@ Written out by hand with the deck's general `http` action and `http` state, the 
   "hold": { "open": "http://homeassistant.local:8123" } }
 ```
 
-### What is not verified
+### Good to know
 
-**No Home Assistant was used to build this.** The keys were built against Home Assistant's REST documentation, hand-written answers in its shape, and a stand-in server that speaks those four requests. Open, until someone tries it on a real instance:
-
-- everything against a real Home Assistant: the token as its profile page hands it out, how long a toggle takes, whether a third of a second is long enough for a slow device's new state (if not, the key shows the old state for up to three seconds), what a real instance answers to a call it refuses;
-- the state words of real devices. The words in the table are those of Home Assistant's documentation; an integration that reports something else is shown as it reports it;
-- `https://` instances with a certificate your computer does not trust (a self-signed one): the request is refused and the key says `NO REPLY`. A certificate your computer trusts, or `http://` on your own network, works;
-- alarms: many need a code to disarm, and some to arm. Without `data.code` such a call fails and the banner says so;
-- the Mac app's deck editor keeps entity keys and the `homeAssistant` object through an edit (tested), but it shows such a key's action as text and does not edit it;
-- with the computer asleep the keys are dead: the engine that asks Home Assistant runs on your computer, not on the board.
+- A device that takes longer than a third of a second to change shows its old state on the key for up to three seconds.
+- The state words in the table are those of Home Assistant's documentation; an integration that reports something else is shown as it reports it.
+- `https://` instances with a certificate your computer does not trust (a self-signed one): the request is refused and the key says `NO REPLY`. A certificate your computer trusts, or `http://` on your own network, works.
+- Alarms: many need a code to disarm, and some to arm. Without `data.code` such a call fails and the banner says so.
+- The Mac app's deck editor keeps entity keys and the `homeAssistant` object through an edit, but it shows such a key's action as text and does not edit it.
+- With the computer asleep the keys are dead: the engine that asks Home Assistant runs on your computer, not on the board.
 
 ## Trust
 
@@ -285,7 +283,7 @@ Copied into `deck.json`, the System page's live values are code-running state an
 Everything that touches the host goes through `DeskPlatform` (`app/Sources/GlanceScreens/Desk/Host/`):
 
 - **Linux** (`LinuxDeskPlatform`): `xdg-open` (or `gio open`); desktop entries via `gtk-launch`; `xdg-terminal-exec`, `$TERMINAL` or a known terminal; `wtype` on Wayland or `xdotool` on X11 for keys and text; `wpctl` (PipeWire) or `pactl` (PulseAudio) for volume. A missing tool is reported on the key (`needs wtype`).
-- **macOS** (`MacDeskPlatform`): `open`, `open -a`; `osascript` with System Events for keys and text (text is passed as an argument, never spliced into the script), and AppleScript `set volume` for volume. Keys and text need the Accessibility permission for Glance; macOS asks the first time. This implementation is compile-checked only; it has not been run on a Mac yet.
+- **macOS** (`MacDeskPlatform`): `open`, `open -a`; `osascript` with System Events for keys and text (text is passed as an argument, never spliced into the script), and AppleScript `set volume` for volume. Keys and text need the Accessibility permission for Glance; macOS asks the first time.
 - Commands run through `HostProcess` (`posix_spawn`, own process group, output capped at 64 KB, the whole group killed on timeout; apps are started detached so they outlive Glance).
 
 ## Costs

@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenCode cockpit engine · Glance</title>
+<meta name="description" content="OpenCode cockpit engine: Glance documentation.">
+<meta name="theme-color" content="#0a0d12">
+<link rel="icon" href="../../site/img/favicon.png">
+<link rel="apple-touch-icon" href="../../site/img/touch-icon.png">
+<link rel="preload" href="../../site/fonts/Orbitron.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../site/fonts/ChakraPetch-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../site/css/site.css">
+<link rel="stylesheet" href="../../site/css/docs.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="bg quiet" aria-hidden="true"><div class="drift"><i class="city"></i><i class="sky"></i></div><i class="grain"></i></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Glance, home"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+    <nav aria-label="Site">
+      <a href="../../">Home</a>
+      <a href="../../#cases">Live cases</a>
+      <a href="../../guide/" aria-current="true">Docs</a>
+      <a href="../../cases/">Cases</a>
+      <a href="../../flash/">Flasher</a>
+    </nav>
+    <div class="tools">
+      <a class="btn sm" href="../../flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
+      <a class="btn sm gh" href="https://github.com/unxsist/glance"><i class="ic s16 i-git"></i>GitHub</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="docs-main is-guide">
+  <div class="wrap doc-grid">
+    <aside class="doc-side">
+    <details class="side" open>
+      <summary><span class="lbl">Documents</span><span class="here">OpenCode</span></summary>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="../mac-app/">The Mac app</a></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="../wireless/">Boards on Wi-Fi</a></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="./" aria-current="page">OpenCode</a><ol><li><a href="#layers">Layers</a></li><li><a href="#using-the-store">Using the store</a></li><li><a href="#configuration-files">Configuration files</a></li><li><a href="#glance-watch">glance-watch</a></li><li><a href="#opencode-245-as-observed">OpenCode 2.4.5 as observed</a></li></ol></li><li><a href="../t3/">T3 Code</a></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
+    </details>
+    </aside>
+    <article class="prose">
+<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-agent"></i>Agents</p><h1>OpenCode cockpit engine</h1></header><p><code>GlanceCockpit</code> turns one or more OpenCode 2 servers into a single live model (<code>CockpitStore</code>) that the cockpit screens render and control. It is pure Foundation and builds and tests on Linux. <code>glance-watch</code> is its terminal front end.</p>
+<p>Written against OpenCode 2.4.5 (<code>opencode serve</code>).</p>
+<p>An OpenCode that this engine cannot follow over its server (on another machine without pairing, or not registered in <code>service.json</code>) can report through a plugin instead, the way Claude Code and Codex do through hooks: see <a href="../agents/#opencode-through-its-plugin-checked-with-245">Agents</a>. A session that arrives both ways shows once, as the server copy described here.</p>
+<h2 id="layers">Layers <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#layers">#</a></h2>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>File</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>REST client</td>
+<td><code>OpenCode/OpenCodeClient.swift</code></td>
+<td>Reads (sessions, active, messages, pending requests, commands) and every control call. Errors carry the server's <code>_tag</code> and message.</td>
+</tr>
+<tr>
+<td>SSE parser</td>
+<td><code>Events/SSEParser.swift</code></td>
+<td>Incremental <code>text/event-stream</code> parser: any chunking, LF/CRLF/CR, comments, multi-line <code>data:</code>.</td>
+</tr>
+<tr>
+<td>Event model</td>
+<td><code>Events/ServerEvent.swift</code></td>
+<td>Typed events with loose decoding. Unknown types, or known types with a payload that no longer fits, become <code>.other(type:)</code> and never break the stream.</td>
+</tr>
+<tr>
+<td>Event stream</td>
+<td><code>Events/EventStream.swift</code></td>
+<td><code>GET /api/event</code> over a <code>URLSession</code> data delegate (FoundationNetworking has no async bytes). Reconnects with backoff (0.5 s up to 15 s, 30 s after a 401), treats 40 s of silence as a dead connection (the server sends <code>: heartbeat</code> every 15 s), and calls <code>onOpen</code> on every <code>server.connected</code>.</td>
+</tr>
+<tr>
+<td>Reducer</td>
+<td><code>Store/CockpitReducer.swift</code></td>
+<td>Pure <code>state + event -&gt; state</code>, plus <code>resync(snapshot)</code> and <code>rebuild(from: messages)</code>. No clocks or I/O; tests drive it with recorded events.</td>
+</tr>
+<tr>
+<td>Store</td>
+<td><code>Store/CockpitStore.swift</code></td>
+<td>Thread-safe state, coalesced change notification, the control API, and per-host backends.</td>
+</tr>
+<tr>
+<td>Live backend</td>
+<td><code>Store/LiveBackend.swift</code></td>
+<td>One per server. On every (re)connect it resyncs over REST and holds back events that arrive meanwhile, then applies them on top of the snapshot.</td>
+</tr>
+<tr>
+<td>Sample</td>
+<td><code>Sample/</code></td>
+<td><code>SampleCockpit</code> and <code>CockpitStore.sample()</code>: deterministic fake hosts and sessions driven through the real reducer.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="using-the-store">Using the store <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#using-the-store">#</a></h2>
+<div class="pre"><span class="lang">swift</span><pre><code>let store = CockpitStore.live()            // local server + hosts.json
+store.start()
+let watch = store.observe { state in ... } // background queue, coalesced (50 ms)
+for await state in store.updates() { ... } // or as an AsyncStream
+
+let state = store.state
+state.orderedSessions        // needs-you, then running, then recent
+state.rootSessions           // top-level only; use state.rollup(s) for the row
+state.attention              // pending permissions and questions, oldest first
+state.attentionCount
+state.costBurnPerHour        // 60 x 1 min, $/h; state.costPerHourNow for a headline
+state.tokensPerSecond        // 60 x 2 s, all sessions; session.tokenRate per session
+
+try await store.reply(to: permission, .once)          // .always, .reject
+try await store.answer(question, choosing: [&quot;vitest&quot;])  // or answer(question, [&quot;q0&quot;: &quot;vitest&quot;])
+try await store.cancel(question)
+try await store.send(&quot;run the tests&quot;, to: session.ref, delivery: .steer)  // or .queue
+try await store.send(quickReply, to: session.ref)
+try await store.interrupt(session.ref)
+let ref = try await store.launch(preset)
+try await store.runCommand(&quot;review&quot;, arguments: &quot;branch&quot;, in: session.ref)
+</code></pre></div>
+<p>Control calls throw <code>CockpitError</code> (<code>.alreadyAnswered</code>, <code>.notFound</code>, <code>.hostOffline</code>, <code>.unauthorized</code>, <code>.rejected</code>, ...). <code>error.label</code> is short HUD text. Answered permissions and questions leave the state at once; one that turns out to be gone on the server is removed as well.</p>
+<p>The store ticks once a second (<code>state.now</code> moves) so sparklines and run timers advance with no events.</p>
+<h3 id="session-status">Session status <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#session-status">#</a></h3>
+<p>One status per session, from most urgent:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>needsYou</code></td>
+<td>A permission request or question is pending.</td>
+</tr>
+<tr>
+<td><code>running</code></td>
+<td>The server reports it executing. Any streamed activity also counts.</td>
+</tr>
+<tr>
+<td><code>retrying</code></td>
+<td>Running, with <code>session.retry.scheduled</code> since the last step started.</td>
+</tr>
+<tr>
+<td><code>failed</code></td>
+<td>The last run ended in <code>session.execution.failed</code>.</td>
+</tr>
+<tr>
+<td><code>done</code></td>
+<td>The last run succeeded; the agent waits for more.</td>
+</tr>
+<tr>
+<td><code>idle</code></td>
+<td>Never ran, or was interrupted.</td>
+</tr>
+</tbody>
+</table></div>
+<p>When a run ends, its pending requests are dropped: nothing can answer them any more.</p>
+<p><code>activityLine</code> is the one-line &quot;what now&quot;: <code>shell: npm test</code>, <code>thinking</code>, <code>writing</code>, <code>wants to run command: git push</code>, <code>asks: Which test runner?</code>, <code>retry #2: rate limited</code>, <code>failed: &lt;message&gt;</code>. Tool arguments are summarised by <code>ToolSummary</code> (paths relative to the project, first line of commands, 80 characters).</p>
+<p><code>textTail</code> is the last 1200 characters of the latest assistant text. <code>transcript</code> is up to 40 lines (user, text, reasoning, tool, tool done or failed, error, note) for a terminal-style view; streaming lines update in place.</p>
+<h3 id="sample-data">Sample data <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#sample-data">#</a></h3>
+<div class="pre"><span class="lang">swift</span><pre><code>let state = SampleCockpit.state(at: t)   // t seconds; 0 is the canonical screenshot
+let store = CockpitStore.sample()        // control actions work on it
+store.advanceSample(by: 0.5)             // or store.startSampleAnimation(speed: 1)
+</code></pre></div>
+<p>Four hosts (Studio and Buildbox live, Laptop unreachable, Pi with an expired token) and ten sessions in every status, a subagent, one pending permission (<code>git push</code>) and one question (chart library) at t = 0, a second permission arriving about 17 s in, an hour of cost history and live token throughput. Same seed and time give the same state. The epoch is 2026-12-07 14:30 UTC.</p>
+<h2 id="configuration-files">Configuration files <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#configuration-files">#</a></h2>
+<p>All live in <code>~/.config/glance/</code> (or <code>$XDG_CONFIG_HOME/glance/</code>). Missing files mean defaults; a file may also be a bare JSON array instead of the wrapping object.</p>
+<h3 id="hostsjson">hosts.json <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#hostsjson">#</a></h3>
+<p>Remote OpenCode servers. The local server is found through its registration file and is always host <code>local</code>.</p>
+<div class="pre"><span class="lang">json</span><pre><code>{
+  &quot;hosts&quot;: [
+    { &quot;id&quot;: &quot;beast&quot;, &quot;name&quot;: &quot;Beast&quot;, &quot;url&quot;: &quot;http://192.168.1.20:49374&quot;, &quot;password&quot;: &quot;1799261011.N6Mm...&quot;, &quot;expiresAt&quot;: &quot;2027-01-06T19:03:45Z&quot; },
+    { &quot;id&quot;: &quot;studio&quot;, &quot;url&quot;: &quot;http://studio.local:49374&quot;, &quot;password&quot;: &quot;server password&quot;, &quot;enabled&quot;: false }
+  ]
+}
+</code></pre></div>
+<ul>
+<li><code>id</code>: short and stable; defaults to the URL's host. Session refs and presets use it.</li>
+<li><code>password</code>: the server password or a paired token (<code>token</code> is accepted as an alias). Both are sent as the HTTP Basic password with username <code>opencode</code>.</li>
+<li><code>expiresAt</code>: when a paired token stops working (ISO 8601). Informational.</li>
+<li><code>enabled</code>: <code>false</code> keeps the entry without connecting.</li>
+</ul>
+<p>The file holds secrets; Glance writes it with mode 0600.</p>
+<h3 id="pairing-another-machine">Pairing another machine <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#pairing-another-machine">#</a></h3>
+<ol>
+<li>On the remote machine, expose its server on the LAN: <code>opencode service set hostname 0.0.0.0</code>.</li>
+<li>There, get a pairing code (valid 5 minutes, single use): <code>glance-watch pair-code</code>, or <code>POST /api/pair</code> with its password.</li>
+<li>Here: <code>glance-watch pair http://&lt;remote&gt;:49374 &lt;code&gt; --id beast --name Beast</code>. This calls <code>GET /auth/connect/&lt;code&gt;</code> (no password needed), gets a token valid for 30 days and stores it in <code>hosts.json</code>. In code: <code>HostPairing.pair(url:code:id:name:)</code>.</li>
+</ol>
+<h3 id="presetsjson">presets.json <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#presetsjson">#</a></h3>
+<p>One-touch agent launches.</p>
+<div class="pre"><span class="lang">json</span><pre><code>{
+  &quot;presets&quot;: [
+    { &quot;name&quot;: &quot;Fix CI&quot;, &quot;host&quot;: &quot;beast&quot;, &quot;directory&quot;: &quot;/srv/app&quot;, &quot;agent&quot;: &quot;build&quot;,
+      &quot;model&quot;: &quot;anthropic/claude-sonnet-5.5&quot;, &quot;prompt&quot;: &quot;CI is red on main. Find out why and fix it.&quot; },
+    { &quot;name&quot;: &quot;Plan&quot;, &quot;directory&quot;: &quot;/Users/me/code/glance&quot;, &quot;agent&quot;: &quot;plan&quot; }
+  ]
+}
+</code></pre></div>
+<ul>
+<li><code>name</code> (required), <code>directory</code> (required, absolute path on that host).</li>
+<li><code>host</code>: host id, default <code>local</code>.</li>
+<li><code>agent</code>, <code>model</code> (<code>provider/model</code>, or <code>{&quot;id&quot;: ..., &quot;providerID&quot;: ...}</code>): optional; the server default applies.</li>
+<li><code>prompt</code>: optional first message; without it the session is created idle.</li>
+<li><code>title</code>: session title, default the preset name.</li>
+</ul>
+<h3 id="repliesjson">replies.json <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#repliesjson">#</a></h3>
+<p>Quick replies for one-touch prompts. Without the file these defaults apply: Continue, Run the tests, Commit it, Looks good, Explain, Undo that, Wrap up (queued).</p>
+<div class="pre"><span class="lang">json</span><pre><code>{
+  &quot;replies&quot;: [
+    &quot;continue&quot;,
+    { &quot;label&quot;: &quot;Ship it&quot;, &quot;text&quot;: &quot;commit, push and open a draft PR&quot;, &quot;delivery&quot;: &quot;queue&quot; }
+  ]
+}
+</code></pre></div>
+<p>A plain string is both label and text. <code>delivery</code> is <code>steer</code> (default: the running agent sees it at its next step) or <code>queue</code> (waits until the current run ends).</p>
+<h2 id="glance-watch">glance-watch <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#glance-watch">#</a></h2>
+<div class="pre"><span class="lang">sh</span><pre><code>glance-watch<span class="c">                                  # local server: live board + event log</span>
+glance-watch --url http://host:49374 --password PW status
+glance-watch --all watch<span class="c">                      # local + hosts.json</span>
+glance-watch --sample watch<span class="c">                   # animated sample, no network</span>
+glance-watch --raw watch &gt; events.jsonl<span class="c">       # raw payloads, for fixtures</span>
+glance-watch approve &lt;session&gt; &lt;request|-&gt; [once|always]
+glance-watch deny &lt;session&gt; &lt;request|-&gt;
+glance-watch answer &lt;session&gt; &lt;form|-&gt; q0=vitest q1=MIT,Apache-2.0
+glance-watch dismiss &lt;session&gt; &lt;form|-&gt;
+glance-watch prompt &lt;session&gt; text... [--queue]
+glance-watch reply &lt;session&gt; &quot;run the tests&quot;
+glance-watch interrupt &lt;session&gt;
+glance-watch new --dir /abs/path [--agent build] [--model p/m] [--title T] [--prompt P]
+glance-watch new --preset &quot;Fix CI&quot;
+glance-watch command &lt;session&gt; review [args]
+glance-watch commands &lt;session&gt;
+glance-watch pair &lt;url&gt; &lt;code&gt; [--id ID] [--name NAME]
+glance-watch pair-code
+glance-watch hosts | presets | replies
+</code></pre></div>
+<p>Session, request and form arguments match any unique part of an id; <code>-</code> picks the session's first pending one.</p>
+<h2 id="opencode-245-as-observed">OpenCode 2.4.5 as observed <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#opencode-245-as-observed">#</a></h2>
+<p>Wire format and behaviour seen on a real server, where it differs from or adds to the spec:</p>
+<ul>
+<li>The event stream sends only <code>data:</code> lines (no <code>event:</code> or <code>id:</code> fields) and <code>: heartbeat</code> comments every 15 s. The envelope is <code>{id, type, created?, location?, metadata?, durable?, data}</code>; <code>server.connected</code> has no <code>created</code>, and several session events (<code>session.renamed</code>, <code>session.execution.*</code>) have no <code>location</code>.</li>
+<li>Tool names: the shell tool is <code>shell</code> (not <code>bash</code>); also <code>read</code>, <code>subagent</code>, <code>question</code>. Permission actions use the tool name, so a session rule must say <code>shell</code>.</li>
+<li><code>session.tool.called</code> does not repeat the tool name; it comes from <code>session.tool.input.started</code>, keyed by call id.</li>
+<li>Some models deliver a whole text block in <code>session.text.ended</code> with no deltas.</li>
+<li><code>session.usage.updated</code> carries cumulative session totals; <code>session.step.ended</code> carries the step's tokens.</li>
+<li>Subagents are child sessions (<code>parentID</code>), created through <code>session.created</code>; <code>GET /api/session</code> lists children too.</li>
+<li><code>POST /api/session</code> accepts <code>title</code> although the spec does not list it (the client renames afterwards if it is missing).</li>
+<li><code>GET /api/permission/request</code> and <code>GET /api/form</code> are scoped to one location (default: the server's working directory). The resync uses the per-session endpoints for every running session instead.</li>
+<li>Answering an answered form is HTTP 409 <code>FormAlreadySettledError</code>; unknown ids are 404 with a <code>_tag</code>; a bad payload is 400 <code>InvalidRequestError</code>. <code>POST .../interrupt</code> returns <code>{&quot;interrupted&quot;: false}</code> when nothing ran.</li>
+<li>Dismissing a question (<code>DELETE .../form/{id}</code>) fails the tool; the run then went on (curl test) or ended interrupted (glance-watch test).</li>
+<li>A queued prompt left when a run is interrupted stays in the inbox, undelivered.</li>
+<li>Paired tokens look like <code>&lt;unix expiry&gt;.&lt;secret&gt;</code> and work only as the Basic password with username <code>opencode</code> (not as a Bearer token).</li>
+<li><code>opencode serve</code> does not write the registration file; only the shared background service does.</li>
+</ul>
+<p>Also handled, from OpenCode's spec: <code>session.retry.scheduled</code>, <code>session.status</code>, <code>session.idle</code>, <code>session.compaction.*</code>, <code>session.tool.input.delta</code>, <code>session.moved</code>, <code>session.forked</code>, <code>session.archived</code>/<code>unarchived</code>/<code>deleted</code>, <code>session.agent.selected</code>, <code>session.model.selected</code>, the stream failure event <code>effect/http-api/stream/failure</code>.</p>
+
+<nav class="prevnext" aria-label="Next and previous"><a class="card pn prev" href="../agents/"><span class="lbl">Previous</span><b>Agents</b></a><a class="card pn next" href="../t3/"><span class="lbl">Next</span><b>T3 Code</b></a></nav>
+    </article>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="../../" style="margin-bottom:16px"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+      <p>Desk displays for your computer and your AI coding agents, on 2.4″ touch boards that cost a few euros.</p>
+      <p>This site sets no cookies and loads nothing from other sites: its fonts, scripts and 3D library are served from here.</p>
+    </div>
+    <div>
+      <span class="lbl">Project</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance">Source on GitHub</a></li>
+        <li><a href="../../guide/">Documentation</a></li>
+        <li><a href="https://github.com/unxsist/glance/releases">Changelog</a></li>
+        <li><a href="https://github.com/unxsist/glance/issues">Issues</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Get going</span>
+      <ul>
+        <li><a href="../../flash/">Flash a board</a></li>
+        <li><a href="../../#try">Try it without a board</a></li>
+        <li><a href="../../guide/mac-app/#install">Mac app</a></li>
+        <li><a href="../../cases/">Printable cases</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Licences</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance/blob/main/LICENSE">Code: MIT</a></li>
+        <li><a href="https://github.com/unxsist/glance/blob/main/hardware/LICENSE">Cases: CC BY-NC 4.0</a></li>
+        <li><a href="../../credits/">Fonts and libraries</a></li>
+      </ul>
+    </div>
+    <div class="fine">
+      <span>Backdrops and icons are painted for the project.</span>
+    </div>
+  </div>
+</footer>
+<script src="../../site/js/docs.js" defer></script>
+</body>
+</html>

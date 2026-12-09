@@ -1,0 +1,733 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boards on Wi-Fi · Glance</title>
+<meta name="description" content="Boards on Wi-Fi: Glance documentation.">
+<meta name="theme-color" content="#0a0d12">
+<link rel="icon" href="../../site/img/favicon.png">
+<link rel="apple-touch-icon" href="../../site/img/touch-icon.png">
+<link rel="preload" href="../../site/fonts/Orbitron.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../site/fonts/ChakraPetch-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../site/css/site.css">
+<link rel="stylesheet" href="../../site/css/docs.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="bg quiet" aria-hidden="true"><div class="drift"><i class="city"></i><i class="sky"></i></div><i class="grain"></i></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Glance, home"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+    <nav aria-label="Site">
+      <a href="../../">Home</a>
+      <a href="../../#cases">Live cases</a>
+      <a href="../../guide/" aria-current="true">Docs</a>
+      <a href="../../cases/">Cases</a>
+      <a href="../../flash/">Flasher</a>
+    </nav>
+    <div class="tools">
+      <a class="btn sm" href="../../flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
+      <a class="btn sm gh" href="https://github.com/unxsist/glance"><i class="ic s16 i-git"></i>GitHub</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="docs-main is-guide">
+  <div class="wrap doc-grid">
+    <aside class="doc-side">
+    <details class="side" open>
+      <summary><span class="lbl">Documents</span><span class="here">Boards on Wi-Fi</span></summary>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="../mac-app/">The Mac app</a></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="./" aria-current="page">Boards on Wi-Fi</a><ol><li><a href="#setting-a-board-up">Setting a board up</a></li><li><a href="#how-it-works">How it works</a></li><li><a href="#threat-model">Threat model</a></li><li><a href="#host-settings">Host settings</a></li><li><a href="#api">API</a></li><li><a href="#testing-without-a-board">Testing without a board</a></li><li><a href="#measurements">Measurements</a></li><li><a href="#firmware-cost">Firmware cost</a></li><li><a href="#troubleshooting">Troubleshooting</a></li><li><a href="#first-real-board-checklist">First real board: checklist</a></li></ol></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="../t3/">T3 Code</a></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
+    </details>
+    </aside>
+    <article class="prose">
+<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-monitor"></i>Running Glance</p><h1>Boards on Wi-Fi</h1></header><p>From firmware 0.3.0 a board can run on Wi-Fi: set it up once over USB, then
+power it from any USB charger on the same network and it behaves exactly as
+on the cable (pages, touch, themes, brightness, the studio, <code>glancectl</code>).
+Plug the cable back in and it moves to USB within a second; pull it and it
+is back on Wi-Fi a few seconds later. A board on both appears once.</p>
+<p>The packet stream is the one in <a href="../protocol/">Wire protocol</a>, carried in an
+authenticated, encrypted TCP connection that the board opens to the host.</p>
+<ul>
+<li><a href="#setting-a-board-up">Setting a board up</a></li>
+<li><a href="#how-it-works">How it works</a>: who dials, discovery, the handshake, records</li>
+<li><a href="#threat-model">Threat model</a>: what an attacker on your network can and cannot do</li>
+<li><a href="#host-settings">Host settings</a> and <a href="#api">API</a></li>
+<li><a href="#testing-without-a-board">Testing without a board</a> and <a href="#measurements">measurements</a></li>
+<li><a href="#firmware-cost">Firmware cost</a></li>
+<li><a href="#troubleshooting">Troubleshooting</a></li>
+<li><a href="#first-real-board-checklist">First real board: checklist</a></li>
+</ul>
+<h2 id="setting-a-board-up">Setting a board up <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#setting-a-board-up">#</a></h2>
+<p>The board must be on USB, running firmware 0.3.0 or later, and seen by the
+host (the Mac app, or <code>glanced</code>). Then:</p>
+<div class="pre"><span class="lang">sh</span><pre><code>glancectl wifi setup --ssid ExampleNet<span class="c">            # asks for the password</span>
+glancectl wifi setup --ssid ExampleNet --password-stdin &lt; password.txt
+GLANCE_WIFI_PASSWORD=... glancectl wifi setup --ssid ExampleNet
+glancectl wifi setup --ssid CafeOpen --open<span class="c">       # a network without a password</span>
+glancectl --board Left wifi setup --ssid ExampleNet --hint 192.0.2.10
+</code></pre></div>
+<p>The host makes a fresh 32-byte pairing key, keeps it (see
+<a href="#host-settings">Host settings</a>), and sends the network name, the password,
+the key, its port and up to four of its own addresses to the board over the
+cable. The board stores them in flash and joins at once; its idle screen and
+<code>glancectl wifi</code> show the progress:</p>
+<div class="pre"><pre><code>$ glancectl wifi
+host: listening on 0.0.0.0:47478, 1 paired board(s)
+Left [240ac4123456]: link usb, STANDBY (USB), network ExampleNet, address 192.0.2.20, -54 dBm, paired here
+</code></pre></div>
+<p><code>STANDBY (USB)</code> means Wi-Fi is up and waiting: while a host talks over USB
+the board never dials. Unplug it and power it anywhere on that network.</p>
+<ul>
+<li>The network must be 2.4 GHz (the ESP32 has no 5 GHz radio), WPA2 or WPA3
+personal, or open. Enterprise (802.1X) networks and captive portals are
+not supported.</li>
+<li><code>--hint ADDR</code> (repeatable) names the host addresses the board asks
+directly besides broadcasting. By default the host sends up to four of
+its own IPv4 addresses (home-network ranges first, container bridges
+last). They only matter where broadcasts do not get through.</li>
+<li>The password is sent once, over the cable, and stored on the board only.
+Nothing returns it: not <code>glancectl wifi</code>, not the API, not the board's
+<code>NET_STATUS</code>, not a log line.</li>
+<li>Setting up again replaces the network and the key.</li>
+</ul>
+<p>To undo:</p>
+<div class="pre"><span class="lang">sh</span><pre><code>glancectl wifi forget<span class="c">     # the board forgets network and key, Wi-Fi off (works over USB or Wi-Fi)</span>
+glancectl wifi unpair<span class="c">     # this host forgets the key: a lost or stolen board can no longer connect</span>
+</code></pre></div>
+<p>On the board itself: press BOOT to reach the <strong>NETWORK</strong> idle page (second),
+then hold the <em>HOLD TO FORGET</em> button for three seconds, or hold BOOT on that
+page (boards without touch). The page also shows the state, network,
+address, signal, host, link counts and the last error.</p>
+<p>A board that was never set up never turns its radio on.</p>
+<h2 id="how-it-works">How it works <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#how-it-works">#</a></h2>
+<h3 id="who-dials">Who dials <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#who-dials">#</a></h3>
+<p>The board dials the host. Boards are the ones that move (between
+power sockets, networks, USB and Wi-Fi), they know when they need a host,
+and a board without a listening socket has nothing to attack. The host
+listens on <strong>TCP and UDP port 47478</strong> (configurable) once at least one board
+is paired.</p>
+<h3 id="board-states">Board states <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#board-states">#</a></h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>State</th>
+<th>On the board</th>
+<th>Means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>OFF</code></td>
+<td>WI-FI OFF</td>
+<td>not set up; the radio is off</td>
+</tr>
+<tr>
+<td><code>JOINING</code></td>
+<td>JOINING</td>
+<td>asking the access point; gives up after 20 s</td>
+</tr>
+<tr>
+<td><code>NO NETWORK</code></td>
+<td>NO NETWORK</td>
+<td>joining failed; retries after 5 s, doubling to 60 s</td>
+</tr>
+<tr>
+<td><code>LOOKING FOR HOST</code></td>
+<td>LOOKING FOR HOST</td>
+<td>on the network, finding the host (below)</td>
+</tr>
+<tr>
+<td><code>CONNECTING</code></td>
+<td>CONNECTING</td>
+<td>dialling; 4 s timeout</td>
+</tr>
+<tr>
+<td><code>CHECKING PAIRING</code></td>
+<td>PAIRING CHECK</td>
+<td>the handshake; 5 s timeout</td>
+</tr>
+<tr>
+<td><code>ONLINE</code></td>
+<td>ONLINE</td>
+<td>carrying the packet stream</td>
+</tr>
+<tr>
+<td><code>HOST REJECTED BOARD</code></td>
+<td>HOST REJECTED BOARD</td>
+<td>the host does not hold this board's key; retries every 30 s</td>
+</tr>
+<tr>
+<td><code>STANDBY (USB)</code></td>
+<td>STANDBY (USB)</td>
+<td>a host talks over USB; Wi-Fi waits</td>
+</tr>
+</tbody>
+</table></div>
+<p>The state machine is <code>firmware/lib/glance_net/src/gn_net.c</code>: plain C with
+no platform calls, the same file on the board and in the desktop tests.</p>
+<h3 id="finding-the-host">Finding the host <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#finding-the-host">#</a></h3>
+<p>The board does not need to know where the host is; addresses change.</p>
+<ol>
+<li><strong>Last host first.</strong> If it was online before, it dials that address and
+port at once (a board restarting next to a host that did not move is
+back in about a second).</li>
+<li><strong>Ask.</strong> Otherwise, and when that dial fails, it sends a 24-byte UDP
+<em>query</em> to the broadcast address 255.255.255.255, to each hint and to
+the last host, on the host's port: once a second five times, then every
+3 s.</li>
+<li><strong>Offer.</strong> A host that holds this board's key answers with a 38-byte
+<em>offer</em>: its TCP port, and a tag (HMAC-SHA256 under the pairing key over
+the query's nonce, the board id and the port) that proves it holds the
+key. The board dials the offer's source address. Hosts ignore queries
+from boards they did not pair, answer one query (board, nonce, source
+address) at most four times a second, and send at most 256 offers a
+second in all.</li>
+</ol>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Query (board to host, UDP)</th>
+<th>Bytes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&quot;GLNC&quot;</code>, version 1, type 1</td>
+<td>6</td>
+</tr>
+<tr>
+<td>board id (the ESP32's MAC)</td>
+<td>6</td>
+</tr>
+<tr>
+<td>nonce (fresh every third query)</td>
+<td>8</td>
+</tr>
+<tr>
+<td>key id: HMAC(key, &quot;glance key id&quot;), first 4 bytes</td>
+<td>4</td>
+</tr>
+</tbody>
+</table></div>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Offer (host to board, UDP)</th>
+<th>Bytes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&quot;GLNC&quot;</code>, version 1, type 2</td>
+<td>6</td>
+</tr>
+<tr>
+<td>board id, nonce (echoed)</td>
+<td>6 + 8</td>
+</tr>
+<tr>
+<td>TCP port, u16 little-endian</td>
+<td>2</td>
+</tr>
+<tr>
+<td>HMAC(key, &quot;glance offer&quot; || the 22 bytes above), first 16</td>
+<td>16</td>
+</tr>
+</tbody>
+</table></div>
+<p>A link that ends in the handshake or within 5 s of opening (a host that
+hangs up at once) makes the next round wait 1 s, doubling to 30 s; a link
+that lasted resets it.</p>
+<h3 id="the-handshake">The handshake <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#the-handshake">#</a></h3>
+<p>Three messages on the new TCP connection, then records:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HELLO1, board, 32 bytes</td>
+<td><code>&quot;GLNK&quot;</code>, version 1, flags 0, board id, key id, 16-byte board nonce <code>nb</code></td>
+</tr>
+<tr>
+<td>HELLO2, host, 38 bytes</td>
+<td><code>&quot;GLNK&quot;</code>, version 1, status (0 ok, 1 unknown board, 2 refused), 16-byte host nonce <code>nh</code>, tag <code>tH</code></td>
+</tr>
+<tr>
+<td>FINISH, board, 16 bytes</td>
+<td>tag <code>tB</code></td>
+</tr>
+</tbody>
+</table></div>
+<div class="pre"><pre><code>prk  = HKDF-Extract(salt = nb || nh, ikm = pairing key)
+okm  = HKDF-Expand(prk, &quot;glance wifi v1&quot; || board id, 96)
+kc, k_board_to_host, k_host_to_board = okm[0:32], okm[32:64], okm[64:96]
+tH   = HMAC(kc, &quot;host&quot;  || HELLO1 || HELLO2[0:22])[0:16]
+tB   = HMAC(kc, &quot;board&quot; || HELLO1 || HELLO2)[0:16]
+</code></pre></div>
+<p>The host proves the key first (<code>tH</code>), so a board never sends anything
+encrypted to an impostor; the board proves it second (<code>tB</code>), so a host
+never accepts a board without the key. Both nonces are fresh, so every
+connection has its own keys and a recorded connection cannot be played
+again. Tags are compared in constant time.</p>
+<h3 id="records">Records <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#records">#</a></h3>
+<div class="pre"><pre><code>length:u16 LE (1..4096) || ChaCha20-Poly1305(key for this direction, nonce, aad = length)(data) || tag:16
+nonce = 4 zero bytes || sequence:u64 LE   (0, 1, 2 ... per direction)
+</code></pre></div>
+<p>The data is the ordinary COBS packet stream. A record that fails its tag
+(damaged, injected, replayed, out of order, from another connection) closes
+the connection; the board reconnects. The receiver checks the tag before
+decrypting. The host seals each write as one record; the board sends records
+of at most 512 bytes (its packets are small).</p>
+<h3 id="usb-wins">USB wins <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#usb-wins">#</a></h3>
+<p>A board answers one host at a time. While a host sends valid packets over
+USB (within the last 5 s, and not after <code>BYE</code>) the board closes its Wi-Fi
+link and does not dial; when USB goes quiet it dials. On the host, a Wi-Fi
+link for a board whose USB link is live is refused, and a USB link that
+appears for a board on Wi-Fi replaces it. Board identity is the ESP32's MAC
+either way, so the board keeps its name, pages and settings.</p>
+<h3 id="pacing-and-liveness">Pacing and liveness <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#pacing-and-liveness">#</a></h3>
+<p>The host sends one frame at a time and the next after the ACK, so the frame
+rate follows what the link really delivers: the measured rate feeds
+<code>capacityFPS</code> (<code>glancectl play</code>'s <code>linkFPS</code>) and lossy JPEG quality, exactly
+as on USB. On Wi-Fi a missing ACK waits 2.5 s (1 s on USB) before a full
+repaint, since Wi-Fi stalls for a few hundred milliseconds now and then.</p>
+<p>The board reports the light sensor every 2 s, so a quiet screen still shows
+signs of life. The host closes a Wi-Fi link that sent nothing for 8 s
+(<code>deadAfter</code>), or whose unsent backlog passes 512 KB, without blocking any
+other board (each link has its own I/O thread). The board drops a link that
+brought nothing for 10 s (the host's heartbeat is 1 s).</p>
+<h3 id="messages">Messages <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#messages">#</a></h3>
+<p>New in firmware 0.3.0 (the tables in <a href="../protocol/">Wire protocol</a> list them too):</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Name</th>
+<th>Payload</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0x0D</td>
+<td><code>NET_JOIN</code></td>
+<td><code>ssidLen:u8 ssid passLen:u8 pass key:32 port:u16 nHints:u8 hints:4×n</code> (addresses as a.b.c.d bytes). <strong>Refused over Wi-Fi.</strong> Answered with <code>NET_STATUS</code>.</td>
+</tr>
+<tr>
+<td>0x0E</td>
+<td><code>NET_FORGET</code></td>
+<td>none. Answered with an all-zero <code>NET_STATUS</code> (off, not set up), then the radio goes off.</td>
+</tr>
+<tr>
+<td>0x0F</td>
+<td><code>NET_QUERY</code></td>
+<td>none. Answered with <code>NET_STATUS</code>.</td>
+</tr>
+<tr>
+<td>0x88</td>
+<td><code>NET_STATUS</code></td>
+<td><code>state:u8 configured:u8 rssi:i8 address:4 host:4 hostPort:u16 keyId:4 lastError:u8 connects:u16 drops:u16 ssidLen:u8 ssid</code>. Also sent on every change. No password.</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>state</code> numbers the board states in the order of the table above (0 off ...
+8 standby). <code>lastError</code>: 0 none, 1 malformed handshake, 2 unknown board, 3
+refused, 4 authentication failed, 5 bad record. INFO flag bit 5 says the
+firmware has Wi-Fi, bit 6 that it is set up. <code>SPEED</code> arriving over Wi-Fi is
+answered &quot;not offered&quot;.</p>
+<h2 id="threat-model">Threat model <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#threat-model">#</a></h2>
+<p>The setting: a home or office network where the host (a Mac or Linux
+machine) and the boards share a Wi-Fi network with other devices.</p>
+<p><strong>Assume an attacker on the same network</strong> (a guest, a compromised device,
+anyone with the Wi-Fi password, which on WPA2-personal is enough to read
+other clients' traffic). They can see, drop, delay, reorder, replay and
+inject any packet, reach the host's port, and send boards anything.</p>
+<p>What they <strong>cannot</strong> do, short of obtaining a pairing key:</p>
+<ul>
+<li><strong>Read what boards show or what is touched.</strong> Screens can carry agent
+output, file names, approval prompts; every byte after the handshake is
+encrypted with keys fresh for the connection.</li>
+<li><strong>Inject or change frames, touches or button presses.</strong> This matters most:
+a forged tap could approve an agent's shell command in the cockpit. Every
+record is authenticated; replayed, reordered, dropped or altered records
+close the link.</li>
+<li><strong>Pose as a board</strong> (to receive screens or send touches), even knowing its
+id and key id (both visible in queries): the host only opens a link after
+the board proves the key. Failed handshakes back off that address (2 s,
+doubling to 60 s). A link is bound to the id proven in the handshake: a
+board whose INFO packet then claims another id is disconnected, so the key
+of one board cannot be used to pose as another.</li>
+<li><strong>Pose as the host</strong> (to show a board their own content or lure it away):
+offers are tagged with the key, and the board checks the host's proof
+before it sends anything.</li>
+<li><strong>Replay a recorded connection</strong>, or splice records between connections:
+nonces from both sides go into every connection's keys.</li>
+<li><strong>Learn the Wi-Fi password or the pairing key from the network</strong>: they only
+ever travel over the USB cable. <code>NET_JOIN</code> is refused over Wi-Fi; the
+setup API takes the password only from the same machine.</li>
+</ul>
+<p>What they <strong>can</strong> do:</p>
+<ul>
+<li><strong>Deny service.</strong> Jam or deauthenticate Wi-Fi, reset TCP connections, flood
+the port. The host bounds the damage (16 pending handshakes, 5 s each, the
+oldest dropped first; per-address backoff after a failed handshake; offers
+limited per query and in all), and a board keeps retrying, but nothing on
+a shared network can guarantee delivery. Some of it needs no flood:
+<ul>
+<li>The address a board dials is the offer's source address, which the
+offer's tag does not cover. An attacker who copies a valid offer can
+make a board dial them and relay the connection to the real host: they
+still cannot read or change anything (the handshake is end to end), but
+they can drop the link when they like, and the board remembers their
+address as the host's until it next fails to dial it.</li>
+<li>The host's &quot;unknown board&quot; and &quot;refused&quot; answers in HELLO2 carry no tag
+(the host may not hold the key to make one). Anyone who can answer a
+board's dial can make it show HOST REJECTED BOARD and wait 30 s.</li>
+<li>The 16 pending handshakes are shared by every address: a single
+address that keeps opening connections and never speaks can push a
+board's handshake out. On loopback a board still got through such a
+flood (the board's HELLO1 arrives before 16 new connections do); on a
+slow Wi-Fi link it may not.</li>
+</ul>
+</li>
+<li><strong>Watch traffic patterns</strong>: when screens change and roughly how much
+(sizes and timing are not hidden), and that a Glance host and board are
+there (board id and key id in queries, the open port).</li>
+</ul>
+<p>Outside the network attacker:</p>
+<ul>
+<li><strong>Physical access to a board</strong> gives everything on it: the Wi-Fi password
+and the pairing key sit in flash unencrypted (as on most ESP32 devices
+without flash encryption; <code>esptool read_flash</code> reads them). With the key,
+someone can decrypt traffic they recorded earlier (there is no forward
+secrecy: no Diffie-Hellman, which would cost the board a bignum library
+and a few hundred milliseconds per connection) and impersonate that board
+(only that one) or the host to that board. A board's taps are trusted
+like a USB board's: whoever holds a paired board, or its key, can tap
+APPROVE on an agent permission prompt that board shows, from anywhere on
+the network. Anyone holding a board can also re-pair it over USB:
+possession is ownership. If a board is lost: <code>glancectl wifi unpair</code>
+(it can no longer connect), and change the Wi-Fi password.</li>
+<li><strong>The host's key file</strong> is readable by any process running as you, like
+the control API token next to it. It is written to a temporary file
+created with mode 0600 by <code>open(2)</code> and renamed into place, so it is never
+readable by other users, not even while it is written.</li>
+<li><strong>The control API</strong>: with <code>--lan</code>, a token holder elsewhere can forget or
+unpair boards, but not set one up (setup needs the request to come from
+the same machine, since it carries the Wi-Fi password).</li>
+</ul>
+<p>On the cryptography: the primitives are standard (HMAC-SHA256, HKDF,
+ChaCha20-Poly1305 per RFC 8439), but the implementations are this project's
+own, in C for the board and in Swift for the host (no TLS library is
+available to a Foundation-only Swift package on Linux, and TLS would cost
+the board some 40 KB of heap per connection plus certificates). Both are
+tested against the RFC vectors, against Python's <code>hashlib</code>/<code>hmac</code> and
+OpenSSL on random inputs, and against a Poly1305 written with Python's
+integers on the edge cases where limb carries go wrong; the board's
+wireless state machine and its DRAW and JPEG decoders are fuzzed under
+ASan/UBSan, by mutation and with libFuzzer (<code>firmware/host/fuzz_*.c</code>).
+ChaCha20-Poly1305 was chosen over AES-GCM because it is
+constant-time in plain C without table lookups and needs no hardware: the
+ESP32's AES unit would still leave GHASH in software, and the Swift side
+has no AES on Linux. Its cost on the board is small next to JPEG decoding
+(see <a href="#firmware-cost">Firmware cost</a>).</p>
+<h2 id="host-settings">Host settings <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#host-settings">#</a></h2>
+<p>In the config file (<code>~/.config/glance/config.json</code>, or <code>--config</code>):</p>
+<div class="pre"><span class="lang">json</span><pre><code>&quot;wireless&quot;: {&quot;enabled&quot;: &quot;auto&quot;, &quot;port&quot;: 47478, &quot;bind&quot;: &quot;0.0.0.0&quot;, &quot;deadAfter&quot;: 8}
+</code></pre></div>
+<ul>
+<li><code>enabled</code>: <code>&quot;auto&quot;</code> (default) listens once a board is paired; <code>true</code>
+always; <code>false</code> never (boards can still be set up, but will not connect).</li>
+<li><code>port</code>: TCP and UDP. <code>0</code> picks a free port, sent to boards at setup (they
+follow it only after setting up again).</li>
+<li><code>bind</code>: the TCP address. UDP always binds every interface, because
+broadcasts only reach a wildcard socket.</li>
+<li><code>deadAfter</code>: seconds without a byte from a board before its link is
+closed (1 to 120).</li>
+</ul>
+<p>Pairing keys live in <code>$XDG_STATE_HOME/glance/wireless-keys.json</code>
+(<code>~/.local/state/glance/</code> by default), or next to the config file when
+<code>--config</code> is given, or at <code>$GLANCE_WIRELESS_KEYS</code>. Mode 0600.</p>
+<p>If the port is taken, the host logs it, <code>glancectl wifi</code> shows the error,
+and it tries again every 5 s.</p>
+<h2 id="api">API <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#api">#</a></h2>
+<p>Engine (<code>GlanceEngine</code>, for the Mac app and the studio):</p>
+<div class="pre"><span class="lang">swift</span><pre><code>engine.wirelessHostStatus                 // WirelessHostStatus: running, port, bind, error, pairedBoards, stats
+engine.wirelessBoards                     // [BoardWirelessInfo]: link (usb/wifi/virtual/none), firmwareSupportsWireless,
+engine.wirelessInfo(boardID)              //   pairedHere, status (WirelessStatus), keyMatches, address
+engine.setUpWireless(boardID, ssid:, password:, hints: nil) { Result&lt;WirelessStatus, WirelessSetupError&gt; in }
+engine.forgetWireless(boardID) { result in }
+engine.unpairWireless(boardID)
+engine.refreshWireless(boardID)           // asks the board for a fresh NET_STATUS
+</code></pre></div>
+<p>Completions run on the engine queue; <code>setUpWireless</code> and <code>forgetWireless</code>
+wait up to 4 s for the board's confirmation. Errors: <code>noSuchBoard</code>,
+<code>notConnected</code>, <code>notOnUSB</code>, <code>firmwareTooOld(version)</code>, <code>invalid(reason)</code>,
+<code>timedOut</code>. Snapshots of boards on Wi-Fi have <code>kind == .wireless(address:)</code>.</p>
+<p>HTTP (the control API, bearer token as for every other endpoint):</p>
+<div class="pre"><pre><code>GET  /v1/wireless                 {&quot;host&quot;: {...}, &quot;boards&quot;: [{id, name, link, firmwareSupportsWireless, pairedHere, keyMatches, status}]}
+POST /v1/wireless/setup           {&quot;board&quot;, &quot;ssid&quot;, &quot;password&quot;, &quot;hints&quot;?}   from this machine only
+POST /v1/wireless/forget          {&quot;board&quot;}
+POST /v1/wireless/unpair          {&quot;board&quot;}
+POST /v1/wireless/refresh         {&quot;board&quot;}
+</code></pre></div>
+<p><code>board</code> may be omitted when one board is connected, as elsewhere in the API.</p>
+<h2 id="testing-without-a-board">Testing without a board <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#testing-without-a-board">#</a></h2>
+<p>Two stand-ins speak Wi-Fi over real sockets:</p>
+<ul>
+<li><strong><code>glance-proto wifi-board</code></strong> (Swift, <code>WirelessBoard</code> around the
+<code>VirtualBoard</code>): a separate process with a pseudo-terminal as its USB
+cable. <code>--help</code> lists the options; SIGUSR2 pulls or plugs the cable.</li>
+<li><strong><code>firmware/host/netboard</code></strong> (C): the firmware's own <code>lib/glance_net</code> and
+<code>lib/glance_proto</code> with POSIX sockets in place of the ESP32's, and the
+packet handling of <code>link.cpp</code>. Only <code>firmware/src/net.cpp</code> (radio, lwIP,
+NVS) and the screens differ from the board.</li>
+</ul>
+<div class="pre"><span class="lang">sh</span><pre><code>cd app &amp;&amp; swift build
+.build/debug/glance-proto wifi-board --pty /tmp/glance-tty --state /tmp/board.json --discover 127.255.255.255 &amp;
+.build/debug/glanced run --board /tmp/glance-tty --cockpit sample --config /tmp/g/config.json --control-config /tmp/g/control.json &amp;
+export GLANCE_CONTROL_CONFIG=/tmp/g/control.json
+GLANCE_WIFI_PASSWORD=example-pass .build/debug/glancectl wifi setup --ssid ExampleNet --hint 127.0.0.1
+kill -USR2 %1<span class="c">            # pull the cable: the stand-in moves to Wi-Fi</span>
+.build/debug/glancectl wifi
+</code></pre></div>
+<p><code>127.255.255.255</code> keeps discovery on loopback (Linux delivers it to sockets
+bound to the wildcard address).</p>
+<p><code>scripts/test-wireless.sh</code> runs it all: the C under ASan/UBSan (RFC vectors,
+handshake and record attacks, fuzzing, and libFuzzer for <code>FUZZ_SECONDS</code>
+when clang has it), both crypto implementations against
+OpenSSL, and <code>netboard</code> against a real <code>glanced</code> (pairing, the move to
+Wi-Fi, taps, a host restart, a stalled board while another keeps going,
+back to USB and off again, forgetting). The Swift tests
+(<code>GlanceProtocolTests/WirelessTests.swift</code>,
+<code>GlanceRuntimeTests/WirelessTests.swift</code>) add impostors, wrong keys,
+replayed and reordered records through a recording proxy, a host that moved
+address, and garbage on both listening sockets.</p>
+<h2 id="measurements">Measurements <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#measurements">#</a></h2>
+<p><code>netboard</code> on Wi-Fi to a release <code>glanced</code>, both on one Linux machine over
+its own network interface (so the network is not the limit), cockpit sample
+data animated:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Content</th>
+<th>Frames/s</th>
+<th>Data rate</th>
+<th>Per frame</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>cockpit</td>
+<td>10.1</td>
+<td>32 KB/s</td>
+<td>3.2 KB</td>
+</tr>
+<tr>
+<td>deck</td>
+<td>10.1</td>
+<td>13 KB/s</td>
+<td>1.2 KB</td>
+</tr>
+<tr>
+<td>radar</td>
+<td>10.0</td>
+<td>39 KB/s</td>
+<td>3.9 KB</td>
+</tr>
+<tr>
+<td>video, <code>glancectl play --fps 60</code> (30 fps source)</td>
+<td>28.7 video frames/s (47 incl. refinements)</td>
+<td>354 KB/s</td>
+<td>7.5 KB</td>
+</tr>
+<tr>
+<td>video, <code>glancectl play</code> (default)</td>
+<td>14.9 video frames/s</td>
+<td>221 KB/s</td>
+<td>6.6 KB</td>
+</tr>
+</tbody>
+</table></div>
+<p>The pages run at the engine's 10 frames/s whatever the link; video takes
+what the link gives (<code>linkFPS</code> measured 320 to 380 frames/s here). The same
+video over USB at 921600 baud: 9.7 frames/s at JPEG quality 69 and 87 KB/s
+(<code>glance-sim linkcost</code>). After the host process was killed and started
+again, the board was back on Wi-Fi 1.2 s later.</p>
+<p>Over Wi-Fi, expect the board to be the limit, not the radio: lwIP's
+receive window (5.7 KB) and a few milliseconds of Wi-Fi round trip allow
+roughly 0.5 to 1.5 MB/s, ten times the serial line, while JPEG decoding and
+the 40 MHz SPI panel cost tens of milliseconds per full frame. A video
+should run near 15 to 25 frames/s with better quality than on USB; pages
+stay at 10 frames/s with lower latency than on USB. The board logs JPEG
+decode and panel times every 100 JPEG draws (<code>jpeg: 100 draws ...</code>).</p>
+<h2 id="firmware-cost">Firmware cost <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#firmware-cost">#</a></h2>
+<p>Measured with <code>pio run</code> (esp32dev, Arduino 2.0.17, <code>-Os</code>):</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th></th>
+<th>0.2.0</th>
+<th>0.3.0</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Flash (app)</td>
+<td>410,713 B</td>
+<td>875,869 B</td>
+<td>44.5% of the 1,966,080 B <code>min_spiffs</code> app slot</td>
+</tr>
+<tr>
+<td>Static RAM (.data + .bss)</td>
+<td>75,680 B</td>
+<td>108,492 B</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>Most of the growth is the ESP-IDF Wi-Fi and lwIP stacks; Glance's own part
+is about 20 KB of code (16 KB of it <code>lib/glance_net</code> and <code>net.cpp</code>) and 11 KB of RAM (the link state with its 4 KB record
+buffer and 2 KB send buffer, and a second packet framer). The partition
+table is unchanged and still has room for OTA-sized images.</p>
+<p>Heap: the Wi-Fi driver, lwIP and
+their tasks take roughly 50 to 60 KB once the radio is up, none of it on a
+board that was never set up. The larger static footprint leaves roughly
+200 KB of heap at boot, so about 140 to 150 KB should stay free with Wi-Fi
+up; the DIAGNOSTICS page and INFO's <code>freeHeap</code> show the real figure.</p>
+<p>The crypto runs at about 300 MB/s on a desktop x86 core (<code>-Os</code>); allowing
+for the ESP32's 240 MHz 32-bit core, about 4 to 6 MB/s, so a 7.5 KB video
+frame costs under 2 ms to decrypt.</p>
+<h2 id="troubleshooting">Troubleshooting <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#troubleshooting">#</a></h2>
+<p><code>glancectl wifi</code> and the board's NETWORK page show the state and the last
+error. The host logs every connection, failed handshake and refusal.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Board shows</th>
+<th>Likely cause</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NO NETWORK</td>
+<td>wrong name or password; a 5 GHz-only network; WPA3-only on some routers; enterprise or captive-portal Wi-Fi</td>
+<td>check on the NETWORK page that the name is right; set it up again; use a 2.4 GHz WPA2 network</td>
+</tr>
+<tr>
+<td>LOOKING FOR HOST, forever</td>
+<td>the host is not running or not listening (<code>glancectl wifi</code>: <code>host: not listening</code>); a firewall drops UDP or TCP 47478; the access point isolates clients (guest networks often do); broadcasts are filtered (some mesh and enterprise access points)</td>
+<td>start the host; allow the port (macOS: allow incoming connections for Glance, and Local Network access in System Settings &gt; Privacy &amp; Security); use a network without isolation; set up again with <code>--hint</code> set to the host's address</td>
+</tr>
+<tr>
+<td>HOST REJECTED BOARD</td>
+<td>the host does not have this board's key: set up with another host, keys file deleted, <code>unpair</code>ed</td>
+<td><code>glancectl wifi setup</code> again over USB</td>
+</tr>
+<tr>
+<td>ONLINE, but drops often</td>
+<td>weak signal (worse than about -75 dBm); a busy 2.4 GHz channel; a weak power supply (the radio draws bursts of 300 mA+)</td>
+<td>move it closer; another supply; watch <code>drops</code> on the NETWORK page</td>
+</tr>
+<tr>
+<td>STANDBY (USB) on a charger</td>
+<td>the charger is a computer whose Glance talks over USB</td>
+<td>expected: USB wins</td>
+</tr>
+</tbody>
+</table></div>
+<p>On the host:</p>
+<ul>
+<li><code>wireless: board X ... is not paired with this host</code>: a board set up with
+another host is looking for its host here. Harmless.</li>
+<li><code>holds a different pairing key; pair it again over USB</code>: this host paired
+the board once, but it was set up with another host (or again) since.</li>
+<li><code>cannot listen on ...: Address already in use</code>: another Glance (app and
+<code>glanced</code> at once?) has the port. It retries every 5 s.</li>
+</ul>
+<h2 id="first-real-board-checklist">First real board: checklist <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#first-real-board-checklist">#</a></h2>
+<p>In order, most likely failure first:</p>
+<ol>
+<li><strong>Flash 0.3.0 over USB</strong> (<code>cd firmware &amp;&amp; pio run -t upload</code>). The splash
+says <code>firmware 0.3.0</code>; <code>glancectl wifi</code> lists the board as <code>link usb, OFF</code>.</li>
+<li><strong>Set it up</strong> on a 2.4 GHz network: <code>glancectl wifi setup --ssid NAME</code>.
+Within 20 s the NETWORK page shows STANDBY (USB) with an address and a
+signal. If it shows NO NETWORK, see above (band and password are the
+usual suspects).</li>
+<li><strong>Watch for brownouts.</strong> The radio's current bursts can reset boards on
+weak USB ports: the board reboots when Wi-Fi starts, and the
+DIAGNOSTICS page (HEAP row) or INFO's <code>resetReason</code> says 9
+(<code>ESP_RST_BROWNOUT</code>). Use a better cable or supply.</li>
+<li><strong>Unplug, power from a charger.</strong> LOOKING FOR HOST, then ONLINE within a
+few seconds; <code>glancectl wifi</code> shows <code>link wifi, ONLINE</code>. If it stays
+LOOKING FOR HOST: on macOS allow the firewall prompt and Local Network
+access for Glance; check for client isolation.</li>
+<li><strong>Frames and touch.</strong> The cockpit appears; taps work; the studio shows
+the link rate. Play a video (<code>glancectl play</code>) and read the board's
+<code>jpeg: 100 draws</code> LOG lines for decode and panel time.</li>
+<li><strong>Free heap with Wi-Fi up</strong> (diagnostics page, HEAP): expect over 100 KB.</li>
+<li><strong>Plug USB back in</strong>: the board moves to USB within a second; NETWORK
+says STANDBY (USB). Unplug: back on Wi-Fi.</li>
+<li><strong>Restart the host app</strong>: the board is back within a few seconds.</li>
+<li><strong>Forget on the board</strong> (hold the button on the NETWORK page): it says
+WI-FI OFF and <code>glancectl wifi</code> shows it not set up.</li>
+<li><strong>Power-cycle the forgotten board</strong>: the radio stays off (the router's
+client list does not show it).</li>
+<li><strong>Look at the idle screens</strong>: the Wi-Fi rows on the waiting page and the
+NETWORK page were laid out without a panel to look at.</li>
+</ol>
+
+<nav class="prevnext" aria-label="Next and previous"><a class="card pn prev" href="../serial/"><span class="lbl">Previous</span><b>Serial and flashing</b></a><a class="card pn next" href="../wall/"><span class="lbl">Next</span><b>A wall of boards</b></a></nav>
+    </article>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="../../" style="margin-bottom:16px"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+      <p>Desk displays for your computer and your AI coding agents, on 2.4″ touch boards that cost a few euros.</p>
+      <p>This site sets no cookies and loads nothing from other sites: its fonts, scripts and 3D library are served from here.</p>
+    </div>
+    <div>
+      <span class="lbl">Project</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance">Source on GitHub</a></li>
+        <li><a href="../../guide/">Documentation</a></li>
+        <li><a href="https://github.com/unxsist/glance/releases">Changelog</a></li>
+        <li><a href="https://github.com/unxsist/glance/issues">Issues</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Get going</span>
+      <ul>
+        <li><a href="../../flash/">Flash a board</a></li>
+        <li><a href="../../#try">Try it without a board</a></li>
+        <li><a href="../../guide/mac-app/#install">Mac app</a></li>
+        <li><a href="../../cases/">Printable cases</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Licences</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance/blob/main/LICENSE">Code: MIT</a></li>
+        <li><a href="https://github.com/unxsist/glance/blob/main/hardware/LICENSE">Cases: CC BY-NC 4.0</a></li>
+        <li><a href="../../credits/">Fonts and libraries</a></li>
+      </ul>
+    </div>
+    <div class="fine">
+      <span>Backdrops and icons are painted for the project.</span>
+    </div>
+  </div>
+</footer>
+<script src="../../site/js/docs.js" defer></script>
+</body>
+</html>

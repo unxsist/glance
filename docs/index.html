@@ -31,6 +31,7 @@
       <a href="#app">The app</a>
       <a href="#family">Case family</a>
       <a href="#start">Start</a>
+      <a href="guide/">Docs</a>
     </nav>
     <div class="tools">
       <button class="iconbtn" type="button" id="motion" aria-pressed="false" aria-label="Pause all motion on this page" title="Pause all motion"><i class="ic i-pause"></i></button>
@@ -115,7 +116,7 @@
             <dt>Prints</dt><dd>5 parts, no screws, no supports · about 120 g</dd>
             <dt>Colours</dt><dd>Ivory, brown, a green cursor, a clear light bar</dd>
           </dl>
-          <div class="foot"><a class="lnk" href="https://github.com/unxsist/glance/tree/main/hardware/cases/terminal">Print files and instructions</a></div>
+          <div class="foot"><a class="lnk" href="cases/terminal/">Print files and instructions</a></div>
         </div>
       </article>
 
@@ -151,7 +152,7 @@
             <dt>Prints</dt><dd>5 parts, cheeks slide on from below · about 90 g</dd>
             <dt>Colours</dt><dd>Black, white and amber, cheeks in wood-filled PLA</dd>
           </dl>
-          <div class="foot"><a class="lnk" href="https://github.com/unxsist/glance/tree/main/hardware/cases/console">Print files and instructions</a></div>
+          <div class="foot"><a class="lnk" href="cases/console/">Print files and instructions</a></div>
         </div>
       </article>
 
@@ -186,7 +187,7 @@
             <dt>Prints</dt><dd>4 parts, a click-in back · about 75 g</dd>
             <dt>Colours</dt><dd>Teal, cream, a red needle, a clear light bar</dd>
           </dl>
-          <div class="foot"><a class="lnk" href="https://github.com/unxsist/glance/tree/main/hardware/cases/radio">Print files and instructions</a></div>
+          <div class="foot"><a class="lnk" href="cases/radio/">Print files and instructions</a></div>
         </div>
       </article>
 
@@ -215,7 +216,7 @@
           <li><i class="ic s16 i-link"></i><span>T3 Code threads are watch-only: a request there is answered in T3 Code.</span></li>
         </ul>
         <code class="code" tabindex="0"><span class="p">$ </span>glancectl hooks install claude   <span class="c"># shows the exact change and asks first</span></code>
-        <a class="lnk" href="https://github.com/unxsist/glance/blob/main/docs/agents.md">How agents report, and the safety model</a>
+        <a class="lnk" href="guide/agents/">How agents report, and the safety model</a>
       </div>
       <div class="media duo glowpad">
         <div class="board"><div class="sc" data-screen="agents"><img src="site/screens/agents.png" width="320" height="240" loading="lazy" alt="The agent list on a board: three sessions, two of them marked NEEDS YOU, with what each wants and what it has cost."></div><img class="bz" src="site/media/bezel.webp" width="958" height="570" alt="" loading="lazy"></div>
@@ -230,7 +231,7 @@
         <p>A small armoured character on its own page. It works while agents run, sleeps at night and when all is quiet, jumps and salutes when a run ends well, and reels when one fails.</p>
         <p>When an agent waits for you it turns amber and stares. After thirty seconds it knocks on the glass, after two minutes it waves. One tap opens the request with Allow and Deny.</p>
         <p class="dim" style="font-size:15px">Not on a board by default: add <code>pet</code> to the board's pages.</p>
-        <a class="lnk" href="https://github.com/unxsist/glance/blob/main/docs/screens.md">The pet and the other desk pages</a>
+        <a class="lnk" href="guide/screens/">The pet and the other desk pages</a>
       </div>
       <div class="media solo glowpad">
         <div class="board"><div class="sc" data-screen="pet"><img src="site/screens/pet.png" width="320" height="240" loading="lazy" alt="The pet page: a small armoured robot stands with its arms crossed. Counters beside it: none need you, none running, one done today."></div><img class="bz" src="site/media/bezel.webp" width="958" height="570" alt="" loading="lazy"></div>
@@ -244,7 +245,7 @@
         <p>Keys run commands, press key chords, call webhooks, switch pages or launch agents, and they light up from live state: a lamp that is on, a passing build, a count of pull requests. A key from your <code>deck.json</code> that runs code asks once on the board, showing exactly what it runs.</p>
         <p><b>Home Assistant keys.</b> One line makes a key that shows an entity's state and switches it. The token lives in its own file, and every new key asks once on the board before it sends anything.</p>
         <code class="code" tabindex="0">{ "entity": "light.desk_lamp" }</code>
-        <a class="lnk" href="https://github.com/unxsist/glance/blob/main/docs/deck.md">The deck and deck.json</a>
+        <a class="lnk" href="guide/deck/">The deck and deck.json</a>
       </div>
       <div class="media duo glowpad">
         <div class="board"><div class="sc" data-screen="deck"><img src="site/screens/deck.png" width="320" height="240" loading="lazy" alt="A deck of twelve painted keys: a lamp key lit amber, a build key showing PASS in green, tests, deploy, a key counting three pull requests, camera, stand-up, coffee, fan, logs, focus."></div><img class="bz" src="site/media/bezel.webp" width="958" height="570" alt="" loading="lazy"></div>
@@ -257,25 +258,25 @@
         <div class="scr ring" data-screen="printer"><img src="site/screens/printer.png" width="320" height="240" loading="lazy" alt="The printer page: 46 percent, layer 142 of 310, 1 hour 48 left, done at 15:15, nozzle, bed and chamber temperatures and eight filament slots in their colours."></div>
         <h3><i class="ic s16 i-temperature"></i>Your 3D printer</h3>
         <p>A Bambu Lab printer at a glance: percent and layer, time left, temperatures, every filament slot in its own colour. Glance talks to the printer itself over your network and only reads.</p>
-        <a class="lnk" href="https://github.com/unxsist/glance/blob/main/docs/printer.md">Printer</a>
+        <a class="lnk" href="guide/printer/">Printer</a>
       </article>
       <article class="tile card rv" style="--d:1">
         <div class="scr ring" data-screen="limits"><img src="site/screens/limits.png" width="320" height="240" loading="lazy" alt="The plan limits page: rings for Claude Code and Codex, each with a five-hour window and a week, and the time to each reset."></div>
         <h3><i class="ic s16 i-timer"></i>Plan limits</h3>
         <p>Claude Code and Codex plan limits as rings, with the time to each reset and a pace tick. Tap for percent left. No sign-in token is read.</p>
-        <a class="lnk" href="https://github.com/unxsist/glance/blob/main/docs/screens.md">Desk pages</a>
+        <a class="lnk" href="guide/screens/">Desk pages</a>
       </article>
       <article class="tile card rv" style="--d:2">
         <div class="scr ring" data-screen="overhead"><img src="site/screens/overhead.png" width="320" height="240" loading="lazy" alt="The overhead page: a scope with seven aircraft around you and the nearest read out with its callsign, route, altitude, speed, heading and distance."></div>
         <h3><i class="ic s16 i-launch"></i>Overhead</h3>
         <p>The aircraft in the sky around you, with callsign, route, altitude, speed and bearing. Off until you set a location, which is rounded to about 10 km before it is sent to adsb.fi.</p>
-        <a class="lnk" href="https://github.com/unxsist/glance/blob/main/docs/overhead.md">Overhead</a>
+        <a class="lnk" href="guide/overhead/">Overhead</a>
       </article>
       <article class="tile card rv" style="--d:3">
         <div class="scr ring" data-screen="playing playing-b"><img src="site/screens/playing.png" width="320" height="240" loading="lazy" alt="The now playing page: cover art, track, artist, time, a seek bar, a volume knob and transport keys."></div>
         <h3><i class="ic s16 i-music"></i>Now playing</h3>
         <p>Cover, track, time, seek bar, volume and transport keys, for any MPRIS player on Linux and for Music or Spotify on a Mac.</p>
-        <a class="lnk" href="https://github.com/unxsist/glance/blob/main/docs/screens.md#now-playing">Now playing</a>
+        <a class="lnk" href="guide/screens/#now-playing">Now playing</a>
       </article>
     </div>
 
@@ -295,7 +296,7 @@
         </div>
         <div>
           <p>What lies behind the bezels is counted in, so a line leaving one board comes back on the next. Clocks, the pulse monitor, digital rain, pictures and video span the wall, and a permission request takes a free board while the rest carry on. Arrange them by tapping them in order.</p>
-          <a class="lnk" href="https://github.com/unxsist/glance/blob/main/docs/wall.md">The wall</a>
+          <a class="lnk" href="guide/wall/">The wall</a>
         </div>
       </div>
     </article>
@@ -306,7 +307,7 @@
         <h3>Describe it in a sentence</h3>
         <p>Your own Claude Code or Codex writes the page as a widget, runs it and looks at its own renders. Glance then runs it in a sandbox and checks what it draws. Nothing runs as a page until you have seen what it does and approved that exact code.</p>
         <code class="code" tabindex="0"><span class="p">$ </span>glancectl make "a slowly rotating wireframe cube with the time underneath"</code>
-        <a class="lnk" href="https://github.com/unxsist/glance/blob/main/docs/make.md">Make a page</a>
+        <a class="lnk" href="guide/make/">Make a page</a>
       </div>
       <div class="media glowpad">
         <div class="clip std">
@@ -319,9 +320,9 @@
     </div>
 
     <div class="more rv">
-      <div><b>Video over the same cable</b>Photos and video travel as JPEG while text and HUD stay pixel-exact: about 10 frames a second at 921600 baud. <a href="https://github.com/unxsist/glance/blob/main/docs/protocol.md">Protocol</a></div>
-      <div><b>Wireless</b>Set a board up once over USB; then it runs from any charger on the same network, on an encrypted link. <a href="https://github.com/unxsist/glance/blob/main/docs/wireless.md">Wireless</a></div>
-      <div><b>Your own pages</b>Any script that prints JSON draw commands is a page, and agents can draw on the board through MCP, the CLI or HTTP. <a href="https://github.com/unxsist/glance/blob/main/docs/widgets.md">Widgets</a></div>
+      <div><b>Video over the same cable</b>Photos and video travel as JPEG while text and HUD stay pixel-exact: about 10 frames a second at 921600 baud. <a href="guide/protocol/">Protocol</a></div>
+      <div><b>Wireless</b>Set a board up once over USB; then it runs from any charger on the same network, on an encrypted link. <a href="guide/wireless/">Wireless</a></div>
+      <div><b>Your own pages</b>Any script that prints JSON draw commands is a page, and agents can draw on the board through MCP, the CLI or HTTP. <a href="guide/widgets/">Widgets</a></div>
     </div>
   </div>
 </section>
@@ -368,18 +369,18 @@
       </div>
     </figure>
     <div class="cases">
-      <article class="case card rv"><div class="pic"><img src="site/img/cases/pod.webp" width="960" height="720" loading="lazy" alt="The Pod: a slim black shell with cyan and white markings, leaning back in a dock."></div><div class="t"><h3>Pod</h3><p>The plain one: a slim shell round the board, with docks that lean one or two pods back on a desk.</p><a class="lnk" href="https://github.com/unxsist/glance/tree/main/hardware/cases/pod">Pod</a></div></article>
-      <article class="case card rv" style="--d:1"><div class="pic"><img src="site/img/cases/link.webp" width="960" height="720" loading="lazy" alt="Link: three black frames keyed into a row, their screens showing 13, 28 and 01 as one clock."></div><div class="t"><h3>Link</h3><p>Frames that key together into a row or a grid of 2 to 6 boards, on feet or on the wall. For the wall.</p><a class="lnk" href="https://github.com/unxsist/glance/tree/main/hardware/cases/link">Link</a></div></article>
-      <article class="case card rv" style="--d:2"><div class="pic"><img src="site/img/cases/terminal.webp" width="960" height="720" loading="lazy" alt="Terminal: an ivory head like a small video terminal on a brown foot."></div><div class="t"><h3>Terminal</h3><p>A small video terminal on a foot, the screen in a dark mask. For the agent cockpit.</p><a class="lnk" href="https://github.com/unxsist/glance/tree/main/hardware/cases/terminal">Terminal</a></div></article>
-      <article class="case card rv" style="--d:3"><div class="pic"><img src="site/img/cases/console.webp" width="960" height="720" loading="lazy" alt="Console: a low black wedge between two wooden cheeks, with white write-on fields under the screen."></div><div class="t"><h3>Console</h3><p>A low control-desk wedge between two thick cheeks, with write-on fields under the keys. For the key deck.</p><a class="lnk" href="https://github.com/unxsist/glance/tree/main/hardware/cases/console">Console</a></div></article>
-      <article class="case card rv" style="--d:4"><div class="pic"><img src="site/img/cases/radio.webp" width="960" height="720" loading="lazy" alt="Radio: a teal block like a portable radio with a carrying bar and a cream front."></div><div class="t"><h3>Radio</h3><p>A portable-radio block with a carrying bar, a speaker pocket and room for a flat cell. For now playing.</p><a class="lnk" href="https://github.com/unxsist/glance/tree/main/hardware/cases/radio">Radio</a></div></article>
+      <article class="case card rv"><div class="pic"><img src="site/img/cases/pod.webp" width="960" height="720" loading="lazy" alt="The Pod: a slim black shell with cyan and white markings, leaning back in a dock."></div><div class="t"><h3>Pod</h3><p>The plain one: a slim shell round the board, with docks that lean one or two pods back on a desk.</p><a class="lnk" href="cases/pod/">Pod</a></div></article>
+      <article class="case card rv" style="--d:1"><div class="pic"><img src="site/img/cases/link.webp" width="960" height="720" loading="lazy" alt="Link: three black frames keyed into a row, their screens showing 13, 28 and 01 as one clock."></div><div class="t"><h3>Link</h3><p>Frames that key together into a row or a grid of 2 to 6 boards, on feet or on the wall. For the wall.</p><a class="lnk" href="cases/link/">Link</a></div></article>
+      <article class="case card rv" style="--d:2"><div class="pic"><img src="site/img/cases/terminal.webp" width="960" height="720" loading="lazy" alt="Terminal: an ivory head like a small video terminal on a brown foot."></div><div class="t"><h3>Terminal</h3><p>A small video terminal on a foot, the screen in a dark mask. For the agent cockpit.</p><a class="lnk" href="cases/terminal/">Terminal</a></div></article>
+      <article class="case card rv" style="--d:3"><div class="pic"><img src="site/img/cases/console.webp" width="960" height="720" loading="lazy" alt="Console: a low black wedge between two wooden cheeks, with white write-on fields under the screen."></div><div class="t"><h3>Console</h3><p>A low control-desk wedge between two thick cheeks, with write-on fields under the keys. For the key deck.</p><a class="lnk" href="cases/console/">Console</a></div></article>
+      <article class="case card rv" style="--d:4"><div class="pic"><img src="site/img/cases/radio.webp" width="960" height="720" loading="lazy" alt="Radio: a teal block like a portable radio with a carrying bar and a cream front."></div><div class="t"><h3>Radio</h3><p>A portable-radio block with a carrying bar, a speaker pocket and room for a flat cell. For now playing.</p><a class="lnk" href="cases/radio/">Radio</a></div></article>
     </div>
     <div class="get">
       <div class="card pad rv">
         <h3>Where to get them</h3>
-        <p>The cases are in the repository now. Each has its print files (an STL per colour, plus STEP and 3MF), its source script and a README with colours, print settings and assembly.</p>
+        <p>Each case has its own page: the print files (an STL per colour, plus STEP and 3MF), colours, print settings and assembly. The scripts that draw them are in the repository, to remix from.</p>
         <p>Listings on MakerWorld and Printables are coming.</p>
-        <p style="margin-top:18px"><a class="btn" href="https://github.com/unxsist/glance/tree/main/hardware"><i class="ic s16 i-git"></i>Case files on GitHub</a></p>
+        <p style="margin-top:18px"><a class="btn" href="cases/"><i class="ic s16 i-deploy"></i>Print files and instructions</a></p>
       </div>
       <div class="card pad rv" style="--d:1">
         <h3>Licence</h3>
@@ -412,8 +413,8 @@
       <div class="step card cut rv" style="--d:2">
         <i class="ic s28 i-monitor"></i>
         <h3>Install the app</h3>
-        <p><b>On a Mac</b> (Apple Silicon, macOS 26 or later) the menu bar app finds boards on USB, mirrors every board in a studio window and links the command-line tools. <a href="https://github.com/unxsist/glance/blob/main/docs/mac-app.md#install">Install it with one line</a>.</p>
-        <p><b>On Linux</b>, or headless on a Mac, <code>glanced run</code> is the same engine without a window. <a href="https://github.com/unxsist/glance/blob/main/docs/runtime.md">Runtime</a></p>
+        <p><b>On a Mac</b> (Apple Silicon, macOS 26 or later) the menu bar app finds boards on USB, mirrors every board in a studio window and links the command-line tools. <a href="guide/mac-app/#install">Install it with one line</a>.</p>
+        <p><b>On Linux</b>, or headless on a Mac, <code>glanced run</code> is the same engine without a window. <a href="guide/runtime/">Runtime</a></p>
       </div>
     </div>
     <div class="try card pad rv" id="try">
@@ -439,8 +440,8 @@ swift build -c release &amp;&amp; .build/release/glanced demo --wall</code>
       <span class="lbl">Project</span>
       <ul>
         <li><a href="https://github.com/unxsist/glance">Source on GitHub</a></li>
-        <li><a href="https://github.com/unxsist/glance/blob/main/docs/README.md">Documentation</a></li>
-        <li><a href="https://github.com/unxsist/glance/blob/main/CHANGELOG.md">Changelog</a></li>
+        <li><a href="guide/">Documentation</a></li>
+        <li><a href="https://github.com/unxsist/glance/releases">Changelog</a></li>
         <li><a href="https://github.com/unxsist/glance/issues">Issues</a></li>
       </ul>
     </div>
@@ -449,8 +450,8 @@ swift build -c release &amp;&amp; .build/release/glanced demo --wall</code>
       <ul>
         <li><a href="flash/">Flash a board</a></li>
         <li><a href="#try">Try it without a board</a></li>
-        <li><a href="https://github.com/unxsist/glance/blob/main/docs/mac-app.md#install">Mac app</a></li>
-        <li><a href="https://github.com/unxsist/glance/tree/main/hardware">Printable cases</a></li>
+        <li><a href="guide/mac-app/#install">Mac app</a></li>
+        <li><a href="cases/">Printable cases</a></li>
       </ul>
     </div>
     <div>
@@ -458,7 +459,7 @@ swift build -c release &amp;&amp; .build/release/glanced demo --wall</code>
       <ul>
         <li><a href="https://github.com/unxsist/glance/blob/main/LICENSE">Code: MIT</a></li>
         <li><a href="https://github.com/unxsist/glance/blob/main/hardware/LICENSE">Cases: CC BY-NC 4.0</a></li>
-        <li><a href="site/vendor/THIRD_PARTY.md">Fonts and libraries</a></li>
+        <li><a href="credits/">Fonts and libraries</a></li>
       </ul>
     </div>
     <div class="fine">

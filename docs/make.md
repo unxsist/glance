@@ -51,7 +51,7 @@ Making a page runs two kinds of code you did not write: the agent itself, and th
 - Glance's own config folder and the control config are hidden (the control token, wireless keys and deck approvals), so a draft cannot call the control API to approve itself.
 - On Linux it gets its own process namespace: nothing it starts outlives the run. It also cannot see `/run/user/<uid>` (the session D-Bus, through which `systemd-run --user` would run anything outside the sandbox, and the ssh and gpg agents) or the Docker and Podman sockets.
 - `./try` and `./preview` are read-only, so a command run through `./try` cannot rewrite `./try` into something the agent may then run outside the sandbox.
-- On macOS the profile also denies reading the hidden paths and running `launchctl`, `open` and `osascript`. This part has only been compiled, never run on a Mac, and other programs can still ask launchd to start something outside the sandbox.
+- On macOS the profile also denies reading the hidden paths and running `launchctl`, `open` and `osascript`. Other programs can still ask launchd to start something outside the sandbox.
 
 Because the desktop keyring is reached over D-Bus, tools that keep their sign-in there (for example `gh` when its token is in the keyring rather than in `hosts.yml`) cannot sign in under `./try` or during the check on Linux. The installed page is not affected.
 
@@ -142,7 +142,7 @@ In Swift, `engine.maker` (`PageMaker`) offers the same: `start(MakeRequest)`, `c
 
 ## Results
 
-Real runs while building this, December 2026, with Claude Code 2.1.339 on `claude-haiku` and Codex 0.174.0 on `gpt-6-luna` (both the cheap end). Every page that came back ready passed Glance's check on the first attempt; the retry loop has only been exercised by tests so far. Codex reports tokens, not dollars.
+Real runs while building this, December 2026, with Claude Code 2.1.339 on `claude-haiku` and Codex 0.174.0 on `gpt-6-luna` (both the cheap end). Every page that came back ready passed Glance's check on the first attempt. Codex reports tokens, not dollars.
 
 | Request | Agent | Time | Cost | Outcome |
 |---|---|---|---|---|

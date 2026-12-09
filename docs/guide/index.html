@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glance documentation · Glance</title>
+<meta name="description" content="Start with the project page for what Glance is and how to try it without a board. The project site is unxsist.github.io/glance, and the firmware installer is at unxsist.github.io/glance/flash. Changes">
+<meta name="theme-color" content="#0a0d12">
+<link rel="icon" href="../site/img/favicon.png">
+<link rel="apple-touch-icon" href="../site/img/touch-icon.png">
+<link rel="preload" href="../site/fonts/Orbitron.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../site/fonts/ChakraPetch-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../site/css/site.css">
+<link rel="stylesheet" href="../site/css/docs.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="bg quiet" aria-hidden="true"><div class="drift"><i class="city"></i><i class="sky"></i></div><i class="grain"></i></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../" aria-label="Glance, home"><img src="../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+    <nav aria-label="Site">
+      <a href="../">Home</a>
+      <a href="../#cases">Live cases</a>
+      <a href="../guide/" aria-current="true">Docs</a>
+      <a href="../cases/">Cases</a>
+      <a href="../flash/">Flasher</a>
+    </nav>
+    <div class="tools">
+      <a class="btn sm" href="../flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
+      <a class="btn sm gh" href="https://github.com/unxsist/glance"><i class="ic s16 i-git"></i>GitHub</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="docs-main is-guide-index">
+  <div class="wrap doc-grid">
+    <aside class="doc-side">
+    <details class="side" open>
+      <summary><span class="lbl">Documents</span><span class="here">Documents</span></summary>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="./" aria-current="page">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="runtime/">Runtime</a></li><li><a href="web-studio/">Web studio</a></li><li><a href="mac-app/">The Mac app</a></li><li><a href="serial/">Serial and flashing</a></li><li><a href="wireless/">Boards on Wi-Fi</a></li><li><a href="wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="cockpit/">Agent cockpit</a></li><li><a href="agents/">Agents</a></li><li><a href="opencode/">OpenCode</a></li><li><a href="t3/">T3 Code</a></li><li><a href="agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="screens/">Desk pages</a></li><li><a href="deck/">Deck</a></li><li><a href="printer/">Printer</a></li><li><a href="overhead/">Overhead</a></li><li><a href="widgets/">Widgets</a></li><li><a href="make/">Make a page</a></li><li><a href="widget-brief/">The widget brief</a></li><li><a href="hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../cases/">All cases</a></li><li><a href="../cases/pod/">Pod and dock</a></li><li><a href="../cases/link/">Link</a></li><li><a href="../cases/terminal/">Terminal</a></li><li><a href="../cases/console/">Console</a></li><li><a href="../cases/radio/">Radio</a></li></ul></li></ul></nav>
+    </details>
+    </aside>
+    <article class="prose">
+<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-code"></i>Documentation</p><h1>Glance documentation</h1><div class="lead">Start with the <a href="../">project page</a> for what Glance is and how to try it without a board. The project site is <a href="https://unxsist.github.io/glance/">unxsist.github.io/glance</a>, and the firmware installer is at <a href="https://unxsist.github.io/glance/flash/">unxsist.github.io/glance/flash</a>. Changes per release are in <a href="https://github.com/unxsist/glance/releases">the releases</a>.</div></header><section class="doc-group" aria-label="Running Glance"><h2 class="gh2"><i class="ic s22 i-monitor"></i>Running Glance</h2><div class="doc-cards"><a class="card doc-card" href="runtime/"><b>Runtime</b><span>The engine, the <code>glanced</code> daemon (<code>run</code>, <code>demo</code>, <code>shot</code>, <code>flash</code>), virtual boards, the configuration file, backlight and dimming</span></a><a class="card doc-card" href="web-studio/"><b>Web studio</b><span>The browser studio served by the engine: live boards, touch by mouse, the demo, security</span></a><a class="card doc-card" href="mac-app/"><b>The Mac app</b><span>The macOS menu bar app and studio window, the self-test, building and releasing</span></a><a class="card doc-card" href="serial/"><b>Serial and flashing</b><span>The two boards (2.4&quot; and 2.8&quot;) and their pins, serial ports, auto-reset, discovery, the pure-Swift ESP32 flasher, a faster line, and how to test on a real board</span></a><a class="card doc-card" href="wireless/"><b>Boards on Wi-Fi</b><span>Boards on Wi-Fi: setting one up over USB, discovery, pairing and encryption, the threat model, troubleshooting, the first-board checklist</span></a><a class="card doc-card" href="wall/"><b>A wall of boards</b><span>Several boards as one wall: arranging them by touch, pages and video across the boards, boards working together, keeping them in step</span></a></div></section><section class="doc-group" aria-label="Agents"><h2 class="gh2"><i class="ic s22 i-agent"></i>Agents</h2><div class="doc-cards"><a class="card doc-card" href="cockpit/"><b>Agent cockpit</b><span>The agent pages on the board: the session list, session detail, permission and question prompts, quick replies, stop, the launcher</span></a><a class="card doc-card" href="agents/"><b>Agents</b><span>Claude Code, Codex, OpenCode (through its plugin) and any other agent in the cockpit through hooks: what each can do from the board, <code>glancectl hooks install</code>, the safety model, the <code>/v1/agents</code> API</span></a><a class="card doc-card" href="opencode/"><b>OpenCode</b><span>How Glance follows OpenCode 2 servers; <code>hosts.json</code> and pairing other machines, <code>presets.json</code>, <code>replies.json</code>; the <code>glance-watch</code> terminal tool</span></a><a class="card doc-card" href="t3/"><b>T3 Code</b><span>T3 Code's threads in the cockpit, from this computer and the machines its T3 server is linked to: what shows, why requests are answered in T3 Code, <code>t3.json</code>, <code>glance-watch t3</code>, how T3 is read</span></a><a class="card doc-card" href="agent-api/"><b>Agent API</b><span>Letting agents and scripts use the screen: MCP setup for OpenCode, Claude Code and Codex, <code>glancectl</code>, the HTTP API, draw commands, video</span></a></div></section><section class="doc-group" aria-label="Pages"><h2 class="gh2"><i class="ic s22 i-sparkle"></i>Pages</h2><div class="doc-cards"><a class="card doc-card" href="screens/"><b>Desk pages</b><span>The desk pages: clock faces, burn, vitals, matrix, life, focus, media (photos and video), radar, pulse, deck and now playing</span></a><a class="card doc-card" href="deck/"><b>Deck</b><span>The key deck: <code>deck.json</code>, every action, live key state, Home Assistant keys, what needs approval and why, recipes</span></a><a class="card doc-card" href="printer/"><b>Printer</b><span>The printer page: a Bambu Lab printer's job, temperatures and filament; <code>glancectl printer</code>, how Glance connects and what it trusts, the <code>/v1/printers</code> API</span></a><a class="card doc-card" href="overhead/"><b>Overhead</b><span>The overhead page: the aircraft in the sky around you; <code>glancectl overhead</code>, what is sent to which service and how often, how the location is rounded, the <code>/v1/overhead</code> API</span></a><a class="card doc-card" href="widgets/"><b>Widgets</b><span>Writing your own pages as scripts: the output contract, the header, touches, environment, the TypeScript helper</span></a><a class="card doc-card" href="make/"><b>Make a page</b><span>Making a page by describing it: your coding agent writes the widget, Glance checks it, you install it; trust, settings, the <code>/v1/make</code> API, results</span></a><a class="card doc-card" href="widget-brief/"><b>The widget brief</b><span>The short guide to writing a good page that the agent works from (and people can too)</span></a><a class="card doc-card" href="hud-kit/"><b>HUD kit</b><span>The painted HUD widget kit every page is built from, the three themes, and the art pipeline</span></a></div></section><section class="doc-group" aria-label="The link"><h2 class="gh2"><i class="ic s22 i-usb"></i>The link</h2><div class="doc-cards"><a class="card doc-card" href="protocol/"><b>Wire protocol</b><span>The wire protocol between host and board, byte by byte: framing, messages, RLE565, DEFLATE565 and JPEG, flow control, touch, line speed, sizes</span></a></div></section><section class="doc-group" aria-label="Printable cases"><h2 class="gh2"><i class="ic s22 i-lamp"></i>Printable cases</h2><div class="doc-cards cases5"><a class="card doc-card case-mini" href="../cases/pod/"><img src="../site/img/cases/pod.webp" width="960" height="720" alt="" loading="lazy"><b>Pod and dock</b><span>The plain one, with a dock for one or two</span></a><a class="card doc-card case-mini" href="../cases/link/"><img src="../site/img/cases/link.webp" width="960" height="720" alt="" loading="lazy"><b>Link</b><span>Frames that key into a row or a wall</span></a><a class="card doc-card case-mini" href="../cases/terminal/"><img src="../site/img/cases/terminal.webp" width="960" height="720" alt="" loading="lazy"><b>Terminal</b><span>A small video terminal for the agent cockpit</span></a><a class="card doc-card case-mini" href="../cases/console/"><img src="../site/img/cases/console.webp" width="960" height="720" alt="" loading="lazy"><b>Console</b><span>A control-desk wedge for the key deck</span></a><a class="card doc-card case-mini" href="../cases/radio/"><img src="../site/img/cases/radio.webp" width="960" height="720" alt="" loading="lazy"><b>Radio</b><span>A portable radio for now playing</span></a></div></section>
+
+
+
+
+
+
+    </article>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="../" style="margin-bottom:16px"><img src="../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+      <p>Desk displays for your computer and your AI coding agents, on 2.4″ touch boards that cost a few euros.</p>
+      <p>This site sets no cookies and loads nothing from other sites: its fonts, scripts and 3D library are served from here.</p>
+    </div>
+    <div>
+      <span class="lbl">Project</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance">Source on GitHub</a></li>
+        <li><a href="../guide/">Documentation</a></li>
+        <li><a href="https://github.com/unxsist/glance/releases">Changelog</a></li>
+        <li><a href="https://github.com/unxsist/glance/issues">Issues</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Get going</span>
+      <ul>
+        <li><a href="../flash/">Flash a board</a></li>
+        <li><a href="../#try">Try it without a board</a></li>
+        <li><a href="../guide/mac-app/#install">Mac app</a></li>
+        <li><a href="../cases/">Printable cases</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Licences</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance/blob/main/LICENSE">Code: MIT</a></li>
+        <li><a href="https://github.com/unxsist/glance/blob/main/hardware/LICENSE">Cases: CC BY-NC 4.0</a></li>
+        <li><a href="../credits/">Fonts and libraries</a></li>
+      </ul>
+    </div>
+    <div class="fine">
+      <span>Backdrops and icons are painted for the project.</span>
+    </div>
+  </div>
+</footer>
+<script src="../site/js/docs.js" defer></script>
+</body>
+</html>

@@ -25,7 +25,7 @@ addEventListener("scroll", () => {
 }, { passive: true });
 
 // ---- where you are, in the bar
-const links = new Map($$(".top nav a").map((a) => [a.getAttribute("href").slice(1), a]));
+const links = new Map($$('.top nav a[href^="#"]').map((a) => [a.getAttribute("href").slice(1), a]));
 if (links.size) {
   const here = new IntersectionObserver((entries) => {
     for (const e of entries) {

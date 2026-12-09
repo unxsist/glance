@@ -4,6 +4,31 @@ Nothing here runs when the site is served. These are the tools that turn the
 project's own files into what the page loads. Run them from the repository
 root. Paths in capitals are yours to choose.
 
+## Documentation and case pages (`../../guide/`, `../../cases/`, `../../credits/`)
+
+Every Markdown document becomes a page in the site's look. Run this after
+changing anything in `docs/*.md`, `hardware/**/README.md` or
+`docs/site/vendor/THIRD_PARTY.md`, and commit what it writes:
+
+    uv run --with markdown-it-py==4.0.0 --with mdit-py-plugins==0.5.0 --with pillow \
+        python docs/site/tools/build_docs.py --check
+
+- `docs/README.md` is the index (`guide/`); a new document must be listed in
+  one of its tables, which also set the order and the groups of the sidebar.
+- Links are rewritten: to another document's page (anchors kept), to GitHub
+  for source files and folders, to GitHub Releases for the changelog. The
+  build stops on a link or an anchor that leads nowhere.
+- `hardware/` is read as committed, never from the working tree, so cases
+  being redrawn do not reach the site half-done. The case pages list every
+  print file under `print/` (and `print/2.8in/`) as a download straight from
+  GitHub; their pictures are copied into `../img/hw/` as WebP.
+- The script prints each note it leaves out of the hardware READMEs (the list
+  is `HW_RULES`), and with `--check` it fails when a rule no longer matches or
+  caveat wording is left over.
+
+The raw `.md` files stay where they are; `docs/.nojekyll` keeps GitHub Pages
+from rendering them, so they are never a second, unstyled copy of a page.
+
 ## Screens (`../screens/`)
 
 The pages that play on every board of the page are frames of the real

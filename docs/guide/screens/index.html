@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screens · Glance</title>
+<meta name="description" content="Screens: Glance documentation.">
+<meta name="theme-color" content="#0a0d12">
+<link rel="icon" href="../../site/img/favicon.png">
+<link rel="apple-touch-icon" href="../../site/img/touch-icon.png">
+<link rel="preload" href="../../site/fonts/Orbitron.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../site/fonts/ChakraPetch-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../site/css/site.css">
+<link rel="stylesheet" href="../../site/css/docs.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="bg quiet" aria-hidden="true"><div class="drift"><i class="city"></i><i class="sky"></i></div><i class="grain"></i></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Glance, home"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+    <nav aria-label="Site">
+      <a href="../../">Home</a>
+      <a href="../../#cases">Live cases</a>
+      <a href="../../guide/" aria-current="true">Docs</a>
+      <a href="../../cases/">Cases</a>
+      <a href="../../flash/">Flasher</a>
+    </nav>
+    <div class="tools">
+      <a class="btn sm" href="../../flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
+      <a class="btn sm gh" href="https://github.com/unxsist/glance"><i class="ic s16 i-git"></i>GitHub</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="docs-main is-guide">
+  <div class="wrap doc-grid">
+    <aside class="doc-side">
+    <details class="side" open>
+      <summary><span class="lbl">Documents</span><span class="here">Desk pages</span></summary>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="../mac-app/">The Mac app</a></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="../wireless/">Boards on Wi-Fi</a></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="../t3/">T3 Code</a></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="./" aria-current="page">Desk pages</a><ol><li><a href="#clock">Clock</a></li><li><a href="#burn">Burn</a></li><li><a href="#vitals">Vitals</a></li><li><a href="#matrix">Matrix</a></li><li><a href="#life">Life</a></li><li><a href="#focus">Focus</a></li><li><a href="#media">Media</a></li><li><a href="#radar-invented">Radar (invented)</a></li><li><a href="#pulse-invented">Pulse (invented)</a></li><li><a href="#plan-limits">Plan limits</a></li><li><a href="#pet-invented">Pet (invented)</a></li><li><a href="#printer">Printer</a></li><li><a href="#overhead">Overhead</a></li><li><a href="#deck-and-now-playing">Deck and Now playing</a></li><li><a href="#for-the-engine">For the engine</a></li></ol></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
+    </details>
+    </aside>
+    <article class="prose">
+<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-sparkle"></i>Pages</p><h1>Screens</h1></header><p>The pages a board shows besides the agent cockpit. Each is a <code>Screen</code> in <code>app/Sources/GlanceScreens/Extras/</code>, registered in <code>ExtraScreens.swift</code> with gallery entries, so <code>glance-sim render &lt;id&gt;</code> draws it with sample data.</p>
+<p><img src="../../img/screens/sheet-neon.png" alt="All extra pages, Neon" loading="lazy" decoding="async" width="1312" height="744"></p>
+<details><summary>Amber and Matrix</summary>
+<p><img src="../../img/screens/sheet-amber.png" alt="Amber" loading="lazy" decoding="async" width="1312" height="744">
+<img src="../../img/screens/sheet-matrix.png" alt="Matrix" loading="lazy" decoding="async" width="1312" height="744"></p>
+</details>
+<p>Costs below are from <code>glance-sim cost</code> (a full repaint, Neon; the other themes are within 1 KB) and <code>glance-sim linkcost --seconds 20</code> (steady animation). The link carries about 90 KB/s; the budget is 45 KB a repaint and 30 KB/s of animation.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Page</th>
+<th>id</th>
+<th>Gestures</th>
+<th>Repaint</th>
+<th>Animation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Clock</td>
+<td><code>clock</code></td>
+<td>tap: next face (remembered)</td>
+<td>27 KB</td>
+<td>1.8 KB/s at 1 fps (orbital 0.9 KB/s at 4 fps, night 0)</td>
+</tr>
+<tr>
+<td>Burn</td>
+<td><code>burn</code></td>
+<td>none</td>
+<td>39 KB</td>
+<td>only when the numbers change</td>
+</tr>
+<tr>
+<td>Vitals</td>
+<td><code>vitals</code></td>
+<td>none</td>
+<td>36 KB</td>
+<td>4.7 KB/s at 1 fps</td>
+</tr>
+<tr>
+<td>Matrix</td>
+<td><code>matrix</code></td>
+<td>tap: a burst of rain</td>
+<td>10 KB</td>
+<td>24.6 KB/s at 10 fps</td>
+</tr>
+<tr>
+<td>Life</td>
+<td><code>life</code></td>
+<td>tap: reseed</td>
+<td>8 KB</td>
+<td>27 KB/s at 6 fps</td>
+</tr>
+<tr>
+<td>Focus</td>
+<td><code>focus</code></td>
+<td>tap: start, pause, resume, log; hold: reset; swipe up/down: length</td>
+<td>21 KB</td>
+<td>0.7 KB/s running, 7.6 KB/s while the done ring flashes</td>
+</tr>
+<tr>
+<td>Media</td>
+<td><code>media</code></td>
+<td>tap or swipe up: next; swipe down: back; hold: fit, fill, holo</td>
+<td>photo 71 KB, holo 8 to 15 KB</td>
+<td>GIFs paced to at most 30 KB/s</td>
+</tr>
+<tr>
+<td>Radar</td>
+<td><code>radar</code></td>
+<td>tap a blip: read it out; tap elsewhere: next contact</td>
+<td>35 KB</td>
+<td>21 KB/s at 8 fps</td>
+</tr>
+<tr>
+<td>Pulse</td>
+<td><code>pulse</code></td>
+<td>none</td>
+<td>20 KB</td>
+<td>5.2 KB/s at 12 fps</td>
+</tr>
+<tr>
+<td>Plan limits</td>
+<td><code>limits</code></td>
+<td>tap: percent used or percent left (remembered)</td>
+<td>37 KB</td>
+<td>0.7 KB/s at 1 fps</td>
+</tr>
+<tr>
+<td>Pet</td>
+<td><code>pet</code></td>
+<td>tap while an agent waits: its request, with Allow and Deny; tap at other times: a salute and the counts; hold: its card</td>
+<td>36 KB (39 KB while it needs you)</td>
+<td>idle 1.4 KB/s, working 4.5, three agents 14, waving 13, at 8 fps; asleep 1.9 at 2 fps</td>
+</tr>
+<tr>
+<td>Printer</td>
+<td><code>printer</code></td>
+<td>tap the header or a chip: the next printer (held for five minutes)</td>
+<td>39 KB (22 KB when a printer cannot be heard)</td>
+<td>only when the numbers change</td>
+</tr>
+<tr>
+<td>Overhead</td>
+<td><code>overhead</code></td>
+<td>tap an aircraft: read it out; tap elsewhere: the next one outwards; hold: range 10, 25, 50 NM</td>
+<td>36 KB (42 KB with forty aircraft)</td>
+<td>6 KB/s at 4 fps (11 with forty aircraft, 4 with an empty sky)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="clock">Clock <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#clock">#</a></h2>
+<p><img src="../../img/screens/clock.png" alt="Digital" loading="lazy" decoding="async" width="640" height="480"> <img src="../../img/screens/clock-orbital.png" alt="Orbital" loading="lazy" decoding="async" width="640" height="480"></p>
+<p>Four faces, cycled by tap and remembered in <code>PageSettings</code>:</p>
+<ul>
+<li><strong>Digital</strong>: the time in the 80 px numerals (digits sit in fixed slots, so nothing shifts as they tick), a breathing colon, a sixty-cell seconds rail, zone, day of the year, Unix time, and a one-line agent summary from the cockpit store (<code>2 NEED YOU · 6 RUNNING · $12.3/H</code>).</li>
+<li><strong>Orbital</strong>: hours, minutes and seconds as concentric orbits with a satellite at each tip, sweeping smoothly at 4 fps.</li>
+<li><strong>Binary</strong>: BCD columns for hours, minutes and seconds.</li>
+<li><strong>Night</strong>: dim time and date only, drifting a few pixels once a minute.</li>
+</ul>
+<h2 id="burn">Burn <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#burn">#</a></h2>
+<p><img src="../../img/screens/burn.png" alt="Burn" loading="lazy" decoding="async" width="640" height="480"></p>
+<p>Burn rate now (<code>costPerHourNow</code>) on a gauge whose full scale rounds up to 1, 2, 2.5 or 5 times a power of ten; tokens per second with two minutes of history; the last hour's spend and the day's pace at the current rate; the last 60 minutes as bars with the peak; the top three spenders with subagent costs folded into their parent session. The maths is <code>BurnSummary</code>.</p>
+<h2 id="vitals">Vitals <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#vitals">#</a></h2>
+<p><img src="../../img/screens/vitals.png" alt="Vitals" loading="lazy" decoding="async" width="640" height="480"></p>
+<p>Hostname and uptime in the header; CPU overall, load and a segmented bar per core (machines with more than 32 cores average neighbours); download and upload on one shared scale with a minute of history; memory with its history; battery and charging, or mains; load per core. Samples once a second from a <code>SystemStatsSource</code>.</p>
+<h2 id="matrix">Matrix <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#matrix">#</a></h2>
+<p><img src="../../img/screens/matrix.png" alt="Matrix" loading="lazy" decoding="async" width="640" height="480"></p>
+<p>Mirrored glyph rain. Each cell has four brightness levels and changes only when a drop's head enters or leaves it or its trail ends, so a tick touches about three cells per drop, not whole trails. The middle row hides a message (the time and what the agents are doing); drops passing over it decode its letters, which stay lit for 14 seconds.</p>
+<h2 id="life">Life <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#life">#</a></h2>
+<p><img src="../../img/screens/life.png" alt="Life" loading="lazy" decoding="async" width="640" height="480"></p>
+<p>Conway's Game of Life on a torus, 64 by 48 cells. Newborns are hot, young cells <code>accent2</code>, settled ones <code>accent</code>, old structures dim; ages fall into four bands so a cell changes colour only a few times. Mostly random soups, one seed in four a classic (R-pentomino, acorn, diehard, Gosper gun). When the board dies out, freezes, cycles (any period up to 48) or keeps a flat population for 150 generations (lonely gliders), it says so and reseeds three seconds later.</p>
+<h2 id="focus">Focus <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#focus">#</a></h2>
+<p><img src="../../img/screens/focus-running.png" alt="Running" loading="lazy" decoding="async" width="640" height="480"> <img src="../../img/screens/focus-done.png" alt="Done" loading="lazy" decoding="async" width="640" height="480"></p>
+<p>A pomodoro timer. The ring empties clockwise; minute ticks around it. Ready, running, paused (digits blink) and done (the ring flashes, overtime counts up) each have their own colour. Lengths step through 5 to 90 minutes and are remembered, as are today's finished sessions (shown as pips). A tap that comes after the time ran out logs the session instead of pausing it.</p>
+<h2 id="media">Media <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#media">#</a></h2>
+<p><img src="../../img/screens/media-holo.png" alt="Holo" loading="lazy" decoding="async" width="640" height="480"> <img src="../../img/screens/media-empty.png" alt="Empty" loading="lazy" decoding="async" width="640" height="480"></p>
+<p>A slideshow of the PNG, QOI, GIF, JPEG and video files in the environment's media folder (<code>~/Pictures/Glance</code> when none is set), in natural order, rescanned every ten seconds. New pictures scan in from the top over the old one. Stills stay 15 s; animations play whole loops for at least 10 s.</p>
+<ul>
+<li><strong>Fit</strong> letterboxes inside the painted frame, <strong>fill</strong> crops to the screen.</li>
+<li><strong>Holo</strong> posterises into five theme colours cut at luminance quantiles (so dark photos still use the whole ramp), median-filtered, with a light scanline. It looks like the rest of the HUD.</li>
+<li><strong>Colour</strong> pictures are marked as photos (<code>Canvas.markPhoto</code>), so boards with firmware 0.2+ get them as JPEG (protocol.md 4.1) and sharpened to quality 90 once they hold still; the caption stays exact. A photo that costs 71 to 127 KB exactly costs 8 to 12 KB (<code>glance-sim cost media</code>, <code>media-fill</code>, <code>media-noise</code>), against 8 to 15 KB in holo. Pixel art (a picture drawn at 1.5 times its size or more) is never sent as JPEG. Older boards, or <code>&quot;link&quot;: {&quot;jpeg&quot;: false}</code> (runtime.md), get everything exactly as before.</li>
+<li><strong>JPEG</strong> files are decoded by the built-in baseline decoder (<code>JPEGDecoder</code>, the same one the virtual board uses); progressive JPEGs and other formats fall back to ffmpeg when it is installed.</li>
+<li><strong>Video</strong> (<code>mp4</code>, <code>mov</code>, <code>mkv</code>, <code>webm</code> and other formats ffmpeg reads; ffmpeg must be installed, on <code>PATH</code> or as <code>$GLANCE_FFMPEG</code>) plays without sound, scaled to fit or fill. Videos of 10 s or more play once, shorter ones loop for at least 10 s. A background thread decodes a few frames ahead; the playback clock only runs while the page is drawn, so swiping away pauses the video and coming back resumes it (ffmpeg is stopped after a while away and restarted at the same point). At 921600 baud a video gets about 10 frames/s as JPEG against 1 to 2 exactly (<code>glance-sim linkcost --video FILE</code>). To play one on demand from a script, see <code>glancectl play</code> (agent-api.md).</li>
+<li>Animated GIFs are decoded by <code>GIFDecoder</code> (pure Swift: LZW, interlacing, local tables, transparency, all disposal methods; tested frame by frame against ImageMagick's <code>-coalesce</code>). When preparing a GIF the page estimates what each frame change costs on the link (as JPEG for colour GIFs that are not pixel art) and slows playback just enough to stay under 30 KB/s; the caption says so (<code>1.9X SLOWER FOR LINK</code>).</li>
+</ul>
+<p>Sample media for the simulator is in <code>img/screens/sample-media/</code>.</p>
+<h2 id="radar-invented">Radar (invented) <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#radar-invented">#</a></h2>
+<p><img src="../../img/screens/radar.png" alt="Radar" loading="lazy" decoding="async" width="640" height="480"></p>
+<p>Every top-level agent session is a blip. Bearing is fixed per session (a hash), distance is how long ago it last did something on a log scale (rings at 1 minute, 10 minutes and an hour), colour is its state; running and waiting sessions sit in the inner zone, and waiting ones carry a blinking ring. A sweep circles every four seconds and lights blips as it passes. The side card reads out the selected contact: portrait, state, cost including subagents, title, current activity, host.</p>
+<p>Why: with a handful of agents on several machines, the question on a glance is &quot;who is busy, who is waiting, who went quiet&quot;, and a radar answers all three at once in a shape a geek wants on the desk.</p>
+<h2 id="pulse-invented">Pulse (invented) <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#pulse-invented">#</a></h2>
+<p><img src="../../img/screens/pulse.png" alt="Pulse" loading="lazy" decoding="async" width="640" height="480"></p>
+<p>A bedside patient monitor for the agents. The ECG trace is their heartbeat: with any agent running the rate starts at 48 BPM and rises with token throughput; with none it goes flat (<code>FLATLINE</code>). Below it, host CPU and download rate. Waiting agents raise a flashing alarm. Traces are written by a sweeping cursor with an erase bar ahead of it, exactly as real monitors draw, which is also why it costs only 5 KB/s at 12 fps.</p>
+<p>Why: it turns &quot;are my agents alive and working hard&quot; into something you read from across the room, and it is the animation that suits this link best.</p>
+<h2 id="plan-limits">Plan limits <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#plan-limits">#</a></h2>
+<p><img src="../../img/screens/limits.png" alt="Claude Code and Codex" loading="lazy" decoding="async" width="640" height="480"> <img src="../../img/screens/limits-hot.png" alt="Nearly used up" loading="lazy" decoding="async" width="640" height="480"></p>
+<p>How much of your Claude Code and Codex plan is used: one ring per limit window (five hours, the week), the time until it resets and the clock time of the reset. The tick across a ring is the pace: where the ring would stand if you used the window evenly. A ring past its tick runs out before the reset. A ring turns amber from 75% and red from 90%, and the panel turns red with it. Tap to switch every number between percent used and percent left; the ring then drains instead of fills.</p>
+<p><img src="../../img/screens/limits-one.png" alt="One agent" loading="lazy" decoding="async" width="640" height="480"> <img src="../../img/screens/limits-stale.png" alt="Old numbers" loading="lazy" decoding="async" width="640" height="480"></p>
+<p>With one agent reporting, its two windows take the whole page. Numbers older than ten minutes say when they are from (<code>AS OF 09:16</code>): nothing arrives while no session is open, and the page does not pretend otherwise. A window whose reset time has passed shows as <code>RESET</code> and empty, which is what the plan does at that moment.</p>
+<p>Where the numbers come from, and how to turn them on, is in <a href="../agents/#plan-limits">Agents</a>: Claude Code hands them to its status line (<code>glancectl statusline install</code>), Codex is asked through its own <code>app-server</code>. No sign-in token is read and no undocumented address is called. The page is not on a board by default: add <code>limits</code> to the board's pages.</p>
+<p><img src="../../img/screens/limits-empty.png" alt="Nothing reported yet" loading="lazy" decoding="async" width="640" height="480"></p>
+<h2 id="pet-invented">Pet (invented) <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#pet-invented">#</a></h2>
+<p><img src="../../img/screens/pet-day.gif" alt="A day with the pet" loading="lazy" decoding="async" width="640" height="528"></p>
+<p>A small armoured character that is the face of your agents. What it does is what they do:</p>
+<p><img src="../../img/screens/pet.png" alt="Idle" loading="lazy" decoding="async" width="640" height="480"> <img src="../../img/screens/pet-busy-many.png" alt="Three agents at work" loading="lazy" decoding="async" width="640" height="480"></p>
+<ul>
+<li><strong>Idle</strong>: arms crossed, a look left and right, a blink now and then.</li>
+<li><strong>Working</strong>: it taps on a tablet, faster with two agents; with three or more it works three floating panels at once.</li>
+<li><strong>Needs you</strong>: the page turns amber and it stares at you, taps its wrist and points at the line below. After thirty seconds it knocks on the glass, three times, and the panel flashes with each knock. After two minutes it waves with both arms first.</li>
+<li><strong>Done</strong>: two jumps and a salute, for eight seconds.</li>
+<li><strong>Trouble</strong>: it reels when a run fails and puts a hand to its visor; it sways for as long as a session retries.</li>
+<li><strong>Asleep</strong>: in the night hours of the configuration, after ten quiet minutes, and while there are no sessions at all. An agent that starts wakes it.</li>
+</ul>
+<p><img src="../../img/screens/pet-attention-knock.png" alt="It knocks" loading="lazy" decoding="async" width="640" height="480"> <img src="../../img/screens/pet-request.png" alt="One tap: the request" loading="lazy" decoding="async" width="640" height="480"></p>
+<p>While an agent waits, one tap anywhere on the page opens its request with Allow and Deny, on this page; the answer brings you back to the pet, which thanks you. With several waiting, the one that waits longest comes first. A request that only the agent's own terminal can answer opens the session instead.</p>
+<p>The line under the pet says in words what the agents do: <code>claude is editing Engine.swift</code>, <code>waiting on you: codex wants to run command: rm -rf build</code>, <code>codex failed: docker build exited with code 1</code>, <code>quiet since 12:25. last: Webhook retries on the job queue</code>. The three counters are how many need you, how many run, and how many runs ended well today (from midnight; subagents are not counted). A tap on the running counter opens the session that leads.</p>
+<p><img src="../../img/screens/pet-celebrate.png" alt="Done" loading="lazy" decoding="async" width="640" height="480"> <img src="../../img/screens/pet-dizzy.png" alt="A failed run" loading="lazy" decoding="async" width="640" height="480"></p>
+<p>A tap when nothing waits earns a salute and the counts in one line. Hold a finger on it for its card:</p>
+<p><img src="../../img/screens/pet-sleep.png" alt="Asleep" loading="lazy" decoding="async" width="640" height="480"> <img src="../../img/screens/pet-card.png" alt="Its card" loading="lazy" decoding="async" width="640" height="480"></p>
+<p>Its name and unit number come from a hash of the computer's name (the name itself is not shown), so your pet is the same one tomorrow and another one on another computer. It grows a level with the tokens your agents write: level 2 at 100K, 3 at 300K, 4 at 600K, each level 100K further than the one before. The bar under its boots is the way to the next level. Tokens, answered requests and today's count are remembered in the page settings (<code>pet.fed</code>, <code>pet.answered</code>, <code>pet.done</code>, <code>pet.day</code>).</p>
+<p>The page is not on a board by default: add <code>pet</code> to the board's pages. The character is painted art (<code>art/jobs/pet.prompt</code>, 24 poses), tinted by the theme like every other picture; the code only picks a pose and moves it a few pixels, at eight looks a second, and a look that changes nothing costs nothing on the link.</p>
+<p>Why: a list of sessions has to be read; a figure that stares at you and knocks on the glass does not.</p>
+<h2 id="printer">Printer <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#printer">#</a></h2>
+<p><img src="../../img/screens/printer.png" alt="Printing" loading="lazy" decoding="async" width="640" height="480"> <img src="../../img/screens/printer-failed.png" alt="Failed" loading="lazy" decoding="async" width="640" height="480"></p>
+<p>A Bambu Lab 3D printer at a glance: percent and layer on the ring, time left in large digits with the clock time it will be done, nozzle, bed and chamber temperatures with their targets, and every filament slot in its own colour with the one in use marked. A pause says why, a failure shows the part, the severity and the printer's own code, and a printer that cannot be heard says what is wrong and which command sorts it out. With several printers the one that needs you or is printing is shown and the others are chips in the header.</p>
+<p><img src="../../img/screens/printer-paused.png" alt="Paused" loading="lazy" decoding="async" width="640" height="480"> <img src="../../img/screens/printer-farm.png" alt="Two printers" loading="lazy" decoding="async" width="640" height="480"></p>
+<p>Glance connects to the printer itself over your network (MQTT over TLS, no cloud, no helper program) and only reads: it never sends a command that changes the printer. Setup is <code>glancectl printer add</code>, then <code>glancectl printer show</code>; how it works and what it trusts are in <a href="../printer/">Printer</a>. The page is not on a board by default.</p>
+<p>Why: a print takes hours and the printer is in another room; the board on your desk says when to go and get it.</p>
+<h2 id="overhead">Overhead <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#overhead">#</a></h2>
+<p><img src="../../img/screens/overhead.gif" alt="The sky over a harbour" loading="lazy" decoding="async" width="640" height="480"></p>
+<p>The aircraft in the sky around you on a scope with you in the middle, each drawn where it is and pointing where it flies. The readout is the nearest one, or the one you tap: callsign, type, where it comes from and goes to when that is known, altitude, speed, heading, distance, and where to look (<code>LOOK NE, 11° UP</code>). Hold for a range of 10, 25 or 50 nautical miles. An emergency code turns its aircraft red and is read out first; an empty sky says so and names the last aircraft seen.</p>
+<p><img src="../../img/screens/overhead-emergency.png" alt="An emergency code" loading="lazy" decoding="async" width="640" height="480"> <img src="../../img/screens/overhead-empty.png" alt="A quiet sky" loading="lazy" decoding="async" width="640" height="480"></p>
+<p>The page is off until you set a location (<code>glancectl overhead set LAT LON</code>, then <code>glancectl overhead show</code>), because the location goes to a public service: <a href="https://adsb.fi">adsb.fi</a> is asked every ten seconds while the page is on a board, with the location rounded to one decimal of a degree (a cell of about 11 by 7 km) and nothing else about you. Everything that is sent, to whom, how often, and how to turn parts of it off are in <a href="../overhead/">Overhead</a>. The page is not on a board by default.</p>
+<p><img src="../../img/screens/overhead-setup.png" alt="Before a location is set" loading="lazy" decoding="async" width="640" height="480"> <img src="../../img/screens/overhead-stale.png" alt="Old data" loading="lazy" decoding="async" width="640" height="480"></p>
+<p>Why: an aircraft passes over, you wonder what it is and where it is going, and the answer is on the desk before it is out of sight.</p>
+<h2 id="deck-and-now-playing">Deck and Now playing <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#deck-and-now-playing">#</a></h2>
+<p>Two pages that act on the computer rather than only show things. They live in <code>app/Sources/GlanceScreens/Desk/</code> and are registered in <code>DeskScreens.swift</code>; both are in the default page set, after the cockpit pages.</p>
+<p><img src="../../img/screens/desk-sheet-neon.png" alt="Deck and Now playing, Neon" loading="lazy" decoding="async" width="1312" height="744"></p>
+<details><summary>Amber and Matrix</summary>
+<p><img src="../../img/screens/desk-sheet-amber.png" alt="Amber" loading="lazy" decoding="async" width="1312" height="744">
+<img src="../../img/screens/desk-sheet-matrix.png" alt="Matrix" loading="lazy" decoding="async" width="1312" height="744"></p>
+</details>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Page</th>
+<th>id</th>
+<th>Gestures</th>
+<th>Repaint</th>
+<th>Animation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Deck</td>
+<td><code>deck</code></td>
+<td>tap a key: fire it; hold: its hold action; swipe up/down: deck pages; tap the header: the file's problems</td>
+<td>42 KB</td>
+<td>0.4 to 0.9 KB/s while keys run or show results; 0 when idle</td>
+</tr>
+<tr>
+<td>Now playing</td>
+<td><code>playing</code></td>
+<td>play/pause, previous, next, volume keys; tap the bar: seek; swipe up/down: volume; tap the header: next player; hold the art: duotone or colour</td>
+<td>40 KB (colour art 43 KB)</td>
+<td>0.5 KB/s at 1 fps while playing</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="deck">Deck <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#deck">#</a></h3>
+<p>A programmable key deck configured in <code>~/.config/glance/deck.json</code>. See <a href="../deck/">Deck</a> for the file format, every action, live state and the trust rules. A key can also be a Home Assistant entity (<code>{ &quot;entity&quot;: &quot;light.desk_lamp&quot; }</code>): it shows the entity's state and switches it, see <a href="../deck/#home-assistant">Home Assistant</a>.</p>
+<h3 id="now-playing">Now playing <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#now-playing">#</a></h3>
+<p><img src="../../img/screens/playing.png" alt="Playing, duotone" loading="lazy" decoding="async" width="640" height="480"> <img src="../../img/screens/playing-color.png" alt="Playing, colour" loading="lazy" decoding="async" width="640" height="480"> <img src="../../img/screens/playing-idle.png" alt="Nothing playing" loading="lazy" decoding="async" width="640" height="480"></p>
+<p>The track, artist and album, the artwork, elapsed and remaining time on an LCD, a seek bar, transport keys and a volume knob. The artwork is the centrepiece, in a bevelled bezel. It is shown in full colour by default (<code>playing-color</code> in the gallery): a board whose firmware decodes JPEG gets the cover as JPEG, an older one still fits it in one repaint. Long-press the art for the duotone look: five flat bands from the theme's magenta shadows to cyan highlights, cut at luminance quantiles so any cover spans the whole ramp, with a holo scanline; dimmed while paused. The choice is remembered.</p>
+<ul>
+<li><strong>Linux</strong>: any MPRIS player (Spotify, browsers, mpv with mpv-mpris, VLC, Rhythmbox) through <code>busctl --user --json=short</code>. Only names already on the bus are asked (<code>ListNames</code>, never activatable names), so polling never starts a player. Artwork from <code>file://</code>, <code>http(s)://</code> and <code>data:</code> URLs (mpv-mpris sends the embedded cover as a <code>data:</code> URL); JPEG is decoded with <code>djpeg</code>, else <code>magick</code> or <code>ffmpeg</code> when installed.</li>
+<li><strong>Cover URLs are untrusted.</strong> Any program on the session bus can call itself a player, and browsers pass on what a web page declares through the media controls, so the URL is treated as hostile: <code>http(s)</code> covers to loopback, private, link-local (cloud metadata) or <code>.local</code> addresses are refused, also after a redirect; a download stops at 8 MB or 10 seconds; <code>file://</code> covers must be regular files under 8 MB; a JPEG whose header claims more than 4096x4096 is refused before any decoder or <code>djpeg</code> sees it, and the built-in JPEG decoder refuses files over 36 megapixels. A host name that resolves to a private address is not caught (no DNS check), so a page on the web can still make Glance send a GET to a name it controls. Glance never shows what it fetched to anyone but the board.</li>
+<li><strong>macOS</strong>: Music and Spotify through <code>osascript</code>. <code>pgrep -x</code> checks which app runs first, so a script never launches one. Music's artwork is written to a temporary file from <code>raw data of artwork 1</code>; Spotify's comes from its <code>artwork url</code>.</li>
+<li>Polling runs only while the page is drawn (it stops 4 s after the page goes away): every second while playing, every 2.5 s otherwise, one <code>busctl</code> call per player plus one listing. The position moves on between polls by itself.</li>
+<li>Several players: the one playing wins, then paused ones; the header names the player (<code>SPOTIFY 1/2</code>); tap it to pick another.</li>
+<li>Controls update the page at once and are sent in the order tapped; a failure shows a banner. Seek uses <code>SetPosition</code> with the track id. Volume changes the player's own volume when it has one, else the system mixer.</li>
+<li>Idle states: <code>NO SIGNAL</code> with the clock on the LCD when nothing plays, <code>NO COVER</code> for tracks without art, <code>LIVE</code> for streams without a length.</li>
+</ul>
+<h2 id="for-the-engine">For the engine <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#for-the-engine">#</a></h2>
+<ul>
+<li><code>makePlatformSystemStats()</code> returns the vitals source for this machine: <code>MacSystemStats</code> (Mach, sysctl, IOKit power sources) on macOS, <code>LinuxSystemStats</code> (<code>/proc</code>, <code>/sys</code>) on Linux. Pass it as <code>ScreenEnvironment.system</code>.</li>
+<li><code>ExtrasServices.settings</code> (<code>PageSettings</code>) is where the clock face, timer length and count, and media look are remembered. It defaults to <code>UserDefaults</code> (<code>glance.page.*</code>); replace it before building pages to store them elsewhere.</li>
+<li><code>ExtrasServices.defaultMediaDirectory</code> is used when <code>ScreenEnvironment.mediaDirectory</code> is nil.</li>
+<li><code>extraDefaultPages</code>: clock, radar, burn, vitals, pulse.</li>
+<li><code>PetServices.night</code> is the window in which the pet sleeps, in minutes after local midnight; the engine sets it from <code>night</code> in the configuration. <code>PetServices.hostName</code> replaces the computer name its identity is derived from.</li>
+<li><code>deskDefaultPages</code>: deck, playing. Their host access goes through <code>DeskServices.shared</code> (platform, command runner, HTTP, now-playing monitor, deck file, approvals); replace it before the engine builds pages to point them elsewhere. <code>ScreenEnvironment.showPage</code> lets a page switch pages on its own or another board (set by the engine).</li>
+</ul>
+
+<nav class="prevnext" aria-label="Next and previous"><a class="card pn prev" href="../agent-api/"><span class="lbl">Previous</span><b>Agent API</b></a><a class="card pn next" href="../deck/"><span class="lbl">Next</span><b>Deck</b></a></nav>
+    </article>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="../../" style="margin-bottom:16px"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+      <p>Desk displays for your computer and your AI coding agents, on 2.4″ touch boards that cost a few euros.</p>
+      <p>This site sets no cookies and loads nothing from other sites: its fonts, scripts and 3D library are served from here.</p>
+    </div>
+    <div>
+      <span class="lbl">Project</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance">Source on GitHub</a></li>
+        <li><a href="../../guide/">Documentation</a></li>
+        <li><a href="https://github.com/unxsist/glance/releases">Changelog</a></li>
+        <li><a href="https://github.com/unxsist/glance/issues">Issues</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Get going</span>
+      <ul>
+        <li><a href="../../flash/">Flash a board</a></li>
+        <li><a href="../../#try">Try it without a board</a></li>
+        <li><a href="../../guide/mac-app/#install">Mac app</a></li>
+        <li><a href="../../cases/">Printable cases</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Licences</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance/blob/main/LICENSE">Code: MIT</a></li>
+        <li><a href="https://github.com/unxsist/glance/blob/main/hardware/LICENSE">Cases: CC BY-NC 4.0</a></li>
+        <li><a href="../../credits/">Fonts and libraries</a></li>
+      </ul>
+    </div>
+    <div class="fine">
+      <span>Backdrops and icons are painted for the project.</span>
+    </div>
+  </div>
+</footer>
+<script src="../../site/js/docs.js" defer></script>
+</body>
+</html>

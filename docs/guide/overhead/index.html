@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The overhead page · Glance</title>
+<meta name="description" content="The overhead page: Glance documentation.">
+<meta name="theme-color" content="#0a0d12">
+<link rel="icon" href="../../site/img/favicon.png">
+<link rel="apple-touch-icon" href="../../site/img/touch-icon.png">
+<link rel="preload" href="../../site/fonts/Orbitron.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../site/fonts/ChakraPetch-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../site/css/site.css">
+<link rel="stylesheet" href="../../site/css/docs.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="bg quiet" aria-hidden="true"><div class="drift"><i class="city"></i><i class="sky"></i></div><i class="grain"></i></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Glance, home"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+    <nav aria-label="Site">
+      <a href="../../">Home</a>
+      <a href="../../#cases">Live cases</a>
+      <a href="../../guide/" aria-current="true">Docs</a>
+      <a href="../../cases/">Cases</a>
+      <a href="../../flash/">Flasher</a>
+    </nav>
+    <div class="tools">
+      <a class="btn sm" href="../../flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
+      <a class="btn sm gh" href="https://github.com/unxsist/glance"><i class="ic s16 i-git"></i>GitHub</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="docs-main is-guide">
+  <div class="wrap doc-grid">
+    <aside class="doc-side">
+    <details class="side" open>
+      <summary><span class="lbl">Documents</span><span class="here">Overhead</span></summary>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="../mac-app/">The Mac app</a></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="../wireless/">Boards on Wi-Fi</a></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="../t3/">T3 Code</a></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="./" aria-current="page">Overhead</a><ol><li><a href="#what-it-shows">What it shows</a></li><li><a href="#turning-it-on">Turning it on</a></li><li><a href="#what-leaves-your-computer">What leaves your computer</a></li><li><a href="#settings">Settings</a></li><li><a href="#api">API</a></li><li><a href="#on-the-link">On the link</a></li><li><a href="#for-the-engine">For the engine</a></li><li><a href="#good-to-know">Good to know</a></li></ol></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
+    </details>
+    </aside>
+    <article class="prose">
+<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-sparkle"></i>Pages</p><h1>The overhead page</h1></header><p>The aircraft in the sky around you, on a scope with you in the middle: who it is, where it comes from and goes to, how high and how fast, and where to look. The page id is <code>overhead</code>.</p>
+<p><img src="../../img/screens/overhead.gif" alt="The sky over a harbour" loading="lazy" decoding="async" width="640" height="480"></p>
+<p><strong>The page is off until you tell it where you are.</strong> To show the sky above you it has to ask a public service what flies near a place, and that place goes to the service with every request. What is sent, to whom and how often is spelled out <a href="#what-leaves-your-computer">below</a>, and <code>glancectl overhead</code> prints the same for your own settings.</p>
+<h2 id="what-it-shows">What it shows <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#what-it-shows">#</a></h2>
+<p><img src="../../img/screens/overhead.png" alt="Nearest aircraft" loading="lazy" decoding="async" width="640" height="480"> <img src="../../img/screens/overhead-selected.png" alt="One you picked" loading="lazy" decoding="async" width="640" height="480"></p>
+<ul>
+<li><strong>The scope</strong>: north is up, you are the ring in the middle, the three circles are a third, two thirds and all of the range. Each aircraft is drawn where it is, pointing where it flies, with a short trail of where it was. Brighter is lower. Airliners, light aircraft and helicopters have their own shapes.</li>
+<li><strong>The readout</strong> is the nearest aircraft, or the one you picked (it gets brackets on the scope and a line from you to it):
+<ul>
+<li>the <strong>callsign</strong> (<code>UAL2207</code>), or the registration when it sends none;</li>
+<li>the <strong>type</strong> (<code>B38M</code>, <code>BOEING 737 MAX 8</code>);</li>
+<li>the <strong>route</strong> when it is known: <code>ORD ✈ EWR</code> with the cities under it. For an aircraft that is not on an airline flight this line is its operator, when the data has one;</li>
+<li><strong>altitude</strong> with a mark for climbing or descending, <strong>speed</strong> over the ground and <strong>heading</strong>;</li>
+<li>the <strong>distance</strong> and compass direction from you, and under it where to look: <code>LOOK NE, 11° UP</code> is north-east, eleven degrees above the horizon.</li>
+</ul>
+</li>
+<li><strong>The footer</strong> names the data service and says whether the picture is live or how old it is.</li>
+</ul>
+<p>Between two answers of the service the aircraft keep moving along their tracks, so the scope does not jump every ten seconds.</p>
+<p><img src="../../img/screens/overhead-light.png" alt="A light aircraft, in miles" loading="lazy" decoding="async" width="640" height="480"> <img src="../../img/screens/overhead-busy.png" alt="A busy sky" loading="lazy" decoding="async" width="640" height="480"></p>
+<p>An aircraft that sends an emergency code (7700 emergency, 7600 radio failure, 7500 hijack code) is read out before the nearest and drawn in red. That is what its transponder says; the page knows nothing more.</p>
+<p><img src="../../img/screens/overhead-emergency.png" alt="Emergency code" loading="lazy" decoding="async" width="640" height="480"> <img src="../../img/screens/overhead-empty.png" alt="Quiet sky" loading="lazy" decoding="async" width="640" height="480"></p>
+<p>With nothing in range the page says the sky is quiet and names the last aircraft it saw. When the service does not answer, the last picture stays and the footer counts how old it is; after two minutes without an answer the scope is cleared and the page says there is no data and why (<code>offline</code>, <code>timed out</code>, <code>asked to slow down</code>).</p>
+<p><img src="../../img/screens/overhead-stale.png" alt="Old data" loading="lazy" decoding="async" width="640" height="480"> <img src="../../img/screens/overhead-lost.png" alt="No data" loading="lazy" decoding="async" width="640" height="480"></p>
+<h3 id="gestures">Gestures <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#gestures">#</a></h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Gesture</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tap an aircraft</td>
+<td>It is read out, and stays selected while it is in range.</td>
+</tr>
+<tr>
+<td>Tap anywhere else</td>
+<td>The next aircraft outwards; after the farthest, the nearest again.</td>
+</tr>
+<tr>
+<td>Hold</td>
+<td>The range: 10, 25 or 50 nautical miles (19, 46, 93 km).</td>
+</tr>
+</tbody>
+</table></div>
+<p>A range chosen by hand holds until the page is rebuilt; the range in the settings is where it starts.</p>
+<h2 id="turning-it-on">Turning it on <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#turning-it-on">#</a></h2>
+<div class="pre"><pre><code>glancectl overhead set 40.6892 -74.0445
+glancectl overhead show
+</code></pre></div>
+<p>The two numbers are your latitude and longitude in decimal degrees, south and west negative. Any map shows them: right-click a place in most map applications. The street is not needed; the nearest town centre does as well, and the page is then right to within the distance between you and that centre.</p>
+<p><code>set</code> answers with exactly what will be sent:</p>
+<div class="pre"><pre><code>Location   40.6892, -74.0445  (kept in the configuration on this computer)
+Range      25 NM (46 KM)   units metric   aircraft on the ground hidden
+
+While a board shows the page, Glance asks adsb.fi every 10 seconds:
+  https://opendata.adsb.fi/api/v3/lat/40.7/lon/-74.0/dist/30
+  That carries 40.7, -74.0: your location rounded to one decimal of a degree, a cell about
+  11 km tall, and 5 NM more than the range so nothing in range is missed. Distances are worked out here.
+For the airline flight being read out it asks adsbdb.com for the route, at most once a day per flight:
+  https://api.adsbdb.com/v0/callsign/&lt;callsign&gt;   (the callsign, nothing about you)
+Each request names itself &quot;glance (+https://github.com/unxsist/glance)&quot; and sends no cookie, account or key.
+Like every request, it comes from your internet address. Data: https://adsb.fi, for personal, non-commercial use.
+</code></pre></div>
+<p><code>show</code> adds the page to a board (<code>--board NAME</code> for another than the first) and switches to it. The page is not among the pages a new board gets.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>glancectl overhead</code></td>
+<td>What is set, and what is sent to which service.</td>
+</tr>
+<tr>
+<td><code>glancectl overhead set LAT LON</code></td>
+<td>Turn the page on for this place.</td>
+</tr>
+<tr>
+<td><code>glancectl overhead set --range 10|25|50</code></td>
+<td>The range the page starts with, in nautical miles.</td>
+</tr>
+<tr>
+<td><code>glancectl overhead set --units metric|imperial|aviation</code></td>
+<td>km, m and km/h; miles, feet and mph; or nautical miles, feet (flight levels above 18,000 ft) and knots.</td>
+</tr>
+<tr>
+<td><code>glancectl overhead set --ground on|off</code></td>
+<td>Show aircraft on the ground too. Off by default.</td>
+</tr>
+<tr>
+<td><code>glancectl overhead set --routes on|off</code></td>
+<td>Look up routes at adsbdb.com. On by default.</td>
+</tr>
+<tr>
+<td><code>glancectl overhead set --source adsb.fi|adsb.lol</code></td>
+<td>Which service is asked.</td>
+</tr>
+<tr>
+<td><code>glancectl overhead show</code></td>
+<td>Put the page on a board and switch to it.</td>
+</tr>
+<tr>
+<td><code>glancectl overhead off</code></td>
+<td>Forget the location. The page asks nobody anything until you set one again.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The commands talk to the running engine; when none runs they change the configuration file and the engine reads it at its next start.</p>
+<h2 id="what-leaves-your-computer">What leaves your computer <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#what-leaves-your-computer">#</a></h2>
+<p>Nothing, until you set a location. After that, only while a board is showing the page:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>To</th>
+<th>What</th>
+<th>How often</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://adsb.fi">adsb.fi</a> (<code>opendata.adsb.fi</code>)</td>
+<td>Your location <strong>rounded to one decimal of a degree</strong>, and a radius: the range plus 5 nautical miles.</td>
+<td>Every 10 seconds while the page is on a board. Never while it is not.</td>
+</tr>
+<tr>
+<td><a href="https://www.adsbdb.com">adsbdb.com</a> (<code>api.adsbdb.com</code>)</td>
+<td>The callsign of the airline flight being read out. Nothing about you.</td>
+<td>Once per flight, at most once a day, and only for a flight that stayed selected for a second and a half.</td>
+</tr>
+</tbody>
+</table></div>
+<p>With <code>--source adsb.lol</code> the first row goes to <a href="https://adsb.lol">adsb.lol</a> (<code>api.adsb.lol</code>) instead, every 3 minutes. With <code>--routes off</code> the second row does not happen.</p>
+<p>Every request also carries what any request on the internet carries: your internet address. The services see that whatever Glance does. Glance adds a <code>User-Agent</code> of <code>glance (+https://github.com/unxsist/glance)</code> so the service can tell what is asking, <code>Accept-Language: en</code>, and nothing else: no account, no key, no cookie (cookies a service sets are not kept), no name of you or your computer.</p>
+<h3 id="how-precise-the-location-is-and-why-that-is-enough">How precise the location is, and why that is enough <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#how-precise-the-location-is-and-why-that-is-enough">#</a></h3>
+<p>The request has one decimal: <code>40.7, -74.0</code> for the statue at <code>40.6892, -74.0445</code>. One decimal of a degree names a cell 11 km from north to south and, from west to east, 8.5 km at 40 degrees north, 7 km at 50 and 5.5 km at 60. That is a town or a city district. It does not name a street or a house, and it is about what your internet address already tells the service.</p>
+<p>The cell does not change from one request to the next, so a thousand requests tell the service nothing more than the first.</p>
+<p>The page loses nothing by it. The rounded point is at most 4.3 nautical miles (8 km) from where you really are, so the request asks for 5 more than the range and nothing in range is missed. Distances, directions and &quot;where to look&quot; are then worked out on your computer from the location you typed, which stays in the configuration file. The service's own distance and bearing, which are measured from the rounded point, are not used.</p>
+<p>Two more decimals would add nothing to the page, so they are not sent.</p>
+<p>Two things rounding does not hide, said plainly:</p>
+<ul>
+<li><strong>When you look.</strong> Requests are made only while the page is on a board, so the service can see at which hours that is.</li>
+<li><strong>Routes.</strong> The callsigns asked of adsbdb.com are those of flights near you. Someone holding a long list of them, and the flights' tracks, could work out roughly what region they were asked from. <code>glancectl overhead set --routes off</code> asks nothing of adsbdb.com; the page then shows the operator's name where it would show the route.</li>
+</ul>
+<p>In sparsely populated country a cell of 11 by 7 km can hold few houses. If that is where you live and it matters to you, give <code>set</code> the coordinates of the nearest town instead of your own.</p>
+<h3 id="the-services-limits-and-terms">The services' limits and terms <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#the-services-limits-and-terms">#</a></h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Published limit</th>
+<th>What Glance does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>adsb.fi open data</td>
+<td>1 request a second on the public endpoints. Requests that fail with 400, 401, 403, 404 or 429 count against you. Personal, non-commercial use; cite adsb.fi with a link to its home page.</td>
+<td>One request every 10 seconds, never two within 2 seconds, one board or five. The page footer names <code>ADSB.FI</code>; this page and the README link to it.</td>
+</tr>
+<tr>
+<td>adsb.lol</td>
+<td>500 requests a day (the <code>x-ratelimit-limit</code> header of its answers on 2026-12-08).</td>
+<td>One request every 3 minutes: 480 a day if the page never leaves the board.</td>
+</tr>
+<tr>
+<td>adsbdb.com</td>
+<td>No number is published. Route data may not be copied into another database.</td>
+<td>One request per flight you look at, never two within 2 seconds, answers kept in memory for a day and never written to disk.</td>
+</tr>
+</tbody>
+</table></div>
+<p>When a request fails, the wait before the next one doubles each time (20, 40, 80, 160 seconds) up to 5 minutes. A <code>429 Too Many Requests</code> waits at least a minute, and as long as the service's <code>Retry-After</code> says when it sends one. There is no automatic switch from one service to the other: your location goes to the service you chose and to no other.</p>
+<p>The terms above are the services' own and can change; the commercial-use restriction is theirs, not Glance's. Read <a href="https://github.com/adsbfi/opendata">adsb.fi's</a> before using the page for anything other than your own desk.</p>
+<h3 id="is-the-route-right">Is the route right? <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#is-the-route-right">#</a></h3>
+<p>Not always. A callsign says which flight number an aircraft flies under, and the route database says which airports that number usually connects. Airlines reuse numbers and fly them the other way round. Glance checks one thing: a route that would take the aircraft far out of its way to be where it is now (London to Paris, seen over New York) is not shown. A wrong route that passes the check is shown as it came.</p>
+<h2 id="settings">Settings <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#settings">#</a></h2>
+<p>In <code>config.json</code> (see <a href="../runtime/#configuration">Runtime</a>), written by <code>glancectl overhead</code>:</p>
+<div class="pre"><span class="lang">json</span><pre><code>&quot;overhead&quot;: {
+  &quot;latitude&quot;: 40.6892,
+  &quot;longitude&quot;: -74.0445,
+  &quot;rangeNm&quot;: 25,
+  &quot;units&quot;: &quot;metric&quot;,
+  &quot;ground&quot;: false,
+  &quot;source&quot;: &quot;adsb.fi&quot;,
+  &quot;routes&quot;: true
+}
+</code></pre></div>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>latitude</code>, <code>longitude</code></td>
+<td>Where you are, in decimal degrees. Kept here in full; requests carry it rounded. Without both, the page is off.</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>rangeNm</code></td>
+<td>The range the page starts with: 10, 25 or 50 nautical miles.</td>
+<td>25</td>
+</tr>
+<tr>
+<td><code>units</code></td>
+<td><code>metric</code>, <code>imperial</code> or <code>aviation</code>.</td>
+<td><code>metric</code></td>
+</tr>
+<tr>
+<td><code>ground</code></td>
+<td>Show aircraft on the ground.</td>
+<td><code>false</code></td>
+</tr>
+<tr>
+<td><code>source</code></td>
+<td><code>adsb.fi</code> or <code>adsb.lol</code>. Any other value means <code>adsb.fi</code>: there is no setting for an address of your own.</td>
+<td><code>adsb.fi</code></td>
+</tr>
+<tr>
+<td><code>routes</code></td>
+<td>Look up routes at adsbdb.com.</td>
+<td><code>true</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Removing the section, or <code>glancectl overhead off</code>, turns the page off again; it then shows how to turn it on.</p>
+<p><img src="../../img/screens/overhead-setup.png" alt="Before a location is set" loading="lazy" decoding="async" width="640" height="480"></p>
+<h2 id="api">API <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#api">#</a></h2>
+<p>On the control API (<a href="../agent-api/">Agent API</a> describes the token and the port), all with the bearer token:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Request</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /v1/overhead</code></td>
+<td>The settings, <code>configured</code>, and under <code>sends</code> what they make Glance send: <code>service</code>, <code>site</code>, <code>url</code>, the rounded <code>latitude</code> and <code>longitude</code> as text, <code>radiusNm</code>, <code>everySeconds</code>, <code>userAgent</code>, and <code>routes</code> when route lookups are on. <code>requests</code> counts the requests since the engine started.</td>
+</tr>
+<tr>
+<td><code>POST /v1/overhead</code></td>
+<td>Set or change: <code>{&quot;latitude&quot;, &quot;longitude&quot;, &quot;rangeNm&quot;, &quot;units&quot;, &quot;ground&quot;, &quot;source&quot;, &quot;routes&quot;}</code>, any of them; the first time the location is required. 400 for a value that is not allowed.</td>
+</tr>
+<tr>
+<td><code>DELETE /v1/overhead</code></td>
+<td>Forget the location.</td>
+</tr>
+<tr>
+<td><code>POST /v1/overhead/show</code></td>
+<td><code>{&quot;board&quot;: &quot;name or id&quot;}</code>, or no body for the first board: add the page to it and switch to it.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="on-the-link">On the link <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#on-the-link">#</a></h2>
+<p>A full repaint is 36 KB (42 KB with forty aircraft on the scope), 13 to 19 KB on boards that take DEFLATE. The sweep and the moving aircraft run at four frames a second and cost 6 KB/s with seven aircraft, 11 KB/s with forty and 4 KB/s with an empty sky, of the 30 KB/s a page may use (<code>glance-sim linkcost overhead --fps 4 --seconds 20</code>). At most forty aircraft are drawn, nearest first; the header counts all of them.</p>
+<h2 id="for-the-engine">For the engine <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#for-the-engine">#</a></h2>
+<ul>
+<li><code>OverheadScreen(source:)</code> draws from an <code>OverheadSource</code>; the engine sets <code>ExtrasServices.overhead</code> to its <code>OverheadFeed</code>, and until then it is <code>NoOverhead</code>, the setup state.</li>
+<li><code>OverheadFeed</code> asks only from <code>snapshot(at:rangeNm:)</code>, which a page calls when it draws: a page nobody shows asks nothing, and there is no timer. Its requests go through an <code>OverheadTransport</code>; <code>GlanceEngine.Options.overheadTransport</code> replaces the network in tests.</li>
+<li>The aircraft art is <code>icon-plane</code>, <code>icon-plane-light</code> and <code>icon-helicopter</code> at 48 px (<code>art/jobs/icons_h.prompt</code>), turned to the heading in steps of ten degrees and tinted by the theme.</li>
+</ul>
+<h2 id="good-to-know">Good to know <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#good-to-know">#</a></h2>
+<ul>
+<li><strong>The services.</strong> They are run by volunteers, need no key today, and can change their limits, their terms or their addresses. If adsb.fi starts refusing requests the page says <code>NO DATA</code> and why; it does not find another service by itself.</li>
+</ul>
+
+<nav class="prevnext" aria-label="Next and previous"><a class="card pn prev" href="../printer/"><span class="lbl">Previous</span><b>Printer</b></a><a class="card pn next" href="../widgets/"><span class="lbl">Next</span><b>Widgets</b></a></nav>
+    </article>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="../../" style="margin-bottom:16px"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+      <p>Desk displays for your computer and your AI coding agents, on 2.4″ touch boards that cost a few euros.</p>
+      <p>This site sets no cookies and loads nothing from other sites: its fonts, scripts and 3D library are served from here.</p>
+    </div>
+    <div>
+      <span class="lbl">Project</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance">Source on GitHub</a></li>
+        <li><a href="../../guide/">Documentation</a></li>
+        <li><a href="https://github.com/unxsist/glance/releases">Changelog</a></li>
+        <li><a href="https://github.com/unxsist/glance/issues">Issues</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Get going</span>
+      <ul>
+        <li><a href="../../flash/">Flash a board</a></li>
+        <li><a href="../../#try">Try it without a board</a></li>
+        <li><a href="../../guide/mac-app/#install">Mac app</a></li>
+        <li><a href="../../cases/">Printable cases</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Licences</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance/blob/main/LICENSE">Code: MIT</a></li>
+        <li><a href="https://github.com/unxsist/glance/blob/main/hardware/LICENSE">Cases: CC BY-NC 4.0</a></li>
+        <li><a href="../../credits/">Fonts and libraries</a></li>
+      </ul>
+    </div>
+    <div class="fine">
+      <span>Backdrops and icons are painted for the project.</span>
+    </div>
+  </div>
+</footer>
+<script src="../../site/js/docs.js" defer></script>
+</body>
+</html>

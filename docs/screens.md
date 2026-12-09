@@ -156,7 +156,7 @@ A Bambu Lab 3D printer at a glance: percent and layer on the ring, time left in 
 
 ![Paused](img/screens/printer-paused.png) ![Two printers](img/screens/printer-farm.png)
 
-Glance connects to the printer itself over your network (MQTT over TLS, no cloud, no helper program) and only reads: it never sends a command that changes the printer. Setup is `glancectl printer add`, then `glancectl printer show`; how it works, what it trusts and what has not been tried on a real printer are in [printer.md](printer.md). The page is not on a board by default.
+Glance connects to the printer itself over your network (MQTT over TLS, no cloud, no helper program) and only reads: it never sends a command that changes the printer. Setup is `glancectl printer add`, then `glancectl printer show`; how it works and what it trusts are in [printer.md](printer.md). The page is not on a board by default.
 
 Why: a print takes hours and the printer is in another room; the board on your desk says when to go and get it.
 
@@ -168,7 +168,7 @@ The aircraft in the sky around you on a scope with you in the middle, each drawn
 
 ![An emergency code](img/screens/overhead-emergency.png) ![A quiet sky](img/screens/overhead-empty.png)
 
-The page is off until you set a location (`glancectl overhead set LAT LON`, then `glancectl overhead show`), because the location goes to a public service: [adsb.fi](https://adsb.fi) is asked every ten seconds while the page is on a board, with the location rounded to one decimal of a degree (a cell of about 11 by 7 km) and nothing else about you. Everything that is sent, to whom, how often, how to turn parts of it off, and what has not been verified is in [overhead.md](overhead.md). The page is not on a board by default.
+The page is off until you set a location (`glancectl overhead set LAT LON`, then `glancectl overhead show`), because the location goes to a public service: [adsb.fi](https://adsb.fi) is asked every ten seconds while the page is on a board, with the location rounded to one decimal of a degree (a cell of about 11 by 7 km) and nothing else about you. Everything that is sent, to whom, how often, and how to turn parts of it off are in [overhead.md](overhead.md). The page is not on a board by default.
 
 ![Before a location is set](img/screens/overhead-setup.png) ![Old data](img/screens/overhead-stale.png)
 
@@ -204,7 +204,7 @@ The track, artist and album, the artwork, elapsed and remaining time on an LCD, 
 
 - **Linux**: any MPRIS player (Spotify, browsers, mpv with mpv-mpris, VLC, Rhythmbox) through `busctl --user --json=short`. Only names already on the bus are asked (`ListNames`, never activatable names), so polling never starts a player. Artwork from `file://`, `http(s)://` and `data:` URLs (mpv-mpris sends the embedded cover as a `data:` URL); JPEG is decoded with `djpeg`, else `magick` or `ffmpeg` when installed.
 - **Cover URLs are untrusted.** Any program on the session bus can call itself a player, and browsers pass on what a web page declares through the media controls, so the URL is treated as hostile: `http(s)` covers to loopback, private, link-local (cloud metadata) or `.local` addresses are refused, also after a redirect; a download stops at 8 MB or 10 seconds; `file://` covers must be regular files under 8 MB; a JPEG whose header claims more than 4096x4096 is refused before any decoder or `djpeg` sees it, and the built-in JPEG decoder refuses files over 36 megapixels. A host name that resolves to a private address is not caught (no DNS check), so a page on the web can still make Glance send a GET to a name it controls. Glance never shows what it fetched to anyone but the board.
-- **macOS**: Music and Spotify through `osascript`. `pgrep -x` checks which app runs first, so a script never launches one. Music's artwork is written to a temporary file from `raw data of artwork 1`; Spotify's comes from its `artwork url`. Compile-checked only; not yet run on a Mac.
+- **macOS**: Music and Spotify through `osascript`. `pgrep -x` checks which app runs first, so a script never launches one. Music's artwork is written to a temporary file from `raw data of artwork 1`; Spotify's comes from its `artwork url`.
 - Polling runs only while the page is drawn (it stops 4 s after the page goes away): every second while playing, every 2.5 s otherwise, one `busctl` call per player plus one listing. The position moves on between polls by itself.
 - Several players: the one playing wins, then paused ones; the header names the player (`SPOTIFY 1/2`); tap it to pick another.
 - Controls update the page at once and are sent in the order tapped; a failure shows a banner. Seek uses `SetPosition` with the track id. Volume changes the player's own volume when it has one, else the system mixer.

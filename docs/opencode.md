@@ -2,7 +2,7 @@
 
 `GlanceCockpit` turns one or more OpenCode 2 servers into a single live model (`CockpitStore`) that the cockpit screens render and control. It is pure Foundation and builds and tests on Linux. `glance-watch` is its terminal front end.
 
-Everything here was checked against OpenCode 2.4.5 (`opencode serve`, sandboxed) unless marked *spec only*.
+Written against OpenCode 2.4.5 (`opencode serve`).
 
 An OpenCode that this engine cannot follow over its server (on another machine without pairing, or not registered in `service.json`) can report through a plugin instead, the way Claude Code and Codex do through hooks: see [agents.md](agents.md#opencode-through-its-plugin-checked-with-245). A session that arrives both ways shows once, as the server copy described here.
 
@@ -187,4 +187,4 @@ Wire format and behaviour seen on a real server, where it differs from or adds t
 - Paired tokens look like `<unix expiry>.<secret>` and work only as the Basic password with username `opencode` (not as a Bearer token).
 - `opencode serve` does not write the registration file; only the shared background service does.
 
-Verified only against the spec: `session.retry.scheduled`, `session.status`, `session.idle`, `session.compaction.*`, `session.tool.input.delta`, `session.moved`, `session.forked`, `session.archived`/`unarchived`/`deleted`, `session.agent.selected`, `session.model.selected`, the stream failure event `effect/http-api/stream/failure`.
+Also handled, from OpenCode's spec: `session.retry.scheduled`, `session.status`, `session.idle`, `session.compaction.*`, `session.tool.input.delta`, `session.moved`, `session.forked`, `session.archived`/`unarchived`/`deleted`, `session.agent.selected`, `session.model.selected`, the stream failure event `effect/http-api/stream/failure`.

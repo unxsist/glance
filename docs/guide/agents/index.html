@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Code, Codex, OpenCode and other agents in the cockpit · Glance</title>
+<meta name="description" content="Claude Code, Codex, OpenCode and other agents in the cockpit: Glance documentation.">
+<meta name="theme-color" content="#0a0d12">
+<link rel="icon" href="../../site/img/favicon.png">
+<link rel="apple-touch-icon" href="../../site/img/touch-icon.png">
+<link rel="preload" href="../../site/fonts/Orbitron.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../site/fonts/ChakraPetch-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../site/css/site.css">
+<link rel="stylesheet" href="../../site/css/docs.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="bg quiet" aria-hidden="true"><div class="drift"><i class="city"></i><i class="sky"></i></div><i class="grain"></i></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Glance, home"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+    <nav aria-label="Site">
+      <a href="../../">Home</a>
+      <a href="../../#cases">Live cases</a>
+      <a href="../../guide/" aria-current="true">Docs</a>
+      <a href="../../cases/">Cases</a>
+      <a href="../../flash/">Flasher</a>
+    </nav>
+    <div class="tools">
+      <a class="btn sm" href="../../flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
+      <a class="btn sm gh" href="https://github.com/unxsist/glance"><i class="ic s16 i-git"></i>GitHub</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="docs-main is-guide">
+  <div class="wrap doc-grid">
+    <aside class="doc-side">
+    <details class="side" open>
+      <summary><span class="lbl">Documents</span><span class="here">Agents</span></summary>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="../mac-app/">The Mac app</a></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="../wireless/">Boards on Wi-Fi</a></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="./" aria-current="page">Agents</a><ol><li><a href="#what-each-agent-can-do-from-the-board">What each agent can do from the board</a></li><li><a href="#install-and-remove">Install and remove</a></li><li><a href="#safety-model">Safety model</a></li><li><a href="#sessions-ageing-out">Sessions ageing out</a></li><li><a href="#plan-limits">Plan limits</a></li><li><a href="#the-generic-interface">The generic interface</a></li><li><a href="#overhead">Overhead</a></li><li><a href="#troubleshooting">Troubleshooting</a></li><li><a href="#code">Code</a></li></ol></li><li><a href="../opencode/">OpenCode</a></li><li><a href="../t3/">T3 Code</a></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
+    </details>
+    </aside>
+    <article class="prose">
+<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-agent"></i>Agents</p><h1>Claude Code, Codex, OpenCode and other agents in the cockpit</h1></header><p>The cockpit follows OpenCode through its server (see <a href="../opencode/">OpenCode</a>). It reads T3 Code's threads from T3 itself, with nothing to install (see <a href="../t3/">T3 Code</a>). Claude Code and Codex have no such server. Instead they run <strong>hooks</strong>: small commands they start at each step of their work. <code>glancectl hook claude|codex</code> is that command. It reports each step to the running engine, and for permission requests it can wait for a tap on the board. Any other agent or script can do the same through <code>glancectl agent</code> or the HTTP API.</p>
+<p>OpenCode can report this way too, through a small <strong>plugin</strong> that runs <code>glancectl hook opencode</code>. That covers a plain <code>opencode</code> in a terminal wherever it runs, also where the cockpit has no way to its server (see <a href="#opencode-through-its-plugin-checked-with-245">OpenCode</a>).</p>
+<p>Hook sessions share the store with OpenCode sessions, so they show up on every page that reads the cockpit: overview, detail, radar, burn, pulse, clock and the attention marker. When agents are mixed, a small plate under each portrait names the agent (<code>CLAUDE</code>, <code>CODEX</code>, <code>OPENCODE</code>). With only OpenCode sessions the plate is hidden and the pages look as before.</p>
+<div class="gallery" style="--n:2"><figure><img src="../../img/agents/cockpit-agents.png" alt="Mixed agents" loading="lazy" decoding="async" width="640" height="480"></figure><figure><img src="../../img/agents/cockpit-agents-permission-codex.png" alt="Codex permission" loading="lazy" decoding="async" width="640" height="480"></figure><figure><img src="../../img/agents/cockpit-agents-claude.png" alt="Claude Code session" loading="lazy" decoding="async" width="640" height="480"></figure><figure><img src="../../img/agents/cockpit-agents-terminal.png" alt="Waiting in the terminal" loading="lazy" decoding="async" width="640" height="480"></figure><figure><img src="../../img/agents/cockpit-agents-opencode.png" alt="OpenCode session from its plugin" loading="lazy" decoding="async" width="640" height="480"></figure><figure><img src="../../img/agents/cockpit-agents-permission-opencode.png" alt="OpenCode permission" loading="lazy" decoding="async" width="640" height="480"></figure></div>
+<h2 id="what-each-agent-can-do-from-the-board">What each agent can do from the board <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#what-each-agent-can-do-from-the-board">#</a></h2>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th></th>
+<th>OpenCode (server)</th>
+<th>OpenCode (plugin)</th>
+<th>Claude Code</th>
+<th>Codex</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sessions, status, current tool, project, model</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Title</td>
+<td>yes</td>
+<td>yes (OpenCode's own title)</td>
+<td>yes (its own AI title, else the first prompt)</td>
+<td>first prompt</td>
+</tr>
+<tr>
+<td>Spend</td>
+<td>dollars and tokens</td>
+<td>dollars and tokens (OpenCode's own running totals)</td>
+<td>tokens while it runs, dollars once it ends (Claude Code writes its total to the transcript only at the end)</td>
+<td>tokens only (Codex reports no price)</td>
+</tr>
+<tr>
+<td>Allow / deny a permission</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes, within 20 s</td>
+</tr>
+<tr>
+<td>&quot;Always&quot;</td>
+<td>yes</td>
+<td>when OpenCode offers a pattern to remember</td>
+<td>when Claude Code itself offers an allow rule</td>
+<td>no</td>
+</tr>
+<tr>
+<td>Answer a question</td>
+<td>yes</td>
+<td>yes, when every question has choices</td>
+<td>yes (<code>AskUserQuestion</code>)</td>
+<td>no (hooks cannot answer)</td>
+</tr>
+<tr>
+<td>Reply, quick replies, stop, launch</td>
+<td>yes</td>
+<td>no</td>
+<td>no</td>
+<td>no</td>
+</tr>
+<tr>
+<td>Open on the Mac</td>
+<td>yes</td>
+<td>no</td>
+<td>no</td>
+<td>no</td>
+</tr>
+</tbody>
+</table></div>
+<p>For Claude Code and Codex the rows with &quot;no&quot; are protocol limits, not missing work. A hook can report and can answer a permission request while it runs. It cannot type into the agent, interrupt it, start a session or bring its terminal forward. For the OpenCode plugin they are a choice: OpenCode's plugin interface could send a prompt or stop a run, but a report only travels from the agent to Glance, and Glance has no way to send a command back to a reporter. Sessions the cockpit follows over OpenCode's server have all of it. The board therefore shows only what a session supports. For a hook session the detail page has <strong>Back</strong> and, when something waits, <strong>Answer</strong>. When nothing can be done from the board, the bar says <strong>Watch only</strong>. When the agent waits for an answer that the board cannot give, the bar says <strong>In terminal</strong>, and the row says <code>waiting: approve in terminal</code>.</p>
+<h3 id="claude-code-checked-with-21337">Claude Code (checked with 2.1.337) <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#claude-code-checked-with-21337">#</a></h3>
+<p>Claude Code shows its permission dialog in the terminal and runs the <code>PermissionRequest</code> hook at the same time. Whichever answers first wins:</p>
+<ul>
+<li><strong>Tap on the board.</strong> The dialog closes and the tool runs, or is refused with &quot;The user denied this on Glance.&quot;</li>
+<li><strong>Answer in the terminal.</strong> The tool's next hook takes the request off the board.</li>
+<li><strong>Press Esc.</strong> Claude Code kills the hook. The request goes away and the run shows as interrupted.</li>
+</ul>
+<p>The board offers the request for up to 10 minutes, as long as the dialog is likely to be up. For <code>AskUserQuestion</code>, the question appears on the board as a question, and the options you tap become Claude Code's answers.</p>
+<p><strong>Always</strong> appears only when Claude Code suggests an allow rule, such as <code>Bash(npm test:*)</code>. The prompt shows that rule, and tapping <strong>Always</strong> adds that rule and nothing else. Claude Code's other suggestions, such as adding a directory or switching mode, are never applied from the board.</p>
+<p><code>claude -p</code> and other headless runs that nobody watches are left alone. Claude Code settles their permissions itself.</p>
+<h3 id="codex-checked-with-01740">Codex (checked with 0.174.0) <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#codex-checked-with-01740">#</a></h3>
+<p>Codex runs the <code>PermissionRequest</code> hook <strong>before</strong> it shows its own approval prompt. The prompt appears only if the hook makes no decision. So the board gets a short window: 20 seconds, with a countdown on the prompt. While the window is open, Codex shows <em>Waiting for Glance: tap the board, or answer here in 20 s</em>. If nobody taps in time, the hook steps aside and Codex asks in the terminal as usual. The row then says <code>waiting: approve in terminal</code>.</p>
+<p>Codex hooks can only allow or deny. There is no &quot;always&quot;, and questions cannot be answered from a hook. A hook allow also works in <code>codex exec</code>, which otherwise rejects every approval.</p>
+<h3 id="opencode-through-its-plugin-checked-with-245">OpenCode through its plugin (checked with 2.4.5) <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#opencode-through-its-plugin-checked-with-245">#</a></h3>
+<p><strong>You normally do not need this.</strong> Glance finds OpenCode 2 by itself through its background service (<a href="../opencode/">OpenCode</a>), and that path does everything below and more (reply, stop, launch). The plugin is a fallback for a server Glance cannot reach, it has no row in the Mac app's Agent hooks panel, and it is installed from the command line only: <code>glancectl hooks install opencode</code>. When both see a session, the server's copy is shown.</p>
+<p>OpenCode has no command hooks. It loads every <code>.js</code> file in the <code>plugins</code> folder of its configuration, and a plugin there can listen to everything the server does. Glance's plugin is one such file, <code>glance.js</code>. It runs inside the OpenCode server: the background service that a plain <code>opencode</code> uses, a <code>--standalone</code> one, or <code>opencode serve</code>. For each event worth showing it starts <code>glancectl hook opencode</code> with the event on stdin. All decisions about what to show are in glancectl; the plugin only passes events on.</p>
+<p>For a permission request or a question, OpenCode shows its own dialog in the terminal and the plugin keeps one <code>glancectl</code> waiting for the board. Whichever answers first wins:</p>
+<ul>
+<li><strong>Tap on the board.</strong> The plugin gives the answer to OpenCode (<code>once</code>, <code>always</code> or <code>reject</code>), the dialog closes and the run goes on.</li>
+<li><strong>Answer in the terminal.</strong> OpenCode says so, and the plugin stops the waiting glancectl, which takes the request off the board.</li>
+</ul>
+<p>The board offers a request for up to 10 minutes. <strong>Always</strong> appears when OpenCode offers a pattern to remember, such as <code>npm run *</code>. The prompt shows the pattern, and OpenCode saves exactly that. A question from the question tool appears on the board as a question, and the options you tap go back as its answers. SKIP on the board cancels the question in OpenCode. A question with a field to type into shows as <code>waiting</code>, to be answered in the terminal.</p>
+<p>Spend comes from OpenCode's own count: dollars and tokens, as running totals for the session. The title is the one OpenCode gives the session.</p>
+<p><strong>With the server path at the same time.</strong> On the Mac, the cockpit usually follows the local OpenCode server already (see <a href="../opencode/">OpenCode</a>), and then the same session would arrive twice. The server copy can do more (reply, stop, open), so it wins: when a report comes in for a session that a connected OpenCode server already shows, the engine answers <code>elsewhere</code> and drops its own copy. Every session shows once. The plugin is what makes sessions appear that the server path does not reach: OpenCode on another machine reporting to this engine (<code>GLANCE_HOST</code>, <code>GLANCE_TOKEN</code>), a server that is not registered in <code>service.json</code>, or an engine that runs with <code>--cockpit none</code>.</p>
+<p>Limits:</p>
+<ul>
+<li>No reply, quick replies, stop, launch or open on the Mac for a session that only the plugin reports (see the table above).</li>
+<li>The plugin starts one <code>glancectl</code> per event it passes on (about 6 ms each, one at a time, and OpenCode does not wait for them). A run with one tool call is about ten events. Text is passed on once per finished block, not while it streams.</li>
+<li>A newer OpenCode that renames events shows less, or nothing, until the plugin follows; it does not get in OpenCode's way.</li>
+</ul>
+<h2 id="install-and-remove">Install and remove <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#install-and-remove">#</a></h2>
+<div class="pre"><span class="lang">sh</span><pre><code>glancectl hooks install claude<span class="c">      # shows the exact change, then asks</span>
+glancectl hooks install codex
+glancectl hooks install opencode
+glancectl hooks status
+glancectl hooks uninstall claude
+glancectl hooks uninstall codex
+glancectl hooks uninstall opencode
+</code></pre></div>
+<p>Every command prints a diff of each file it would change and asks before writing. <code>--dry-run</code> only shows the diff. <code>--yes</code> applies it without asking (and is required when there is no terminal). Running a command again changes nothing. Each file that is changed keeps its permissions and gets a copy of the previous version next to it, named <code>&lt;file&gt;.glance-backup</code> (not for OpenCode's plugin file, which is wholly Glance's). Writes are atomic.</p>
+<p>Options:</p>
+<ul>
+<li><code>--settings FILE</code> installs into another Claude Code settings file (default <code>$CLAUDE_CONFIG_DIR/settings.json</code>, else <code>~/.claude/settings.json</code>). For a project, use <code>.claude/settings.local.json</code>.</li>
+<li><code>--codex-home DIR</code> uses another Codex home (default <code>$CODEX_HOME</code>, else <code>~/.codex</code>).</li>
+<li><code>--opencode-config DIR</code> uses another OpenCode configuration folder (default <code>$OPENCODE_CONFIG_DIR</code>, else <code>$XDG_CONFIG_HOME/opencode</code>, else <code>~/.config/opencode</code>). For a project, use its <code>.opencode</code> folder.</li>
+<li><code>--command PATH</code> sets the glancectl to call. The default is the glancectl you ran.</li>
+<li><code>--no-trust</code> (Codex) skips the trust entries, so Codex asks you to review the hooks under <code>/hooks</code>.</li>
+</ul>
+<p><strong>Claude Code: what changes.</strong> In <code>settings.json</code>, every event below gets one more entry under <code>hooks</code>. Each entry is its own group with no matcher, and runs <code>&lt;glancectl&gt; hook claude</code>. Existing hooks and other keys stay as they were. The file is rewritten in Claude Code's own two-space format.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Event</th>
+<th>Runs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, PostToolUseFailure, Notification, Stop, StopFailure, PreCompact</td>
+<td><code>async: true</code>, in the background, never delays the agent</td>
+</tr>
+<tr>
+<td>PermissionRequest</td>
+<td>waits, <code>timeout: 660</code></td>
+</tr>
+<tr>
+<td>SessionEnd</td>
+<td>waits, <code>timeout: 2</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Codex: what changes.</strong> In <code>hooks.json</code> (created if missing), each of these events gets one more group running <code>&lt;glancectl&gt; hook codex</code>:</p>
+<ul>
+<li>in the background: SessionStart, UserPromptSubmit, PreToolUse, PostToolUse, Stop, Interrupt, PreCompact, PostModelRequest</li>
+<li>waiting:
+<ul>
+<li>PermissionRequest, with <code>timeout: 30</code> and the status message</li>
+<li>SessionEnd, with <code>timeout: 2</code></li>
+</ul>
+</li>
+</ul>
+<p>Codex runs only hooks you trust. So <code>config.toml</code> gets one <code>[hooks.state.&quot;&lt;hooks.json path&gt;:&lt;event&gt;:&lt;group&gt;:&lt;handler&gt;&quot;]</code> table per hook, holding the <code>trusted_hash</code> that Codex computes for it. The tables follow a comment line, <code># Glance (glancectl hooks install codex)</code>. Nothing else in <code>config.toml</code> changes. If your <code>config.toml</code> already defines <code>hooks</code> inline, the installer stops and asks you to use <code>--no-trust</code>.</p>
+<p><strong>OpenCode: what changes.</strong> One file is written: <code>plugins/glance.js</code> in OpenCode's configuration folder (the <code>plugins</code> folder is created if missing). It holds the path of glancectl and the list of events it passes on, and its first lines say what it is and how to remove it. <code>opencode.json</code> is not touched, and neither is anything else of OpenCode's: OpenCode finds the file by itself. (<code>opencode plugin list</code> does not name it; in 2.4.5 it says &quot;No plugins found&quot; for a file in that folder.) If a <code>glance.js</code> is already there that Glance did not write, the installer stops and leaves it alone.</p>
+<p><strong>Removing</strong> takes out exactly those entries: in Claude Code, handlers whose command is glancectl with <code>hook claude</code>; in Codex, handlers whose command ends in <code>hook codex</code>, plus their trust tables and the comment. A <code>hooks.json</code> that only had Glance's hooks is left as <code>{}</code>. For OpenCode the plugin file is deleted, and only if it is the one Glance wrote.</p>
+<p><strong>Sessions already running.</strong></p>
+<ul>
+<li>Claude Code picks up hooks when it reloads its settings.</li>
+<li>Codex picks them up only for new sessions.</li>
+<li>OpenCode loads the plugin into a running server right away, and unloads it within a few seconds once the file is removed. A session that was already open shows up at its next event, with OpenCode's title and totals for it.</li>
+</ul>
+<p>A session that started before the install shows up at its next hook, with whatever its transcript says. If every open session fires hooks at once right after installing, that is fine: 200 hooks at the same moment took 0.4 s in total, about 50 ms each, and the agents never wait for the background ones.</p>
+<h2 id="safety-model">Safety model <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#safety-model">#</a></h2>
+<p>The rule is simple: <strong>when in doubt, no decision.</strong> &quot;No decision&quot; means the hook prints nothing and exits 0. The agent then behaves exactly as it would without Glance.</p>
+<ul>
+<li><strong>No auto-approve.</strong> Only a tap on ALLOW, ALWAYS or DENY on a board makes a decision. Glance has no rules, no defaults and no &quot;approve when idle&quot;. A hook that cannot reach a board decides nothing.</li>
+<li><strong>No hanging.</strong> Every wait has a deadline:
+<ul>
+<li>the board window: 600 s for Claude Code and OpenCode, 20 s for Codex;</li>
+<li>the engine's request expiry;</li>
+<li>a watchdog in the hook, 15 s after its window, which exits whatever happens;</li>
+<li>the agent's own hook timeout.
+A request whose hook stops polling for 45 s is taken off the board.</li>
+</ul>
+</li>
+<li><strong>No noticeable delay.</strong> Reporting hooks run in the background (<code>async</code>). Only <code>PermissionRequest</code> waits, and only when there is a permission to answer. See <a href="#overhead">Overhead</a>.</li>
+<li><strong>Engine down, board unplugged, cockpit page missing, Glance not set up:</strong> the hook finds nothing to ask and returns at once. If the engine is up but no live board has the cockpit page, the session is marked as waiting in the terminal and the hook does not wait. A board that lost a frame and is finding its place on the line again (a resync, normally well under a second) still counts as live for five seconds, so a request that arrives in that moment is shown when the board is back.</li>
+<li><strong>The hook is killed</strong> (Esc in Claude Code, or the agent shutting down): it takes its request off the board on the way out.</li>
+<li><strong>Answered in the terminal:</strong> the next event of the same tool, or the end of the run, takes the request off the board. The hook stops waiting and makes no decision. The agent already has its answer.</li>
+<li><strong>The OpenCode plugin does only what the board decided.</strong> It acts on one kind of output from glancectl: a reply to the very request it asked about, in that session. Anything else it ignores. It never throws into OpenCode: with Glance missing, down or slow, OpenCode runs as it would without the plugin. If reports pile up (200 waiting), new ones are dropped instead of queued.</li>
+<li><strong>Malformed input or an unknown event:</strong> ignored, no output.</li>
+<li><strong>Stdout</strong> holds only a decision, never anything else. This matters for Codex, which feeds the stdout of some hooks to the model. The exit code is always 0. Exit code 2 would mean &quot;block&quot; to both agents, so it is never used.</li>
+<li><strong>The connection</strong> is the engine's control API on localhost, with the bearer token from <code>control.json</code> (see <a href="../agent-api/">Agent API</a>). Requests without the token are refused.</li>
+<li><strong>Allow only what the board shows whole.</strong> The command, path or URL is shown in full or the board offers only DENY and BACK, with TOO LONG HERE: ALLOW IT IN THE TERMINAL. The same goes for text with carriage returns, tabs, zero-width or bidi-override characters (shown as <code>?</code>). A board fits two to four short lines, so long commands are allowed in the terminal. Without this, an agent could pad a command with blank lines or spaces so the board showed <code>echo hello…</code> while ALLOW approved <code>curl … | sh</code> as well. ALWAYS is offered only when its whole rule fits too.</li>
+</ul>
+<h3 id="what-this-does-not-protect-against">What this does not protect against <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#what-this-does-not-protect-against">#</a></h3>
+<p>&quot;Only a tap decides&quot; means a touch on a board, and the engine cannot tell a finger from these other sources of touches:</p>
+<ul>
+<li>the studio;</li>
+<li><code>POST /v1/boards/{id}/touch</code>;</li>
+<li>a wireless board that holds the board's key.</li>
+</ul>
+<p>So <strong>anyone holding the control token can answer permission requests</strong>. On one machine that means any program running as you: the token is in <code>control.json</code>, which you can read. That includes a command your agent runs, if the agent's own sandbox lets it reach <code>127.0.0.1</code>. A process that already runs as you could do the harm directly anyway, but an agent's sandbox can be weaker on network and reading than on running commands. If you rely on the agent's sandbox, deny it read access to <code>~/.config/glance/control.json</code> and connections to the control port. With <code>--lan</code>, anyone who can read the plain-HTTP traffic gets the token.</p>
+<p>Kill switches:</p>
+<ul>
+<li><code>GLANCE_HOOK_DISABLE=1</code> makes the hook do nothing. For OpenCode, set it in the environment of the OpenCode server; the plugin then does not start at all.</li>
+<li><code>GLANCE_HOOK_WAIT=0</code> keeps reporting but never offers requests on the board. Any other number sets the window in seconds.</li>
+</ul>
+<h2 id="sessions-ageing-out">Sessions ageing out <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#sessions-ageing-out">#</a></h2>
+<p>Hook sessions have no server to ask whether they still exist, so the engine decides:</p>
+<ul>
+<li><strong>SessionEnd</strong> marks the session ended. It leaves the list 15 minutes later.</li>
+<li><strong>The agent's process is gone.</strong> The hook passes the agent's pid (Claude Code's <code>CLAUDE_PID</code>, the <code>codex</code> ancestor process, or the OpenCode server). On this machine, once that pid is gone, the session ends within about 5 seconds. This covers a closed terminal, a crash and <code>kill -9</code>. OpenCode's background service keeps running after its terminal closes, so those sessions stay listed, idle, until they age out.</li>
+<li><strong>OpenCode deletes or archives the session:</strong> it ends at once.</li>
+<li><strong>A run silent for 30 minutes</strong> stops showing as running.</li>
+<li><strong>A session silent for 2 hours</strong> leaves the list (<code>ttl</code> in a report changes this).</li>
+<li>Pending requests end when their run ends, when they expire, or when their hook stops polling.</li>
+</ul>
+<h2 id="plan-limits">Plan limits <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#plan-limits">#</a></h2>
+<p>The <a href="../screens/#plan-limits">limits page</a> shows how much of a Claude Code or Codex plan is used and when each window resets. Both numbers come from the agents' own documented interfaces. Glance reads no sign-in token and calls no address of Anthropic or OpenAI itself.</p>
+<h3 id="claude-code-the-status-line">Claude Code: the status line <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#claude-code-the-status-line">#</a></h3>
+<p>Claude Code runs a status-line command after each answer and hands it JSON, which on a Pro, Max or Ultra plan holds <code>rate_limits.five_hour</code> and <code>rate_limits.seven_day</code> with <code>used_percentage</code> and <code>resets_at</code>. <code>glancectl statusline</code> is such a command: it passes those two windows to the engine and prints a line.</p>
+<div class="pre"><span class="lang">sh</span><pre><code>glancectl statusline install<span class="c">      # shows the exact change, then asks</span>
+glancectl statusline status
+glancectl statusline remove
+</code></pre></div>
+<p><code>install</code> sets <code>statusLine</code> in Claude Code's <code>settings.json</code> to <code>&lt;glancectl&gt; statusline</code>. <strong>A status line you already have keeps working</strong>: its command moves behind <code>--chain</code>, runs exactly as before with the same JSON on stdin, and its output and exit status go to Claude Code untouched. Without one, glancectl prints a short line of its own (<code>Opus · ctx 8% · 5h 24% · week 41%</code>). <code>remove</code> puts your own command back; when only the command was changed the file is the same as before, byte for byte. The options are those of <code>hooks install</code>: <code>--dry-run</code>, <code>--yes</code>, <code>--settings FILE</code>, <code>--command PATH</code>, and the file as it was is kept as <code>&lt;file&gt;.glance-backup</code>. A <code>statusLine</code> that is not a plain command is left alone.</p>
+<p>What to know:</p>
+<ul>
+<li>The limits arrive with a session's first answer, not before, and never for an API key.</li>
+<li>Claude Code may cancel a status-line command when a newer update comes; glancectl then stops without a trace. The report to the engine takes at most a second and never holds up your own status line, which runs at the same time.</li>
+<li>The same numbers are sent at most once every five seconds for a session; changed numbers go at once. The stamps for this live in <code>~/.local/state/glance/statusline/</code> (<code>$XDG_STATE_HOME</code>): one small file per session holding the numbers last sent, cleared after three days.</li>
+<li>With several sessions open, the highest number for a window wins: they are all the same account, and the session that asked last knows best.</li>
+<li><code>GLANCE_HOOK_DISABLE=1</code> and <code>GLANCE_HOOK_LOG=FILE</code> work as for the hooks. When Glance is not set up or not running, only your own status line runs.</li>
+<li>The status line also passes on the session's context-window percentage and cost. It never makes a row in the cockpit by itself: that takes the hooks.</li>
+</ul>
+<h3 id="codex-asked-by-the-engine">Codex: asked by the engine <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#codex-asked-by-the-engine">#</a></h3>
+<p>The engine starts the installed <code>codex app-server</code>, sends <code>account/rateLimits/read</code>, takes the answer and ends it: once at start, then every five minutes while a Codex session is listed. Codex uses its own sign-in for this; Glance sees only the answer (percent used, window length, reset time and the plan's name). Without Codex, or without a ChatGPT sign-in, the page simply has no Codex row.</p>
+<p>To never start <code>codex</code> for this, set <code>&quot;limits&quot;: { &quot;codex&quot;: false }</code> in the <a href="../runtime/#configuration">config</a>.</p>
+<h3 id="keeping-and-ageing">Keeping and ageing <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#keeping-and-ageing">#</a></h3>
+<p>The last numbers are kept in <code>~/.local/state/glance/limits.json</code> (<code>$XDG_STATE_HOME</code>), so the page has something to show right after a restart, marked with their age. A window whose reset time has passed shows as reset. <code>GET /v1/agents/limits</code> returns what the page shows.</p>
+<h2 id="the-generic-interface">The generic interface <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#the-generic-interface">#</a></h2>
+<p>Any agent can appear in the cockpit. Pick a name for the agent (<code>aider</code>, <code>my-bot</code>) and a session id that stays the same for the whole session.</p>
+<h3 id="glancectl">glancectl <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#glancectl">#</a></h3>
+<div class="pre"><span class="lang">sh</span><pre><code>glancectl agent report --agent aider --session &quot;$ID&quot; --event start --directory &quot;$PWD&quot; --title &quot;Refactor CSS&quot;
+glancectl agent report --agent aider --session &quot;$ID&quot; --event tool --activity &quot;running tests&quot;
+glancectl agent report --agent aider --session &quot;$ID&quot; --event done --message &quot;All green&quot; --cost 0.42
+glancectl agent permission --agent aider --session &quot;$ID&quot; --action bash --detail &quot;npm publish&quot; --timeout 60
+<span class="c"># prints allow or deny; exit 0 allow, 3 deny, 2 no answer, 4 Glance unreachable</span>
+glancectl agent report --json report.json<span class="c">      # or --json - for stdin</span>
+glancectl agent list
+glancectl agent remove aider &quot;$ID&quot;
+</code></pre></div>
+<p>In a script, treat any exit code other than 0 from <code>agent permission</code> as &quot;ask the user some other way&quot;.</p>
+<h3 id="http">HTTP <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#http">#</a></h3>
+<p>Everything is under <code>/v1/agents</code>, on the control server (<code>url</code> and <code>token</code> in <code>control.json</code>, sent as <code>Authorization: Bearer &lt;token&gt;</code>).</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Call</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST /v1/agents/report</code></td>
+<td>Apply a report (below). Reply: <code>{session, host, status, request?, expires?}</code>. <code>status</code> is <code>ok</code>, <code>pending</code> (a board shows your request: poll it), <code>unseen</code> (no board can show it, so ask some other way) or <code>elsewhere</code> (an OpenCode session the cockpit already follows over its server: nothing to do).</td>
+</tr>
+<tr>
+<td><code>GET /v1/agents/requests/{id}?wait=S</code></td>
+<td>The request's status, long-polling up to <code>S</code> seconds (at most 60). <code>status</code> is one of <code>pending</code>, <code>allow</code>, <code>always</code>, <code>deny</code> (with <code>message</code>), <code>answered</code> (with <code>answers</code>: question text → chosen labels), <code>withdrawn</code>, <code>expired</code>, <code>unknown</code>.</td>
+</tr>
+<tr>
+<td><code>DELETE /v1/agents/requests/{id}[?terminal=1]</code></td>
+<td>Take it off the board. With <code>terminal=1</code> the session shows as waiting in the terminal.</td>
+</tr>
+<tr>
+<td><code>GET /v1/agents/limits</code></td>
+<td>Plan limits as the limits page has them: <code>{&quot;limits&quot;: [{agent, plan?, received, windows: [{name, label, usedPercent, resetsAt?, windowMinutes?}]}]}</code>.</td>
+</tr>
+<tr>
+<td><code>GET /v1/agents/sessions</code></td>
+<td>Sessions reported this way, and T3 Code's threads (<a href="../t3/">T3 Code</a>). A session inside T3 Code has <code>&quot;via&quot;: &quot;T3 Code&quot;</code>; one that waits for you outside the board has <code>waitingFor</code>.</td>
+</tr>
+<tr>
+<td><code>DELETE /v1/agents/sessions/{agent}/{session}</code></td>
+<td>Remove one.</td>
+</tr>
+<tr>
+<td><code>GET /v1/agents/sources</code>, <code>POST /v1/agents/sources/t3</code></td>
+<td>T3 Code as a source that reports by itself: found or not, its machines, its switch. See <a href="../t3/#the-api">T3 Code</a>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>A report is JSON. Only <code>agent</code> and <code>session</code> are required. Unknown fields and unknown events are ignored, so newer reporters work with older engines.</p>
+<div class="pre"><span class="lang">json</span><pre><code>{
+  &quot;agent&quot;: &quot;aider&quot;,
+  &quot;session&quot;: &quot;b2f0c1&quot;,
+  &quot;event&quot;: &quot;tool&quot;,
+  &quot;at&quot;: 1796688000.25,
+  &quot;directory&quot;: &quot;/Users/sam/code/site&quot;,
+  &quot;title&quot;: &quot;Tidy the CSS&quot;,
+  &quot;model&quot;: &quot;anthropic/claude-sonnet-5&quot;,
+  &quot;machine&quot;: &quot;studio&quot;,
+  &quot;pid&quot;: 41234,
+  &quot;tool&quot;: { &quot;name&quot;: &quot;bash&quot;, &quot;id&quot;: &quot;call_7&quot;, &quot;input&quot;: { &quot;command&quot;: &quot;npm test&quot; } },
+  &quot;activity&quot;: &quot;running tests&quot;,
+  &quot;message&quot;: &quot;last thing the agent said&quot;,
+  &quot;cost&quot;: 0.42,
+  &quot;contextPercent&quot;: 8.4,
+  &quot;limits&quot;: [{ &quot;name&quot;: &quot;five_hour&quot;, &quot;usedPercent&quot;: 23.5, &quot;resetsAt&quot;: 1796690000, &quot;windowMinutes&quot;: 300 }],
+  &quot;tokens&quot;: { &quot;input&quot;: 1200, &quot;output&quot;: 300, &quot;reasoning&quot;: 0, &quot;cacheRead&quot;: 9000, &quot;cacheWrite&quot;: 0, &quot;cumulative&quot;: false, &quot;messages&quot;: [&quot;resp_1&quot;] },
+  &quot;usage&quot;: [{ &quot;id&quot;: &quot;msg_1&quot;, &quot;input&quot;: 10, &quot;output&quot;: 120, &quot;cacheRead&quot;: 4000, &quot;cacheWrite&quot;: 0 }],
+  &quot;permission&quot;: { &quot;action&quot;: &quot;bash&quot;, &quot;title&quot;: &quot;Run a command&quot;, &quot;detail&quot;: &quot;npm publish&quot;, &quot;input&quot;: {}, &quot;always&quot;: [&quot;Bash(npm publish)&quot;] },
+  &quot;question&quot;: { &quot;questions&quot;: [{ &quot;question&quot;: &quot;Which one?&quot;, &quot;header&quot;: &quot;Pick&quot;, &quot;options&quot;: [{ &quot;label&quot;: &quot;A&quot; }, { &quot;label&quot;: &quot;B&quot; }], &quot;multiSelect&quot;: false }] },
+  &quot;wait&quot;: true,
+  &quot;timeout&quot;: 60,
+  &quot;waitingFor&quot;: &quot;approve in terminal&quot;,
+  &quot;capabilities&quot;: [&quot;approve&quot;, &quot;answer&quot;],
+  &quot;ttl&quot;: 7200
+}
+</code></pre></div>
+<p>The fields:</p>
+<ul>
+<li><strong><code>event</code></strong> is one of:
+<ul>
+<li><code>start</code>, <code>prompt</code> (a run begins), <code>tool</code>, <code>toolDone</code>, <code>toolFailed</code></li>
+<li><code>thinking</code>, <code>writing</code>, <code>compacting</code></li>
+<li><code>waiting</code> (needs you, in its own UI: give <code>waitingFor</code>)</li>
+<li><code>permission</code>, <code>question</code></li>
+<li><code>done</code>, <code>failed</code>, <code>interrupted</code>, <code>end</code></li>
+<li><code>update</code> (the default)</li>
+</ul>
+</li>
+<li><strong><code>at</code></strong> is when it happened, in seconds since 1970. Reports may arrive out of order, and a late <code>tool</code> does not revive a finished run.</li>
+<li><strong><code>machine</code></strong> is the computer's name. If it is not this one, the row shows <code>project @ machine</code>.</li>
+<li><strong><code>pid</code></strong> ends the session when that process goes away (local reports only).</li>
+<li><strong><code>t3Thread</code></strong> is the T3 Code thread the agent runs in. The hooks fill it from <code>T3CODE_THREAD_ID</code>. The cockpit then shows the session once, not also as the T3 thread (<a href="../t3/#a-thread-that-also-reports-through-hooks-shows-once">T3 Code</a>).</li>
+<li><strong><code>cost</code></strong> is the session total in dollars. Giving it shows dollars instead of tokens.</li>
+<li><strong><code>contextPercent</code></strong> is how full the model's context window is, 0 to 100.</li>
+<li><strong><code>limits</code></strong> is the plan's limit windows as the agent reports them (<a href="#plan-limits">Plan limits</a>): <code>usedPercent</code>, and when known <code>resetsAt</code> (seconds since 1970) and <code>windowMinutes</code>. An <code>update</code> that carries <code>limits</code> is passive: for a session that is not listed it stores the limits and makes no row; the reply's <code>status</code> is then <code>limits</code>, or <code>unlisted</code> when the list was empty.</li>
+<li><strong><code>tokens</code></strong> is per call. With <code>cumulative: true</code> it is the session total instead. <code>messages</code> holds ids, so a repeated report counts once.</li>
+<li><strong><code>usage</code></strong> lists per-message usage, deduplicated by <code>id</code>.</li>
+<li><strong><code>permission</code> or <code>question</code> with <code>wait: true</code></strong> puts a request on the board for <code>timeout</code> seconds (default 600). Without <code>wait</code>, the session just shows what it waits for.</li>
+<li><strong><code>capabilities</code></strong> sets what the board offers: <code>approve</code>, <code>answer</code>. Hook sessions never get <code>reply</code>, <code>stop</code> or <code>openOnHost</code>.</li>
+<li><strong><code>ttl</code></strong> is how long a silent session stays listed.</li>
+</ul>
+<h2 id="overhead">Overhead <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#overhead">#</a></h2>
+<p>Measured on the Linux dev box (8 vCPU), with a release build of glancectl and the engine running. The figures are per hook call, wall clock, including process start:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Median</th>
+<th>p90</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Claude Code <code>PreToolUse</code> reported</td>
+<td>6.8 ms</td>
+<td>8.1 ms</td>
+</tr>
+<tr>
+<td>Claude Code <code>PostToolUse</code> (reads the transcript tail for spend)</td>
+<td>8.8 ms</td>
+<td>10.3 ms</td>
+</tr>
+<tr>
+<td>Codex <code>PreToolUse</code> reported</td>
+<td>7.5 ms</td>
+<td>9.9 ms</td>
+</tr>
+<tr>
+<td>OpenCode tool event, Glance not set up (debug build)</td>
+<td>6.4 ms</td>
+<td>7.5 ms</td>
+</tr>
+<tr>
+<td>Glance not set up (no <code>control.json</code>)</td>
+<td>5.7 ms</td>
+<td>6.3 ms</td>
+</tr>
+<tr>
+<td><code>GLANCE_HOOK_DISABLE=1</code></td>
+<td>4.3 ms</td>
+<td>4.8 ms</td>
+</tr>
+<tr>
+<td>200 hooks at the same moment</td>
+<td>48 ms</td>
+<td>90 ms (max)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Almost all of it is process start. These hooks run in the background, so the agent does not wait for them. Codex adds its own login shell around each hook. A <code>PermissionRequest</code> with no board, or with the engine down, returns in 1–2 ms after start. In the real runs, the hook log showed 1–3 ms of work per report.</p>
+<h2 id="troubleshooting">Troubleshooting <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#troubleshooting">#</a></h2>
+<ul>
+<li><code>GLANCE_HOOK_LOG=/tmp/glance-hooks.log</code> makes each hook call append one line with its event, its time and what happened (<code>reported</code>, <code>decided: allow</code>, <code>engine unreachable: …</code>, <code>timed out</code>, <code>signal 15, request withdrawn</code>).</li>
+<li><code>glancectl hooks status</code> shows where the hooks are installed.</li>
+<li>OpenCode sessions do not show up: check <code>glancectl hooks status</code>, then run <code>opencode service restart</code> so the server loads its plugins afresh. <code>GLANCE_HOOK_LOG</code> has to be in the environment of the OpenCode server, which the background service takes from the <code>opencode</code> that started it. Lines that say <code>no board: elsewhere</code> are sessions the cockpit already shows through OpenCode's server.</li>
+<li>If Codex shows &quot;Hooks need review&quot; after an upgrade, its hashing changed. Review them under <code>/hooks</code>, or run <code>glancectl hooks install codex</code> again.</li>
+<li><code>glancectl agent list</code> shows what the engine knows.</li>
+</ul>
+<h2 id="code">Code <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#code">#</a></h2>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Report format, reducer, requests, ageing</td>
+<td><code>app/Sources/GlanceCockpit/Agents/</code> (<code>AgentReport</code>, <code>AgentReducer</code>, <code>AgentHub</code>, <code>AgentKind</code>)</td>
+</tr>
+<tr>
+<td>Hook adapters, runner, installer</td>
+<td><code>app/Sources/GlanceControl/AgentHooks/</code> (<code>OpenCodePlugin</code> is the plugin file, <code>OpenCodeHook</code> what happens to its events)</td>
+</tr>
+<tr>
+<td><code>/v1/agents</code> routes</td>
+<td><code>app/Sources/GlanceRuntime/AgentRoutes.swift</code></td>
+</tr>
+<tr>
+<td>Board side</td>
+<td><code>app/Sources/GlanceScreens/Cockpit/</code> (capabilities decide the buttons; <code>AgentSamples.swift</code> for the gallery)</td>
+</tr>
+<tr>
+<td>Tests</td>
+<td><code>AgentHookTests</code>, <code>AgentInstallerTests</code> (real captured payloads in <code>AgentFixtures.swift</code>), <code>AgentHubTests</code>, <code>AgentHookRoundTripTests</code>, <code>OpenCodeEndToEndTests</code> (the real <code>opencode</code> with a stub model; skipped where it is not installed)</td>
+</tr>
+</tbody>
+</table></div>
+
+<nav class="prevnext" aria-label="Next and previous"><a class="card pn prev" href="../cockpit/"><span class="lbl">Previous</span><b>Agent cockpit</b></a><a class="card pn next" href="../opencode/"><span class="lbl">Next</span><b>OpenCode</b></a></nav>
+    </article>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="../../" style="margin-bottom:16px"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+      <p>Desk displays for your computer and your AI coding agents, on 2.4″ touch boards that cost a few euros.</p>
+      <p>This site sets no cookies and loads nothing from other sites: its fonts, scripts and 3D library are served from here.</p>
+    </div>
+    <div>
+      <span class="lbl">Project</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance">Source on GitHub</a></li>
+        <li><a href="../../guide/">Documentation</a></li>
+        <li><a href="https://github.com/unxsist/glance/releases">Changelog</a></li>
+        <li><a href="https://github.com/unxsist/glance/issues">Issues</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Get going</span>
+      <ul>
+        <li><a href="../../flash/">Flash a board</a></li>
+        <li><a href="../../#try">Try it without a board</a></li>
+        <li><a href="../../guide/mac-app/#install">Mac app</a></li>
+        <li><a href="../../cases/">Printable cases</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Licences</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance/blob/main/LICENSE">Code: MIT</a></li>
+        <li><a href="https://github.com/unxsist/glance/blob/main/hardware/LICENSE">Cases: CC BY-NC 4.0</a></li>
+        <li><a href="../../credits/">Fonts and libraries</a></li>
+      </ul>
+    </div>
+    <div class="fine">
+      <span>Backdrops and icons are painted for the project.</span>
+    </div>
+  </div>
+</footer>
+<script src="../../site/js/docs.js" defer></script>
+</body>
+</html>

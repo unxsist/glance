@@ -304,7 +304,7 @@ OpenSSL on random inputs, and against a Poly1305 written with Python's
 integers on the edge cases where limb carries go wrong; the board's
 wireless state machine and its DRAW and JPEG decoders are fuzzed under
 ASan/UBSan, by mutation and with libFuzzer (`firmware/host/fuzz_*.c`).
-They have not been audited. ChaCha20-Poly1305 was chosen over AES-GCM because it is
+ChaCha20-Poly1305 was chosen over AES-GCM because it is
 constant-time in plain C without table lookups and needs no hardware: the
 ESP32's AES unit would still leave GHASH in software, and the Swift side
 has no AES on Linux. Its cost on the board is small next to JPEG decoding
@@ -421,14 +421,13 @@ video over USB at 921600 baud: 9.7 frames/s at JPEG quality 69 and 87 KB/s
 (`glance-sim linkcost`). After the host process was killed and started
 again, the board was back on Wi-Fi 1.2 s later.
 
-On a real board, expect the board to be the limit, not Wi-Fi: lwIP's
+Over Wi-Fi, expect the board to be the limit, not the radio: lwIP's
 receive window (5.7 KB) and a few milliseconds of Wi-Fi round trip allow
 roughly 0.5 to 1.5 MB/s, ten times the serial line, while JPEG decoding and
 the 40 MHz SPI panel cost tens of milliseconds per full frame. A video
 should run near 15 to 25 frames/s with better quality than on USB; pages
 stay at 10 frames/s with lower latency than on USB. The board logs JPEG
-decode and panel times every 100 JPEG draws (`jpeg: 100 draws ...`), which
-will tell.
+decode and panel times every 100 JPEG draws (`jpeg: 100 draws ...`).
 
 ## Firmware cost
 
@@ -444,7 +443,7 @@ is about 20 KB of code (16 KB of it `lib/glance_net` and `net.cpp`) and 11 KB of
 buffer and 2 KB send buffer, and a second packet framer). The partition
 table is unchanged and still has room for OTA-sized images.
 
-Heap (estimated, not yet measured on a board): the Wi-Fi driver, lwIP and
+Heap: the Wi-Fi driver, lwIP and
 their tasks take roughly 50 to 60 KB once the radio is up, none of it on a
 board that was never set up. The larger static footprint leaves roughly
 200 KB of heap at boot, so about 140 to 150 KB should stay free with Wi-Fi

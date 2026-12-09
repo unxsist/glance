@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Runtime · Glance</title>
+<meta name="description" content="Runtime: Glance documentation.">
+<meta name="theme-color" content="#0a0d12">
+<link rel="icon" href="../../site/img/favicon.png">
+<link rel="apple-touch-icon" href="../../site/img/touch-icon.png">
+<link rel="preload" href="../../site/fonts/Orbitron.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../site/fonts/ChakraPetch-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../site/css/site.css">
+<link rel="stylesheet" href="../../site/css/docs.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="bg quiet" aria-hidden="true"><div class="drift"><i class="city"></i><i class="sky"></i></div><i class="grain"></i></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Glance, home"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+    <nav aria-label="Site">
+      <a href="../../">Home</a>
+      <a href="../../#cases">Live cases</a>
+      <a href="../../guide/" aria-current="true">Docs</a>
+      <a href="../../cases/">Cases</a>
+      <a href="../../flash/">Flasher</a>
+    </nav>
+    <div class="tools">
+      <a class="btn sm" href="../../flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
+      <a class="btn sm gh" href="https://github.com/unxsist/glance"><i class="ic s16 i-git"></i>GitHub</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="docs-main is-guide">
+  <div class="wrap doc-grid">
+    <aside class="doc-side">
+    <details class="side" open>
+      <summary><span class="lbl">Documents</span><span class="here">Runtime</span></summary>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="./" aria-current="page">Runtime</a><ol><li><a href="#using-the-engine">Using the engine</a></li><li><a href="#configuration">Configuration</a></li><li><a href="#glanced">glanced</a></li><li><a href="#flashing">Flashing</a></li></ol></li><li><a href="../web-studio/">Web studio</a></li><li><a href="../mac-app/">The Mac app</a></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="../wireless/">Boards on Wi-Fi</a></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="../t3/">T3 Code</a></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
+    </details>
+    </aside>
+    <article class="prose">
+<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-monitor"></i>Running Glance</p><h1>Runtime</h1></header><p><code>GlanceRuntime</code> is the headless core of Glance. It ties the pieces together: boards on serial ports and virtual boards, one deck of pages per board, the OpenCode cockpit, the control API for agents (<code>glancectl</code>, MCP), the <a href="../web-studio/">web studio</a>, <a href="../widgets/">widgets</a>, backlight and the configuration file. The Mac app is a UI on top of it; <code>glanced</code> runs it without a UI, on macOS and Linux.</p>
+<div class="pre"><pre><code> serial ports ──PortWatcher──► BoardSession ─┐
+ VirtualBoard ───────────────────────────────┤
+                                             ▼
+ CockpitStore ─┐                  ┌─ BoardController ─ Deck (pages) ─► frames
+ SystemStats ──┼─► GlanceEngine ──┼─ BoardController ─ Deck ...
+ ControlCenter ┤   (one queue)    └─ ...
+ WidgetManager ┘          ▲
+                          └── UI / glanced: boards, frames, touches, settings, observe()
+</code></pre></div>
+<h2 id="using-the-engine">Using the engine <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#using-the-engine">#</a></h2>
+<div class="pre"><span class="lang">swift</span><pre><code>import GlanceRuntime
+
+let engine = GlanceEngine()                 // live cockpit, ~/.config/glance/config.json
+engine.start()
+let id = engine.addVirtualBoard(name: &quot;Desk&quot;)
+let token = engine.observe { changes in     // on .main, coalesced
+    if changes.contains(.frame(id)) { image = engine.frame(of: id) }
+    if changes.contains(.boards) { list = engine.boards }
+}
+engine.tap(id, at: Point(160, 120))
+engine.setPages(id, [&quot;cockpit&quot;, &quot;clock&quot;, &quot;widget:git-status&quot;])
+</code></pre></div>
+<h3 id="threading">Threading <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#threading">#</a></h3>
+<p>One private serial queue owns every board, deck, screen and protocol session. Every public method is safe from any thread: reads hop onto the queue (inline when already on it) and changes are applied asynchronously. Observers get batches of <code>EngineChange</code> on the queue they ask for, merged over <code>coalesceInterval</code> (1/30 s), and stay registered while the returned <code>EngineObservation</code> is alive (or until <code>cancel()</code>).</p>
+<h3 id="api">API <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#api">#</a></h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Members</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lifetime</td>
+<td><code>init(options:)</code>, <code>start()</code>, <code>stop()</code> (closes sessions, stops widgets, the control server and a live cockpit, saves)</td>
+</tr>
+<tr>
+<td>Boards</td>
+<td><code>boards: [BoardSnapshot]</code>, <code>board(id)</code>, <code>frame(of:) -&gt; Bitmap?</code>, <code>serialPorts</code>, <code>addVirtualBoard(name:) -&gt; String</code>, <code>removeVirtualBoard(_:)</code></td>
+</tr>
+<tr>
+<td>Input</td>
+<td><code>touch(id, phase, at:)</code>, <code>tap(id, at:)</code>, <code>swipe(id, direction)</code>, <code>pressButton(id, long:)</code> (BOOT: short = next page), <code>showPage(id, page:) -&gt; Bool</code>, <code>openAttention(id) -&gt; Bool</code> (as tapping the attention marker), <code>showSession(id, host:, session:) -&gt; Bool</code> (one OpenCode session on the cockpit page)</td>
+</tr>
+<tr>
+<td>Settings</td>
+<td><code>rename</code>, <code>setPages</code>, <code>resetPages</code>, <code>setTheme</code>, <code>setBrightness</code>, <code>setFlipped</code>, <code>setAutoDim</code>, <code>setNightDim</code>, <code>updateBoard(id) { $0... }</code>, <code>updateConfiguration { $0... }</code>, <code>configuration</code>, <code>saveNow()</code></td>
+</tr>
+<tr>
+<td>Pages</td>
+<td><code>availablePages: [PageInfo]</code> (catalog, agent and widget pages)</td>
+</tr>
+<tr>
+<td>Other state</td>
+<td><code>cockpitSummary</code>, <code>widgets: [WidgetSnapshot]</code>, <code>controlServerStatus</code> (url, token, error), <code>flashStatus</code>, <code>cockpit</code>, <code>system</code>, <code>control</code> (<code>ControlCenter</code>), <code>widgetManager</code></td>
+</tr>
+<tr>
+<td>Studio</td>
+<td><code>studioURLs(token:) -&gt; [URL]</code> (loopback, then LAN addresses when the API listens there; the token in the <code>#fragment</code>), <code>studioURL</code>, <code>GlanceEngine.lanAddresses()</code></td>
+</tr>
+<tr>
+<td>Observing</td>
+<td><code>observe(on:_:) -&gt; EngineObservation</code>; changes <code>.boards</code>, <code>.frame(id)</code>, <code>.cockpit</code>, <code>.widgets</code>, <code>.settings</code>, <code>.flash</code>, <code>.control</code></td>
+</tr>
+<tr>
+<td>Flashing</td>
+<td><code>flash(port:image:offset:options:callbackQueue:progress:log:completion:) -&gt; FlashJob</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>BoardSnapshot</code> carries id, name, kind (<code>.serial(path:)</code> or <code>.virtual</code>), status (<code>connecting</code>, <code>live</code>, <code>unplugged</code>, <code>flashing(progress)</code>, <code>failed(reason)</code>), firmware (version, protocol, chip, panel, flash size), link statistics (frames/s, bytes/s, ACK round trip, retries, drops), the current page and page list, settings, theme, backlight, last light reading and the attention count.</p>
+<p><code>Options</code> choose what runs: <code>configURL</code>, <code>saveConfig</code>, an injected <code>cockpit</code> (else <code>CockpitStore.live()</code>, which the engine starts and stops), <code>system</code>, <code>serial</code> and <code>portLister</code> (fakes for tests), <code>controlServer</code>, <code>studio</code> (serve the <a href="../web-studio/">web studio</a> on the control server; default on), <code>controlPort</code> (0 picks a free one), <code>controlConfigURL</code> (where <code>glancectl</code> finds host and token), <code>controlToken</code>, <code>widgetFolder</code>, <code>widgets</code>, <code>openURL</code>, <code>log</code>, <code>logRequests</code>, <code>clock</code>, <code>date</code>, <code>renderInterval</code> (1/50 s).</p>
+<h3 id="boards">Boards <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#boards">#</a></h3>
+<ul>
+<li><strong>Serial boards</strong> are found by the port watcher (every second; likely boards first, the CH340 <code>1a86:7523</code> of the CYD) and identified by the <code>INFO</code> reply. Settings are kept by the board's unique id (its MAC as 12 hex digits), so a board keeps its name, pages and current page when unplugged and replugged, in any socket. An unplugged board stays listed as <code>unplugged</code>; a port that fails is retried every 5 seconds.</li>
+<li><strong>Virtual boards</strong> run the real firmware model (<code>VirtualBoard</code>) over an in-memory link, so they behave like hardware down to the protocol. Their ids start <code>02676c</code> (a locally administered MAC) and are kept in the config, so they come back at the next start.</li>
+</ul>
+<p>Each board has a <code>Deck</code>: the configured catalog pages (<code>ScreenCatalog</code>), then the agent feed and canvas (unless placed in the list), then widget pages not listed or hidden. A frame is rendered only when the deck says it needs one (animation, transitions, a change) and the board has acknowledged the previous one; <code>frame(of:)</code> returns the last rendered frame.</p>
+<h3 id="attention">Attention <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#attention">#</a></h3>
+<p><code>Deck.attention</code> is the cockpit's &quot;needs you&quot; count plus questions agents are waiting on through the control API. The deck draws the marker in the top-right corner. Tapping it shows the <code>cockpit</code> page and opens the oldest request (<code>CockpitScreen.showNextAttention()</code>); with nothing pending in the cockpit it opens the agent feed.</p>
+<h3 id="backlight">Backlight <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#backlight">#</a></h3>
+<p><code>brightness</code> (0...1, 0 is off) is multiplied by optional factors, of which the lowest wins:</p>
+<ul>
+<li><strong>autoDim</strong>: the board's light sensor, smoothed, mapped through <code>lightSensor</code> from raw reading to 0 (dark) ... 1 (bright), then to <code>minimum</code> ... 1.</li>
+<li><strong>nightDim</strong>: <code>night.level</code> between <code>night.start</code> and <code>night.end</code> (local time; the window may wrap midnight).</li>
+<li><strong>awayDim</strong>: <code>night.level</code> while the computer's screen is locked or its session is idle; with <code>&quot;away&quot;: { &quot;locked&quot;: &quot;off&quot; }</code> a locked screen turns the backlight off instead. A board on which something waits for you is not dimmed for this: it stays lit until the request is answered. The engine asks the host every five seconds, and only while a board has the switch on. On Linux it runs <code>loginctl show-session &lt;id&gt; -p LockedHint -p IdleHint</code> (its own session, or the user's display session when it runs as a service); whether those hints are set is up to the desktop's lock and idle programs, and when logind says nothing the board is left alone. On macOS it reads <code>ioreg</code> (the console's lock state, and ten minutes without input as idle).</li>
+</ul>
+<p>The level is sent only when it moves by more than a few steps, so the screen does not flicker.</p>
+<h3 id="chime">Chime <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#chime">#</a></h3>
+<p>With <code>&quot;chime&quot;: { &quot;needsYou&quot;: true, &quot;done&quot;: true }</code> the computer plays a short sound when an agent starts waiting for you (a request, a question, a wait in its own terminal) and when a run finishes well. Both are off unless turned on. Nothing sounds during the <code>night</code> hours, and at most one sound plays in ten seconds, so five agents finishing together are one chime; needing you wins over being done. The sound comes from the computer, not the board: <code>pw-play</code>, <code>paplay</code> or <code>aplay</code> on Linux (the first that is installed), <code>afplay</code> on macOS, at the system's volume. The two sounds are in <code>app/Assets/sounds/</code> and are made from sine tones by <code>scripts/build-sounds.py</code>.</p>
+<h3 id="the-led-as-a-needs-you-light">The LED as a &quot;needs you&quot; light <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#the-led-as-a-needs-you-light">#</a></h3>
+<p>With <code>attentionLED</code> on for a board, its LED is dim amber while something waits for you (the same count as the marker), red for ten seconds after a run failed, and off otherwise. It is off unless you turn it on: the LED is bare and bright, and not everyone wants a light on the desk. The engine turns it off when it stops. A board whose computer goes to sleep or loses power keeps the LED as it was, until firmware turns it off by itself when the host goes quiet. The levels (<code>AttentionLED</code> in <code>BoardController.swift</code>) were chosen on paper and have not been judged in a room or through a case.</p>
+<h2 id="configuration">Configuration <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#configuration">#</a></h2>
+<p>One JSON file, by default <code>~/.config/glance/config.json</code> (<code>$GLANCE_CONFIG</code>, or <code>$XDG_CONFIG_HOME/glance/config.json</code>). The engine writes it atomically whenever a setting changes, with sorted keys and two-space indents so it stays easy to edit by hand. Edit it while nothing runs, or the next change overwrites your edit.</p>
+<div class="pre"><span class="lang">json</span><pre><code>{
+  &quot;version&quot;: 1,
+  &quot;theme&quot;: &quot;neon&quot;,
+  &quot;defaultPages&quot;: [&quot;cockpit&quot;, &quot;launch&quot;, &quot;clock&quot;],
+  &quot;boards&quot;: {
+    &quot;240ac4123456&quot;: {
+      &quot;name&quot;: &quot;Left&quot;,
+      &quot;pages&quot;: [&quot;cockpit&quot;, &quot;clock&quot;, &quot;widget:github-actions&quot;],
+      &quot;hiddenPages&quot;: [&quot;widget:disks&quot;],
+      &quot;theme&quot;: &quot;amber&quot;,
+      &quot;brightness&quot;: 0.8,
+      &quot;flipped&quot;: false,
+      &quot;autoDim&quot;: true,
+      &quot;nightDim&quot;: true
+    }
+  },
+  &quot;virtualBoards&quot;: [&quot;02676c8a41f0&quot;],
+  &quot;control&quot;: { &quot;enabled&quot;: true, &quot;port&quot;: 47474, &quot;lan&quot;: false },
+  &quot;widgetFolder&quot;: &quot;~/.config/glance/widgets&quot;,
+  &quot;mediaFolder&quot;: &quot;~/Pictures/Glance&quot;,
+  &quot;widgetRuntime&quot;: &quot;bun&quot;,
+  &quot;night&quot;: { &quot;start&quot;: &quot;22:00&quot;, &quot;end&quot;: &quot;07:00&quot;, &quot;level&quot;: 0.25 },
+  &quot;lightSensor&quot;: { &quot;dark&quot;: 1500, &quot;bright&quot;: 50, &quot;minimum&quot;: 0.15 },
+  &quot;link&quot;: { &quot;jpeg&quot;: true, &quot;deflate&quot;: true, &quot;fasterLine&quot;: true, &quot;slide&quot;: true }
+}
+</code></pre></div>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Meaning</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>theme</code></td>
+<td>Global theme: <code>neon</code>, <code>amber</code>, <code>matrix</code>.</td>
+<td><code>neon</code></td>
+</tr>
+<tr>
+<td><code>defaultPages</code></td>
+<td>Pages for boards without their own <code>pages</code>.</td>
+<td>the catalog's defaults (<code>glanced pages</code>)</td>
+</tr>
+<tr>
+<td><code>boards.&lt;id&gt;.name</code></td>
+<td>Name in UIs and for <code>glancectl --board</code>.</td>
+<td><code>Board</code>/<code>Virtual</code> + last 4 hex digits</td>
+</tr>
+<tr>
+<td><code>boards.&lt;id&gt;.pages</code></td>
+<td>Page ids in order. Missing: follow <code>defaultPages</code>. The agent feed and canvas are added at the end unless listed.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>boards.&lt;id&gt;.hiddenPages</code></td>
+<td>Widget pages not to add to this board. New widgets appear on every board unless hidden.</td>
+<td><code>[]</code></td>
+</tr>
+<tr>
+<td><code>boards.&lt;id&gt;.theme</code></td>
+<td>This board's theme.</td>
+<td>global</td>
+</tr>
+<tr>
+<td><code>boards.&lt;id&gt;.brightness</code></td>
+<td>0...1.</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>boards.&lt;id&gt;.flipped</code></td>
+<td>Picture turned 180°. Missing: leave the board's own setting.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>boards.&lt;id&gt;.autoDim</code>, <code>nightDim</code></td>
+<td>See Backlight.</td>
+<td>false</td>
+</tr>
+<tr>
+<td><code>boards.&lt;id&gt;.awayDim</code></td>
+<td>Dim while the computer is locked or idle (see Backlight). Written only when on.</td>
+<td>false</td>
+</tr>
+<tr>
+<td><code>boards.&lt;id&gt;.attentionLED</code></td>
+<td>The LED as a &quot;needs you&quot; light: amber while something waits, red for ten seconds after a failure. Written only when on.</td>
+<td>false</td>
+</tr>
+<tr>
+<td><code>virtualBoards</code></td>
+<td>Virtual board ids to recreate (strings, or <code>{&quot;id&quot;, &quot;name&quot;}</code>).</td>
+<td><code>[]</code></td>
+</tr>
+<tr>
+<td><code>control</code></td>
+<td>The control API: on/off, port, listen on the LAN (token still required).</td>
+<td>on, 47474, local</td>
+</tr>
+<tr>
+<td><code>widgetFolder</code></td>
+<td>Where widget scripts live.</td>
+<td><code>~/.config/glance/widgets</code></td>
+</tr>
+<tr>
+<td><code>mediaFolder</code></td>
+<td>Images for the media page.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>widgetRuntime</code></td>
+<td><code>bun</code>, <code>deno</code> or <code>node</code> for <code>.ts</code>/<code>.js</code> widgets.</td>
+<td>first installed</td>
+</tr>
+<tr>
+<td><code>night</code></td>
+<td>Night window (<code>&quot;HH:MM&quot;</code>) and brightness factor.</td>
+<td>22:00-07:00, 0.25</td>
+</tr>
+<tr>
+<td><code>chime.needsYou</code>, <code>chime.done</code></td>
+<td>A sound from the computer when an agent needs you, or is done (see Chime). Written only when one is on.</td>
+<td>false</td>
+</tr>
+<tr>
+<td><code>away.locked</code></td>
+<td>What a board with <code>awayDim</code> does while the screen is locked: <code>dim</code> (the night level) or <code>off</code>. Written only when not the default.</td>
+<td><code>dim</code></td>
+</tr>
+<tr>
+<td><code>limits.codex</code></td>
+<td>Ask the installed Codex for its plan limits, for the limits page (agents.md, &quot;Plan limits&quot;). <code>false</code> never starts <code>codex</code> for this. Written only when not the default.</td>
+<td><code>true</code></td>
+</tr>
+<tr>
+<td><code>overhead</code></td>
+<td>Where you are and how the overhead page shows the sky: <code>latitude</code>, <code>longitude</code>, <code>rangeNm</code>, <code>units</code>, <code>ground</code>, <code>source</code>, <code>routes</code> (<a href="../overhead/">Overhead</a>). Written by <code>glancectl overhead</code>. Without a location the page is off and asks no service anything.</td>
+<td>absent</td>
+</tr>
+<tr>
+<td><code>link.jpeg</code></td>
+<td>Send photos and video as JPEG to boards that decode it (firmware 0.2+); flat UI is always exact. Written only when not the default. Applies on the next connection.</td>
+<td><code>true</code></td>
+</tr>
+<tr>
+<td><code>link.deflate</code></td>
+<td>Send exact pixels as DEFLATE565 to boards that decode it (firmware 0.4+), wherever that is smaller than RLE565: about a third of the bytes for a full screen (protocol.md, section 4.2). <code>false</code> keeps every board on RLE565. Written only when not the default. Applies on the next connection.</td>
+<td><code>true</code></td>
+</tr>
+<tr>
+<td><code>link.fasterLine</code></td>
+<td>Try 2 Mbaud, then 1.5 Mbaud after the handshake, falling back to the base rate by itself (serial.md, &quot;A faster line&quot;). On by default since 0.3.3; a rate that never carried anything on a port is not tried there again while the program runs. <code>false</code> keeps every board at its base rate.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>link.slide</code></td>
+<td>Let boards with firmware 0.5+ scroll a sideways page change on the panel itself: some 40 positions in a quarter of a second at 2 Mbaud instead of the three or four whole screens the line carries (protocol.md, section 5.1). <code>false</code> keeps the slide the host renders. Written only when not the default. Applies on the next connection.</td>
+<td><code>true</code></td>
+</tr>
+<tr>
+<td><code>lightSensor</code></td>
+<td>Raw readings (0-4095) in the dark and in bright light, and the lowest auto-dim factor.</td>
+<td>1500, 50, 0.15</td>
+</tr>
+</tbody>
+</table></div>
+<p>Reading is tolerant: a missing file or missing keys give defaults, values of the wrong type are ignored, and unknown keys (top level and per board) are kept and written back. A file that is not JSON at all is left alone at start (the engine runs on defaults and logs it); on the first save it is moved to <code>config.json.bad</code> first, so nothing is lost.</p>
+<h2 id="glanced">glanced <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#glanced">#</a></h2>
+<div class="pre"><pre><code>glanced demo [--boards N] [--lan] [--port P] [--dir DIR] [--reset] [--theme NAME] [--widgets DIR] [--quiet|--verbose]
+glanced run [--virtual N] [--cockpit live|sample|none] [--opencode URL --password P] [--animate]
+            [--no-serial] [--port P] [--no-control] [--no-studio] [--lan] [--config PATH]
+            [--control-config PATH] [--widgets DIR] [--theme NAME] [--no-save] [--quiet|--verbose]
+glanced studio [--control-config PATH]<span class="c">                    # print the studio link of a running engine</span>
+glanced shot [--board B] [--out FILE] [--scale N]<span class="c">          # from a running engine, via the control API</span>
+glanced shot --standalone [--pages all|deck|ID,ID] [--out DIR] [--scale N] [--cockpit sample|none]
+             [--widgets DIR] [--wait S] [--theme NAME]     # one throwaway virtual board, a PNG per page
+glanced flash PORT IMAGE [--offset 0x0] [--compress] [--baud N]
+glanced pages | glanced ports
+</code></pre></div>
+<p>Build it with <code>swift build -c release --product glanced</code>: a debug build renders slowly enough to make the studio stutter (it says so when it starts).</p>
+<p><code>demo</code> is the quickest look: two virtual boards, the animated sample cockpit, a few cards on the agent feed (one a question that waits) and the <a href="../web-studio/">web studio</a>, whose link it prints. It keeps its own config and token in <code>~/.cache/glance/demo</code> (<code>--dir</code>; <code>--reset</code> starts over), never opens serial ports and never reads your OpenCode or config. It takes port 47474, or the first free one from 47475 when something already runs there.</p>
+<p><code>run</code> logs board, cockpit and widget events, prints the studio link, and stops cleanly on Ctrl-C or SIGTERM. <code>--virtual N</code> makes sure at least N virtual boards exist (they are saved, so the next run has them anyway). The control API writes its address and token to <code>~/.config/glance/control.json</code>, where <code>glancectl</code> and <code>glanced studio</code> find them, so with <code>glanced run</code> going every <code>glancectl</code> command works against its boards:</p>
+<div class="pre"><span class="lang">sh</span><pre><code>glanced run --virtual 2 --cockpit sample --animate &amp;
+glancectl boards
+glancectl ask &quot;Deploy now?&quot; Yes Later
+glancectl screenshot --out board.png
+</code></pre></div>
+<p><code>shot --standalone</code> is the quickest way to look at pages and widgets: <code>glanced shot --standalone --pages all --widgets widgets/examples --out /tmp/shots</code> renders every page there is.</p>
+<h2 id="flashing">Flashing <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#flashing">#</a></h2>
+<p><code>glanced flash /dev/ttyUSB0</code> writes Glance for the board on that port: it asks the firmware there which board it is (<code>INFO</code>), takes that board's stable image and writes it at offset 0 (bootloader, partitions and app in one merged image). <code>--board 2432s024</code> (the 2.4&quot; ESP32-2432S024) or <code>--board 2432s028</code> (the 2.8&quot; ESP32-2432S028) says it instead, for a board that runs something else; <code>--channel preview</code> takes the preview image. Images come from <code>--firmware DIR</code>, <code>$GLANCE_FIRMWARE</code>, the app's bundled <code>Firmware/</code> folder or the checkout's <code>docs/flash/</code>, laid out as <code>docs/flash/</code> is (the 2.8&quot; image in a <code>2432s028/</code> folder of each channel). <code>glanced flash /dev/ttyUSB0 IMAGE</code> writes any image you name. When an engine is running, use its <code>flash(port:image:...)</code> instead of a second process: it closes that board's session, shows <code>flashing(progress)</code> in the board's status, and reconnects when the job ends. <code>FlashJob.cancel()</code> stops between packets; the board then stays in its bootloader until flashed again or reset.</p>
+
+<nav class="prevnext" aria-label="Next and previous"><span></span><a class="card pn next" href="../web-studio/"><span class="lbl">Next</span><b>Web studio</b></a></nav>
+    </article>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="../../" style="margin-bottom:16px"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+      <p>Desk displays for your computer and your AI coding agents, on 2.4″ touch boards that cost a few euros.</p>
+      <p>This site sets no cookies and loads nothing from other sites: its fonts, scripts and 3D library are served from here.</p>
+    </div>
+    <div>
+      <span class="lbl">Project</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance">Source on GitHub</a></li>
+        <li><a href="../../guide/">Documentation</a></li>
+        <li><a href="https://github.com/unxsist/glance/releases">Changelog</a></li>
+        <li><a href="https://github.com/unxsist/glance/issues">Issues</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Get going</span>
+      <ul>
+        <li><a href="../../flash/">Flash a board</a></li>
+        <li><a href="../../#try">Try it without a board</a></li>
+        <li><a href="../../guide/mac-app/#install">Mac app</a></li>
+        <li><a href="../../cases/">Printable cases</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Licences</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance/blob/main/LICENSE">Code: MIT</a></li>
+        <li><a href="https://github.com/unxsist/glance/blob/main/hardware/LICENSE">Cases: CC BY-NC 4.0</a></li>
+        <li><a href="../../credits/">Fonts and libraries</a></li>
+      </ul>
+    </div>
+    <div class="fine">
+      <span>Backdrops and icons are painted for the project.</span>
+    </div>
+  </div>
+</footer>
+<script src="../../site/js/docs.js" defer></script>
+</body>
+</html>

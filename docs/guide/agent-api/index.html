@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent API · Glance</title>
+<meta name="description" content="Agent API: Glance documentation.">
+<meta name="theme-color" content="#0a0d12">
+<link rel="icon" href="../../site/img/favicon.png">
+<link rel="apple-touch-icon" href="../../site/img/touch-icon.png">
+<link rel="preload" href="../../site/fonts/Orbitron.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../site/fonts/ChakraPetch-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../site/css/site.css">
+<link rel="stylesheet" href="../../site/css/docs.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="bg quiet" aria-hidden="true"><div class="drift"><i class="city"></i><i class="sky"></i></div><i class="grain"></i></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Glance, home"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+    <nav aria-label="Site">
+      <a href="../../">Home</a>
+      <a href="../../#cases">Live cases</a>
+      <a href="../../guide/" aria-current="true">Docs</a>
+      <a href="../../cases/">Cases</a>
+      <a href="../../flash/">Flasher</a>
+    </nav>
+    <div class="tools">
+      <a class="btn sm" href="../../flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
+      <a class="btn sm gh" href="https://github.com/unxsist/glance"><i class="ic s16 i-git"></i>GitHub</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="docs-main is-guide">
+  <div class="wrap doc-grid">
+    <aside class="doc-side">
+    <details class="side" open>
+      <summary><span class="lbl">Documents</span><span class="here">Agent API</span></summary>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="../mac-app/">The Mac app</a></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="../wireless/">Boards on Wi-Fi</a></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="../t3/">T3 Code</a></li><li><a href="./" aria-current="page">Agent API</a><ol><li><a href="#what-agents-can-put-up">What agents can put up</a></li><li><a href="#connecting">Connecting</a></li><li><a href="#mcp-setup">MCP setup</a></li><li><a href="#cli">CLI</a></li><li><a href="#http-api">HTTP API</a></li><li><a href="#draw-commands">Draw commands</a></li><li><a href="#png-support">PNG support</a></li><li><a href="#for-the-mac-app-controlhub">For the Mac app: ControlHub</a></li></ol></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
+    </details>
+    </aside>
+    <article class="prose">
+<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-agent"></i>Agents</p><h1>Agent API</h1></header><p>Any AI agent or script can put things on the Glance desk screens and ask the user questions on them. There are three ways in:</p>
+<ul>
+<li><strong>MCP</strong>: <code>glancectl mcp</code> is a Model Context Protocol server over stdio. Use it to hook up OpenCode, Claude Code, Codex or any other MCP client.</li>
+<li><strong>CLI</strong>: <code>glancectl notify|progress|metric|ask|draw|image|screenshot|...</code>. Use it from shell scripts, git hooks and CI jobs.</li>
+<li><strong>HTTP</strong>: a small JSON API, bearer-token protected, served by the Mac app (or by <code>glancectl serve --sim</code>). Both of the above are built on it.</li>
+</ul>
+<p>The screen is 320x240 pixels, a 2.4&quot; or 2.8&quot; touch panel that sits beside the keyboard. The user glances at it while working. Keep text short and use it for things worth a glance: a task finished or failed, live progress, a decision you can wait for, or a small picture.</p>
+<h2 id="what-agents-can-put-up">What agents can put up <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#what-agents-can-put-up">#</a></h2>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><img src="../../img/agent-api/agent-feed.png" alt="notification" loading="lazy" decoding="async" width="640" height="480"></td>
+<td><img src="../../img/agent-api/agent-feed-question.png" alt="question" loading="lazy" decoding="async" width="640" height="480"></td>
+</tr>
+<tr>
+<td><strong>Notification</strong>: title, body, tone, source label and an optional icon.</td>
+<td><strong>Question</strong>: a prompt plus up to 4 options, answered by tap. Times out.</td>
+</tr>
+<tr>
+<td><img src="../../img/agent-api/agent-feed-progress.png" alt="progress" loading="lazy" decoding="async" width="640" height="480"></td>
+<td><img src="../../img/agent-api/agent-feed-metric.png" alt="metric" loading="lazy" decoding="async" width="640" height="480"></td>
+</tr>
+<tr>
+<td><strong>Progress</strong>: 0..1 or indeterminate, updated in place by id.</td>
+<td><strong>Metric</strong>: the latest value large, with a line or bar chart.</td>
+</tr>
+<tr>
+<td><img src="../../img/agent-api/agent-feed-image.png" alt="image" loading="lazy" decoding="async" width="640" height="480"></td>
+<td><img src="../../img/agent-api/agent-canvas.png" alt="drawing" loading="lazy" decoding="async" width="640" height="480"></td>
+</tr>
+<tr>
+<td><strong>Image</strong>: any PNG, scaled to fit.</td>
+<td><strong>Drawing</strong>: a list of draw commands on the canvas page.</td>
+</tr>
+<tr>
+<td><img src="../../img/agent-api/agent-canvas-pixels.png" alt="pixel art" loading="lazy" decoding="async" width="640" height="480"></td>
+<td><img src="../../img/agent-api/draw-architecture.png" alt="architecture" loading="lazy" decoding="async" width="640" height="480"></td>
+</tr>
+<tr>
+<td>Pixel art, gradients and lines (<a href="https://github.com/unxsist/glance/blob/main/app/Sources/GlanceControl/ControlGallery.swift">source</a>).</td>
+<td>A diagram drawn with <code>glancectl draw</code> (<a href="../../img/agent-api/architecture.json">architecture.json</a>).</td>
+</tr>
+</tbody>
+</table></div>
+<p>Cards go to the <strong>agent feed</strong> page. The newest card is shown large with the rest of the stack behind it. Swipe up for older cards and down for newer ones. Tap a card or long-press it to dismiss it. On a question, tap an option to answer; a long press dismisses it unanswered. Drawings go to the <strong>canvas</strong> page. Horizontal swipes change pages, as everywhere on Glance.</p>
+<p>An open question raises the &quot;needs you&quot; marker in the top-right corner of every page (see <code>ask-live.png</code> below). Tapping the marker jumps to the feed. Agents never switch pages on their own unless they pass <code>focus: true</code>. The MCP <code>glance_ask</code> and <code>glance_draw</code> tools do that by default, because an unseen question is useless.</p>
+<p><img src="../../img/agent-api/ask-live.png" alt="a live question on a simulated board" loading="lazy" decoding="async" width="640" height="480"></p>
+<h2 id="connecting">Connecting <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#connecting">#</a></h2>
+<p>The Mac app runs the control server on <code>127.0.0.1:47474</code> and writes its address and token to <code>~/.config/glance/control.json</code> (mode 0600):</p>
+<div class="pre"><span class="lang">json</span><pre><code>{&quot;host&quot;:&quot;127.0.0.1&quot;,&quot;pid&quot;:4242,&quot;port&quot;:47474,&quot;token&quot;:&quot;6f1c…&quot;,&quot;url&quot;:&quot;http://127.0.0.1:47474&quot;}
+</code></pre></div>
+<p><code>glancectl</code> on the same Mac reads that file, so nothing needs configuring. To reach the Mac from another machine on your LAN, the server must bind <code>0.0.0.0</code> (<code>ControlServer.Options.host</code>; <code>glancectl serve --sim --lan</code> does the same). The token still guards every request, but it travels in clear text over plain HTTP: anyone who can read your network traffic can take it and then do everything the token allows, including answering agents' permission requests and pressing deck keys that run commands. Open it only on a network you trust. Then give the client the host and token in either of these ways:</p>
+<div class="pre"><span class="lang">sh</span><pre><code>glancectl --host mac.local:47474 --token 6f1c… notify &quot;Hello&quot;
+<span class="c"># or</span>
+export GLANCE_HOST=mac.local:47474 GLANCE_TOKEN=6f1c…
+</code></pre></div>
+<p>The client looks in this order: <code>--host</code>/<code>--token</code>, then <code>$GLANCE_HOST</code>/<code>$GLANCE_TOKEN</code>, then the config file. <code>$GLANCE_CONTROL_CONFIG</code> overrides the config file's path. A restart keeps the token, so remote agents stay configured.</p>
+<p><strong>No Mac?</strong> <code>glancectl serve --sim</code> runs the same server against virtual boards in memory. It works on Linux, which is where the test suite runs it. Screenshots show what a board would display.</p>
+<div class="pre"><span class="lang">sh</span><pre><code>glancectl serve --sim --boards 2 [--port 47474] [--lan] [--demo] [--config PATH] [--token T]
+glancectl tap 232 189<span class="c">          # inject a touch, as if the board had been tapped</span>
+glancectl swipe up
+</code></pre></div>
+<h2 id="mcp-setup">MCP setup <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#mcp-setup">#</a></h2>
+<p><code>glancectl mcp</code> speaks MCP over stdio. It supports the stateless 2026-07-28 revision (<code>server/discover</code>) and also the <code>initialize</code> handshake of 2025-11-25 and earlier, which most clients still send. To reach a Mac from another machine, add <code>GLANCE_HOST</code> and <code>GLANCE_TOKEN</code> to the environment.</p>
+<p><strong>OpenCode</strong> (v2 config format, servers under <code>mcp.servers</code>) in <code>opencode.json</code> or <code>~/.config/opencode/opencode.json</code>:</p>
+<div class="pre"><span class="lang">jsonc</span><pre><code>{
+  &quot;$schema&quot;: &quot;https://opencode.ai/config.json&quot;,
+  &quot;mcp&quot;: {
+    &quot;servers&quot;: {
+      &quot;glance&quot;: {
+        &quot;type&quot;: &quot;local&quot;,
+        &quot;command&quot;: [&quot;glancectl&quot;, &quot;mcp&quot;],
+        &quot;environment&quot;: { &quot;GLANCE_HOST&quot;: &quot;mac.local:47474&quot;, &quot;GLANCE_TOKEN&quot;: &quot;{env:GLANCE_TOKEN}&quot; },
+        &quot;timeout&quot;: { &quot;execution&quot;: 3600000 }
+      }
+    }
+  }
+}
+</code></pre></div>
+<p>Or run <code>opencode mcp add glance --global -- glancectl mcp</code>. Leave out <code>environment</code> when the agent runs on the Mac itself. Raise <code>execution</code> so that a long <code>glance_ask</code> is not cut off.</p>
+<p><strong>Claude Code</strong>:</p>
+<div class="pre"><span class="lang">sh</span><pre><code>claude mcp add --transport stdio --scope user glance -- glancectl mcp
+<span class="c"># from another machine:</span>
+claude mcp add --transport stdio --scope user --env GLANCE_HOST=mac.local:47474 --env GLANCE_TOKEN=6f1c… glance -- glancectl mcp
+</code></pre></div>
+<p>Or check a <code>.mcp.json</code> into a project:</p>
+<div class="pre"><span class="lang">json</span><pre><code>{ &quot;mcpServers&quot;: { &quot;glance&quot;: { &quot;type&quot;: &quot;stdio&quot;, &quot;command&quot;: &quot;glancectl&quot;, &quot;args&quot;: [&quot;mcp&quot;],
+  &quot;env&quot;: { &quot;GLANCE_HOST&quot;: &quot;${GLANCE_HOST:-127.0.0.1:47474}&quot;, &quot;GLANCE_TOKEN&quot;: &quot;${GLANCE_TOKEN:-}&quot; } } } }
+</code></pre></div>
+<p>If <code>GLANCE_TOKEN</code> is empty, <code>glancectl</code> falls back to the config file. Keep at least one option between <code>--env</code> and the server name, or the CLI reads the name as another <code>KEY=value</code>.</p>
+<p><strong>Codex CLI</strong> in <code>~/.codex/config.toml</code>:</p>
+<div class="pre"><span class="lang">toml</span><pre><code>[mcp_servers.glance]
+command = &quot;glancectl&quot;
+args = [&quot;mcp&quot;]
+env_vars = [&quot;GLANCE_HOST&quot;, &quot;GLANCE_TOKEN&quot;]   # forwarded when set
+tool_timeout_sec = 3600                       # glance_ask waits for the user
+</code></pre></div>
+<p>Or run <code>codex mcp add glance -- glancectl mcp</code>.</p>
+<h3 id="tools">Tools <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#tools">#</a></h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>glance_notify</code></td>
+<td>Push a notification card (title, body, tone, source, icon, id to replace, focus).</td>
+</tr>
+<tr>
+<td><code>glance_progress</code></td>
+<td>Create or update a progress card by <code>id</code>. <code>value</code> is 0..1, or null for indeterminate. <code>remove</code> takes it down.</td>
+</tr>
+<tr>
+<td><code>glance_metric</code></td>
+<td>Metric card: <code>values</code> (or <code>append</code>), <code>unit</code>, <code>chart</code> set to line or bars.</td>
+</tr>
+<tr>
+<td><code>glance_ask</code></td>
+<td>Ask a question with up to 4 options. <strong>Blocks</strong> until the user taps, dismisses or the timeout (default 120 s) passes. A cancelled call takes the card down.</td>
+</tr>
+<tr>
+<td><code>glance_draw</code></td>
+<td>Run draw commands on the canvas page. Returns the problems it found, per command.</td>
+</tr>
+<tr>
+<td><code>glance_image</code></td>
+<td>Show a PNG from a <code>path</code> on the agent's machine or from base64 <code>png</code>, as a card or full screen (<code>target: canvas</code>).</td>
+</tr>
+<tr>
+<td><code>glance_screenshot</code></td>
+<td>Returns an <code>image</code> content block: what the board shows now, at <code>scale</code> 1-4 (default 2).</td>
+</tr>
+<tr>
+<td><code>glance_boards</code></td>
+<td>Boards, their pages, card counts and waiting questions.</td>
+</tr>
+<tr>
+<td><code>glance_page</code></td>
+<td>Switch a board to <code>feed</code>, <code>canvas</code> or any page id.</td>
+</tr>
+<tr>
+<td><code>glance_dismiss</code></td>
+<td>Remove a card by id.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Tool failures (a bad board name, an unreadable file, an unreachable Mac) come back as results with <code>isError: true</code> and a sentence the model can act on.</p>
+<h2 id="cli">CLI <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#cli">#</a></h2>
+<div class="pre"><span class="lang">text</span><pre><code>glancectl [--host HOST[:PORT]] [--token TOKEN] [--board BOARD] &lt;command&gt;
+
+boards                                list boards, pages and waiting questions
+notify TITLE [BODY] [--tone T] [--source S] [--icon NAME] [--id ID] [--focus]
+progress ID [VALUE] [--title T] [--detail D] [--indeterminate] [--done] [--remove]
+metric TITLE 12,15,11 [--unit ms] [--chart bars] [--id ID] [--append]
+ask PROMPT [OPTION ...] [--detail D] [--timeout S] [--no-focus] [--json]
+draw [FILE|-] [--no-focus]
+image FILE [--title T] [--caption C] [--canvas] [--fit contain|cover|stretch|none]
+screenshot [--out FILE] [--scale N]
+page PAGE        tap X Y [--long]        swipe DIR        dismiss ID        clear
+play FILE|- [--fps N] [--fill] [--loop] [--seconds S] [--keep] [--capture DIR [--every S]]
+serve --sim ...  mcp                     gallery [--out DIR] [--scale N]
+</code></pre></div>
+<p><code>ask</code> prints the chosen option and exits 0. It exits 2 on timeout, 3 if the user dismissed the question, 4 if the Mac cannot be reached, and 1 on any other error. <code>draw</code> prints notes about problems on stderr and still draws everything that was valid. Examples:</p>
+<div class="pre"><span class="lang">sh</span><pre><code>glancectl progress deploy 0 --title &quot;Deploy api&quot; --detail &quot;building image&quot;
+glancectl progress deploy 45% --detail &quot;pushing&quot;
+glancectl progress deploy --done
+answer=$(glancectl ask &quot;Run migrations on prod?&quot; Yes No --timeout 300) &amp;&amp; [ &quot;$answer&quot; = Yes ] &amp;&amp; ./migrate
+make test || glancectl notify &quot;Tests failed&quot; &quot;$(tail -1 test.log)&quot; --tone danger --source &quot;ci · $(basename $PWD)&quot;
+</code></pre></div>
+<h2 id="http-api">HTTP API <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#http-api">#</a></h2>
+<p>Every endpoint lives under <code>/v1</code> and takes <code>Authorization: Bearer &lt;token&gt;</code>. The one exception is <code>GET /v1/health</code>. Bodies are JSON. Errors come back as <code>{&quot;error&quot;: &quot;...&quot;, ...}</code> with a 4xx status. Any request can name a <code>board</code> (an id, a name, or a 1-based number); without one it goes to the first board. Each connection carries one request (<code>Connection: close</code>).</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Method and path</th>
+<th>Body or query</th>
+<th>Reply</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /v1/health</code></td>
+<td></td>
+<td><code>{&quot;ok&quot;: true}</code> (no auth)</td>
+</tr>
+<tr>
+<td><code>GET /v1/boards</code></td>
+<td></td>
+<td><code>{&quot;boards&quot;: [{id, name, connected, width, height, page, pages: [{id, title}], cards, pendingQuestions}]}</code></td>
+</tr>
+<tr>
+<td><code>POST /v1/notify</code></td>
+<td>card fields</td>
+<td><code>{&quot;board&quot;, &quot;card&quot;, &quot;issues&quot;?}</code></td>
+</tr>
+<tr>
+<td><code>POST /v1/progress</code></td>
+<td>card fields; <code>value</code> 0..1 (or 0..100), <code>null</code> for indeterminate</td>
+<td>same</td>
+</tr>
+<tr>
+<td><code>POST /v1/metric</code></td>
+<td><code>values</code> or <code>append</code>, <code>unit</code>, <code>chart</code></td>
+<td>same</td>
+</tr>
+<tr>
+<td><code>POST /v1/cards</code></td>
+<td>card fields plus <code>kind</code></td>
+<td>same; an existing <code>id</code> is updated in place</td>
+</tr>
+<tr>
+<td><code>PATCH /v1/cards/{id}</code></td>
+<td>fields to change</td>
+<td>same</td>
+</tr>
+<tr>
+<td><code>GET /v1/cards?board=</code></td>
+<td></td>
+<td><code>{&quot;board&quot;, &quot;cards&quot;: [...]}</code>, newest first</td>
+</tr>
+<tr>
+<td><code>DELETE /v1/cards/{id}</code></td>
+<td></td>
+<td><code>{&quot;dismissed&quot;: id}</code></td>
+</tr>
+<tr>
+<td><code>DELETE /v1/cards?board=</code></td>
+<td></td>
+<td>clears the feed (waiting questions resolve as dismissed)</td>
+</tr>
+<tr>
+<td><code>POST /v1/image</code></td>
+<td><code>png</code> (base64), <code>title</code>, <code>caption</code>, <code>target</code> card or canvas, <code>fit</code>; or a raw <code>image/png</code> body with fields in the query</td>
+<td>card reply, or draw reply</td>
+</tr>
+<tr>
+<td><code>POST /v1/draw</code></td>
+<td><code>{&quot;commands&quot;: [...], &quot;focus&quot;?: bool, &quot;source&quot;?}</code></td>
+<td><code>{&quot;board&quot;, &quot;drawn&quot;, &quot;ok&quot;, &quot;issues&quot;: [{index, op, message}]}</code></td>
+</tr>
+<tr>
+<td><code>POST /v1/ask</code></td>
+<td><code>prompt</code>, <code>options</code> (default Yes/No, at most 4), <code>body</code>, <code>timeout</code> s (default 120, max 3600), <code>id</code>, <code>wait</code> (default true), <code>focus</code></td>
+<td><code>{&quot;id&quot;, &quot;status&quot;: &quot;answered&quot;/&quot;dismissed&quot;/&quot;timeout&quot;/&quot;pending&quot;, &quot;answer&quot;?, &quot;index&quot;?, &quot;options&quot;, &quot;expires&quot;}</code></td>
+</tr>
+<tr>
+<td><code>GET /v1/ask/{id}?wait=S</code></td>
+<td></td>
+<td>the same status, waiting up to S seconds for it to change</td>
+</tr>
+<tr>
+<td><code>POST /v1/ask/{id}/answer</code></td>
+<td><code>{&quot;index&quot;: n}</code></td>
+<td>answers from another surface</td>
+</tr>
+<tr>
+<td><code>GET /v1/boards/{id}/screenshot?scale=N</code></td>
+<td></td>
+<td><code>image/png</code>, 320x240 times N (1-4)</td>
+</tr>
+<tr>
+<td><code>POST /v1/boards/{id}/page</code></td>
+<td><code>{&quot;page&quot;: &quot;feed&quot;/&quot;canvas&quot;/id}</code></td>
+<td><code>{&quot;page&quot;}</code>; 404 lists the pages</td>
+</tr>
+<tr>
+<td><code>POST /v1/boards/{id}/touch</code></td>
+<td><code>{&quot;gesture&quot;: &quot;tap&quot;/&quot;long&quot;/&quot;swipe&quot;, &quot;x&quot;, &quot;y&quot;, &quot;direction&quot;}</code></td>
+<td><code>{&quot;page&quot;}</code>; injects touch events exactly as a board reports them</td>
+</tr>
+<tr>
+<td><code>POST /v1/boards/{id}/video/frame?w=W&amp;h=H&amp;format=rgb24|rgba[&amp;focus=1]</code></td>
+<td>raw pixels, row by row (W, H up to 1920; shown fitted on the canvas page)</td>
+<td><code>{&quot;board&quot;, &quot;visible&quot;, &quot;linkFPS&quot;, &quot;frames&quot;}</code>, see Video</td>
+</tr>
+<tr>
+<td><code>GET /v1/boards/{id}/video</code></td>
+<td></td>
+<td>the same, without sending a frame</td>
+</tr>
+<tr>
+<td><code>DELETE /v1/boards/{id}/video</code></td>
+<td></td>
+<td><code>{&quot;board&quot;, &quot;stopped&quot;: true}</code>; the canvas shows its drawing again</td>
+</tr>
+<tr>
+<td><code>GET /v1/boards/{id}/screenshot?from=board&amp;scale=N</code></td>
+<td></td>
+<td><code>image/png</code> of the board's own pixels, what the link delivered, JPEG artefacts included (virtual boards only; 404 otherwise)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Card fields</strong>: <code>title</code> (required for a new card), <code>body</code>, <code>tone</code> (<code>accent</code>, <code>accent2</code>, <code>ok</code>, <code>warn</code>, <code>danger</code>, <code>dim</code>; synonyms like <code>success</code>, <code>error</code> and <code>info</code> work too), <code>source</code> (e.g. <code>&quot;claude · api&quot;</code>), <code>icon</code> (an asset name; unknown names show the initial letter), <code>id</code>, <code>detail</code>, <code>value</code>, <code>values</code>, <code>append</code>, <code>unit</code>, <code>chart</code>, <code>focus</code>. Wrong fields are reported in <code>issues</code> and the rest is applied. A board keeps at most 32 cards; the oldest ones that are not questions drop off first.</p>
+<p><strong>Asking without holding a connection</strong>: <code>POST /v1/ask</code> with <code>&quot;wait&quot;: false</code> returns <code>{&quot;id&quot;, &quot;status&quot;: &quot;pending&quot;}</code> straight away. Then poll <code>GET /v1/ask/{id}?wait=30</code>. Outcomes are kept for 10 minutes.</p>
+<div class="pre"><span class="lang">sh</span><pre><code>TOKEN=$(jq -r .token ~/.config/glance/control.json)
+curl -s -H &quot;Authorization: Bearer $TOKEN&quot; -d '{&quot;title&quot;:&quot;Hello&quot;,&quot;tone&quot;:&quot;ok&quot;}' localhost:47474/v1/notify
+curl -s -H &quot;Authorization: Bearer $TOKEN&quot; -d '{&quot;prompt&quot;:&quot;Deploy?&quot;,&quot;options&quot;:[&quot;Go&quot;,&quot;Wait&quot;],&quot;timeout&quot;:60}' localhost:47474/v1/ask
+curl -s -H &quot;Authorization: Bearer $TOKEN&quot; localhost:47474/v1/boards/default/screenshot?scale=2 -o shot.png
+</code></pre></div>
+<h3 id="video">Video <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#video">#</a></h3>
+<p><code>glancectl play</code> plays a video file on the canvas page. ffmpeg (on <code>PATH</code>, or
+<code>$GLANCE_FFMPEG</code>) decodes and scales it to fit 320x240 (<code>--fill</code> crops
+instead), and the frames go up as raw RGB to <code>POST .../video/frame</code>. The
+engine sends them to the board as JPEG (firmware 0.2+; exactly to older
+boards, slowly), lowering JPEG quality to keep about 10 frames/s.</p>
+<div class="pre"><span class="lang">sh</span><pre><code>glancectl play ~/Movies/clip.mp4<span class="c">                  # until the end, then the canvas drawing returns</span>
+glancectl play clip.mp4 --loop --fill --fps 12<span class="c">    # cropped to the screen, looping, at most 12 frames/s</span>
+ffmpeg -i in.mkv -f matroska - | glancectl play - # anything ffmpeg can read, through stdin
+glancectl --board Left play clip.mp4 --seconds 30 --keep<span class="c">   # leave the last frame up</span>
+glancectl play clip.mp4 --capture /tmp/cap --every 1<span class="c">        # virtual board: board vs source PNGs, PSNR</span>
+</code></pre></div>
+<p>Pacing: frames are due at their time in the video, by the wall clock. A
+frame is skipped when the upload is behind, or when it would come sooner
+than the link can carry: every reply carries <code>linkFPS</code>, the frames per
+second the board's link has been delivering for frames of this size (null
+until measured). When someone swipes away from the canvas page, replies say
+<code>&quot;visible&quot;: false</code> and <code>play</code> pauses (the video's clock stops too), resuming
+where it was when the page is back; <code>focus=1</code> on the first frame brings the
+page up. Ctrl-C stops and clears the video (unless <code>--keep</code>). The summary
+line gives frames sent, skipped, pauses and the link rate.</p>
+<p>Other clients can do the same with the three routes above: send frames no
+faster than <code>linkFPS</code>, stop while <code>visible</code> is false, <code>DELETE</code> at the end.</p>
+<h2 id="draw-commands">Draw commands <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#draw-commands">#</a></h2>
+<p>A drawing is <code>{&quot;commands&quot;: [...]}</code> (or a bare array). It paints the canvas page on top of the HUD background, in order. The origin is the top left; x runs 0-319 and y runs 0-239. Every command is an object with an <code>op</code>:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>op</th>
+<th>fields (defaults)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>clear</code></td>
+<td><code>color</code> (<code>background</code>)</td>
+</tr>
+<tr>
+<td><code>background</code></td>
+<td>none: the standard dark grid backdrop</td>
+</tr>
+<tr>
+<td><code>header</code></td>
+<td><code>title</code>, <code>trailing</code>: the title strip used on every page (22 px tall)</td>
+</tr>
+<tr>
+<td><code>rect</code></td>
+<td><code>x y w h</code> or <code>rect: [x,y,w,h]</code>; <code>color</code> (<code>accent</code>), <code>fill</code> (true), <code>width</code> (1), <code>radius</code>, <code>chamfer</code></td>
+</tr>
+<tr>
+<td><code>gradient</code></td>
+<td><code>x y w h</code>, <code>from</code>, <code>to</code> (<code>clear</code>), <code>horizontal</code> (false)</td>
+</tr>
+<tr>
+<td><code>line</code></td>
+<td><code>from: [x,y]</code>, <code>to: [x,y]</code> (or <code>x1 y1 x2 y2</code>), <code>color</code>, <code>width</code> (1, max 32)</td>
+</tr>
+<tr>
+<td><code>polyline</code></td>
+<td><code>points: [[x,y], ...]</code> (or flat <code>[x0,y0,x1,y1,...]</code> or <code>[{x,y}]</code>), <code>color</code>, <code>width</code>, <code>closed</code></td>
+</tr>
+<tr>
+<td><code>polygon</code></td>
+<td><code>points</code>, <code>color</code>, <code>fill</code> (true), <code>width</code></td>
+</tr>
+<tr>
+<td><code>circle</code></td>
+<td><code>center: [x,y]</code> (or <code>x y</code>), <code>r</code>, <code>color</code>, <code>fill</code> (true), <code>width</code></td>
+</tr>
+<tr>
+<td><code>ring</code></td>
+<td><code>center</code>, <code>r</code>, <code>thickness</code> (4), <code>start</code>, <code>end</code> (degrees clockwise from 12 o'clock), <code>color</code></td>
+</tr>
+<tr>
+<td><code>text</code></td>
+<td><code>text</code>, <code>x</code>, <code>y</code> (top of the line), <code>font</code> (<code>body</code>), <code>color</code> (<code>text</code>), <code>align</code> left/center/right, <code>maxWidth</code> (adds &quot;…&quot;)</td>
+</tr>
+<tr>
+<td><code>paragraph</code></td>
+<td><code>text</code>, <code>x y w h</code>, <code>font</code> (<code>label</code>), <code>color</code>, <code>align</code>, <code>lineSpacing</code>, <code>maxLines</code>; word-wrapped and clipped</td>
+</tr>
+<tr>
+<td><code>panel</code></td>
+<td><code>x y w h</code>, <code>title</code>, <code>tone</code>, <code>highlighted</code>: the HUD panel frame</td>
+</tr>
+<tr>
+<td><code>button</code></td>
+<td><code>x y w h</code>, <code>label</code>, <code>tone</code>: looks like a button; drawings are not interactive</td>
+</tr>
+<tr>
+<td><code>bar</code></td>
+<td><code>x y w h</code>, <code>value</code> 0..1, <code>tone</code>, <code>segments</code> (20)</td>
+</tr>
+<tr>
+<td><code>sparkline</code></td>
+<td><code>x y w h</code>, <code>values</code>, <code>tone</code>, <code>max</code></td>
+</tr>
+<tr>
+<td><code>gauge</code></td>
+<td><code>center</code>, <code>r</code>, <code>value</code> 0..1, <code>tone</code>, <code>thickness</code> (5), <code>label</code> (drawn in the middle)</td>
+</tr>
+<tr>
+<td><code>badge</code></td>
+<td><code>x y</code>, <code>text</code>, <code>tone</code></td>
+</tr>
+<tr>
+<td><code>dot</code></td>
+<td><code>x y</code>, <code>tone</code>, <code>pulsing</code></td>
+</tr>
+<tr>
+<td><code>stat</code></td>
+<td><code>x y</code>, <code>label</code>, <code>value</code>, <code>tone</code>: a small label over a big value</td>
+</tr>
+<tr>
+<td><code>image</code></td>
+<td><code>png</code> (base64, or a <code>data:</code> URL), optional <code>x y w h</code>, <code>fit</code> contain/cover/stretch/none</td>
+</tr>
+<tr>
+<td><code>pixels</code></td>
+<td><code>x y</code>, <code>scale</code> (4), <code>rows: [&quot;..##..&quot;, ...]</code>, <code>palette: {&quot;#&quot;: &quot;accent&quot;, &quot;o&quot;: &quot;#ffcc00&quot;}</code>; characters missing from the palette are transparent</td>
+</tr>
+<tr>
+<td><code>scanlines</code></td>
+<td>optional <code>x y w h</code>, <code>opacity</code> (0.18)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Colours</strong> are hex (<code>#rgb</code>, <code>#rrggbb</code>, <code>#rrggbbaa</code>) or theme roles: <code>background</code>, <code>panel</code>, <code>edge</code>, <code>text</code>, <code>dim</code>, <code>accent</code>, <code>accent2</code>, <code>ok</code>, <code>warn</code>, <code>danger</code>, <code>white</code>, <code>black</code>, <code>clear</code>. Add <code>@alpha</code> to any of them: <code>accent@0.3</code>. Roles follow the user's theme, so prefer them.</p>
+<p><strong>Fonts</strong> (line heights at 1x): <code>tiny</code> 8 px, <code>small</code> 12, <code>body</code> 16, <code>large</code> 24 (pixel fonts, crisp); <code>mono</code> 14; <code>label</code> 19, <code>labelSmall</code> 16, <code>labelBold</code> 19, <code>heading</code> 24; <code>title</code> 19, <code>titleLarge</code> 24, <code>display</code> 31, <code>displayLarge</code> 46 (wide techno face); <code>numeral</code> 71 and <code>numeralHuge</code> 101 (digits and <code>:.%$-+/</code> only). Anything smaller than <code>small</code> is hard to read on the panel.</p>
+<p><strong>Safety</strong>: bad input never crashes and never stalls the renderer. Each command is validated on its own. An unknown op, a missing field or an unknown field is reported as <code>{index, op, message}</code>. Out-of-range numbers are clamped (coordinates to ±2000, radii to 400) and reported. Lists are capped at 1000 commands, 512 points per shape, 500 characters per text (2000 per paragraph), 8 images and 240x320 pixel-art cells. Off-screen shapes are clipped before they are drawn, and the whole drawing has a pixel-operation budget; if it runs out, the response says where drawing stopped. A request whose commands are all invalid gets a 400 with the list of issues.</p>
+<p>Example:</p>
+<div class="pre"><span class="lang">json</span><pre><code>{&quot;commands&quot;: [
+  {&quot;op&quot;: &quot;header&quot;, &quot;title&quot;: &quot;Deploy api&quot;, &quot;trailing&quot;: &quot;v2.4.0&quot;},
+  {&quot;op&quot;: &quot;rect&quot;, &quot;x&quot;: 10, &quot;y&quot;: 42, &quot;w&quot;: 42, &quot;h&quot;: 40, &quot;color&quot;: &quot;ok@0.15&quot;, &quot;chamfer&quot;: 5},
+  {&quot;op&quot;: &quot;text&quot;, &quot;text&quot;: &quot;OK&quot;, &quot;x&quot;: 31, &quot;y&quot;: 60, &quot;font&quot;: &quot;labelBold&quot;, &quot;align&quot;: &quot;center&quot;},
+  {&quot;op&quot;: &quot;line&quot;, &quot;from&quot;: [52, 62], &quot;to&quot;: [96, 62], &quot;color&quot;: &quot;ok&quot;, &quot;width&quot;: 2},
+  {&quot;op&quot;: &quot;gauge&quot;, &quot;center&quot;: [204, 150], &quot;r&quot;: 30, &quot;value&quot;: 0.64, &quot;tone&quot;: &quot;warn&quot;, &quot;label&quot;: &quot;64&quot;},
+  {&quot;op&quot;: &quot;pixels&quot;, &quot;x&quot;: 260, &quot;y&quot;: 30, &quot;scale&quot;: 4, &quot;palette&quot;: {&quot;#&quot;: &quot;accent&quot;}, &quot;rows&quot;: [&quot;.##.&quot;, &quot;####&quot;, &quot;#..#&quot;]}
+]}
+</code></pre></div>
+<p>The full examples behind the gallery images are <code>ControlGallery.sampleDrawing</code>, <code>ControlGallery.samplePixelArt</code> and <a href="../../img/agent-api/architecture.json">architecture.json</a>.</p>
+<h2 id="png-support">PNG support <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#png-support">#</a></h2>
+<p><code>Bitmap(png:)</code> is a pure-Swift decoder (inflate included). It reads greyscale, greyscale+alpha, RGB, RGBA and palette PNGs at 1, 2, 4, 8 and 16 bits per sample, with <code>tRNS</code> transparency. Interlaced PNGs are refused with a clear error; re-save the image without interlacing. Images above 4096x4096 are refused before any decoding. Larger images are scaled down to fit the screen when they arrive, and the scaling averages pixels.</p>
+<h2 id="for-the-mac-app-controlhub">For the Mac app: <code>ControlHub</code> <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#for-the-mac-app-controlhub">#</a></h2>
+<p>The control layer reaches the app only through this protocol (<code>app/Sources/GlanceControl/ControlHub.swift</code>):</p>
+<div class="pre"><span class="lang">swift</span><pre><code>public protocol ControlHub: AnyObject {
+    func boards() -&gt; [BoardInfo]                                   // stable order; first is the default
+    func withDeck&lt;T&gt;(_ board: String, _ body: (Deck) throws -&gt; T) rethrows -&gt; T?
+    func requestRedraw(_ board: String)
+    func currentFrame(_ board: String) -&gt; Bitmap?                  // the frame last sent / that would be sent
+    var time: Double { get }                                       // the RenderContext.time clock
+    func pendingQuestionsChanged(_ board: String, count: Int)      // optional, fold into Deck.attention
+}
+</code></pre></div>
+<p>To embed the server, make <code>ControlCenter(hub: yourHub)</code> and start <code>ControlServer(center:options:)</code>. Everything is called from server threads. <code>withDeck</code> and <code>currentFrame</code> must hop to whatever thread owns the decks, for example with <code>DispatchQueue.main.sync</code>. <code>pendingQuestionsChanged</code> is always called asynchronously, never from inside <code>withDeck</code>. The agent pages are installed into a deck the first time an agent uses that board. The app can also place them itself, using <code>center.screens(for: boardID).screens</code>. <code>InMemoryHub</code> is the reference implementation and also drives <code>serve --sim</code>.</p>
+
+<nav class="prevnext" aria-label="Next and previous"><a class="card pn prev" href="../t3/"><span class="lbl">Previous</span><b>T3 Code</b></a><a class="card pn next" href="../screens/"><span class="lbl">Next</span><b>Desk pages</b></a></nav>
+    </article>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="../../" style="margin-bottom:16px"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+      <p>Desk displays for your computer and your AI coding agents, on 2.4″ touch boards that cost a few euros.</p>
+      <p>This site sets no cookies and loads nothing from other sites: its fonts, scripts and 3D library are served from here.</p>
+    </div>
+    <div>
+      <span class="lbl">Project</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance">Source on GitHub</a></li>
+        <li><a href="../../guide/">Documentation</a></li>
+        <li><a href="https://github.com/unxsist/glance/releases">Changelog</a></li>
+        <li><a href="https://github.com/unxsist/glance/issues">Issues</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Get going</span>
+      <ul>
+        <li><a href="../../flash/">Flash a board</a></li>
+        <li><a href="../../#try">Try it without a board</a></li>
+        <li><a href="../../guide/mac-app/#install">Mac app</a></li>
+        <li><a href="../../cases/">Printable cases</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Licences</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance/blob/main/LICENSE">Code: MIT</a></li>
+        <li><a href="https://github.com/unxsist/glance/blob/main/hardware/LICENSE">Cases: CC BY-NC 4.0</a></li>
+        <li><a href="../../credits/">Fonts and libraries</a></li>
+      </ul>
+    </div>
+    <div class="fine">
+      <span>Backdrops and icons are painted for the project.</span>
+    </div>
+  </div>
+</footer>
+<script src="../../site/js/docs.js" defer></script>
+</body>
+</html>

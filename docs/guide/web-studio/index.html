@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Web studio · Glance</title>
+<meta name="description" content="Web studio: Glance documentation.">
+<meta name="theme-color" content="#0a0d12">
+<link rel="icon" href="../../site/img/favicon.png">
+<link rel="apple-touch-icon" href="../../site/img/touch-icon.png">
+<link rel="preload" href="../../site/fonts/Orbitron.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../site/fonts/ChakraPetch-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../site/css/site.css">
+<link rel="stylesheet" href="../../site/css/docs.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="bg quiet" aria-hidden="true"><div class="drift"><i class="city"></i><i class="sky"></i></div><i class="grain"></i></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Glance, home"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+    <nav aria-label="Site">
+      <a href="../../">Home</a>
+      <a href="../../#cases">Live cases</a>
+      <a href="../../guide/" aria-current="true">Docs</a>
+      <a href="../../cases/">Cases</a>
+      <a href="../../flash/">Flasher</a>
+    </nav>
+    <div class="tools">
+      <a class="btn sm" href="../../flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
+      <a class="btn sm gh" href="https://github.com/unxsist/glance"><i class="ic s16 i-git"></i>GitHub</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="docs-main is-guide">
+  <div class="wrap doc-grid">
+    <aside class="doc-side">
+    <details class="side" open>
+      <summary><span class="lbl">Documents</span><span class="here">Web studio</span></summary>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../runtime/">Runtime</a></li><li><a href="./" aria-current="page">Web studio</a><ol><li><a href="#start-it">Start it</a></li><li><a href="#what-it-does">What it does</a></li><li><a href="#how-frames-and-input-travel">How frames and input travel</a></li><li><a href="#security">Security</a></li><li><a href="#embedded-files">Embedded files</a></li><li><a href="#engine-api">Engine API</a></li><li><a href="#tests">Tests</a></li></ol></li><li><a href="../mac-app/">The Mac app</a></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="../wireless/">Boards on Wi-Fi</a></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="../t3/">T3 Code</a></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
+    </details>
+    </aside>
+    <article class="prose">
+<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-monitor"></i>Running Glance</p><h1>Web studio</h1></header><p>The studio is a web page served by the engine itself. It shows every board live inside its painted bezel, takes your mouse, finger or keyboard as touches on those boards, and exposes the engine: boards, pages, themes, brightness, the agents that need you, widgets and serial ports. It needs no CDN, no build step and no internet: everything is inside the <code>glanced</code> binary (or the Mac app), so it works on a LAN with nothing else running.</p>
+<p><img src="../../img/web/desktop.png" alt="The studio on a desktop" loading="lazy" decoding="async" width="1600" height="1000"></p>
+<h2 id="start-it">Start it <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#start-it">#</a></h2>
+<div class="pre"><span class="lang">sh</span><pre><code>cd app &amp;&amp; swift build -c release --product glanced<span class="c">    # a debug build renders far too slowly for a smooth studio</span>
+.build/release/glanced demo<span class="c">                           # try it: two virtual boards and sample agents</span>
+.build/release/glanced run<span class="c">                            # use it: boards on USB, live OpenCode</span>
+.build/release/glanced studio<span class="c">                         # print the link again for an engine that is running</span>
+</code></pre></div>
+<p>Each prints a box with the link:</p>
+<div class="pre"><pre><code>  ┌───────────────────────────────────────────────────────────────────────────────────────────┐
+  │ GLANCE STUDIO                                                                             │
+  │                                                                                           │
+  │ open   http://127.0.0.1:47474/studio/#token=9f2c…(64 hex digits)                          │
+  │ (this machine only; add --lan to open it from your phone)                                 │
+  │                                                                                           │
+  │ The link carries the access token. Treat it like a password.                              │
+  └───────────────────────────────────────────────────────────────────────────────────────────┘
+</code></pre></div>
+<ul>
+<li><strong><code>glanced demo</code></strong> never touches your config, your OpenCode or your serial ports. It keeps its own config and token in <code>~/.cache/glance/demo</code> (<code>--dir</code>, <code>--reset</code> to start over), makes two virtual boards (<code>--boards N</code>) named Desk and Side, runs the sample cockpit with animation, and puts a few cards on the agent feed, including a question that waits for an answer. It uses port 47474 or, when that is taken (a real <code>glanced run</code>, the Mac app), the first free port from 47475.</li>
+<li><strong><code>glanced run</code></strong> is the engine with the studio on (<code>--no-studio</code> turns it off, <code>--no-control</code> turns off the API and the studio).</li>
+<li><strong><code>--lan</code></strong> on either also listens on the network and prints a <code>phone</code> link per LAN address (Docker and VM bridges are left out).</li>
+</ul>
+<p>The link form is <code>http://HOST:PORT/studio/#token=TOKEN</code>. <code>/</code> and <code>/studio</code> redirect to <code>/studio/</code>. Opened without a token, the page asks for one; the token is in <code>control.json</code> next to the config (<code>~/.config/glance/control.json</code> for <code>run</code>, the demo directory for <code>demo</code>), and <code>glanced studio</code> prints the link.</p>
+<h2 id="what-it-does">What it does <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#what-it-does">#</a></h2>
+<ul>
+<li><strong>Screens.</strong> Each board is drawn in the bezel from <code>app/Support/bezel.png</code>, at a whole multiple of 320×240 so pixels stay square and sharp, with the screen's own glow spilling onto the desk behind it.</li>
+<li><strong>Touch.</strong> Press, drag and release on a screen are sent as the board's own touch down, move and up, so the board's gestures do the rest: drag sideways to change pages, drag down for the quick settings, hold for a long press (a ring shows the hold time). Mouse wheel: vertical swipes. Keys: <code>←</code> <code>→</code> pages, <code>1</code>-<code>9</code> jump to a page, <code>B</code> BOOT, <code>A</code> open what needs you.</li>
+<li><strong>Under each board:</strong> a tab per page (click to jump), PREV, BOOT (hold one second for a long press), NEXT and SETUP. The attention chip shows how many things wait for you; click it to open the oldest.</li>
+<li><strong>Agents panel:</strong> totals, a NEED YOU button, sessions that wait (click one to open it on the selected board) and the hosts.</li>
+<li><strong>Setup panel</strong> for the selected board: name, theme, brightness, flip, auto-dim, night dim, its pages (drag to reorder, × to remove, chips to add), the default pages for new boards, firmware and link figures, and removing a virtual board (two clicks).</li>
+<li><strong>Header:</strong> totals, the global theme, the link LED with frames per second and bytes per second, and a lock button that forgets the token on this browser.</li>
+<li><strong>Add a virtual board</strong> with the dashed tile after the last board.</li>
+<li><strong>Widgets</strong> with their state and last error, and <strong>Link</strong>: serial ports, which look like boards, and the API address.</li>
+<li><strong>Phone:</strong> one column, boards as wide as the screen, panels below.</li>
+</ul>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>A permission request, answered by pressing ALLOW on the screen</th>
+<th>Amber theme, a third board and the setup panel</th>
+<th>On a phone</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><img src="../../img/web/permission.png" alt="Permission" loading="lazy" decoding="async" width="1600" height="1000"></td>
+<td><img src="../../img/web/setup-amber.png" alt="Setup" loading="lazy" decoding="async" width="1600" height="1000"></td>
+<td><img src="../../img/web/phone.png" alt="Phone" loading="lazy" decoding="async" width="780" height="1688"></td>
+</tr>
+</tbody>
+</table></div>
+<p>Opened without the token, the page asks for it:</p>
+<p><img src="../../img/web/token.png" alt="Token screen" loading="lazy" decoding="async" width="1200" height="800"></p>
+<h2 id="how-frames-and-input-travel">How frames and input travel <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#how-frames-and-input-travel">#</a></h2>
+<div class="pre"><pre><code> browser                                             glanced
+ GET /studio/  (page, app.js, app.css, art, fonts)   public, no data in them
+ WS  /studio/socket ───── {&quot;op&quot;:&quot;auth&quot;,&quot;token&quot;} ───► checks Origin, then the token (10 s to send it)
+                    ◄──── hello, state ───────────── themes, bezel geometry, gesture timings; boards, cockpit…
+                    ◄──── binary frame ───────────── only when the board's pixels changed
+                    ───── {&quot;op&quot;:&quot;ack&quot;} ────────────► one per frame
+                    ───── {&quot;op&quot;:&quot;touch&quot;,…,&quot;id&quot;:7} ─► same commands as POST /v1/studio/command
+                    ◄──── {&quot;reply&quot;:7,&quot;ok&quot;:…} ─────── (successful touches are not answered)
+                    ◄──── state ──────────────────── whenever boards, cockpit, widgets or settings change
+</code></pre></div>
+<ul>
+<li><strong>Frames.</strong> After each render the studio compares the board's frame with the last one it versioned; identical pixels make no new version, so a still page sends nothing. A client that already has the previous version gets only the changed rectangle when it covers less than half the screen, otherwise the whole frame. Each version is encoded once (PNG, <code>fast</code>) and shared by every client. Binary layout: <code>0x01</code>, id length, id, version (u32), base version (u32, 0 for a whole frame), x, y, w, h (u16), PNG; all big-endian.</li>
+<li><strong>Flow control.</strong> A client may have two unacknowledged frames; after that the server holds back and, when the client catches up, sends the newest version rather than the backlog (a whole frame when it skipped a version). State works the same way: the newest replaces any unsent one. A slow phone gets fewer frames, never stale ones, and never slows other clients or the boards.</li>
+<li><strong>Input.</strong> Pointer events become touches in board pixels (320×240, flipped boards included), at most one move per animation frame and none when the board pixel has not changed. A long press is the board's own: the touch simply stays down.</li>
+<li><strong>Keep-alive.</strong> The page pings once a second (a few bytes); the server closes a socket it has not heard from for 45 s. The page reconnects by itself with back-off (up to 16 s), and shows a lost-connection veil meanwhile.</li>
+<li><code>GET /v1/studio/state</code> and <code>POST /v1/studio/command</code> give the same state and commands over HTTP with the bearer token (handy for scripts and tests).</li>
+</ul>
+<p>Commands (<code>op</code>): <code>touch</code> (<code>phase</code> down/move/up, <code>x</code>, <code>y</code>), <code>tap</code>, <code>swipe</code> (<code>direction</code>), <code>button</code> (<code>long</code>), <code>page</code>, <code>attention</code>, <code>session</code> (<code>host</code>, <code>session</code>), <code>rename</code>, <code>pages</code>, <code>resetPages</code>, <code>theme</code> (null for the global one), <code>globalTheme</code>, <code>brightness</code> (<code>value</code> 0...1), <code>flipped</code>, <code>autoDim</code>, <code>nightDim</code>, <code>attentionLED</code>, <code>awayDim</code> (<code>value</code> true/false), <code>addBoard</code> (<code>name</code>), <code>removeBoard</code> (virtual boards only), <code>permission</code> (<code>host</code>, <code>request</code>, <code>decision</code> once/always/reject). All but the last three take <code>board</code>.</p>
+<p>Each board in the state says how it is attached (<code>transport</code>: usb, wifi or virtual; <code>kind</code> keeps its two older values). Each session in the state's <code>cockpit.list</code> carries its agent (<code>kind</code>, <code>kindName</code>), the other computer it runs on (<code>machine</code>, null for this one) and its <code>waiting</code> requests. A waiting permission has what a client needs to answer it without a board: <code>id</code> (what <code>permission</code> takes as <code>request</code>), <code>host</code>, <code>session</code>, <code>action</code>, <code>shown</code> (the request with every hidden character as <code>?</code>), <code>whole</code> (false when it hides characters) and <code>answers</code>, the decisions <code>permission</code> accepts for it. A request that hides characters can only be rejected this way, as in the Mac app.</p>
+<h2 id="security">Security <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#security">#</a></h2>
+<p><strong>In three lines:</strong> everything that shows or changes anything needs the same 64-hex-digit token as the control API; the page and its art are public and contain no data. The token travels in the link's <code>#fragment</code> (never sent to the server, never in logs or <code>Referer</code>), is kept in the browser's <code>localStorage</code> and removed from the address bar at once. The socket refuses other sites by their <code>Origin</code>, the page forbids framing and every script but its own, and LAN access is off unless you ask for it.</p>
+<p>Details and the risks that remain:</p>
+<ul>
+<li><strong>Public:</strong> <code>/studio/</code> and its script, styles, fonts and art: the minimum to show the &quot;paste your token&quot; screen. <strong>Token required:</strong> the WebSocket (first message, compared in constant time; nothing else is read until it passes), <code>/v1/studio/*</code> and the whole control API (<code>Authorization: Bearer</code>).</li>
+<li><strong>Cross-site requests.</strong> A page on another site cannot read anything: the API needs the bearer header, which a browser only sends cross-site after a CORS preflight that the server never grants, and the server sends no CORS headers. WebSockets are not covered by CORS, so the socket checks that <code>Origin</code> matches <code>Host</code> (cross-site WebSocket hijacking); even past that, it needs the token.</li>
+<li><strong>DNS rebinding.</strong> A hostile name that resolves to 127.0.0.1 makes its page same-origin with itself, so the Origin check passes, but that origin has no token (<code>localStorage</code> is per origin) and cannot get one. The token is the defence; keep it secret.</li>
+<li><strong>XSS.</strong> Session titles, card text and widget errors come from agents and scripts, so the page shows engine data with <code>textContent</code> only, never as markup. The Content-Security-Policy (<code>default-src 'none'; script-src 'self'; style-src 'self'; connect-src</code> this host; <code>frame-ancestors 'none'</code>; <code>base-uri</code>, <code>form-action 'none'</code>) blocks inline script, other origins and framing (also <code>X-Frame-Options: DENY</code>). Responses also carry <code>Referrer-Policy: no-referrer</code>, <code>nosniff</code> and same-origin opener and resource policies.</li>
+<li><strong>Plain HTTP.</strong> On <code>--lan</code> the token and the frames cross the network unencrypted, like the control API. Use it on a network you trust, or put a TLS proxy in front (the page uses <code>wss://</code> when loaded over <code>https://</code>).</li>
+<li><strong>Public art is bounded.</strong> The art URLs need no token, so any web page can request them with <code>&lt;img&gt;</code>. Only known themes, tones (<code>accent</code>, <code>warn</code>, ... or <code>none</code>) and ramps (<code>neon</code>, <code>glyph</code>) are rendered and cached; anything else is a 404, so made-up query strings cannot grow the engine's memory. (Before 0.3 each made-up tone was cached for good.)</li>
+<li><strong>No connection limit.</strong> The server runs one thread per connection and drops idle ones after 15 s. 6,000 idle connections from this machine did not stop it answering, but on <code>--lan</code> anyone on the network can slow it down this way.</li>
+<li><strong>What the token gives.</strong> Anyone with the full link can see your boards and agent sessions, answer agents' permission requests, press deck keys (which run commands as you) and change settings. A touch through the studio or <code>POST /v1/boards/{id}/touch</code> is the same as a finger on the board. On <code>--lan</code> the token crosses the network in clear text with every request, so anyone who can read your Wi-Fi traffic can do all of this. The lock button forgets it on that browser; to revoke it everywhere, stop the engine, delete <code>control.json</code> (a new token is made at the next start) and start it again.</li>
+</ul>
+<h2 id="embedded-files">Embedded files <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#embedded-files">#</a></h2>
+<p><code>Package.swift</code> has no resources, so the studio's files are Swift source in <code>app/Sources/GlanceRuntime/Studio/</code>:</p>
+<ul>
+<li><code>StudioWeb.swift</code>: the page, script and styles as raw strings. Edit them there directly; there is no build step. The page keeps two rules: engine data only through <code>textContent</code>, and no inline <code>&lt;script&gt;</code>, <code>style=</code> or <code>on…=</code> attributes (the policy blocks them).</li>
+<li><code>StudioEmbedded.swift</code> (generated, about 1 MB): base64 of the painted art from <code>art/src</code> at twice the board-size asset (so 9-slice insets are twice those in <code>app/Assets/img/art.json</code>), <code>app/Support/bezel.png</code> and its screen rectangle from <code>bezel.json</code>, a blurred backdrop made from <code>docs/img/hero.png</code>, and four fonts from <code>art/fonts-src</code> (OFL). Greyscale art is coloured per theme at request time through the boards' own ramps (<code>/studio/art/panel.png?theme=amber&amp;tone=accent</code>), so the studio follows the theme exactly. No new art was made for the studio.</li>
+</ul>
+<h3 id="embedded-art">Embedded art <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#embedded-art">#</a></h3>
+<p>To regenerate <code>StudioEmbedded.swift</code> after the art, bezel or fonts change, run this from the repository root with ImageMagick (<code>magick</code>) installed: <code>python3 embed.py</code>.</p>
+<div class="pre"><span class="lang">python</span><pre><code>#!/usr/bin/env python3
+# Writes app/Sources/GlanceRuntime/Studio/StudioEmbedded.swift. Run from the repo root.
+import base64, json, os, subprocess, tempfile, textwrap
+OUT = 'app/Sources/GlanceRuntime/Studio/StudioEmbedded.swift'
+tmp = tempfile.mkdtemp()
+art = {  # name: (source, width, height) at 2x the runtime asset
+    'panel': ('art/src/frames/panel.png', 256, 170), 'panel-hi': ('art/src/frames/panel_hi.png', 256, 170),
+    'panel-alert': ('art/src/frames/panel_alert.png', 256, 170), 'button': ('art/src/frames/button.png', 360, 120),
+    'button-pressed': ('art/src/frames/button_pressed.png', 360, 120), 'header': ('art/src/frames/header.png', 904, 44),
+    'row': ('art/src/plates/row.png', 352, 88), 'chip': ('art/src/plates/chip.png', 78, 26),
+    'sheet': ('art/src/plates/sheet.png', 480, 320), 'toast': ('art/src/plates/toast.png', 384, 72),
+    'tab': ('art/src/plates/tab.png', 192, 72), 'tab-on': ('art/src/plates/tab_on.png', 192, 72),
+    'footer': ('art/src/plates/footer.png', 384, 32), 'track': ('art/src/plates/track.png', 308, 32),
+    'backplate': ('art/src/backplates/backplate.png', 640, 427),
+}
+files = {}
+def run(*a): subprocess.run(a, check=True)
+for name, (src, w, h) in art.items():
+    out = f'{tmp}/{name}.png'
+    run('magick', src, '-resize', f'{w}x{h}!', '-strip', '-define', 'png:compression-level=9', out)
+    files[f'art/{name}.png'] = ('image/png', out)
+for name, src, w in [('wordmark', 'art/src/brand/wordmark.png', 720), ('emblem', 'art/src/brand/emblem.png', 256)]:
+    out = f'{tmp}/{name}.png'
+    run('magick', src, '-trim', '+repage', '-resize', f'{w}x', '-colorspace', 'gray', '-strip', '-define', 'png:compression-level=9', out)
+    files[f'art/{name}.png'] = ('image/png', out)
+files['img/bezel.png'] = ('image/png', 'app/Support/bezel.png')
+bg = f'{tmp}/backdrop.jpg'
+run('magick', 'docs/img/hero.png', '-resize', '640x427', '(', '-size', '640x427', 'radial-gradient:black-white', '-evaluate', 'pow', '1.8',
+    '-level', '0%,70%', ')', '-compose', 'multiply', '-composite', '-blur', '0x26', '-modulate', '85,150', '-resize', '1600x1068',
+    '-quality', '62', '-strip', bg)
+files['img/backdrop.jpg'] = ('image/jpeg', bg)
+for f in ['Orbitron.ttf', 'ChakraPetch-Medium.ttf', 'ChakraPetch-Bold.ttf', 'ShareTechMono-Regular.ttf']:
+    files['font/' + f] = ('font/ttf', 'art/fonts-src/' + f)
+bezel = json.load(open('app/Support/bezel.json'))
+lines = ['// Generated by the studio asset script (see docs/web-studio.md, &quot;Embedded art&quot;). Do not edit.',
+         '// Painted art from art/src, the board bezel from app/Support and the fonts from art/fonts-src',
+         '// (OFL; licences in art/fonts-src), embedded so the studio works offline from any binary.', '',
+         'enum StudioEmbedded {',
+         '    /// The bezel image size and its screen opening, from app/Support/bezel.json.',
+         f'    static let bezel = (width: {bezel[&quot;width&quot;]}, height: {bezel[&quot;height&quot;]}, screenX: {bezel[&quot;screen&quot;][&quot;x&quot;]}, screenY: {bezel[&quot;screen&quot;][&quot;y&quot;]}, screenWidth: {bezel[&quot;screen&quot;][&quot;width&quot;]}, screenHeight: {bezel[&quot;screen&quot;][&quot;height&quot;]})', '',
+         '    /// Every embedded file: path under /studio/ to (content type, base64).',
+         '    static func file(_ path: String) -&gt; (type: String, base64: String)? {', '        switch path {']
+ident = {}
+for i, path in enumerate(sorted(files)):
+    ident[path] = 'f%d' % i
+    lines.append(f'        case &quot;{path}&quot;: return (&quot;{files[path][0]}&quot;, {ident[path]})')
+lines += ['        default: return nil', '        }', '    }', '',
+          '    static let paths: [String] = [' + ', '.join(f'&quot;{p}&quot;' for p in sorted(files)) + ']', '']
+for path in sorted(files):
+    data = open(files[path][1], 'rb').read()
+    lines.append(f'    // {path}: {len(data)} bytes')
+    lines.append(f'    private static let {ident[path]} = &quot;&quot;&quot;')
+    lines += textwrap.wrap(base64.b64encode(data).decode(), 120)
+    lines.append('&quot;&quot;&quot;')
+lines.append('}')
+open(OUT, 'w').write('\n'.join(lines) + '\n')
+</code></pre></div>
+<h2 id="engine-api">Engine API <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#engine-api">#</a></h2>
+<ul>
+<li><code>GlanceEngine.Options.studio</code> (default <code>true</code>): serve the studio on the control server. It needs <code>controlServer</code>.</li>
+<li><code>engine.studioURLs(token: true) -&gt; [URL]</code>: the loopback link, then one per LAN address when the control API listens on the LAN; <code>engine.studioURL</code> is the first. <code>GlanceEngine.lanAddresses()</code> lists the machine's IPv4 LAN addresses.</li>
+<li><code>engine.openAttention(id) -&gt; Bool</code>: what tapping the attention marker does. <code>engine.showSession(id, host:, session:) -&gt; Bool</code>: show one OpenCode session on the board's cockpit page.</li>
+<li>The control server's <code>Options.routes</code> hook (in <code>GlanceControl</code>) lets the engine answer extra paths before the JSON API, and <code>HTTPResponse.upgrade</code> hands a connection over after a <code>101</code> reply; the studio uses both for its page and its WebSocket.</li>
+</ul>
+<h2 id="tests">Tests <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#tests">#</a></h2>
+<p><code>app/Tests/GlanceRuntimeTests/StudioTests.swift</code> runs an engine with a virtual board and talks to it over real sockets with a small WebSocket client: the page is public and the API is not; the socket wants the token first and refuses another site's <code>Origin</code>; a frame arrives whole, then as a crop, and nothing arrives while the page is still; a client that does not acknowledge gets the newest frame, not a backlog; a drag across the screen changes the page; taps and page jumps over HTTP; an agent's permission request answered by touching ALLOW on the virtual screen; settings commands land in the saved config; the link's form; and the WebSocket accept key and SHA-1 against the RFC examples.</p>
+
+<nav class="prevnext" aria-label="Next and previous"><a class="card pn prev" href="../runtime/"><span class="lbl">Previous</span><b>Runtime</b></a><a class="card pn next" href="../mac-app/"><span class="lbl">Next</span><b>The Mac app</b></a></nav>
+    </article>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="../../" style="margin-bottom:16px"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+      <p>Desk displays for your computer and your AI coding agents, on 2.4″ touch boards that cost a few euros.</p>
+      <p>This site sets no cookies and loads nothing from other sites: its fonts, scripts and 3D library are served from here.</p>
+    </div>
+    <div>
+      <span class="lbl">Project</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance">Source on GitHub</a></li>
+        <li><a href="../../guide/">Documentation</a></li>
+        <li><a href="https://github.com/unxsist/glance/releases">Changelog</a></li>
+        <li><a href="https://github.com/unxsist/glance/issues">Issues</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Get going</span>
+      <ul>
+        <li><a href="../../flash/">Flash a board</a></li>
+        <li><a href="../../#try">Try it without a board</a></li>
+        <li><a href="../../guide/mac-app/#install">Mac app</a></li>
+        <li><a href="../../cases/">Printable cases</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Licences</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance/blob/main/LICENSE">Code: MIT</a></li>
+        <li><a href="https://github.com/unxsist/glance/blob/main/hardware/LICENSE">Cases: CC BY-NC 4.0</a></li>
+        <li><a href="../../credits/">Fonts and libraries</a></li>
+      </ul>
+    </div>
+    <div class="fine">
+      <span>Backdrops and icons are painted for the project.</span>
+    </div>
+  </div>
+</footer>
+<script src="../../site/js/docs.js" defer></script>
+</body>
+</html>

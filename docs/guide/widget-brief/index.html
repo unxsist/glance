@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The widget brief · Glance</title>
+<meta name="description" content="The widget brief: Glance documentation.">
+<meta name="theme-color" content="#0a0d12">
+<link rel="icon" href="../../site/img/favicon.png">
+<link rel="apple-touch-icon" href="../../site/img/touch-icon.png">
+<link rel="preload" href="../../site/fonts/Orbitron.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../site/fonts/ChakraPetch-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../site/css/site.css">
+<link rel="stylesheet" href="../../site/css/docs.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="bg quiet" aria-hidden="true"><div class="drift"><i class="city"></i><i class="sky"></i></div><i class="grain"></i></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Glance, home"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+    <nav aria-label="Site">
+      <a href="../../">Home</a>
+      <a href="../../#cases">Live cases</a>
+      <a href="../../guide/" aria-current="true">Docs</a>
+      <a href="../../cases/">Cases</a>
+      <a href="../../flash/">Flasher</a>
+    </nav>
+    <div class="tools">
+      <a class="btn sm" href="../../flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
+      <a class="btn sm gh" href="https://github.com/unxsist/glance"><i class="ic s16 i-git"></i>GitHub</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="docs-main is-guide">
+  <div class="wrap doc-grid">
+    <aside class="doc-side">
+    <details class="side" open>
+      <summary><span class="lbl">Documents</span><span class="here">The widget brief</span></summary>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="../mac-app/">The Mac app</a></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="../wireless/">Boards on Wi-Fi</a></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="../t3/">T3 Code</a></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="./" aria-current="page">The widget brief</a><ol><li><a href="#what-a-page-is-for">What a page is for</a></li><li><a href="#the-contract-in-one-minute">The contract in one minute</a></li><li><a href="#the-screen">The screen</a></li><li><a href="#data">Data</a></li><li><a href="#touch">Touch</a></li><li><a href="#look-at-it-then-fix-it">Look at it, then fix it</a></li><li><a href="#when-it-cannot-be-done">When it cannot be done</a></li><li><a href="#what-to-hand-in">What to hand in</a></li><li><a href="#checklist">Checklist</a></li></ol></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
+    </details>
+    </aside>
+    <article class="prose">
+<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-sparkle"></i>Pages</p><h1>The widget brief</h1></header><p>How to write a good Glance page as a widget script. This is the brief Glance gives a coding agent when you ask it to <a href="../make/">make a page</a>, and it works just as well for a person: it is the short version of <a href="../widgets/">Widgets</a> and the <a href="../agent-api/#draw-commands">draw commands</a>, plus what makes a page look like it belongs. When the agent runs, the request, facts about the machine and the files in its folder are added after it.</p>
+<h2 id="what-a-page-is-for">What a page is for <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#what-a-page-is-for">#</a></h2>
+<p>A Glance board is a 2.4&quot; or 2.8&quot; screen, 320x240 pixels, next to a keyboard, about 60 cm from the eyes. People look at it for a second, between other things. A good page answers one question at a glance (&quot;is CI green?&quot;, &quot;how long until Friday 17:00?&quot;) and gives detail only to someone who keeps looking.</p>
+<ul>
+<li><strong>One headline.</strong> Decide what the single most important value or state is and make it the biggest thing on the page. Everything else is smaller and dimmer.</li>
+<li><strong>Few things, large.</strong> Five list rows at most. Short words. Uppercase labels read best in the HUD fonts.</li>
+<li><strong>Real data only.</strong> Every value comes from the machine or a real service, at run time. Never invent numbers, sample rows or an API that might exist. If the data cannot be had, the page says so plainly (see &quot;When data is missing&quot;).</li>
+<li><strong>Looks like Glance.</strong> Start with the header, use the HUD components and the theme roles, leave the corners and the bottom strip free. Then it sits naturally next to the built-in pages in all three themes.</li>
+</ul>
+<h2 id="the-contract-in-one-minute">The contract in one minute <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#the-contract-in-one-minute">#</a></h2>
+<p>A widget is a script. It prints one JSON list of draw commands per line on stdout; each line replaces the whole page. A script that exits runs again after <code>interval</code> seconds; a script that keeps running can print a new line whenever the page should change. Taps arrive as JSON lines on stdin. Logs go to stderr, never stdout.</p>
+<p>The first comment line declares how it runs:</p>
+<div class="pre"><span class="lang">ts</span><pre><code>// glance: interval=60 title=&quot;CI&quot; timeout=20
+</code></pre></div>
+<ul>
+<li><code>interval</code>: seconds between runs of a script that exits (<code>30</code>, <code>5m</code>). Leave it out for a script that keeps running (clocks, countdowns, animations).</li>
+<li><code>title</code>: the page's name in menus. Short.</li>
+<li><code>timeout</code>: seconds to the first frame (default 30). With <code>interval</code>, also the longest one run may take.</li>
+</ul>
+<p>Write <strong>TypeScript with the helper</strong> <code>glance.ts</code> when a JavaScript runtime is installed (bun, node 22.6+ or deno); otherwise Python 3 (print <code>json.dumps(page)</code>); shell only for something tiny. Use only what ships with the runtime: <code>node:</code> modules, global <code>fetch</code>, the Python standard library. Never install packages.</p>
+<div class="pre"><span class="lang">ts</span><pre><code>// glance: interval=10 title=&quot;Memory&quot;
+import os from &quot;node:os&quot;;
+import { draw, show, type Command } from &quot;./glance.ts&quot;;
+
+const total = os.totalmem(), free = os.freemem();
+const used = 1 - free / total;
+const tone = used &gt; 0.9 ? &quot;danger&quot; : used &gt; 0.75 ? &quot;warn&quot; : &quot;ok&quot;;
+const page: Command[] = [draw.background(), draw.header(&quot;MEMORY&quot;, `${(total / 2 ** 30).toFixed(0)} GB`)];
+page.push(
+  draw.text(`${Math.round(used * 100)}%`, 160, 44, { font: &quot;numeral&quot;, color: tone, align: &quot;center&quot; }),
+  draw.text(&quot;IN USE&quot;, 160, 122, { font: &quot;labelBold&quot;, color: &quot;dim&quot;, align: &quot;center&quot; }),
+  draw.bar(16, 170, 288, 14, used, { tone }),
+  draw.text(`${(free / 2 ** 30).toFixed(1)} GB FREE`, 16, 194, { font: &quot;small&quot;, color: &quot;dim&quot; }),
+);
+show(page);
+</code></pre></div>
+<h2 id="the-screen">The screen <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#the-screen">#</a></h2>
+<div class="pre"><pre><code> 0,0 ┌───────────────────────── header, 22 px ──────────────┬─ marker ─┐
+     │ TITLE                                          TRAIL │  44x30   │
+  22 ├──────────────────────────────────────────────────────┴──────────┤
+     │                                                                 │
+     │   content: x 8...312, y 26...232                                │
+     │                                                                 │
+ 236 ├──────────────────────── page dots, 4 px ────────────────────────┤
+ 240 └─────────────────────────────────────────────────────────────────┘ 320
+</code></pre></div>
+<ul>
+<li>Origin top left. <code>text</code> takes the <strong>top</strong> of the line as <code>y</code>.</li>
+<li>The header is 22 px tall. Its <code>trailing</code> text sits at the right; keep it under about 16 characters.</li>
+<li>While an agent waits for the user, a &quot;needs you&quot; marker covers the <strong>top-right 44x30</strong>. Only the header may be there.</li>
+<li>The deck draws page dots in the <strong>bottom 4 px</strong>. Keep content above y=236.</li>
+<li>Leave 8 px margins at the sides. Nothing may run off the screen: measure text (below) before you place it.</li>
+</ul>
+<h3 id="fonts">Fonts <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#fonts">#</a></h3>
+<p>Line heights and average widths at 1x. Width × characters tells you whether a string fits; text with <code>maxWidth</code> is cut with &quot;…&quot;.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Font</th>
+<th>Height</th>
+<th>Width per character</th>
+<th>Use it for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>numeralHuge</code></td>
+<td>101</td>
+<td>digits 61</td>
+<td>one huge number (2 to 4 digits). <strong>Digits and <code>:.%$-+/</code> only</strong></td>
+</tr>
+<tr>
+<td><code>numeral</code></td>
+<td>71</td>
+<td>digits 42</td>
+<td>the headline number, a clock. <strong>Digits and <code>:.%$-+/</code> only</strong></td>
+</tr>
+<tr>
+<td><code>displayLarge</code></td>
+<td>46</td>
+<td>caps 29, digits 27</td>
+<td>a one-word headline</td>
+</tr>
+<tr>
+<td><code>display</code></td>
+<td>31</td>
+<td>caps 20, digits 18</td>
+<td>a big word or value</td>
+</tr>
+<tr>
+<td><code>titleLarge</code></td>
+<td>24</td>
+<td>caps 15, digits 14</td>
+<td>values in rows, a secondary headline</td>
+</tr>
+<tr>
+<td><code>heading</code></td>
+<td>24</td>
+<td>caps 12, digits 10</td>
+<td><code>stat</code> values</td>
+</tr>
+<tr>
+<td><code>title</code></td>
+<td>19</td>
+<td>caps 12</td>
+<td>header titles</td>
+</tr>
+<tr>
+<td><code>labelBold</code></td>
+<td>19</td>
+<td>caps 9, lower 7.5</td>
+<td>row titles, button labels</td>
+</tr>
+<tr>
+<td><code>label</code></td>
+<td>19</td>
+<td>caps 9, lower 7.3</td>
+<td>normal text</td>
+</tr>
+<tr>
+<td><code>labelSmall</code></td>
+<td>16</td>
+<td>caps 7.6, lower 6.3</td>
+<td>secondary text</td>
+</tr>
+<tr>
+<td><code>small</code></td>
+<td>12</td>
+<td>6</td>
+<td>detail, times, captions (pixel font)</td>
+</tr>
+<tr>
+<td><code>mono</code></td>
+<td>14</td>
+<td>6</td>
+<td>ids, hashes, paths</td>
+</tr>
+<tr>
+<td><code>tiny</code></td>
+<td>8</td>
+<td>5</td>
+<td>only units and <code>stat</code> labels; too small for anything you must read</td>
+</tr>
+</tbody>
+</table></div>
+<p>At 320 px wide: about 32 caps in <code>labelBold</code>, 50 characters in <code>small</code>, 15 caps in <code>display</code>, 7 digits in <code>numeral</code>. A four-digit <code>numeralHuge</code> number is 240 px wide.</p>
+<h3 id="layouts-that-work">Layouts that work <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#layouts-that-work">#</a></h3>
+<ul>
+<li><strong>Big number.</strong> Header; one value in <code>numeral</code> or <code>numeralHuge</code>, centred around y 40 to 70; a caption in <code>labelBold</code> <code>dim</code> under it; optionally a <code>bar</code> or <code>sparkline</code> across the bottom (y 190 to 225).</li>
+<li><strong>List.</strong> Header; up to five rows of about 40 px from y 26: title in <code>labelBold</code> <code>text</code> at y+4, detail in <code>small</code> <code>dim</code> at y+24, a <code>badge</code> or a value at the right edge (<code>align: &quot;right&quot;</code> at x 308). Alternate rows with a faint <code>rect</code> (<code>panel@0.6</code>) and a 3 px tone stripe at the left for state.</li>
+<li><strong>Gauge and stats.</strong> A <code>gauge</code> (r 55 to 65) on the left half, two or three <code>stat</code>s stacked on the right.</li>
+<li><strong>Tiles.</strong> Two by two <code>panel</code>s (about 150x100 each) with a title and one value each.</li>
+</ul>
+<p>Look at the examples in <code>reference/examples/</code> (or <code>widgets/examples/</code>): they are the standard.</p>
+<h3 id="colour-and-themes">Colour and themes <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#colour-and-themes">#</a></h3>
+<p>Every board has a theme: Neon (cyan on near-black), Amber (orange), Matrix (green). Give colours as <strong>theme roles</strong> and the page follows the board's theme; hard-coded hex colours look wrong in two of the three.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>text</code></td>
+<td>normal text</td>
+</tr>
+<tr>
+<td><code>dim</code></td>
+<td>secondary text, captions, empty states</td>
+</tr>
+<tr>
+<td><code>accent</code></td>
+<td>the headline, neutral highlights</td>
+</tr>
+<tr>
+<td><code>accent2</code></td>
+<td>a second highlight (magenta in Neon)</td>
+</tr>
+<tr>
+<td><code>ok</code></td>
+<td>good, passing, done</td>
+</tr>
+<tr>
+<td><code>warn</code></td>
+<td>needs attention, running, soon</td>
+</tr>
+<tr>
+<td><code>danger</code></td>
+<td>failing, broken, overdue</td>
+</tr>
+<tr>
+<td><code>panel</code>, <code>edge</code>, <code>background</code></td>
+<td>surfaces and lines</td>
+</tr>
+</tbody>
+</table></div>
+<p>Add <code>@alpha</code> for a tint: <code>&quot;ok@0.15&quot;</code> behind a passing row, <code>&quot;panel@0.6&quot;</code> for a row stripe. HUD components take a <code>tone</code> (<code>accent</code>, <code>accent2</code>, <code>ok</code>, <code>warn</code>, <code>danger</code>, <code>dim</code>).</p>
+<h3 id="the-hud-components">The HUD components <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#the-hud-components">#</a></h3>
+<p>Painted chrome, coloured by the theme. Use them instead of drawing frames yourself.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>background</code></td>
+<td>the dark backdrop with corner brackets. First command of every page</td>
+</tr>
+<tr>
+<td><code>header</code></td>
+<td>the title strip, with <code>trailing</code> text at the right</td>
+</tr>
+<tr>
+<td><code>panel</code></td>
+<td>a framed box with an optional title on its edge; <code>highlighted</code> lights it</td>
+</tr>
+<tr>
+<td><code>button</code></td>
+<td>a key that looks pressable (you handle the tap). <strong>At least 44 px tall</strong></td>
+</tr>
+<tr>
+<td><code>bar</code></td>
+<td>a segmented bar, <code>value</code> 0..1; 10 px or taller gets the recessed track</td>
+</tr>
+<tr>
+<td><code>sparkline</code></td>
+<td>a filled line chart, newest on the right</td>
+</tr>
+<tr>
+<td><code>gauge</code></td>
+<td>a 270° ring with ticks, <code>value</code> 0..1, <code>label</code> in the middle</td>
+</tr>
+<tr>
+<td><code>badge</code></td>
+<td>a small lit tag (<code>PASS</code>, <code>3 NEW</code>)</td>
+</tr>
+<tr>
+<td><code>dot</code></td>
+<td>a status light; <code>pulsing</code> for &quot;live&quot;</td>
+</tr>
+<tr>
+<td><code>stat</code></td>
+<td>a tiny label over a big value</td>
+</tr>
+</tbody>
+</table></div>
+<p>Plus plain shapes: <code>rect</code> (with <code>chamfer</code> for the HUD's cut corners), <code>line</code>, <code>polyline</code>, <code>polygon</code>, <code>circle</code>, <code>ring</code> (arcs), <code>text</code>, <code>paragraph</code> (wrapped), <code>pixels</code> (pixel art), <code>image</code> (a PNG), <code>scanlines</code>. The full list with every field is in <code>reference/draw-commands.md</code>.</p>
+<h3 id="the-link-budget">The link budget <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#the-link-budget">#</a></h3>
+<p>Every frame goes to the board over a serial link of about 90 KB/s.</p>
+<ul>
+<li>A full repaint must stay <strong>under 45 KB</strong>. Flat colour costs almost nothing; painted panels and gauges cost about 2 bytes a pixel; gradients over large areas, images and noise are expensive. A page of text, rows, a few badges and one gauge is about 20 KB.</li>
+<li>Animation must stay <strong>under 30 KB/s</strong>: animate something small (a dot, a sweep, a number), at <strong>10 frames a second or less</strong>. A clock needs one frame a second.</li>
+<li>Only animate when the request asks for motion. A page that does not change should print once and exit (with <code>interval</code>) or print only when something changes.</li>
+</ul>
+<h2 id="data">Data <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#data">#</a></h2>
+<h3 id="finding-real-data">Finding real data <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#finding-real-data">#</a></h3>
+<ol>
+<li>Read &quot;This machine&quot; further down: which tools are installed and signed in.</li>
+<li>Prefer what the user already has: CLIs they are signed in to (<code>gh</code>, <code>git</code>, <code>kubectl</code>, <code>docker</code>, <code>aws</code>), local files and commands (<code>df</code>, <code>uptime</code>, <code>/proc</code>, <code>sysctl</code>, <code>ps</code>), then public HTTP APIs that need no key.</li>
+<li><strong>Try it before you use it.</strong> Run the real command or request with <code>./try</code> and read the real output, so the parsing matches reality: <code>./try gh pr list --json number,title,statusCheckRollup --limit 3</code>, <code>./try curl -s 'https://api.open-meteo.com/v1/forecast?latitude=52.37&amp;longitude=4.89&amp;current=temperature_2m'</code>.</li>
+<li>Keyless HTTP APIs that are reliable: Open-Meteo (weather, <code>api.open-meteo.com</code>), <code>ipapi.co/json</code> or <code>ipwho.is</code> (rough location from the IP), CoinGecko (<code>api.coingecko.com/api/v3/simple/price</code>), the Hacker News API (<code>hacker-news.firebaseio.com/v0</code>), GitHub's public API (60 requests an hour without a token; use <code>gh api</code> when gh is signed in), <code>worldtimeapi.org</code>, Frankfurter (<code>api.frankfurter.app</code>, exchange rates).</li>
+<li>Never put a secret into the script. If a service needs a token, read it at run time from an environment variable or a file the user names, and show how to provide it when it is missing.</li>
+</ol>
+<h3 id="when-data-is-missing">When data is missing <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#when-data-is-missing">#</a></h3>
+<p>The page must say clearly what is wrong and how to fix it, and never pretend: no sample data, no zeros that look real.</p>
+<ul>
+<li>Something the user can fix (gh not signed in, no repository, a missing token): draw a calm page with the header, a big dim word (<code>NOT SIGNED IN</code>, <code>NO REPO</code>) and one <code>small</code> line with the fix (<code>run gh auth login</code>). Or use <code>showError(&quot;gh is not signed in. Run gh auth login.&quot;)</code>, which shows Glance's error page with that sentence.</li>
+<li>A temporary failure (network down, a 500): keep showing the last good data from <code>state.save</code>, marked <code>UPDATED 12M AGO</code> in <code>warn</code>, or say <code>OFFLINE</code>.</li>
+<li>Wrap every command and request in <code>try</code>/<code>catch</code> with a timeout: <code>run(..., { timeout: 15000 })</code>, <code>fetch(url, { signal: AbortSignal.timeout(8000) })</code>, <code>urllib.request.urlopen(url, timeout=8)</code>. An exception must become a clear page, never a crash.</li>
+</ul>
+<h3 id="how-often">How often <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#how-often">#</a></h3>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Data</th>
+<th>Refresh</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a clock, a countdown, a timer</td>
+<td>keep running, one frame a second (or a minute when only minutes show)</td>
+</tr>
+<tr>
+<td>local system values</td>
+<td>5 to 15 s</td>
+</tr>
+<tr>
+<td>CI, pull requests, issues, deploys</td>
+<td>60 to 120 s</td>
+</tr>
+<tr>
+<td>weather, prices, news</td>
+<td>5 to 15 minutes</td>
+</tr>
+</tbody>
+</table></div>
+<p>Public APIs have rate limits: stay at or above these intervals and cache with <code>state.save</code> when in doubt.</p>
+<h2 id="touch">Touch <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#touch">#</a></h2>
+<p>The page must be useful without touching it; touch adds detail or a choice.</p>
+<ul>
+<li>A tap anywhere refreshes a widget that exits (it is started again with the tap in <code>GLANCE_TOUCH</code>). For a page that exits, that is often all the touch you need.</li>
+<li>A long-running script gets taps on stdin: <code>onTouch(t =&gt; ...)</code> and <code>hit(t, x, y, w, h)</code> in the helper. Redraw at once after a tap, so the user sees it worked.</li>
+<li>Draw a <code>button</code> for anything that looks tappable, <strong>at least 44 px tall</strong>, and hit-test its full rectangle.</li>
+<li>Horizontal swipes change pages and never arrive. Vertical swipes (<code>type: &quot;swipe&quot;</code>, <code>direction: &quot;up&quot;</code>/<code>&quot;down&quot;</code>) can page through a list.</li>
+<li>Keep state between runs with <code>state.load(fallback)</code> and <code>state.save(value)</code> (which row is selected, which city is big).</li>
+</ul>
+<h2 id="look-at-it-then-fix-it">Look at it, then fix it <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#look-at-it-then-fix-it">#</a></h2>
+<p>Run <code>./preview</code> after every change. It runs the widget exactly the way a board does, in all three themes, saves <code>previews/neon.png</code>, <code>previews/amber.png</code> and <code>previews/matrix.png</code> (at 2x), taps it once, and lists problems: crashes, a blank page, overlapping or clipped text, glyphs a font does not have, small touch targets, a repaint over budget.</p>
+<p><strong>Open the pictures and look at them.</strong> A clean report is not enough: check that the headline is the biggest thing, that nothing touches or overlaps, that rows line up, that the page is balanced and not crammed into a corner, and that it reads in all three themes. Fix and run <code>./preview</code> again until both the report and the pictures are right.</p>
+<h2 id="when-it-cannot-be-done">When it cannot be done <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#when-it-cannot-be-done">#</a></h2>
+<p>If the request cannot be met with real data on this machine (it needs an account or device that is not there, or a service with no API), do not write a fake page. Write <code>manifest.json</code> with <code>&quot;feasible&quot;: false</code> and a <code>reason</code> of one or two plain sentences that say what is missing and what would make it possible, and stop.</p>
+<h2 id="what-to-hand-in">What to hand in <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#what-to-hand-in">#</a></h2>
+<p>In your folder:</p>
+<ol>
+<li>The widget: <code>widget.ts</code> (or <code>widget.py</code>, <code>widget.sh</code>), with the <code>// glance:</code> header on its first line.</li>
+<li><code>manifest.json</code>:</li>
+</ol>
+<div class="pre"><span class="lang">json</span><pre><code>{
+  &quot;feasible&quot;: true,
+  &quot;name&quot;: &quot;open-prs&quot;,
+  &quot;title&quot;: &quot;PRs&quot;,
+  &quot;summary&quot;: &quot;My open pull requests and whether their checks pass.&quot;,
+  &quot;data&quot;: [&quot;gh pr list / gh search prs (GitHub CLI, signed in as the user)&quot;],
+  &quot;refresh&quot;: &quot;every 120 s&quot;,
+  &quot;touch&quot;: &quot;tap to refresh&quot;,
+  &quot;notes&quot;: &quot;Shows NOT SIGNED IN when gh has no login.&quot;
+}
+</code></pre></div>
+<p><code>name</code> becomes the file name (lowercase, dashes). <code>title</code> is at most 12 characters.</p>
+<h2 id="checklist">Checklist <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#checklist">#</a></h2>
+<ul>
+<li>[ ] First line <code>// glance: ...</code> with <code>title</code> and either <code>interval</code> or a long-running loop.</li>
+<li>[ ] <code>background</code> and <code>header</code> first; the headline is the biggest thing.</li>
+<li>[ ] Every value is real; failures and missing data show a clear, designed state.</li>
+<li>[ ] Nothing overlaps, nothing runs off the screen, nothing in the bottom 4 px or under the top-right marker.</li>
+<li>[ ] Theme roles, not hex. Fonts no smaller than <code>small</code> for anything that matters.</li>
+<li>[ ] Touch targets 44 px or taller; the page works without touch.</li>
+<li>[ ] <code>./preview</code> passes and you have looked at all three pictures.</li>
+<li>[ ] <code>manifest.json</code> written.</li>
+</ul>
+
+<nav class="prevnext" aria-label="Next and previous"><a class="card pn prev" href="../make/"><span class="lbl">Previous</span><b>Make a page</b></a><a class="card pn next" href="../hud-kit/"><span class="lbl">Next</span><b>HUD kit</b></a></nav>
+    </article>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="../../" style="margin-bottom:16px"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+      <p>Desk displays for your computer and your AI coding agents, on 2.4″ touch boards that cost a few euros.</p>
+      <p>This site sets no cookies and loads nothing from other sites: its fonts, scripts and 3D library are served from here.</p>
+    </div>
+    <div>
+      <span class="lbl">Project</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance">Source on GitHub</a></li>
+        <li><a href="../../guide/">Documentation</a></li>
+        <li><a href="https://github.com/unxsist/glance/releases">Changelog</a></li>
+        <li><a href="https://github.com/unxsist/glance/issues">Issues</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Get going</span>
+      <ul>
+        <li><a href="../../flash/">Flash a board</a></li>
+        <li><a href="../../#try">Try it without a board</a></li>
+        <li><a href="../../guide/mac-app/#install">Mac app</a></li>
+        <li><a href="../../cases/">Printable cases</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Licences</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance/blob/main/LICENSE">Code: MIT</a></li>
+        <li><a href="https://github.com/unxsist/glance/blob/main/hardware/LICENSE">Cases: CC BY-NC 4.0</a></li>
+        <li><a href="../../credits/">Fonts and libraries</a></li>
+      </ul>
+    </div>
+    <div class="fine">
+      <span>Backdrops and icons are painted for the project.</span>
+    </div>
+  </div>
+</footer>
+<script src="../../site/js/docs.js" defer></script>
+</body>
+</html>
