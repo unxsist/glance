@@ -112,8 +112,15 @@ final class DiscoveryTests: XCTestCase {
     }
 
     func testRealSysfsDoesNotCrash() {
-        // Whatever this machine has; on the dev box usually nothing.
-        for device in SerialDiscovery.list() { XCTAssertTrue(device.path.hasPrefix("/dev/")) }
+        // Whatever this machine has; on the dev box usually nothing, on a
+        // Windows runner a COM port without USB behind it.
+        for device in SerialDiscovery.list() {
+            #if os(Windows)
+            XCTAssertTrue(device.path.hasPrefix("COM") && Int(device.path.dropFirst(3)) != nil, device.path)
+            #else
+            XCTAssertTrue(device.path.hasPrefix("/dev/"), device.path)
+            #endif
+        }
     }
 
     // MARK: Hot-plug
