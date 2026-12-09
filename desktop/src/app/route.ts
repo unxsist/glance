@@ -19,8 +19,8 @@ export const places: Place[] = [
   { id: "deck", name: "Deck", icon: "keyboard", built: true },
   { id: "pages", name: "Pages", icon: "sparkle", built: false },
   { id: "wall", name: "Wall", icon: "monitor", built: false },
-  { id: "flash", name: "Flash", icon: "bolt", built: false, gap: true },
-  { id: "settings", name: "Settings", icon: "settings", built: false },
+  { id: "flash", name: "Flash", icon: "bolt", built: true, gap: true },
+  { id: "settings", name: "Settings", icon: "settings", built: true },
 ];
 
 function fromHash(): string {

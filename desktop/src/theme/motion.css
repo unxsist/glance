@@ -120,6 +120,14 @@
 @keyframes menu{from{opacity:0;transform:scaleY(.96)}}
 .B .menu button{transition:background-color var(--t-press),color var(--t-press)}
 
+/* ---- flashing: the fill travels; while there is nothing to count, a light runs along the track ---- */
+.B .track i{transition:transform var(--t-move) var(--e-out)}
+.B .track.waiting i{animation:run 1.4s var(--e-travel) infinite}
+@keyframes run{from{background-position:-40% 0}to{background-position:140% 0}}
+.B .opt,.B .theme{transition:background-color var(--t-quick),box-shadow var(--t-quick),color var(--t-quick)}
+.B .opt .radio::after,.B .theme .chip{transition:transform var(--t-quick) var(--e-out)}
+.B .opt:active .radio,.B .theme:active .chip{transform:scale(.9)}
+
 /* ---- things said over the window ---- */
 .B .veil{animation:fade var(--t-move) var(--e-out)}
 .B .notice{animation:fade var(--t-enter) var(--e-out)}

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { encodeFrame, keySummary, parseFrame, parseState } from "../src/engine/protocol";
+import { encodeFrame, keySummary, parseFrame, parseHello, parseState } from "../src/engine/protocol";
 
 // What a real engine (0.4.1 with the studio API additions, two virtual
 // boards, the sample cockpit) answered to GET /v1/studio/state.
@@ -120,6 +120,34 @@ describe("what a newer engine adds", () => {
     expect(state.agents.reporting).toEqual([]);
     expect(state.boards[0]!.link.rate).toBeNull();
     expect(state.agents.list.every((s) => s.url === null || s.url.startsWith("http"))).toBe(true);
+    expect(state.firmware).toBeNull();
+    expect(state.flash).toEqual([]);
+  });
+
+  it("reads firmware, flashes and settings, clamping what is out of range", () => {
+    const state = parseState({
+      ...(recorded as object),
+      firmware: { stable: { version: "0.4.0" }, preview: null },
+      flash: [
+        { port: "/dev/ttyUSB0", image: "a.bin", phase: "running", stage: "writing", fraction: 1.7, log: ["one", 2, "three"] },
+        { port: "/dev/ttyUSB1", phase: "exploded", fraction: -1 },
+        { image: "no port" },
+      ],
+      theme: "amber",
+      night: { start: 1380, end: 360, level: 4 },
+      control: { lan: true, port: 47474, addresses: ["http://192.0.2.24:47474/studio/", 7] },
+    });
+    expect(state.firmware).toEqual({ stable: { version: "0.4.0" }, preview: null });
+    expect(state.flash.map((f) => [f.port, f.phase, f.fraction, f.log])).toEqual([
+      ["/dev/ttyUSB0", "running", 1, ["one", "three"]],
+      ["/dev/ttyUSB1", "running", 0, []],
+    ]);
+    expect(state.settings).toEqual({ theme: "amber", night: { start: 1380, end: 360, level: 1 }, control: { lan: true, port: 47474, addresses: ["http://192.0.2.24:47474/studio/"] } });
+  });
+
+  it("reads the board colours the engine offers", () => {
+    const hello = parseHello({ display: { width: 320, height: 240 }, themes: [{ id: "neon", name: "Neon", accent: "#00e5ff" }, { name: "nameless" }] });
+    expect(hello.themes.map((t) => [t.id, t.name, t.accent, t.accent2])).toEqual([["neon", "Neon", "#00e5ff", "#d86fd0"]]);
   });
 
   it("reads the deck with gaps, clamps the grid and fills in a summary", () => {

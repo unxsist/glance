@@ -32,6 +32,8 @@ export function Agents() {
   const settled = useRef(false);
   useEffect(() => void (settled.current = true), []);
   const line = useTick<HTMLParagraphElement>(state ? agentsLine(state) : "");
+  // Which agent programs this computer has is looked for when someone looks here.
+  useEffect(() => void send({ op: "hookCheck" }).catch(() => {}), []);
   if (!state) return null;
   const running = state.agents.list.filter((s) => s.waiting.length === 0 && s.status === "running");
   const others = state.agents.list.filter((s) => s.waiting.length === 0 && s.status !== "running");

@@ -151,6 +151,8 @@ export interface Deck {
 export interface SerialPortInfo {
   path: string;
   product: string | null;
+  /** The USB-serial chip, as the engine names it ("CH340"). */
+  bridge: string;
   /** Looks like a Glance board (the CH340 of the CYD). */
   likely: boolean;
 }
@@ -173,10 +175,51 @@ export interface EngineState {
   ports: SerialPortInfo[];
   /** Whether the engine looks for boards on serial ports at all. */
   serial: boolean;
+  /** The firmware images this engine can write; null with an engine that does not say. */
+  firmware: { stable: FirmwareImage | null; preview: FirmwareImage | null } | null;
+  /** Flash jobs, running and finished. */
+  flash: FlashJob[];
+  settings: Settings;
+}
+
+export interface FirmwareImage {
+  version: string | null;
+}
+
+export interface FlashJob {
+  port: string;
+  image: string;
+  phase: "running" | "done" | "failed" | "cancelled";
+  /** "connecting", "erasing", "writing", "verifying" ... */
+  stage: string;
+  fraction: number;
+  chip: string | null;
+  error: string | null;
+  /** The flasher's last lines. */
+  log: string[];
+}
+
+export interface Settings {
+  /** The boards' theme, by id. */
+  theme: string;
+  /** Night, in minutes after midnight, and the brightness then (0..1). */
+  night: { start: number; end: number; level: number };
+  /** The engine's address for other computers. */
+  control: { lan: boolean; port: number | null; addresses: string[] };
+}
+
+export interface ThemeInfo {
+  id: string;
+  name: string;
+  background: string;
+  accent: string;
+  accent2: string;
+  text: string;
 }
 
 export interface Hello {
   display: { width: number; height: number };
+  themes: ThemeInfo[];
 }
 
 /** A command for the engine. `board` is a board id. */
@@ -194,6 +237,14 @@ export type Command =
   | { op: "permission"; host: string; request: string; decision: Decision }
   /** Puts Glance's hook into an agent's own settings. */
   | { op: "hookInstall"; agent: string }
+  /** Look (again) for the agent programs on this computer; the answer arrives in the state. */
+  | { op: "hookCheck" }
+  | { op: "flash"; port: string; channel: "stable" | "preview" }
+  | { op: "flashCancel"; port: string }
+  | { op: "night"; start?: number; end?: number; level?: number }
+  | { op: "control"; lan: boolean }
+  | { op: "globalTheme"; theme: string }
+  | { op: "nightDim"; board: string; on: boolean }
   /** Writes the fields of one key (making it when the slot is empty). `check`: null removes it, absent leaves it. */
   | { op: "deckKey"; page: number; slot: number; key: DeckKeyEdit }
   | { op: "deckClear"; page: number; slot: number }
@@ -430,15 +481,65 @@ export function parseState(v: unknown): EngineState {
     deck: parseDeck(s.deck),
     ports: arr(s.ports).map((p) => {
       const port = obj(p);
-      return { path: str(port.path), product: strOrNull(port.product), likely: bool(port.likely) };
+      return { path: str(port.path), product: strOrNull(port.product), bridge: str(port.bridge), likely: bool(port.likely) };
     }),
     serial: bool(s.serial, true),
+    firmware: parseFirmware(s.firmware),
+    flash: arr(s.flash).map(parseFlash).filter((f) => f.port !== ""),
+    settings: parseSettings(s),
+  };
+}
+
+function parseFirmware(v: unknown): EngineState["firmware"] {
+  if (v === null || typeof v !== "object") return null;
+  const f = obj(v);
+  const image = (i: unknown): FirmwareImage | null => (i !== null && typeof i === "object" ? { version: strOrNull(obj(i).version) } : null);
+  return { stable: image(f.stable), preview: image(f.preview) };
+}
+
+const phases = ["running", "done", "failed", "cancelled"] as const;
+
+function parseFlash(v: unknown): FlashJob {
+  const f = obj(v);
+  const phase = str(f.phase);
+  return {
+    port: str(f.port),
+    image: str(f.image),
+    phase: (phases as readonly string[]).includes(phase) ? (phase as FlashJob["phase"]) : "running",
+    stage: str(f.stage),
+    fraction: Math.max(0, Math.min(1, num(f.fraction))),
+    chip: strOrNull(f.chip),
+    error: strOrNull(f.error),
+    log: arr(f.log).filter((l): l is string => typeof l === "string"),
+  };
+}
+
+function parseSettings(s: Record<string, unknown>): Settings {
+  const night = obj(s.night);
+  const control = obj(s.control);
+  return {
+    theme: str(s.theme, "neon"),
+    night: { start: num(night.start, 22 * 60), end: num(night.end, 7 * 60), level: Math.max(0, Math.min(1, num(night.level, 0.25))) },
+    control: {
+      lan: bool(control.lan),
+      port: typeof control.port === "number" ? control.port : null,
+      addresses: arr(control.addresses).filter((a): a is string => typeof a === "string"),
+    },
   };
 }
 
 export function parseHello(v: unknown): Hello {
-  const display = obj(obj(v).display);
-  return { display: { width: num(display.width, 320), height: num(display.height, 240) } };
+  const h = obj(v);
+  const display = obj(h.display);
+  return {
+    display: { width: num(display.width, 320), height: num(display.height, 240) },
+    themes: arr(h.themes)
+      .map((t) => {
+        const theme = obj(t);
+        return { id: str(theme.id), name: str(theme.name) || str(theme.id), background: str(theme.background, "#000000"), accent: str(theme.accent, "#4fd8ee"), accent2: str(theme.accent2, "#d86fd0"), text: str(theme.text, "#eef4f8") };
+      })
+      .filter((t) => t.id !== ""),
+  };
 }
 
 /**

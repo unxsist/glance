@@ -1,7 +1,7 @@
 // The client against the built-in sample engine: the stubbed API. The same
 // pairing runs the app without an engine, so this is also that mode's test.
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { EngineClient } from "../src/engine/client";
 import { DemoEngine } from "../src/engine/demo";
 import type { EngineState, FramePatch } from "../src/engine/protocol";
@@ -9,7 +9,7 @@ import type { EngineState, FramePatch } from "../src/engine/protocol";
 const address = { url: "http://sample.invalid", token: "sample" };
 const png = async (page: string) => new TextEncoder().encode(page);
 
-async function connected(scenario: "boards" | "empty" | "quiet" | "deck" = "boards") {
+async function connected(scenario: "boards" | "empty" | "quiet" | "deck" | "flash" = "boards") {
   const engine = new DemoEngine(scenario, png);
   const frames: FramePatch[] = [];
   const states: EngineState[] = [];
@@ -209,5 +209,57 @@ describe("the sample engine", () => {
     client.connect(address);
     await until(() => client.status.phase === "refused");
     expect(client.status.detail).toBe("wrong or missing token");
+  });
+
+  it("flashes a board on USB through every stage, and refuses a second flash on the same port", async () => {
+    const { client, states } = await connected("flash");
+    expect(client.state?.firmware).toEqual({ stable: { version: "0.4.0" }, preview: { version: "0.5.0-preview.3" } });
+    expect(client.state?.ports.map((p) => p.path)).toEqual(["/dev/ttyUSB0", "/dev/ttyUSB1", "/dev/ttyACM0"]);
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    try {
+      await client.command({ op: "flash", port: "/dev/ttyUSB1", channel: "stable" });
+      await until(() => states.at(-1)?.flash[0]?.phase === "running");
+      await expect(client.command({ op: "flash", port: "/dev/ttyUSB1", channel: "stable" })).rejects.toThrow(/being flashed/);
+      const stages = new Set<string>();
+      for (let i = 0; i < 60; i += 1) {
+        vi.advanceTimersByTime(250);
+        await until(() => states.at(-1)?.flash[0] !== undefined);
+        stages.add(states.at(-1)!.flash[0]!.stage);
+      }
+      const job = states.at(-1)!.flash[0]!;
+      expect([...stages]).toEqual(["connecting", "erasing", "writing", "verifying", "done"]);
+      expect(job).toMatchObject({ port: "/dev/ttyUSB1", phase: "done", fraction: 1, chip: "ESP32-D0WD-V3" });
+      expect(job.log.at(-1)).toMatch(/resetting/);
+    } finally {
+      vi.useRealTimers();
+    }
+    await expect(client.command({ op: "flash", port: "/dev/ttyS9", channel: "stable" })).rejects.toThrow(/nothing is plugged in/);
+    client.disconnect();
+  });
+
+  it("stops a flash that is running", async () => {
+    const { client, states } = await connected("flash");
+    await client.command({ op: "flash", port: "/dev/ttyUSB0", channel: "preview" });
+    await client.command({ op: "flashCancel", port: "/dev/ttyUSB0" });
+    await until(() => states.at(-1)?.flash[0]?.phase === "cancelled");
+    expect(states.at(-1)!.flash[0]!.image).toMatch(/^preview\//);
+    await expect(client.command({ op: "flashCancel", port: "/dev/ttyUSB0" })).rejects.toThrow(/nothing is being flashed/);
+    client.disconnect();
+  });
+
+  it("keeps the settings for every board: colours, night, other computers", async () => {
+    const { client, states } = await connected();
+    expect(client.state?.settings).toMatchObject({ theme: "neon", night: { start: 1320, end: 420, level: 0.25 }, control: { lan: false } });
+    const shelf = client.state!.boards[1]!.id;
+    await client.command({ op: "globalTheme", theme: "amber" });
+    await client.command({ op: "night", start: 23 * 60 + 30, level: 0.1 });
+    await client.command({ op: "control", lan: true });
+    await client.command({ op: "nightDim", board: shelf, on: true });
+    await until(() => states.at(-1)?.settings.control.lan === true);
+    const last = states.at(-1)!;
+    expect(last.settings).toMatchObject({ theme: "amber", night: { start: 1410, end: 420, level: 0.1 } });
+    expect(last.settings.control.addresses.some((a) => a.includes("192.0.2."))).toBe(true);
+    expect(last.boards[1]!.nightDim).toBe(true);
+    client.disconnect();
   });
 });

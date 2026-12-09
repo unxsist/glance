@@ -5,7 +5,7 @@
 import { computed, signal } from "@preact/signals";
 import { type ClientStatus, CommandError, EngineClient } from "../engine/client";
 import { DemoEngine, type DemoScenario } from "../engine/demo";
-import type { Command, EngineState, Reply } from "../engine/protocol";
+import type { Command, EngineState, Hello, Reply } from "../engine/protocol";
 import type { EngineAddress, SocketFactory } from "../engine/socket";
 import { type EngineInfo, host } from "./host";
 import { samplePreviews, sampleScreens } from "./sample";
@@ -25,6 +25,8 @@ export const mode = signal<Mode>("finding");
 export const info = signal<EngineInfo | null>(null);
 export const status = signal<ClientStatus>({ phase: "idle", address: null, detail: null });
 export const engine = signal<EngineState | null>(null);
+/** What the engine said once when it was connected to (its themes). */
+export const hello = signal<Hello | null>(null);
 /** The last thing that went wrong with a command, for a line under the control that caused it. */
 export const lastError = signal<string | null>(null);
 /** True when the user chose the sample engine in the app (not by `?sample=` in the address): the app then says so. */
@@ -46,6 +48,7 @@ function makeClient(socket: SocketFactory): EngineClient {
       engine.value = s;
     },
     onFrame: applyPatch,
+    onHello: (h) => (hello.value = h),
   });
 }
 
@@ -76,7 +79,7 @@ export async function boot(options: { start: boolean } = { start: true }): Promi
   if (scenario !== null) {
     // By address the sample is the mock-ups' own, version and all (for looking and for the pixel check).
     info.value = { os: "browser", version: "0.4.0", bundled: false, running: null, managed: false, problem: null };
-    startSample(scenario === "empty" || scenario === "quiet" || scenario === "deck" ? scenario : "boards");
+    startSample(scenario === "empty" || scenario === "quiet" || scenario === "deck" || scenario === "flash" ? scenario : "boards");
     return;
   }
   mode.value = "finding";

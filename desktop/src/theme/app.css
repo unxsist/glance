@@ -135,3 +135,35 @@ body.popover .B.popB.needs{min-height:480px;padding-bottom:15px}
 .B .editor:hover .keytools,.B .editor:focus-within .keytools{opacity:1}
 .B .lnk.dimmer{color:var(--dim)}
 .B .lnk.dimmer:hover{color:var(--att)}
+
+/* Flash */
+.B .opt{display:flex;gap:14px;align-items:flex-start;width:100%;padding:14px 16px;border-radius:3px;box-shadow:inset 0 0 0 1px var(--line);margin-bottom:8px;position:relative}
+.B .opt b{font:600 15px "Chakra Petch";color:var(--txt)}
+.B .opt .radio{width:16px;height:16px;border-radius:50%;flex:none;margin-top:2px;box-shadow:inset 0 0 0 1.5px #617182;position:relative}
+.B .opt.on{background:linear-gradient(90deg,rgba(79,216,238,.09),rgba(79,216,238,.02));box-shadow:inset 0 0 0 1px rgba(79,216,238,.35)}
+.B .opt.on .radio{box-shadow:inset 0 0 0 1.5px var(--acc)}
+.B .opt.on .radio::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--acc)}
+.B .opt.warn.on{background:linear-gradient(90deg,rgba(240,185,74,.09),rgba(240,185,74,.02));box-shadow:inset 0 0 0 1px rgba(240,185,74,.35)}
+.B .opt.warn.on .radio{box-shadow:inset 0 0 0 1.5px var(--att)}
+.B .opt.warn.on .radio::after{background:var(--att)}
+.B .opt:hover:not(.on){background:rgba(255,255,255,.025)}
+.B .flashcard{padding:24px 26px 22px}
+.B .flashhead{display:flex;align-items:center;gap:10px}
+.B .flashhead.ok{color:var(--acc)}.B .flashhead.att{color:var(--att)}
+.B .flashhead h4{color:inherit}
+.B .track{position:relative;height:6px;border-radius:3px;background:#1b2430;margin-top:16px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(150,180,210,.1)}
+.B .track i{position:absolute;inset:0;transform-origin:0 50%;background:linear-gradient(90deg,#3fc6dc,#74e4f5);box-shadow:0 0 12px rgba(79,216,238,.5)}
+.B .track.waiting i{background:linear-gradient(90deg,transparent,rgba(79,216,238,.55),transparent);background-size:40% 100%;background-repeat:no-repeat;box-shadow:none}
+.B .flashlog{margin-top:18px;height:186px;overflow:auto;font-size:12px;line-height:1.6;color:var(--dim);scrollbar-width:thin;scrollbar-color:rgba(150,180,210,.18) transparent}
+.B .btn.warnb{color:#2a1a02;background:linear-gradient(180deg,#f7cd6f,#e3a73a);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 6px 18px rgba(240,185,74,.2)}
+
+/* Settings */
+.B .themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.B .theme{display:flex;align-items:center;gap:12px;height:46px;padding:0 12px;border-radius:3px;box-shadow:inset 0 0 0 1px var(--line);color:var(--body)}
+.B .theme:hover:not(.on){background:rgba(255,255,255,.025);color:var(--txt)}
+.B .theme.on{color:var(--txt);box-shadow:inset 0 0 0 1px rgba(79,216,238,.45);background:linear-gradient(90deg,rgba(79,216,238,.09),rgba(79,216,238,.02))}
+.B .theme .chip{display:flex;gap:3px;align-items:flex-end;width:34px;height:24px;padding:4px;border-radius:2px;box-shadow:inset 0 0 0 1px rgba(150,180,210,.2);flex:none}
+.B .theme .chip i{flex:1;height:100%;border-radius:1px}
+.B .theme .chip i:nth-child(2){height:60%}.B .theme .chip i:nth-child(3){height:35%;opacity:.8}
+.B input.inp.bad{box-shadow:inset 0 0 0 1px rgba(240,185,74,.6)}
+.B .code.addr>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

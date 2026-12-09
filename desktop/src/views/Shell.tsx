@@ -10,6 +10,8 @@ import { Agents } from "./Agents";
 import { Boards } from "./Boards";
 import { Deck } from "./Deck";
 import { FirstRun } from "./FirstRun";
+import { Flash } from "./Flash";
+import { Settings } from "./Settings";
 import { Dot, Icon } from "./parts";
 import { NotYet } from "./NotYet";
 
@@ -64,7 +66,7 @@ export function Shell() {
               <span>{info.value?.version ?? ""}</span>
             </div>
           </div>
-          <div class="main" ref={main}>{current.id === "boards" ? <Boards /> : current.id === "agents" ? <Agents /> : current.id === "deck" ? <Deck /> : <NotYet place={current} />}</div>
+          <div class="main" ref={main}>{current.id === "boards" ? <Boards /> : current.id === "agents" ? <Agents /> : current.id === "deck" ? <Deck /> : current.id === "flash" ? <Flash /> : current.id === "settings" ? <Settings /> : <NotYet place={current} />}</div>
         </>
       )}
       {mode.value === "sample" && sampleChosen.value ? (

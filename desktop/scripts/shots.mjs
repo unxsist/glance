@@ -27,8 +27,9 @@ export const views = [
   { name: "deck", page: "/?sample=deck#/deck?page=2&key=3", wait: ".keys .key" },
   { name: "pages", page: "/?sample=boards#/pages", wait: ".th" },
   { name: "wall", page: "/?sample=boards#/wall", wait: ".th" },
-  { name: "flash", page: "/?sample=boards#/flash", wait: ".th" },
-  { name: "settings", page: "/?sample=boards#/settings", wait: ".th" },
+  { name: "flash", page: "/?sample=flash#/flash", wait: ".opt" },
+  { name: "flash-running", page: "/?sample=flash#/flash", wait: ".opt", act: ['[data-action="flash"]', '[data-action="flash-confirm"]'], settle: 1900 },
+  { name: "settings", page: "/?sample=boards#/settings", wait: ".theme" },
   { name: "tray", page: "/tray.html?sample=boards", wait: ".trow canvas", window: false, width: 360, height: 480 },
   { name: "tray-quiet", page: "/tray.html?sample=quiet", wait: ".trow canvas", window: false, width: 360, height: 314 },
   { name: "connect", page: "/", wait: ".stage" },
@@ -52,7 +53,7 @@ const browser = await puppeteer.launch({ executablePath: findBrowser(), headless
 try {
   for (const s of chosen) {
     for (const view of views) {
-      if (only && view.name !== only) continue;
+      if (only && !only.split(",").includes(view.name)) continue;
       // The popover does not follow the window's size; one still per density is enough.
       if (view.window === false && s.width !== 1280) continue;
       const page = await browser.newPage();
@@ -62,7 +63,11 @@ try {
       await page.goto(server.url + view.page, { waitUntil: "networkidle0" });
       await page.waitForSelector(view.wait, { timeout: 10000 });
       await page.evaluate(() => document.fonts.ready);
-      await new Promise((r) => setTimeout(r, 400));
+      for (const target of view.act ?? []) {
+        await page.waitForSelector(target, { timeout: 5000 });
+        await page.click(target);
+      }
+      await new Promise((r) => setTimeout(r, view.settle ?? 400));
       const file = path.join(out, `${view.name}-${s.tag}.png`);
       await page.screenshot({ path: file });
       console.log(file);

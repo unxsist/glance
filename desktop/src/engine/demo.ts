@@ -15,8 +15,9 @@ import type { EngineSocket, SocketFactory } from "./socket";
  * - `quiet`: the same boards and sessions with nothing waiting.
  * - `deck`: as `boards`, with Desk showing its deck page.
  * - `empty`: nothing plugged in, no agents.
+ * - `flash`: as `boards`, with a second board on USB that has no Glance yet.
  */
-export type DemoScenario = "boards" | "quiet" | "deck" | "empty";
+export type DemoScenario = "boards" | "quiet" | "deck" | "empty" | "flash";
 
 /** The PNG of a page's screen, by page id. */
 export type DemoScreens = (page: string) => Promise<Uint8Array | null>;
@@ -194,6 +195,12 @@ export class DemoEngine {
   private versions = new Map<string, number>();
   private nextVirtual = 1;
   private nextRequest = 1;
+  /** The sample's settings, as a real engine keeps them in its config. */
+  settings = { theme: "neon", night: { start: 22 * 60, end: 7 * 60, level: 0.25 }, lan: false, nightDim: new Set<string>(["240ac4d35e01"]) };
+  /** Serial devices: the two boards' own and, in the flash sample, a board without Glance. */
+  ports: { path: string; bridge: string; product: string | null; likely: boolean }[];
+  /** Flash jobs; the sample plays one out over about twelve seconds. */
+  flashes = new Map<string, { image: string; phase: string; stage: string; fraction: number; chip: string | null; error: string | null; log: string[]; timer: ReturnType<typeof setInterval> | null }>();
 
   constructor(scenario: DemoScenario, screens: DemoScreens) {
     this.screens = screens;
@@ -203,6 +210,8 @@ export class DemoEngine {
     this.deck = sampleDeck();
     this.hooks = this.empty ? [] : sampleHooks();
     if (scenario === "deck") this.boards[0]!.page = "deck";
+    this.ports = this.empty ? [] : [{ path: "/dev/ttyUSB0", bridge: "CH340", product: "USB Serial", likely: true }];
+    if (scenario === "flash") this.ports.push({ path: "/dev/ttyUSB1", bridge: "CH340", product: "USB Serial", likely: true }, { path: "/dev/ttyACM0", bridge: "CDC", product: "Pico", likely: false });
     if (scenario === "quiet") {
       // Both requests were answered; the two sessions carry on.
       for (const session of this.sessions) {
@@ -219,12 +228,12 @@ export class DemoEngine {
   state(): Record<string, unknown> {
     const waiting = this.sessions.reduce((n, s) => n + s.waiting.length, 0);
     return {
-      theme: "neon",
+      theme: this.settings.theme,
       boards: this.boards.map((b) => ({
         id: b.id, name: b.name, kind: b.transport === "virtual" ? "virtual" : "serial", transport: b.transport, path: b.path,
         status: b.status, statusLabel: b.status === "live" ? "Live" : b.status === "connecting" ? "Connecting" : "Unplugged", error: null, page: b.page,
         pages: b.pages.map((p) => ({ id: p.id, name: p.name, summary: "", source: "catalog" })),
-        brightness: b.brightness, flipped: b.flipped, autoDim: false, nightDim: false, attention: b.page === "cockpit" ? waiting : 0,
+        brightness: b.brightness, flipped: b.flipped, autoDim: false, nightDim: this.settings.nightDim.has(b.id), attention: b.page === "cockpit" ? waiting : 0,
         identified: true,
         firmware: b.transport === "virtual" ? null : { version: "0.4.0", panel: "ST7789", touch: "XPT2046", uid: b.id },
         link: { fps: 12, bps: 21000, frames: 48210, bytes: 91234567, timeouts: 0, errors: 0, rate: b.baud },
@@ -249,7 +258,11 @@ export class DemoEngine {
         })),
       },
       widgets: [],
-      ports: [],
+      ports: this.ports,
+      firmware: { stable: { version: "0.4.0" }, preview: { version: "0.5.0-preview.3" } },
+      flash: [...this.flashes].map(([port, f]) => ({ port, image: f.image, phase: f.phase, stage: f.stage, fraction: f.fraction, chip: f.chip, error: f.error, log: f.log })),
+      night: this.settings.night,
+      control: { running: true, lan: this.settings.lan, port: 47474, addresses: this.settings.lan ? ["http://127.0.0.1:47474/studio/", "http://192.0.2.24:47474/studio/"] : ["http://127.0.0.1:47474/studio/"] },
       // The sample looks for boards the way a real engine does; it just never finds one.
       serial: true,
       deck: {
@@ -273,7 +286,53 @@ export class DemoEngine {
   }
 
   hello(): Record<string, unknown> {
-    return { version: "1", display: { width: 320, height: 240 } };
+    const theme = (id: string, name: string, background: string, accent: string, accent2: string, text: string) => ({ id, name, background, accent, accent2, text });
+    return {
+      version: "1",
+      display: { width: 320, height: 240 },
+      themes: [
+        theme("neon", "Neon", "#05070d", "#00e5ff", "#ff2bd6", "#d8f3ff"),
+        theme("amber", "Amber", "#0a0600", "#ffa400", "#ff5a1f", "#ffd9a0"),
+        theme("matrix", "Matrix", "#000500", "#2bff6a", "#b8ff2b", "#c8ffd4"),
+      ],
+    };
+  }
+
+  /** Plays a flash out: connecting, erasing, writing in steps, verifying, done. */
+  private startFlash(port: string, channel: string): void {
+    const image = channel === "preview" ? "preview/glance-esp32-2432s024.bin" : "glance-esp32-2432s024.bin";
+    const job = { image, phase: "running", stage: "connecting", fraction: 0, chip: null as string | null, error: null as string | null, log: [`Opening ${port} at 115200 baud`, "Connecting..."], timer: null as ReturnType<typeof setInterval> | null };
+    this.flashes.set(port, job);
+    let tick = 0;
+    const lines: Record<number, string[]> = {
+      3: ["Chip is ESP32-D0WD-V3 (revision v3.1)", "Features: WiFi, BT, Dual Core, 240MHz", "Changing baud rate to 921600"],
+      5: ["Erasing flash (this may take a while)..."],
+      9: ["Writing 1,212,416 bytes at 0x00000000"],
+    };
+    job.timer = setInterval(() => {
+      tick += 1;
+      job.log.push(...(lines[tick] ?? []));
+      if (tick < 5) job.stage = "connecting";
+      else if (tick < 9) job.stage = "erasing";
+      else if (tick < 49) {
+        job.stage = "writing";
+        job.fraction = Math.min(1, (tick - 8) / 40);
+        if (tick % 8 === 0) job.log.push(`Wrote ${Math.round(job.fraction * 1184)} KB of 1184 KB`);
+      } else if (tick < 53) {
+        job.stage = "verifying";
+        job.fraction = 1;
+        if (tick === 49) job.log.push("Hash of data verified.");
+      } else {
+        job.stage = "done";
+        job.phase = "done";
+        job.chip = "ESP32-D0WD-V3";
+        job.log.push("Hard resetting via RTS pin...");
+        if (job.timer) clearInterval(job.timer);
+        job.timer = null;
+      }
+      if (job.log.length > 60) job.log.splice(0, job.log.length - 60);
+      this.changed([]);
+    }, 250);
   }
 
   /** Runs one command the way the engine would; the reply without its id. */
@@ -367,6 +426,36 @@ export class DemoEngine {
         key.allowed = true;
         break;
       }
+      case "flash": {
+        if (!this.ports.some((p) => p.path === command.port)) return { ok: false, error: `nothing is plugged in on ${command.port}` };
+        if (this.flashes.get(command.port)?.phase === "running") return { ok: false, error: `${command.port} is being flashed` };
+        this.startFlash(command.port, command.channel);
+        break;
+      }
+      case "flashCancel": {
+        const job = this.flashes.get(command.port);
+        if (!job || job.phase !== "running") return { ok: false, error: `nothing is being flashed on ${command.port}` };
+        if (job.timer) clearInterval(job.timer);
+        job.timer = null;
+        job.phase = "cancelled";
+        job.log.push("Cancelled.");
+        break;
+      }
+      case "night":
+        this.settings.night = { start: command.start ?? this.settings.night.start, end: command.end ?? this.settings.night.end, level: command.level ?? this.settings.night.level };
+        break;
+      case "control":
+        this.settings.lan = command.lan;
+        break;
+      case "globalTheme":
+        this.settings.theme = command.theme;
+        break;
+      case "nightDim":
+        if (command.on) this.settings.nightDim.add(board!.id);
+        else this.settings.nightDim.delete(board!.id);
+        break;
+      case "hookCheck":
+        break;
       case "session": {
         // The board shows that session's request, as the real one does. The sample has one picture of that.
         const asked = this.sessions.find((x) => x.host === command.host && x.id === command.session)?.waiting.find((w) => w.kind === "permission" && w.shown === "git push origin v0.9.0");

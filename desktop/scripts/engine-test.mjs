@@ -60,16 +60,21 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), "glance-desktop-test-"));
 const out = path.join(here, "..", "test-out");
 fs.mkdirSync(out, { recursive: true });
 fs.mkdirSync(path.join(dir, "home"), { recursive: true });
+// The config sits where the engine looks for deck.json, so the engine hands the deck out.
+const configDir = path.join(dir, "xdg", "glance");
+fs.mkdirSync(configDir, { recursive: true });
+const config = path.join(configDir, "config.json");
+const firmware = path.join(here, "..", "..", "docs", "flash");
 const control = path.join(dir, "control.json");
 const engineLog = fs.openSync(path.join(dir, "engine.log"), "a");
 const binary = findEngine();
 console.log(`engine binary ${path.relative(process.cwd(), binary)}`);
 const engine = spawn(
   binary,
-  ["run", "--virtual", "2", "--cockpit", "sample", "--no-serial", "--port", "0", "--config", path.join(dir, "config.json"), "--control-config", control, "--widgets", path.join(dir, "widgets"), "--quiet"],
+  ["run", "--virtual", "2", "--cockpit", "sample", "--no-serial", "--port", "0", "--config", config, "--control-config", control, "--widgets", path.join(dir, "widgets"), "--quiet"],
   {
     stdio: ["ignore", engineLog, engineLog],
-    env: { ...process.env, HOME: path.join(dir, "home"), XDG_CONFIG_HOME: path.join(dir, "xdg"), XDG_CACHE_HOME: path.join(dir, "cache"), GLANCE_CONFIG: path.join(dir, "config.json"), GLANCE_CONTROL_CONFIG: control },
+    env: { ...process.env, HOME: path.join(dir, "home"), XDG_CONFIG_HOME: path.join(dir, "xdg"), XDG_CACHE_HOME: path.join(dir, "cache"), GLANCE_CONFIG: config, GLANCE_CONTROL_CONFIG: control, GLANCE_FIRMWARE: fs.existsSync(firmware) ? firmware : "" },
   },
 );
 let engineExited = false;
@@ -185,11 +190,54 @@ try {
   await page.waitForSelector(`[data-request="${permission.id}"]`, { hidden: true });
   check("Allow answers it and it leaves the list", true);
 
+  // Deck: a key typed in the editor lands in deck.json.
+  const deck = (await state()).deck;
+  check("the engine hands out its deck", Boolean(deck?.pages?.length), deck ? `${deck.pages.length} page(s)` : "none");
+  await page.click('[data-place="deck"]');
+  await page.waitForSelector(".keys .key");
+  await page.click('.keys [data-slot="0"]');
+  await page.waitForSelector('[data-editor="0"] [data-field="label"]');
+  await page.$eval('[data-editor="0"] [data-field="label"]', (e) => (e.focus(), e.select()));
+  await page.keyboard.type("Build");
+  const written = await until("the engine to take the new label", async () => (await state()).deck?.pages[0]?.keys[0]?.label === "Build");
+  check("a label typed in the editor reaches the engine", Boolean(written));
+  const file = path.join(configDir, "deck.json");
+  check("and is written to deck.json", fs.existsSync(file) && fs.readFileSync(file, "utf8").includes('"Build"'));
+  await page.screenshot({ path: path.join(out, "engine-deck.png") });
+
+  // Settings: the board colours and the night, for every board.
+  await page.click('[data-place="settings"]');
+  await page.waitForSelector(".theme");
+  const offered = await page.$$eval(".theme", (els) => els.map((e) => e.dataset.theme));
+  check("the colours offered are the engine's", offered.length >= 2 && offered.includes("neon"), offered.join(", "));
+  const was = (await state()).theme;
+  const other = offered.find((t) => t !== was);
+  await page.click(`.theme[data-theme="${other}"]`);
+  await until("the engine to take the colours", async () => (await state()).theme === other);
+  check("picking colours changes every board", true, other);
+  await page.$eval('[data-field="night-start"]', (e) => (e.focus(), e.select()));
+  await page.keyboard.type("23:30");
+  await page.keyboard.press("Enter");
+  await until("the engine to take the night", async () => (await state()).night.start === 23 * 60 + 30);
+  check("the night starts when it is typed", true);
+  await page.screenshot({ path: path.join(out, "engine-settings.png") });
+
+  // Flash: this engine does not look at USB; it says so, and still knows its firmware.
+  await page.click('[data-place="flash"]');
+  await page.waitForSelector("[data-ports]");
+  const said = await page.$eval("[data-ports]", (e) => e.textContent.trim());
+  check("the Flash view says it cannot reach USB here", /does not look at USB/.test(said), said);
+  const firmwareState = (await state()).firmware;
+  check("the engine names its firmware", !fs.existsSync(firmware) || Boolean(firmwareState?.stable?.version), JSON.stringify(firmwareState));
+  const refused = await api("/v1/studio/command", { op: "flash", port: "/dev/ttyNOTHERE", channel: "stable" });
+  check("it refuses to flash a port that is not there", refused.ok === false, refused.error ?? "");
+  await page.screenshot({ path: path.join(out, "engine-flash.png") });
+
   // The engine goes away.
   engine.kill("SIGTERM");
   await page.waitForSelector(".veil, .stage", { timeout: 30000 });
-  const said = await page.$eval(".veil .pill, .stage h1", (e) => e.textContent.trim());
-  check("the app says so when the engine goes away", /engine|answers/i.test(said), said);
+  const gone = await page.$eval(".veil .pill, .stage h1", (e) => e.textContent.trim());
+  check("the app says so when the engine goes away", /engine|answers/i.test(gone), gone);
 
   check("no errors on the page", errors.length === 0, errors.join(" | "));
 } catch (error) {
