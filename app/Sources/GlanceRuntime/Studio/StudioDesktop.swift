@@ -236,8 +236,9 @@ extension Studio {
 
     private func widgetsInfo(_ engine: GlanceEngine) -> [(String, StudioJSON?)] {
         let finder = InterpreterFinder()
-        let runtimes: [StudioJSON] = (InterpreterFinder.javaScriptRuntimes + ["python3"]).compactMap { name in
-            finder.find(name).map { .object([("name", .string(name)), ("path", .string($0.path))]) }
+        // Every runtime Glance would use, found or not (path null), as the Mac app lists them.
+        let runtimes: [StudioJSON] = (InterpreterFinder.javaScriptRuntimes + ["python3"]).map { name in
+            .object([("name", .string(name)), ("path", finder.find(name).map { .string(Studio.shownPath($0.path)) } ?? .null)])
         }
         return [
             ("folder", .string(engine.widgetManager.folder.path)),

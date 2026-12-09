@@ -307,6 +307,8 @@ final class StudioDesktopTests: XCTestCase {
         XCTAssertEqual(info["folder"]?.string, engine.widgetManager.folder.path)
         XCTAssertNotNil(info["sandbox"]?.string)
         XCTAssertEqual(info["refusal"], .null)
+        // Every runtime Glance would look for is listed, found or not.
+        XCTAssertEqual(info["runtimes"]?.array?.compactMap { $0["name"]?.string }, InterpreterFinder.javaScriptRuntimes + ["python3"])
     }
 
     func testTheToolsAreLinkedIntoAFolder() throws {
