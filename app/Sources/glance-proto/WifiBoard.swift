@@ -18,7 +18,7 @@ enum WifiBoardTool {
     usage: glance-proto wifi-board [options]
       --uid HEX           the board's 12-hex-digit id (default: random, 02 prefix)
       --state FILE        where pairing is kept (like the board's flash); default: memory only
-      --pty LINK          make a pseudo-terminal and link it at LINK: the board's USB cable.
+      --pty LINK          make a pseudo-terminal and link it at LINK: the board's USB cable (not on Windows).
                           Pair through it: glanced run --board LINK, then glancectl wifi setup
       --network NAME      a network the simulated radio can join (repeatable; default: any)
       --discover ADDR     where discovery queries go (repeatable; default 255.255.255.255).

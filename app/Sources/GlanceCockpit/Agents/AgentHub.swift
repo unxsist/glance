@@ -181,8 +181,15 @@ public final class AgentHub: @unchecked Sendable {
 
     // MARK: Reports
 
+    // The Windows toolchain (an assertions build) stops in SimplifyCFG when
+    // it optimizes `report` (Swift 6.4.3: "Erasing block argument that has
+    // uses!"); there it is compiled without optimization.
+
     /// Applies a report. With `wait` and a permission or question, the board
     /// gets a request and the result carries its id.
+    #if os(Windows)
+    @_optimize(none)
+    #endif
     @discardableResult
     public func report(_ r: AgentReport) -> ReportResult {
         // An OpenCode session the cockpit already has from its server: that
