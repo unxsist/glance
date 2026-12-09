@@ -136,7 +136,10 @@ final class WirelessTestBoard {
 final class WirelessEngineTests: XCTestCase {
     var dir: URL!
     var engines: [GlanceEngine] = []
-    var boards: [WirelessTestBoard] = []
+    /// The engine's port lister reads this list on the engine's own queue
+    /// while the test adds boards: every access goes through the lock.
+    let boardList = Locked<[WirelessTestBoard]>([])
+    var boards: [WirelessTestBoard] { boardList.current }
     let logs = Locked<[String]>([])
 
     override func setUp() {
@@ -147,7 +150,7 @@ final class WirelessEngineTests: XCTestCase {
         if testRun?.hasSucceeded == false { print(logs.current.joined(separator: "\n")) }
         boards.forEach { $0.stop() }
         engines.forEach { $0.stop() }
-        boards = []
+        boardList.mutate { $0 = [] }
         engines = []
         try? FileManager.default.removeItem(at: dir)
     }
@@ -163,7 +166,7 @@ final class WirelessEngineTests: XCTestCase {
         let b = WirelessTestBoard(uid: [0x02, 0x77, 0, 0, 0, last], state: dir.appendingPathComponent("board-\(last).json"),
                                   address: address, bind: bind, configure: configure)
         b.wireless.onLog = { [logs] line in logs.mutate { $0.append("[board \(last)] \(line)") } }
-        boards.append(b)
+        boardList.mutate { $0.append(b) }
         return b
     }
 
@@ -340,7 +343,7 @@ final class WirelessEngineTests: XCTestCase {
                                           hints: ["127.0.0.1"], lastHost: "127.0.0.1", lastPort: port)
         try JSONEncoder().encode(stored).write(to: impostorState)
         let impostor = WirelessTestBoard(uid: real.board.uid, state: impostorState, address: "127.0.0.4", bind: true)
-        boards.append(impostor)
+        boardList.mutate { $0.append(impostor) }
         impostor.start()
         XCTAssertTrue(eventually { impostor.state == .rejected }, "impostor: \(impostor.state)")
         XCTAssertGreaterThan(e.wirelessHostStatus.stats.failedHandshakes, 0)
@@ -355,7 +358,7 @@ final class WirelessEngineTests: XCTestCase {
                                       hints: ["127.0.0.1"], lastHost: "127.0.0.1", lastPort: port)
         try JSONEncoder().encode(s2).write(to: strangerState)
         let stranger = WirelessTestBoard(uid: [0x02, 0x99, 0, 0, 0, 9], state: strangerState, address: "127.0.0.5", bind: true)
-        boards.append(stranger)
+        boardList.mutate { $0.append(stranger) }
         stranger.start()
         XCTAssertTrue(eventually { stranger.state == .rejected })
         XCTAssertNil(e.board(stranger.id), "an unpaired board does not appear")
@@ -389,7 +392,7 @@ final class WirelessEngineTests: XCTestCase {
         let hostile = WirelessTestBoard(uid: b.board.uid, state: state, address: "127.0.0.66", bind: true) { o in
             o.linkUID = a.board.uid
         }
-        boards.append(hostile)
+        boardList.mutate { $0.append(hostile) }
         hostile.start()
         XCTAssertTrue(eventually { self.logs.current.contains { $0.contains("claims to be board \(b.id)") } },
                       "the engine notices the mismatch")
