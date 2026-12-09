@@ -66,8 +66,19 @@ public struct URLSessionHTTPClient: DeckHTTPClient {
                 request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             }
         }
+        #if os(Windows)
+        // There a request is timed by its session's limit (60 s by default),
+        // and a refused connection is only noticed when that runs out: a
+        // session like the shared one, with this key's limit.
+        let configuration = URLSessionConfiguration.default
+        configuration.timeoutIntervalForRequest = timeout
+        let session = URLSession(configuration: configuration)
+        defer { session.finishTasksAndInvalidate() }
+        #else
+        let session = URLSession.shared
+        #endif
         do {
-            let (data, response) = try await URLSession.shared.data(for: request)
+            let (data, response) = try await session.data(for: request)
             let status = (response as? HTTPURLResponse)?.statusCode
             return (status, String(decoding: data.prefix(64 * 1024), as: UTF8.self), nil)
         } catch {

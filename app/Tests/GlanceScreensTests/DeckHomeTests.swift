@@ -914,8 +914,15 @@ final class DeckHomeStubTests: XCTestCase {
     }
 
     func testTheTokenFileIsForItsOwnerOnlyAndDeckJsonNamesTheFile() throws {
+        #if os(Windows)
+        // A folder everyone may read, so the file's own access list is what keeps the token private.
+        try icacls(dir.path, "/grant", "*S-1-1-0:(OI)(CI)R")
+        #endif
         let reference = try HomeSetup.storeToken(stub.token, at: tokenFile)
         XCTAssertEqual(mode(tokenFile), 0o600)
+        #if os(Windows)
+        XCTAssertNil(Win32.othersMayRead(tokenFile.path))
+        #endif
         XCTAssertEqual(try String(contentsOf: tokenFile, encoding: .utf8), stub.token + "\n")
         XCTAssertTrue(reference.hasPrefix("${file:") && reference.hasSuffix("/glance/ha-token}"), reference)
         XCTAssertEqual(DeckSecrets.expand(reference), stub.token, "the reference reads back as the token")
@@ -923,8 +930,15 @@ final class DeckHomeStubTests: XCTestCase {
 
         // A token file that was readable by others is tightened; a new token replaces the old one whole.
         _ = chmod(tokenFile.path, 0o644)
+        #if os(Windows)
+        try icacls(tokenFile.path, "/grant", "*S-1-1-0:(R)")
+        XCTAssertEqual(Win32.othersMayRead(tokenFile.path), "readable by everyone")
+        #endif
         _ = try HomeSetup.storeToken("short", at: tokenFile)
         XCTAssertEqual(mode(tokenFile), 0o600)
+        #if os(Windows)
+        XCTAssertNil(Win32.othersMayRead(tokenFile.path))
+        #endif
         XCTAssertEqual(try String(contentsOf: tokenFile, encoding: .utf8), "short\n")
 
         // No deck.json yet: it starts as the built-in deck, with the section added.
@@ -1098,9 +1112,14 @@ final class DeckHomeStubTests: XCTestCase {
     // MARK: glancectl home, the real program
 
     private func glancectl(_ arguments: [String], input: String? = nil) throws -> (status: Int32, output: String) {
+        #if os(Windows)
+        let name = "glancectl.exe"
+        #else
+        let name = "glancectl"
+        #endif
         let candidates = [
-            Bundle.main.executableURL?.deletingLastPathComponent().appendingPathComponent("glancectl"),
-            URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathComponent().appendingPathComponent("glancectl"),
+            Bundle.main.executableURL?.deletingLastPathComponent().appendingPathComponent(name),
+            URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathComponent().appendingPathComponent(name),
         ].compactMap { $0 }
         guard let binary = candidates.first(where: { FileManager.default.isExecutableFile(atPath: $0.path) }) else {
             throw XCTSkip("glancectl binary not found next to the test runner")
@@ -1109,7 +1128,27 @@ final class DeckHomeStubTests: XCTestCase {
         p.executableURL = binary
         p.arguments = arguments
         // A scratch configuration folder: the user's own is never read or written.
+        #if os(Windows)
+        // Windows starts a program only with its system variables, and the
+        // Swift runtime is found through PATH: the runner's environment, with
+        // every folder Glance or Foundation could use moved into the scratch
+        // folder. deck.json and ha-token land in dir\Glance.
+        var environment = ProcessInfo.processInfo.environment
+        for key in ["GLANCE_CONFIG", "GLANCE_CONTROL_CONFIG", "XDG_CONFIG_HOME", "XDG_STATE_HOME"] { environment[key] = nil }
+        let profile = dir.appendingPathComponent("profile")
+        for folder in ["AppData/Local", "AppData/Roaming", "Temp"] {
+            try FileManager.default.createDirectory(at: profile.appendingPathComponent(folder), withIntermediateDirectories: true)
+        }
+        environment["USERPROFILE"] = profile.path
+        environment["HOME"] = profile.path
+        environment["APPDATA"] = profile.appendingPathComponent("AppData/Roaming").path
+        environment["LOCALAPPDATA"] = dir.path
+        environment["TEMP"] = profile.appendingPathComponent("Temp").path
+        environment["TMP"] = profile.appendingPathComponent("Temp").path
+        p.environment = environment
+        #else
         p.environment = ["XDG_CONFIG_HOME": dir.path, "XDG_STATE_HOME": dir.appendingPathComponent("state").path, "HOME": dir.path, "PATH": "/usr/bin:/bin"]
+        #endif
         let stdin = Pipe(), output = Pipe()
         p.standardInput = stdin
         p.standardOutput = output

@@ -1,5 +1,6 @@
 import Foundation
 import GlanceControl
+import GlanceCore
 
 #if canImport(FoundationNetworking)
 import FoundationNetworking
@@ -37,6 +38,11 @@ public enum HomeSetup {
         configuration.httpCookieStorage = nil
         configuration.httpShouldSetCookies = false
         configuration.urlCache = nil
+        #if os(Windows)
+        // There a request is timed by its session's limit (60 s by default),
+        // and a refused connection is only noticed when that runs out.
+        configuration.timeoutIntervalForRequest = timeout
+        #endif
         let session = URLSession(configuration: configuration)
         defer { session.finishTasksAndInvalidate() }
         let done = DispatchSemaphore(value: 0)
@@ -133,10 +139,19 @@ public enum HomeSetup {
         try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         // Made empty with the right mode first, so the token is never on
         // disk under a wider one.
+        #if os(Windows)
+        // There the access list does it: this user, SYSTEM and Administrators.
+        if !fm.fileExists(atPath: url.path) {
+            if let problem = Win32.createPrivateFile(url.path, Data()) { throw Failure("cannot write \(url.path): \(problem)") }
+        } else if let problem = Win32.makePrivate(url.path) {
+            throw Failure("cannot make \(url.path) private: \(problem)")
+        }
+        #else
         if !fm.fileExists(atPath: url.path) {
             guard fm.createFile(atPath: url.path, contents: nil, attributes: [.posixPermissions: 0o600]) else { throw Failure("cannot write \(url.path)") }
         }
         try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+        #endif
         let handle = try FileHandle(forWritingTo: url)
         defer { try? handle.close() }
         try handle.truncate(atOffset: 0)
