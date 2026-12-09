@@ -65,12 +65,16 @@ final class AgentHookRoundTripTests: XCTestCase {
     }
 
     /// What Glance's OpenCode plugin hands to `glancectl hook opencode`
-    /// (OpenCode 2.4.5 events, trimmed).
+    /// (OpenCode 2.4.5 events, trimmed). The pid is the OpenCode server's,
+    /// which is running: here this process stands in for it. The hub ends a
+    /// local session whose process is gone after five quiet seconds and
+    /// withdraws what it asked, so a made-up number is a request that lasts
+    /// only as long as the test is fast.
     func opencode(_ type: String, session: String = "ses_oc1", _ data: [String: ControlJSON] = [:]) -> Data {
         var d = data
         d["sessionID"] = .string(session)
         let p: ControlJSON = [
-            "hook_event_name": .string(type), "server": ["pid": 4242, "version": "2.4.5"],
+            "hook_event_name": .string(type), "server": ["pid": .number(Double(ProcessInfo.processInfo.processIdentifier)), "version": "2.4.5"],
             "event": ["id": .string("evt_\(UUID().uuidString)"), "type": .string(type), "location": ["directory": "/home/dev/oproj"], "data": .object(d)],
         ]
         return Data(p.serialized().utf8)
@@ -276,7 +280,9 @@ final class AgentHookRoundTripTests: XCTestCase {
         let hook = runner(ClaudeHook())
         let (done, result) = start(hook, bashPermission("make"))
         XCTAssertTrue(eventually { self.pendingPermission() != nil })
-        XCTAssertTrue(hook.abandon(), "what the SIGTERM handler does")
+        // The board has the request a moment before the hook has read the
+        // engine's reply and knows what it waits for; kill it after that.
+        XCTAssertTrue(eventually { hook.abandon() }, "what the SIGTERM handler does")
         wait(for: [done], timeout: 5)
         XCTAssertEqual(result.current?.stdout, "")
         XCTAssertNil(pendingPermission())
