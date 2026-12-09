@@ -106,7 +106,7 @@ glancectl make "a slowly rotating wireframe cube with the time underneath"
 
 <img src="docs/img/readme/show-app.png" width="100%" alt="The Glance desktop app on its Agents page: a Claude Code request to run git push origin v0.9.0 with Allow, Deny and Always allow git push; an OpenCode question; the running sessions; and which agents report to Glance on which machines.">
 
-One app for macOS, Linux and Windows: your boards with their live pictures, what your agents need with Allow and Deny, the deck editor, flashing a board, the settings for every board and a tray icon. It carries the engine and the firmware on all three: [download it](https://github.com/unxsist/glance/releases/latest), open it and plug in a board.
+One app for macOS, Linux and Windows: your boards with their live pictures, their own colours and pages, Wi-Fi and the wall; what your agents need with Allow and Deny, their hooks and your other machines; making a page and widgets; the deck editor, flashing a board, sharing your screen to a board, a self-test, the settings for every board and a tray icon. It carries the engine and the firmware on all three: [download it](https://github.com/unxsist/glance/releases/latest), open it and plug in a board.
 
 | System | Download | Install |
 |---|---|---|
