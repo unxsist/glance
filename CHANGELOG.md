@@ -10,6 +10,9 @@ Everything here is new since 0.5.0 and has run in tests and the simulator only: 
 - **The LED means "needs you".** `attentionLED` per board: amber while something waits, red for ten seconds after a failure. Off unless turned on.
 - **Dim while you are away.** `awayDim` per board dims while the computer is locked or idle; `away.locked` chooses dim or off. A waiting request keeps the board lit. Off unless turned on.
 - **A chime.** `"chime": {"needsYou": true, "done": true}` plays a short sound from the computer when an agent needs you or is done. Off unless turned on, quiet at night.
+- **Overhead page (`overhead`).** The aircraft in the sky around you, with callsign, route, altitude, speed, heading, distance and bearing. Off until you set a location (`glancectl overhead set LAT LON`); the location is rounded to about 10 km before it goes to adsb.fi, every 10 s while the page shows, and nothing else about you is sent. See [docs/overhead.md](docs/overhead.md).
+- **Home Assistant keys in the deck.** `{ "entity": "light.desk_lamp" }` shows an entity's state and switches it. `glancectl home connect / entities / add` sets it up; the token lives in its own file, and every new key asks once on the board before it sends anything. Not yet tried against a real Home Assistant. See [docs/deck.md](docs/deck.md#home-assistant).
+- The deck editor writes `deck.json` with one key per line, and a key's name shrinks a step before it is cut off.
 
 ## 0.5.0
 
