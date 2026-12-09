@@ -1,7 +1,15 @@
 # Changelog
 
-## Unreleased
+## 0.7.0
 
+The desktop app is now a download for macOS, Linux and Windows, next to the menu bar app, and Glance runs on the 2.8" board.
+
+- **The desktop app, as a download.** Each release now carries it for all three systems:
+  - **macOS:** `Glance-desktop-macos.tar.gz`. Unpack it and move `Glance.app` to Applications. It has the same name as the menu bar app, so use one of the two. A browser download is quarantined; clear that once with `xattr -dr com.apple.quarantine /Applications/Glance.app`.
+  - **Linux:** the `.deb`, installed with `sudo apt install ./Glance_0.7.0_amd64.deb`. Your user needs to be in the `dialout` or `uucp` group to open the board.
+  - **Windows:** the `.msi` or the setup `.exe`. On Windows the app connects to Glance on another computer.
+
+  On macOS and Linux the app carries the engine and the firmware: open it, plug in a board, or pick **Open a virtual one** on the first screen.
 - **The 2.8" board (ESP32-2432S028, the "Cheap Yellow Display").** Glance now runs on the larger sibling of the 2.4" board too, with its ILI9341 and ST7789 panels and touch calibration. It has its own firmware image in both channels (stable 0.4.0, preview 0.5.0, built from the same source as the 2.4" images), and its firmware tells the host which board it is. The browser flasher, the Mac app and `glanced flash --board 2432s028` pick the right image, the Mac app and the studio name the board, and on the board the BOOT step on the splash also inverts the colours.
 
 ### Desktop app (desktop/)
