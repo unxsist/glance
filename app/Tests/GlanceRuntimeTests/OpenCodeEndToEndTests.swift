@@ -275,7 +275,12 @@ final class OpenCodeEndToEndTests: XCTestCase {
     static func builtTool(_ name: String) -> String? {
         let bundle = Bundle(for: OpenCodeEndToEndTests.self).bundleURL
         let folders = [bundle, bundle.deletingLastPathComponent(), URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathComponent()]
-        return folders.map { $0.appendingPathComponent(name).path }.first { FileManager.default.isExecutableFile(atPath: $0) }
+        #if os(Windows)
+        let file = name + ".exe"
+        #else
+        let file = name
+        #endif
+        return folders.map { $0.appendingPathComponent(file).path }.first { FileManager.default.isExecutableFile(atPath: $0) }
     }
 
     /// An `opencode` that answers `--version` inside the sandbox, and that version.

@@ -364,7 +364,15 @@ case "serve":
 case "mcp":
     finishArgs()
     let c = client()
+    #if os(Windows)
+    // Messages end in "\n" alone, so the C runtime must not add "\r". (It has
+    // no line buffering and stops the process when asked for it the way the
+    // other systems are; the fflush after each line is enough.)
+    _ = _setmode(_fileno(stdout), _O_BINARY)
+    _ = _setmode(_fileno(stdin), _O_BINARY)
+    #else
     setvbuf(stdout, nil, _IOLBF, 0)
+    #endif
     let server = MCPServer(client: c, output: { line in
         print(line)
         fflush(stdout)

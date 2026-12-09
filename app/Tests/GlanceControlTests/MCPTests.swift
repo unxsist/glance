@@ -196,9 +196,14 @@ final class MCPTests: XCTestCase {
 
     /// The real binary over real stdio, when it has been built next to the tests.
     func testGlancectlBinaryOverStdio() throws {
+        #if os(Windows)
+        let name = "glancectl.exe"
+        #else
+        let name = "glancectl"
+        #endif
         let candidates = [
-            Bundle.main.executableURL?.deletingLastPathComponent().appendingPathComponent("glancectl"),
-            URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathComponent().appendingPathComponent("glancectl"),
+            Bundle.main.executableURL?.deletingLastPathComponent().appendingPathComponent(name),
+            URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathComponent().appendingPathComponent(name),
         ].compactMap { $0 }
         guard let binary = candidates.first(where: { FileManager.default.isExecutableFile(atPath: $0.path) }) else {
             throw XCTSkip("glancectl binary not found next to the test runner")
