@@ -15,6 +15,9 @@ func library(_ name: String, _ dependencies: [Target.Dependency] = ["GlanceCore"
     ]
 }
 
+/// The Windows-only C calls, for the targets that use them.
+let windowsC: Target.Dependency = .target(name: "CGlanceWin", condition: .when(platforms: [.windows]))
+
 func tool(_ name: String, _ dependencies: [Target.Dependency]) -> Target {
     .executableTarget(name: name, dependencies: dependencies, swiftSettings: v5)
 }
@@ -46,16 +49,21 @@ let package = Package(
         // On Windows, SetupAPI (through `CWindows`) finds the COM ports.
         + [.systemLibrary(name: "CWindows")]
         + library("GlanceSerial", ["GlanceCore", .target(name: "CWindows", condition: .when(platforms: [.windows]))])
+        // Windows calls that are COM, WinRT or SSPI, in C so the SDK's headers
+        // declare them: SChannel TLS, the media controls (now playing), Core
+        // Audio, display brightness, the session's lock state. Empty on
+        // other systems.
+        + [.target(name: "CGlanceWin", linkerSettings: ["secur32", "crypt32", "ws2_32", "ole32", "oleaut32", "runtimeobject", "shcore", "wtsapi32", "user32", "winmm", "dxva2"].map { .linkedLibrary($0, .when(platforms: [.windows])) })]
         // Every page a board can show: cockpit, clock, vitals and the rest.
-        + library("GlanceScreens", ["GlanceCore", "GlanceCockpit", "GlanceControl"])
+        + library("GlanceScreens", ["GlanceCore", "GlanceCockpit", "GlanceControl", windowsC])
         // 3D printers on the local network, for the printer page: a small MQTT
         // client over TLS. TLS is the system's: Network.framework on macOS,
-        // OpenSSL through `COpenSSL` on Linux.
+        // OpenSSL through `COpenSSL` on Linux, SChannel on Windows.
         + [.systemLibrary(name: "COpenSSL")]
-        + library("GlancePrinters", ["GlanceCore", "GlanceControl", "GlanceScreens", .target(name: "COpenSSL", condition: .when(platforms: [.linux]))])
+        + library("GlancePrinters", ["GlanceCore", "GlanceControl", "GlanceScreens", .target(name: "COpenSSL", condition: .when(platforms: [.linux])), windowsC])
         // The engine: boards, sessions, decks, config, widgets. Headless and
         // platform-neutral, so the whole product runs (and is tested) on Linux.
-        + library("GlanceRuntime", ["GlanceCore", "GlanceProtocol", "GlanceCockpit", "GlanceControl", "GlanceSerial", "GlanceScreens", "GlancePrinters"])
+        + library("GlanceRuntime", ["GlanceCore", "GlanceProtocol", "GlanceCockpit", "GlanceControl", "GlanceSerial", "GlanceScreens", "GlancePrinters", windowsC])
         + [
             tool("Glance", ["GlanceCore", "GlanceProtocol", "GlanceCockpit", "GlanceControl", "GlanceSerial", "GlanceScreens", "GlanceRuntime"]),
             tool("glanced", ["GlanceCore", "GlanceProtocol", "GlanceCockpit", "GlanceControl", "GlanceSerial", "GlanceScreens", "GlanceRuntime"]),
