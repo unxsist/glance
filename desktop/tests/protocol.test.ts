@@ -156,7 +156,7 @@ describe("what a newer engine adds", () => {
       ["/dev/ttyUSB0", "running", 1, ["one", "three"]],
       ["/dev/ttyUSB1", "running", 0, []],
     ]);
-    expect(state.settings).toEqual({ theme: "amber", night: { start: 1380, end: 360, level: 1 }, control: { lan: true, port: 47474, addresses: ["http://192.0.2.24:47474/studio/"] } });
+    expect(state.settings).toEqual({ theme: "amber", night: { start: 1380, end: 360, level: 1 }, control: { running: true, lan: true, port: 47474, addresses: ["http://192.0.2.24:47474/studio/"] } });
   });
 
   it("reads the board colours the engine offers", () => {
@@ -203,8 +203,8 @@ describe("what a newer engine adds", () => {
       },
     });
     expect(state.agents.reporting).toEqual([
-      { kind: "claude", name: "Claude Code", state: "reporting" },
-      { kind: "codex", name: "codex", state: "silent" },
+      { kind: "claude", name: "Claude Code", state: "reporting", current: true, target: null, version: null },
+      { kind: "codex", name: "codex", state: "silent", current: true, target: null, version: null },
     ]);
     expect(state.agents.list.map((s) => s.url)).toEqual(["http://127.0.0.1:4096", null]);
   });

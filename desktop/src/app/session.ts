@@ -4,7 +4,7 @@
 
 import { computed, signal } from "@preact/signals";
 import { type ClientStatus, CommandError, EngineClient } from "../engine/client";
-import { DemoEngine, type DemoScenario } from "../engine/demo";
+import { DemoEngine, type DemoScenario, demoScenarios } from "../engine/demo";
 import type { Command, EngineState, Hello, Reply } from "../engine/protocol";
 import type { EngineAddress, SocketFactory } from "../engine/socket";
 import { type EngineInfo, host } from "./host";
@@ -79,7 +79,7 @@ export async function boot(options: { start: boolean } = { start: true }): Promi
   if (scenario !== null) {
     // By address the sample is the mock-ups' own, version and all (for looking and for the pixel check).
     info.value = { os: "browser", version: "0.4.0", bundled: false, running: null, managed: false, problem: null };
-    startSample(scenario === "empty" || scenario === "quiet" || scenario === "deck" || scenario === "flash" ? scenario : "boards");
+    startSample((demoScenarios as readonly string[]).includes(scenario) ? (scenario as DemoScenario) : "boards");
     return;
   }
   mode.value = "finding";
@@ -189,6 +189,44 @@ export async function send(command: Command): Promise<Reply | null> {
     lastError.value = error instanceof CommandError ? error.message : String(error);
     return null;
   }
+}
+
+/**
+ * Sends a command and gives back the reply; throws the engine's own words
+ * when it refuses. For views that show the answer, or the refusal, in place
+ * (it leaves `lastError` alone).
+ */
+export async function call(command: Command, timeout?: number): Promise<Reply> {
+  if (!client) throw new CommandError("Not connected to the engine.");
+  return client.command(command, timeout);
+}
+
+type ApiMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+
+/**
+ * A control API request carried by the engine connection (the `api`
+ * command): the webview makes no requests of its own. Resolves with the
+ * JSON body; throws the engine's words for an error status.
+ */
+export async function api(method: ApiMethod, path: string, options: { body?: unknown; query?: Record<string, string | number | boolean>; timeout?: number } = {}): Promise<unknown> {
+  const reply = await call({ op: "api", method, path, ...(options.body !== undefined ? { body: options.body } : {}), ...(options.query ? { query: options.query } : {}) }, options.timeout);
+  return reply.body;
+}
+
+/** As `api`, for a picture: a data URL of what came back. */
+export async function apiPicture(path: string, query?: Record<string, string | number | boolean>): Promise<string> {
+  const reply = await call({ op: "api", method: "GET", path, ...(query ? { query } : {}) });
+  const type = typeof reply.contentType === "string" ? reply.contentType : "image/png";
+  if (typeof reply.base64 !== "string") throw new CommandError("The engine sent no picture.");
+  return `data:${type};base64,${reply.base64}`;
+}
+
+/** As `api`, with raw bytes for the body (a video frame). */
+export async function apiBytes(path: string, bytes: Uint8Array, query: Record<string, string | number | boolean>): Promise<unknown> {
+  let text = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  const reply = await call({ op: "api", method: "POST", path, query, body64: btoa(text) });
+  return reply.body;
 }
 
 /** Sends a command nobody waits for (pointer moves on a board). */

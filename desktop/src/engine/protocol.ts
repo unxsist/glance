@@ -40,6 +40,18 @@ export interface Board {
   firmware: { version: string; panel: string; touch: string; uid: string; model: string; modelId: string | null; screen: string | null } | null;
   /** `rate` is the line's speed in words ("2.00 Mbaud"), when the engine says it. */
   link: { fps: number; bps: number; frames: number; bytes: number; timeouts: number; errors: number; rate: string | null };
+  /** Its own theme's id; null follows the boards' theme. */
+  theme: string | null;
+  /** The theme it is drawn in now, by name ("Neon"). */
+  themeName: string;
+  /** It has a page list of its own (else the default list). */
+  customPages: boolean;
+  /** Its light blinks while something waits. */
+  attentionLED: boolean;
+  /** It dims while nobody is at the computer. */
+  awayDim: boolean;
+  /** What its light sensor reads (0..1), when it has one. */
+  light: number | null;
 }
 
 export type Decision = "once" | "always" | "reject";
@@ -105,6 +117,76 @@ export interface AgentHook {
   kind: string;
   name: string;
   state: "reporting" | "self" | "silent";
+  /** False when its hook is in but older than this Glance's (Update). */
+  current: boolean;
+  /** The settings file the hook goes in, `~` for the home folder. */
+  target: string | null;
+  /** The agent program's version, when the engine found it. */
+  version: string | null;
+}
+
+/** A board's place in the wall. `rect` is its screen on the wall picture, in wall pixels. */
+export interface WallBoard {
+  id: string;
+  name: string;
+  column: number;
+  row: number;
+  flipped: boolean;
+  /** Keeps its own pages; wall pages flow around it. */
+  pinned: boolean;
+  live: boolean;
+  /** What it does in the wall now ("span", "pinned", "prompt" ...). */
+  role: string;
+  page: string | null;
+  rect: { x: number; y: number; w: number; h: number };
+}
+
+/** Boards hung next to each other as one screen (docs/wall.md). */
+export interface Wall {
+  /** `span`, `split` or `arranging`. */
+  mode: string;
+  /** The wall page it shows. */
+  page: string;
+  pages: string[];
+  width: number;
+  height: number;
+  columns: number;
+  rows: number;
+  boards: WallBoard[];
+  /** The gap between the boards' edges, in mm. */
+  spacing: { x: number; y: number };
+  together: { companion: boolean; prompts: boolean; alert: boolean };
+  /** Frames a second and how far apart the boards show them, while the wall spans. */
+  sync: { fps: number; skewMs: number };
+  /** While the boards are tapped in order: the ones tapped, and all of them. */
+  arranging: { order: string[]; boards: string[] } | null;
+}
+
+/** A script in the widget folder, run as a page. */
+export interface Widget {
+  id: string;
+  name: string;
+  title: string;
+  path: string;
+  state: "starting" | "running" | "waiting" | "failed";
+  message: string | null;
+  /** Seconds until it runs again (waiting) or is tried again (failed). */
+  in: number | null;
+  frames: number;
+  runs: number;
+  /** Its last lines on stderr. */
+  stderr: string[];
+}
+
+/** A computer whose agents this engine follows. */
+export interface AgentHost {
+  id: string;
+  name: string;
+  /** "Live", "Connecting", "Unreachable" ... */
+  connection: string;
+  live: boolean;
+  detail: string | null;
+  url: string | null;
 }
 
 /** One key of the deck, as far as the app edits it (the engine keeps every other field of the file). */
@@ -187,6 +269,17 @@ export interface EngineState {
   /** Flash jobs, running and finished. */
   flash: FlashJob[];
   settings: Settings;
+  /** The wall, when boards are arranged into one. */
+  wall: Wall | null;
+  widgets: Widget[];
+  /** The pages a board without a list of its own shows. */
+  defaultPages: string[];
+  /** The computers whose agents are followed (this one first). */
+  hosts: AgentHost[];
+  /** The screen mirror page; null with an engine that does not have it. */
+  mirror: { look: "holo" | "colour"; fps: number; live: boolean; boards: string[] } | null;
+  /** The config file and the folders it names; null with an engine that does not say. */
+  folders: { config: string; widgets: string; media: string | null } | null;
 }
 
 export type FirmwareChannel = "stable" | "preview";
@@ -224,7 +317,7 @@ export interface Settings {
   /** Night, in minutes after midnight, and the brightness then (0..1). */
   night: { start: number; end: number; level: number };
   /** The engine's address for other computers. */
-  control: { lan: boolean; port: number | null; addresses: string[] };
+  control: { running: boolean; lan: boolean; port: number | null; addresses: string[] };
 }
 
 export interface ThemeInfo {
@@ -261,7 +354,7 @@ export type Command =
   | { op: "flash"; port: string; channel: FirmwareChannel; model?: string }
   | { op: "flashCancel"; port: string }
   | { op: "night"; start?: number; end?: number; level?: number }
-  | { op: "control"; lan: boolean }
+  | { op: "control"; lan?: boolean; port?: number }
   | { op: "globalTheme"; theme: string }
   | { op: "nightDim"; board: string; on: boolean }
   /** Writes the fields of one key (making it when the slot is empty). `check`: null removes it, absent leaves it. */
@@ -270,7 +363,37 @@ export type Command =
   | { op: "deckSwap"; page: number; a: number; b: number }
   | { op: "deckAddPage"; name: string }
   /** Allows a key that waits, as it is now. */
-  | { op: "deckAllow"; page: number; slot: number };
+  | { op: "deckAllow"; page: number; slot: number }
+  /** A board's own page list, in order; `resetPages` goes back to the default list. */
+  | { op: "pages"; board: string; pages: string[] }
+  | { op: "resetPages"; board: string }
+  /** A board's own theme; null follows the boards' theme. */
+  | { op: "theme"; board: string; theme: string | null }
+  | { op: "autoDim"; board: string; on: boolean }
+  | { op: "attentionLED"; board: string; on: boolean }
+  | { op: "awayDim"; board: string; on: boolean }
+  /** The board's BOOT button, pressed (or held with `long`). */
+  | { op: "button"; board: string; long?: boolean }
+  /** One control API call, carried by the socket (`body64`: a binary body). */
+  | { op: "api"; method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; path: string; query?: Record<string, string | number | boolean>; body?: unknown; body64?: string }
+  /** The exact edit to an agent's settings, then the edit (refused when the files changed since the plan with that stamp). */
+  | { op: "hookPlan"; agent: string; remove?: boolean }
+  | { op: "hookApply"; agent: string; remove?: boolean; stamp?: string }
+  | { op: "widgetsInfo" }
+  | { op: "widgetExamples" }
+  | { op: "widgetsRescan" }
+  /** A picture (PNG or JPEG, base64) on a board's canvas page. */
+  | { op: "picture"; board: string; look: "colour" | "holo"; data: string }
+  /** The newest frame for the screen mirror page (PNG or JPEG, base64). */
+  | { op: "mirrorFrame"; data: string }
+  | { op: "mirror"; look?: "holo" | "colour"; fps?: number }
+  /** A folder path, or null for the default. */
+  | { op: "folders"; widgets?: string | null; media?: string | null }
+  | { op: "defaultPages"; pages: string[] }
+  | { op: "pair"; url: string; code: string; name?: string }
+  | { op: "doctor" }
+  | { op: "toolsInfo" }
+  | { op: "toolsLink"; folder: string };
 
 export interface DeckKeyEdit {
   label: string;
@@ -286,6 +409,8 @@ export interface Reply {
   error?: string;
   /** `addBoard` answers with the new board's id. */
   board?: string;
+  /** What else the command answers with (see engine/extras.ts). */
+  [field: string]: unknown;
 }
 
 /** A rectangle of a board's screen as PNG, on top of version `base` (0: the whole screen). */
@@ -361,6 +486,12 @@ function parseBoard(v: unknown): Board {
       errors: num(link.errors),
       rate: strOrNull(link.rate),
     },
+    theme: strOrNull(b.theme),
+    themeName: str(b.themeName),
+    customPages: bool(b.customPages),
+    attentionLED: bool(b.attentionLED),
+    awayDim: bool(b.awayDim),
+    light: typeof b.light === "number" ? b.light : null,
   };
 }
 
@@ -412,7 +543,53 @@ function parseHook(v: unknown): AgentHook | null {
   const h = obj(v);
   const state = str(h.state);
   if (str(h.kind) === "" || (state !== "reporting" && state !== "self" && state !== "silent")) return null;
-  return { kind: str(h.kind), name: str(h.name) || str(h.kind), state };
+  return { kind: str(h.kind), name: str(h.name) || str(h.kind), state, current: bool(h.current, true), target: strOrNull(h.target), version: strOrNull(h.version) };
+}
+
+function parseWall(v: unknown): Wall | null {
+  if (v === null || typeof v !== "object") return null;
+  const w = obj(v);
+  const settings = obj(w.settings);
+  const spacing = obj(settings.spacing);
+  const together = obj(settings.together);
+  const sync = obj(w.sync);
+  const arranging = w.arranging !== null && typeof w.arranging === "object" ? obj(w.arranging) : null;
+  const strings = (a: unknown) => arr(a).filter((x): x is string => typeof x === "string");
+  return {
+    mode: str(w.mode, "span"),
+    page: str(w.page),
+    pages: strings(w.pages),
+    width: num(w.width, 1),
+    height: num(w.height, 1),
+    columns: num(w.columns, 1),
+    rows: num(w.rows, 1),
+    boards: arr(w.boards).map((b) => {
+      const board = obj(b);
+      const rect = obj(board.rect);
+      return {
+        id: str(board.id), name: str(board.name) || str(board.id), column: num(board.column), row: num(board.row), flipped: bool(board.flipped),
+        pinned: bool(board.pinned), live: bool(board.live), role: str(board.role), page: strOrNull(board.page),
+        rect: { x: num(rect.x), y: num(rect.y), w: num(rect.w), h: num(rect.h) },
+      };
+    }).filter((b) => b.id !== ""),
+    spacing: { x: num(spacing.x), y: num(spacing.y, num(spacing.x)) },
+    together: { companion: bool(together.companion, true), prompts: bool(together.prompts, true), alert: bool(together.alert, true) },
+    sync: { fps: num(sync.fps), skewMs: num(sync.skewMedianMs) },
+    arranging: arranging && { order: strings(arranging.order), boards: strings(arranging.boards) },
+  };
+}
+
+const widgetStates = ["starting", "running", "waiting", "failed"] as const;
+
+function parseWidget(v: unknown): Widget {
+  const w = obj(v);
+  const state = str(w.state);
+  return {
+    id: str(w.id), name: str(w.name), title: str(w.title) || str(w.name), path: str(w.path),
+    state: (widgetStates as readonly string[]).includes(state) ? (state as Widget["state"]) : "running",
+    message: strOrNull(w.message), in: typeof w.in === "number" ? w.in : null, frames: num(w.frames), runs: num(w.runs),
+    stderr: arr(w.stderr).filter((l): l is string => typeof l === "string"),
+  };
 }
 
 const tones = ["accent", "accent2", "ok", "warn", "danger", "dim"];
@@ -509,6 +686,21 @@ export function parseState(v: unknown): EngineState {
     firmware: parseFirmware(s.firmware),
     flash: arr(s.flash).map(parseFlash).filter((f) => f.port !== ""),
     settings: parseSettings(s),
+    wall: parseWall(s.wall),
+    widgets: arr(s.widgets).map(parseWidget).filter((w) => w.id !== ""),
+    defaultPages: arr(s.defaultPages).filter((p): p is string => typeof p === "string"),
+    hosts: arr(cockpit.hosts).map((h) => {
+      const host = obj(h);
+      return { id: str(host.id), name: str(host.name) || str(host.id), connection: str(host.connection), live: bool(host.live), detail: strOrNull(host.detail), url: strOrNull(host.url) };
+    }).filter((h) => h.id !== ""),
+    mirror: s.mirror !== null && typeof s.mirror === "object" ? (() => {
+      const m = obj(s.mirror);
+      return { look: m.look === "colour" ? ("colour" as const) : ("holo" as const), fps: num(m.fps, 4), live: bool(m.live), boards: arr(m.boards).filter((b): b is string => typeof b === "string") };
+    })() : null,
+    folders: s.folders !== null && typeof s.folders === "object" ? (() => {
+      const f = obj(s.folders);
+      return { config: str(f.config), widgets: str(f.widgets), media: strOrNull(f.media) };
+    })() : null,
   };
 }
 
@@ -557,6 +749,7 @@ function parseSettings(s: Record<string, unknown>): Settings {
     theme: str(s.theme, "neon"),
     night: { start: num(night.start, 22 * 60), end: num(night.end, 7 * 60), level: Math.max(0, Math.min(1, num(night.level, 0.25))) },
     control: {
+      running: bool(control.running, true),
       lan: bool(control.lan),
       port: typeof control.port === "number" ? control.port : null,
       addresses: arr(control.addresses).filter((a): a is string => typeof a === "string"),

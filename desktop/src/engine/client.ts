@@ -136,8 +136,8 @@ export class EngineClient {
     this.open();
   }
 
-  /** Sends a command and resolves with the engine's reply; rejects with its error text. */
-  command(command: Command): Promise<Reply> {
+  /** Sends a command and resolves with the engine's reply; rejects with its error text (or after `timeout` ms). */
+  command(command: Command, timeout?: number): Promise<Reply> {
     const socket = this.socket;
     if (!socket || !this.authed) return Promise.reject(new CommandError("Not connected to the engine."));
     const id = ++this.sequence;
@@ -145,7 +145,7 @@ export class EngineClient {
       const timer = this.timers.setTimeout(() => {
         this.pending.delete(id);
         reject(new CommandError("The engine did not answer."));
-      }, this.options.commandTimeout ?? 20000);
+      }, timeout ?? this.options.commandTimeout ?? 20000);
       this.pending.set(id, { resolve, reject, timer });
       socket.send(JSON.stringify({ ...command, id }));
     });
@@ -219,7 +219,8 @@ export class EngineClient {
         this.pending.delete(id);
         this.timers.clearTimeout(waiting.timer);
         if (message.ok === true) {
-          waiting.resolve({ ok: true, board: typeof message.board === "string" ? message.board : undefined });
+          const { type: _type, id: _id, ...rest } = message;
+          waiting.resolve({ ...rest, ok: true, board: typeof message.board === "string" ? message.board : undefined });
         } else {
           waiting.reject(new CommandError(typeof message.error === "string" ? message.error : "The engine refused."));
         }
