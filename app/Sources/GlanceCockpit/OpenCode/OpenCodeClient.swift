@@ -1,4 +1,5 @@
 import Foundation
+import GlanceCore
 #if canImport(FoundationNetworking)
 import FoundationNetworking
 #endif
@@ -221,7 +222,7 @@ public struct OpenCodeClient: Sendable {
             request.httpBody = try JSONEncoder().encode(body)
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
-        let (data, response) = try await session.data(for: request)
+        let (data, response) = try await TimedRequests.data(for: request, on: session)
         guard let http = response as? HTTPURLResponse else { throw OpenCodeError.notHTTP }
         guard (200..<300).contains(http.statusCode) else {
             if let error = try? JSONDecoder().decode(ServerErrorBody.self, from: data), let message = error.message {

@@ -171,7 +171,7 @@ public struct URLSessionOverheadTransport: OverheadTransport {
         request.setValue("en", forHTTPHeaderField: "Accept-Language")
         request.httpShouldHandleCookies = false
         do {
-            let (data, response) = try await session.data(for: request)
+            let (data, response) = try await TimedRequests.data(for: request, on: session)
             let http = response as? HTTPURLResponse
             let retry = http?.value(forHTTPHeaderField: "Retry-After").flatMap { TimeInterval($0.trimmingCharacters(in: .whitespaces)) }
             guard data.count <= URLSessionOverheadTransport.maximumBody else {

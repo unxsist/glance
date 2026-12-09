@@ -1,4 +1,5 @@
 import Foundation
+import GlanceCore
 #if canImport(FoundationNetworking)
 import FoundationNetworking
 #endif
@@ -521,7 +522,7 @@ public final class T3Client: @unchecked Sendable {
 
     private static func sendRaw(_ request: URLRequest, session: URLSession) async throws -> (Data, HTTPURLResponse) {
         do {
-            let (data, response) = try await session.data(for: request)
+            let (data, response) = try await TimedRequests.data(for: request, on: session)
             guard let http = response as? HTTPURLResponse else { throw T3Error.unexpected("not HTTP") }
             return (data, http)
         } catch let error as T3Error {
