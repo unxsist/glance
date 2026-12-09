@@ -160,6 +160,9 @@ struct JSONParser {
     init(bytes: [UInt8]) { self.bytes = bytes }
 
     mutating func parseDocument() throws -> JSONValue {
+        // A byte order mark, as Notepad's "UTF-8 with BOM" and Windows
+        // PowerShell's `-Encoding UTF8` write it, is not part of the text.
+        if bytes.starts(with: [0xEF, 0xBB, 0xBF]) { i = 3 }
         skipSpace()
         let value = try parseValue()
         skipSpace()

@@ -96,6 +96,12 @@ final class ConfigTests: XCTestCase {
         XCTAssertTrue(QuickReply.defaults.contains { $0.text == "run the tests" })
     }
 
+    func testPresetsWithWindowsLineEndsAndAByteOrderMark() throws {
+        let text = "{\"presets\": [\r\n  {\"name\": \"Review\", \"directory\": \"C:\\\\code\\\\app\", \"prompt\": \"review the diff\"}\r\n]}\r\n"
+        try (Data([0xEF, 0xBB, 0xBF]) + Data(text.utf8)).write(to: directory.appendingPathComponent("presets.json"))
+        XCTAssertEqual(try config.loadPresets().map(\.directory), ["C:\\code\\app"])
+    }
+
     func testHostsFile() throws {
         try write("hosts.json", """
             {"hosts":[

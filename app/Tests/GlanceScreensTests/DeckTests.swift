@@ -121,6 +121,19 @@ final class DeckConfigTests: XCTestCase {
         XCTAssertTrue(doc.warnings.isEmpty, "\(doc.warnings)")
     }
 
+    func testADeckSavedInNotepadParsesTheSame() throws {
+        let json = """
+        { "columns": 3, "pages": [
+          { "name": "Home", "keys": [ { "label": "Mute", "media": "mute" }, { "open": "https://example.com" } ] }
+        ] }
+        """
+        let plain = try parse(json)
+        let notepad = try DeckParser.parse(Data([0xEF, 0xBB, 0xBF]) + Data(json.replacingOccurrences(of: "\n", with: "\r\n").utf8))
+        XCTAssertEqual(notepad.pages.map(\.name), plain.pages.map(\.name))
+        XCTAssertEqual(notepad.pages[0].keys.map { $0?.label }, plain.pages[0].keys.map { $0?.label })
+        XCTAssertEqual(notepad.warnings, plain.warnings)
+    }
+
     func testBareKeysAndArraysAndSpillOver() throws {
         let keys = (1...14).map { #"{ "label": "K\#($0)", "media": "next" }"# }.joined(separator: ",")
         let doc = try parse("{ \"keys\": [\(keys)] }")

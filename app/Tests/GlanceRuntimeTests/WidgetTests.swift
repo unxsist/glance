@@ -364,6 +364,16 @@ final class RuntimeUnitTests: XCTestCase {
         XCTAssertNoThrow(try GlanceConfig.load(from: url))
     }
 
+    func testAConfigSavedByWindowsToolsLoads() throws {
+        // CRLF line ends and a byte order mark (Notepad, Windows PowerShell).
+        let url = temporaryDirectory().appendingPathComponent("config.json")
+        let text = "{\r\n  \"theme\": \"amber\",\r\n  \"defaultPages\": [\"clock\", \"cockpit\"]\r\n}\r\n"
+        try (Data([0xEF, 0xBB, 0xBF]) + Data(text.utf8)).write(to: url)
+        let config = try GlanceConfig.load(from: url)
+        XCTAssertEqual(config.theme, "amber")
+        XCTAssertEqual(config.defaultPages, ["clock", "cockpit"])
+    }
+
     func testNightWindowAndBacklight() {
         var night = NightSettings()
         night.start = 22 * 60
