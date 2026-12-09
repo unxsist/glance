@@ -179,8 +179,10 @@ void gn_net_radio(gn_net_t *n, bool up, uint32_t ip, uint32_t now) {
 
 static void send_queries(gn_net_t *n) {
     if (n->queries % 3 == 0) new_nonce(n);
+    n->queries++;
+    n->last_query_ms = n->now;
     uint8_t q[GN_QUERY_SIZE], kid[GN_KEY_ID_SIZE];
-    gn_key_id(n->cfg.key, kid);
+    if (!gn_key_id(n->cfg.key, kid)) return; /* out of memory: try next time */
     gn_write_query(n->uid, n->nonce, kid, q);
     uint16_t port = n->cfg.port ? n->cfg.port : GN_PORT;
     n->io.udp_send(n->io.ctx, GN_BROADCAST, port, q, sizeof q);
@@ -188,8 +190,6 @@ static void send_queries(gn_net_t *n) {
         if (n->cfg.hints[i]) n->io.udp_send(n->io.ctx, n->cfg.hints[i], port, q, sizeof q);
     }
     if (n->cfg.last_ip) n->io.udp_send(n->io.ctx, n->cfg.last_ip, port, q, sizeof q);
-    n->queries++;
-    n->last_query_ms = n->now;
 }
 
 void gn_net_udp(gn_net_t *n, uint32_t src_ip, uint16_t src_port, const uint8_t *data, size_t len, uint32_t now) {
@@ -217,6 +217,11 @@ void gn_net_tcp_connected(gn_net_t *n, uint32_t now) {
     n->tx_len = 0;
     gn_conn_board_start(&n->conn, n->cfg.key, n->uid, nonce, &io);
     enter(n, GN_NET_HANDSHAKE);
+    if (n->conn.state == GN_CONN_FAILED) {
+        n->last_error = n->conn.error;
+        link_lost(n, false);
+        return;
+    }
     flush(n);
 }
 
@@ -245,8 +250,9 @@ void gn_net_tcp_data(gn_net_t *n, const uint8_t *data, size_t len, uint32_t now)
     n->in_push = false;
     if (!ok) {
         n->last_error = n->conn.error;
-        if (n->conn.error == GN_ERR_UNKNOWN_BOARD || n->conn.error == GN_ERR_AUTH) {
-            /* This host does not hold our key. Not worth hammering. */
+        if (n->conn.error == GN_ERR_UNKNOWN_BOARD || n->conn.error == GN_ERR_AUTH || n->conn.error == GN_ERR_VERSION) {
+            /* This host does not hold our key, or speaks another version
+             * of the protocol. Not worth hammering. */
             drop_tcp(n);
             n->rejects++;
             enter(n, GN_NET_REJECTED);
@@ -288,7 +294,15 @@ void gn_net_set_usb_active(gn_net_t *n, bool active, uint32_t now) {
 bool gn_net_send(gn_net_t *n, const uint8_t *data, size_t len) {
     if (n->state != GN_NET_ONLINE) return false;
     gn_conn_io_t io = conn_io(n);
-    if (!gn_conn_send(&n->conn, data, len, &io)) return false;
+    if (!gn_conn_send(&n->conn, data, len, &io)) {
+        /* Sealing failed: the connection is unusable. Inside a push,
+         * gn_conn_push sees the failure and gn_net_tcp_data drops it. */
+        if (!n->in_push && n->conn.state == GN_CONN_FAILED) {
+            n->last_error = n->conn.error;
+            link_lost(n, true);
+        }
+        return false;
+    }
     if (!n->in_push) flush(n);
     return true;
 }

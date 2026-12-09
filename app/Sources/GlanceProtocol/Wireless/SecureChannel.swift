@@ -5,7 +5,23 @@ import Foundation
 public enum WirelessWire {
     /// UDP discovery and the host's TCP listener.
     public static let defaultPort: UInt16 = 47478
+    /// The link's version. HELLO1 and HELLO2 begin with the same six bytes
+    /// in every version (magic, version, flags or status), so each side
+    /// reads the other's version before anything else and says so when they
+    /// differ; there is no fallback to an older version.
     public static let version: UInt8 = 1
+    /// HELLO2 statuses.
+    public static let statusOK: UInt8 = 0
+    public static let statusUnknownBoard: UInt8 = 1
+    public static let statusRefused: UInt8 = 2
+    /// The host speaks another version (its own is in byte 4).
+    public static let statusVersion: UInt8 = 3
+    /// The six bytes every version keeps.
+    static let headerSize = 6
+    /// Discovery (query and offer) stays version 1 whatever the link's
+    /// version: a board and a host of different link versions still find
+    /// each other, so the handshake can tell them which one to update.
+    public static let discoveryVersion: UInt8 = 1
     public static let keySize = 32
     public static let tagSize = 16
     public static let recordMax = 4096
@@ -21,7 +37,7 @@ public enum WirelessWire {
     /// HMAC(K, "glance key id"), first 4 bytes: a public fingerprint of a
     /// pairing key, so a host can tell whether a board holds its key.
     public static func keyID(_ key: [UInt8]) -> [UInt8] {
-        Array(GlanceCrypto.HMACSHA256.mac(key: key, Array("glance key id".utf8)).prefix(4))
+        Array(GlanceCrypto.hmacSHA256(key: key, Array("glance key id".utf8)).prefix(4))
     }
 
     // MARK: Discovery
@@ -38,10 +54,10 @@ public enum WirelessWire {
             self.keyID = keyID
         }
 
-        public var bytes: [UInt8] { discoveryMagic + [version, 1] + uid + nonce + keyID }
+        public var bytes: [UInt8] { discoveryMagic + [discoveryVersion, 1] + uid + nonce + keyID }
 
         public init?(_ b: [UInt8]) {
-            guard b.count >= querySize, Array(b[0..<4]) == discoveryMagic, b[4] == version, b[5] == 1 else { return nil }
+            guard b.count >= querySize, Array(b[0..<4]) == discoveryMagic, b[4] == discoveryVersion, b[5] == 1 else { return nil }
             uid = Array(b[6..<12])
             nonce = Array(b[12..<20])
             keyID = Array(b[20..<24])
@@ -51,13 +67,13 @@ public enum WirelessWire {
     /// The host's answer, sent to the query's source: the TCP port to dial,
     /// with a tag that only the pairing key makes.
     public static func offer(key: [UInt8], uid: [UInt8], nonce: [UInt8], port: UInt16) -> [UInt8] {
-        let head = discoveryMagic + [version, 2] + uid + nonce + [UInt8(port & 0xFF), UInt8(port >> 8)]
+        let head = discoveryMagic + [discoveryVersion, 2] + uid + nonce + [UInt8(port & 0xFF), UInt8(port >> 8)]
         return head + offerTag(key: key, head)
     }
 
     /// The board's check of an offer: returns the port, or nil.
     public static func checkOffer(_ b: [UInt8], key: [UInt8], uid: [UInt8], nonce: [UInt8]) -> UInt16? {
-        guard b.count == offerSize, Array(b[0..<4]) == discoveryMagic, b[4] == version, b[5] == 2,
+        guard b.count == offerSize, Array(b[0..<4]) == discoveryMagic, b[4] == discoveryVersion, b[5] == 2,
               Array(b[6..<12]) == uid, Array(b[12..<20]) == nonce,
               GlanceCrypto.constantTimeEqual(offerTag(key: key, Array(b[0..<22])), Array(b[22..<38])) else { return nil }
         let port = UInt16(b[20]) | UInt16(b[21]) << 8
@@ -65,10 +81,7 @@ public enum WirelessWire {
     }
 
     static func offerTag(key: [UInt8], _ head: [UInt8]) -> [UInt8] {
-        var h = GlanceCrypto.HMACSHA256(key: key)
-        h.update(Array("glance offer".utf8))
-        h.update(head)
-        return Array(h.finalize().prefix(tagSize))
+        Array(GlanceCrypto.hmacSHA256(key: key, Array("glance offer".utf8) + head).prefix(tagSize))
     }
 }
 
@@ -98,9 +111,15 @@ public final class SecureChannel {
         case authentication
         /// A record with a bad length or tag: tampering, replay, reordering or loss.
         case badRecord
+        /// The peer speaks another version of the link (its version is
+        /// given). The board's firmware or Glance needs an update.
+        case versionMismatch(UInt8)
 
         public var description: String {
             switch self {
+            case .versionMismatch(let v):
+                if v == WirelessWire.version { return "the other end does not speak Wi-Fi link version \(v)" }
+                return "the other end speaks Wi-Fi link version \(v), this end \(WirelessWire.version)"
             case .protocolError: return "not a Glance wireless handshake"
             case .unknownBoard: return "the host does not know this board"
             case .refused: return "the host refused the connection"
@@ -124,6 +143,8 @@ public final class SecureChannel {
     public private(set) var uid: [UInt8] = []
     public private(set) var recordsIn = 0
     public private(set) var recordsOut = 0
+    /// The version in the peer's first handshake message, once read.
+    public private(set) var peerVersion: UInt8?
 
     private var key: [UInt8] = []
     private var confirmKey: [UInt8] = []
@@ -173,6 +194,10 @@ public final class SecureChannel {
             rx += bytes[i..<(i + n)]
             i += n
             guard rx.count == need else { continue }
+            if state == .handshaking, !awaitingFinish, need == WirelessWire.headerSize {
+                checkHeader(&out)
+                continue
+            }
             if state == .open, need == 2 {
                 let body = Int(rx[0]) | Int(rx[1]) << 8
                 if body == 0 || body > WirelessWire.recordMax { fail(.badRecord); break }
@@ -203,13 +228,12 @@ public final class SecureChannel {
         while at < plaintext.count {
             let n = min(WirelessWire.recordMax, plaintext.count - at)
             let header: [UInt8] = [UInt8(n & 0xFF), UInt8(n >> 8)]
-            var body = Array(plaintext[at..<(at + n)])
-            let tag = GlanceCrypto.ChaChaPoly.seal(key: sendKey, nonce: SecureChannel.nonce(sendSeq), aad: header, &body)
+            let sealed = GlanceCrypto.seal(key: sendKey, nonce: SecureChannel.nonce(sendSeq), aad: header, Array(plaintext[at..<(at + n)]))
             sendSeq += 1
             recordsOut += 1
             out += header
-            out += body
-            out += tag
+            out += sealed.ciphertext
+            out += sealed.tag
             at += n
         }
         return out
@@ -226,8 +250,9 @@ public final class SecureChannel {
     private func wanted() -> Int {
         switch state {
         case .handshaking:
-            if role == .board { return WirelessWire.hello2Size }
-            return awaitingFinish ? WirelessWire.finishSize : WirelessWire.hello1Size
+            if awaitingFinish { return WirelessWire.finishSize }
+            if rx.count < WirelessWire.headerSize { return WirelessWire.headerSize }
+            return role == .board ? WirelessWire.hello2Size : WirelessWire.hello1Size
         case .open:
             if rx.count < 2 { return 2 }
             return 2 + (Int(rx[0]) | Int(rx[1]) << 8) + WirelessWire.tagSize
@@ -247,8 +272,7 @@ public final class SecureChannel {
     }
 
     private func derive(boardNonce: [UInt8], hostNonce: [UInt8]) {
-        let prk = GlanceCrypto.HKDF.extract(salt: boardNonce + hostNonce, ikm: key)
-        let okm = GlanceCrypto.HKDF.expand(prk: prk, info: Array("glance wifi v1".utf8) + uid, count: 96)
+        let okm = GlanceCrypto.hkdfSHA256(ikm: key, salt: boardNonce + hostNonce, info: Array("glance wifi v1".utf8) + uid, count: 96)
         confirmKey = Array(okm[0..<32])
         let b2h = Array(okm[32..<64]), h2b = Array(okm[64..<96])
         sendKey = role == .board ? b2h : h2b
@@ -258,23 +282,31 @@ public final class SecureChannel {
     }
 
     private func confirmTag(host: Bool) -> [UInt8] {
-        var h = GlanceCrypto.HMACSHA256(key: confirmKey)
-        if host {
-            h.update(Array("host".utf8))
-            h.update(hello1)
-            h.update(Array(hello2.prefix(WirelessWire.hello2Size - WirelessWire.tagSize)))
-        } else {
-            h.update(Array("board".utf8))
-            h.update(hello1)
-            h.update(hello2)
+        let transcript = host
+            ? Array("host".utf8) + hello1 + Array(hello2.prefix(WirelessWire.hello2Size - WirelessWire.tagSize))
+            : Array("board".utf8) + hello1 + hello2
+        return Array(GlanceCrypto.hmacSHA256(key: confirmKey, transcript).prefix(WirelessWire.tagSize))
+    }
+
+    /// The first six bytes of HELLO1 or HELLO2: magic and version, which
+    /// every version keeps in place. A host answers a board of another
+    /// version with HELLO2 status 3 and its own version, so the board can
+    /// say which side needs an update.
+    private func checkHeader(_ out: inout Output) {
+        guard Array(rx[0..<4]) == WirelessWire.linkMagic else { return fail(.protocolError) }
+        let v = rx[4]
+        peerVersion = v
+        guard v != WirelessWire.version || (role == .board && rx[5] == WirelessWire.statusVersion) else { return }
+        if role == .host {
+            out.send += WirelessWire.linkMagic + [WirelessWire.version, WirelessWire.statusVersion]
+                + [UInt8](repeating: 0, count: WirelessWire.hello2Size - WirelessWire.headerSize)
         }
-        return Array(h.finalize().prefix(WirelessWire.tagSize))
+        fail(.versionMismatch(v))
     }
 
     private func boardGotHello2(_ m: [UInt8], _ out: inout Output) {
-        guard Array(m[0..<4]) == WirelessWire.linkMagic, m[4] == WirelessWire.version else { return fail(.protocolError) }
-        if m[5] == 1 { return fail(.unknownBoard) }
-        guard m[5] == 0 else { return fail(.refused) }
+        if m[5] == WirelessWire.statusUnknownBoard { return fail(.unknownBoard) }
+        guard m[5] == WirelessWire.statusOK else { return fail(.refused) }
         hello2 = m
         derive(boardNonce: Array(hello1[16..<32]), hostNonce: Array(m[6..<22]))
         guard GlanceCrypto.constantTimeEqual(confirmTag(host: true), Array(m[22..<38])) else { return fail(.authentication) }
@@ -283,12 +315,11 @@ public final class SecureChannel {
     }
 
     private func hostGotHello1(_ m: [UInt8], _ out: inout Output) {
-        guard Array(m[0..<4]) == WirelessWire.linkMagic, m[4] == WirelessWire.version else { return fail(.protocolError) }
         hello1 = m
         uid = Array(m[6..<12])
-        var reply = WirelessWire.linkMagic + [WirelessWire.version, 0] + hostNonce
+        var reply = WirelessWire.linkMagic + [WirelessWire.version, WirelessWire.statusOK] + hostNonce
         guard let k = lookup?(uid), k.count == 32, GlanceCrypto.constantTimeEqual(WirelessWire.keyID(k), Array(m[12..<16])) else {
-            reply[5] = 1
+            reply[5] = WirelessWire.statusUnknownBoard
             out.send += reply + [UInt8](repeating: 0, count: WirelessWire.tagSize)
             return fail(.unknownBoard)
         }
@@ -309,9 +340,8 @@ public final class SecureChannel {
 
     private func openRecord(_ m: [UInt8], _ out: inout Output) {
         let n = m.count - 2 - WirelessWire.tagSize
-        var body = Array(m[2..<(2 + n)])
-        guard GlanceCrypto.ChaChaPoly.open(key: recvKey, nonce: SecureChannel.nonce(recvSeq), aad: Array(m[0..<2]), &body,
-                                           tag: Array(m[(2 + n)...])) else { return fail(.badRecord) }
+        guard let body = GlanceCrypto.open(key: recvKey, nonce: SecureChannel.nonce(recvSeq), aad: Array(m[0..<2]),
+                                           ciphertext: Array(m[2..<(2 + n)]), tag: Array(m[(2 + n)...])) else { return fail(.badRecord) }
         recvSeq += 1
         recordsIn += 1
         out.delivered += body

@@ -188,7 +188,7 @@ enum WifiBoardTool {
         let dt = max(0.001, now - last.t)
         let fps = last.t == 0 ? 0 : Double(st.frames - last.frames) / dt
         last = (now, st.frames, st.draws, st.packets)
-        var line = "wifi \(s.state.label)"
+        var line = "wifi \(s.stateLabel)"
         if !s.hostAddress.isEmpty { line += " host \(s.hostAddress):\(s.hostPort)" }
         line += String(format: " | frames %d (%.1f/s) draws %d bad %d | connects %d drops %d", st.frames, fps, st.draws, st.badDraws, s.connects, s.drops)
         if let e = s.lastErrorText { line += " | last error: \(e)" }
@@ -262,32 +262,39 @@ final class Pty: @unchecked Sendable {
 
 @inline(__always) private func Glibc_write(_ fd: Int32, _ p: UnsafeRawPointer, _ n: Int) -> Int { write(fd, p, n) }
 
+/// `glance-proto crypto`: GlanceCrypto behind the line protocol that
+/// `nettest crypto` speaks (firmware/host/nettest.c), for crosscheck.py.
 enum CryptoOracle {
-    /// Lines on stdin, as `nettest crypto` reads them (firmware/host/nettest.c).
+    /// One request per line on stdin, one answer per line on stdout:
+    ///   hmac KEY DATA                  -> HMAC-SHA256
+    ///   hkdf SALT IKM INFO LEN         -> HKDF-SHA256 output
+    ///   seal KEY NONCE AAD PLAINTEXT   -> ciphertext and tag
+    ///   open KEY NONCE AAD CIPHERTEXT TAG -> plaintext, or "refused"
+    /// Bytes in hex, "-" for none.
     static func run() -> Never {
         func unhex(_ s: Substring) -> [UInt8] {
             s == "-" ? [] : stride(from: 0, to: s.count, by: 2).compactMap { UInt8(s.dropFirst($0).prefix(2), radix: 16) }
         }
         func hex(_ b: [UInt8]) -> String { b.map { String(format: "%02x", $0) }.joined() }
+        if let reason = GlanceCrypto.unavailableReason {
+            FileHandle.standardError.write(Data("glance-proto crypto: \(reason)\n".utf8))
+            exit(1)
+        }
         while let line = readLine() {
             let p = line.split(separator: " ")
             guard p.count >= 2 else { continue }
             var out = "?"
             switch p[0] {
-            case "sha256": out = hex(GlanceCrypto.SHA256.hash(unhex(p[1])))
-            case "hmac": out = hex(GlanceCrypto.HMACSHA256.mac(key: unhex(p[1]), unhex(p[2])))
-            case "hkdf":
-                let prk = GlanceCrypto.HKDF.extract(salt: unhex(p[1]), ikm: unhex(p[2]))
-                out = hex(GlanceCrypto.HKDF.expand(prk: prk, info: unhex(p[3]), count: Int(p[4]) ?? 0))
-            case "chacha":
-                var d = unhex(p[4])
-                GlanceCrypto.ChaCha20.xor(key: unhex(p[1]), counter: UInt32(p[3]) ?? 0, nonce: unhex(p[2]), &d)
-                out = hex(d)
-            case "poly": out = hex(GlanceCrypto.Poly1305.mac(key: unhex(p[1]), unhex(p[2])))
-            case "seal":
-                var d = unhex(p[4])
-                let tag = GlanceCrypto.ChaChaPoly.seal(key: unhex(p[1]), nonce: unhex(p[2]), aad: unhex(p[3]), &d)
-                out = hex(d) + hex(tag)
+            case "hmac" where p.count == 3:
+                out = hex(GlanceCrypto.hmacSHA256(key: unhex(p[1]), unhex(p[2])))
+            case "hkdf" where p.count == 5:
+                out = hex(GlanceCrypto.hkdfSHA256(ikm: unhex(p[2]), salt: unhex(p[1]), info: unhex(p[3]), count: Int(p[4]) ?? 0))
+            case "seal" where p.count == 5:
+                let s = GlanceCrypto.seal(key: unhex(p[1]), nonce: unhex(p[2]), aad: unhex(p[3]), unhex(p[4]))
+                out = hex(s.ciphertext) + hex(s.tag)
+            case "open" where p.count == 6:
+                let plain = GlanceCrypto.open(key: unhex(p[1]), nonce: unhex(p[2]), aad: unhex(p[3]), ciphertext: unhex(p[4]), tag: unhex(p[5]))
+                out = plain.map(hex) ?? "refused"
             default: break
             }
             print(out)

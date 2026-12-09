@@ -111,7 +111,7 @@ enum WirelessRoutes {
     /// board never sends it.
     static func statusJSON(_ s: WirelessStatus) -> JSONValue {
         .object([
-            ("state", .string(s.state.label)), ("configured", .bool(s.configured)), ("ssid", .string(s.ssid)),
+            ("state", .string(s.stateLabel)), ("configured", .bool(s.configured)), ("ssid", .string(s.ssid)),
             ("rssi", s.rssi == 0 ? nil : .number(Double(s.rssi))), ("address", s.address.isEmpty ? nil : .string(s.address)),
             ("host", s.hostAddress.isEmpty ? nil : .string("\(s.hostAddress):\(s.hostPort)")),
             ("keyID", s.keyID.isEmpty ? nil : .string(s.keyID.map { String(format: "%02x", $0) }.joined())),

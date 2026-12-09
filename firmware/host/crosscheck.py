@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
-"""Cross-checks a Glance crypto implementation against independent ones.
+"""Cross-checks how Glance calls its crypto libraries against independent
+implementations.
 
     crosscheck.py [--rounds N] [--seed S] -- COMMAND...
 
 COMMAND reads lines on stdin and prints one hex line per request (see
-`nettest crypto` in firmware/host/nettest.c; `glance-proto crypto` speaks the
-same). Random inputs of random lengths are compared with:
+`nettest crypto` in firmware/host/nettest.c, which calls Mbed TLS;
+`glance-proto crypto` speaks the same through the host's crypto layer).
+Random inputs of random lengths are compared with:
 
-  - SHA-256, HMAC-SHA256: Python's hashlib and hmac;
+  - HMAC-SHA256: Python's hmac and hashlib;
   - HKDF-SHA256: RFC 5869 written out here on top of hmac;
-  - ChaCha20, Poly1305, ChaCha20-Poly1305: OpenSSL's libcrypto through ctypes
-    (EVP_CIPHER "ChaCha20" and "ChaCha20-Poly1305", EVP_MAC "POLY1305").
+  - ChaCha20-Poly1305 sealing and opening: OpenSSL's libcrypto through
+    ctypes (EVP_CIPHER "ChaCha20-Poly1305"); damaged ciphertexts, tags and
+    associated data must be refused.
 
 Exits 1 on the first difference.
 """
@@ -46,20 +49,10 @@ lc.EVP_EncryptInit_ex2.argtypes = [vp, vp, cp, cp, vp]
 lc.EVP_EncryptUpdate.argtypes = [vp, vp, ctypes.POINTER(ci), cp, ci]
 lc.EVP_EncryptFinal_ex.argtypes = [vp, vp, ctypes.POINTER(ci)]
 lc.EVP_CIPHER_CTX_ctrl.argtypes = [vp, ci, ci, vp]
-lc.EVP_MAC_fetch.restype = vp
-lc.EVP_MAC_fetch.argtypes = [vp, cp, cp]
-lc.EVP_MAC_CTX_new.restype = vp
-lc.EVP_MAC_CTX_new.argtypes = [vp]
-lc.EVP_MAC_CTX_free.argtypes = [vp]
-lc.EVP_MAC_init.argtypes = [vp, cp, ctypes.c_size_t, vp]
-lc.EVP_MAC_update.argtypes = [vp, cp, ctypes.c_size_t]
-lc.EVP_MAC_final.argtypes = [vp, vp, ctypes.POINTER(ctypes.c_size_t), ctypes.c_size_t]
 
-CHACHA = lc.EVP_CIPHER_fetch(None, b"ChaCha20", None)
 CHACHAPOLY = lc.EVP_CIPHER_fetch(None, b"ChaCha20-Poly1305", None)
-POLY = lc.EVP_MAC_fetch(None, b"POLY1305", None)
-if not (CHACHA and CHACHAPOLY and POLY):
-    sys.exit("crosscheck: this OpenSSL lacks ChaCha20, ChaCha20-Poly1305 or Poly1305")
+if not CHACHAPOLY:
+    sys.exit("crosscheck: this OpenSSL lacks ChaCha20-Poly1305")
 
 
 def ossl_encrypt(cipher, key, iv, data, aad=None):
@@ -84,23 +77,6 @@ def ossl_encrypt(cipher, key, iv, data, aad=None):
         lc.EVP_CIPHER_CTX_free(ctx)
 
 
-def ossl_chacha(key, nonce, counter, data):
-    return ossl_encrypt(CHACHA, key, counter.to_bytes(4, "little") + nonce, data)
-
-
-def ossl_poly(key, data):
-    ctx = lc.EVP_MAC_CTX_new(POLY)
-    try:
-        assert lc.EVP_MAC_init(ctx, key, 32, None) == 1
-        assert lc.EVP_MAC_update(ctx, data, len(data)) == 1
-        out = ctypes.create_string_buffer(16)
-        outl = ctypes.c_size_t(0)
-        assert lc.EVP_MAC_final(ctx, out, ctypes.byref(outl), 16) == 1
-        return out.raw[: outl.value]
-    finally:
-        lc.EVP_MAC_CTX_free(ctx)
-
-
 def hkdf(salt, ikm, info, length):
     prk = hmac.new(salt or bytes(32), ikm, hashlib.sha256).digest()
     out, t, i = b"", b"", 1
@@ -109,17 +85,6 @@ def hkdf(salt, ikm, info, length):
         out += t
         i += 1
     return out[:length]
-
-
-def poly_ref(key, msg):
-    """Poly1305 straight from RFC 8439 2.5 with Python integers: an oracle
-    with no carries to get wrong, for the edge cases below."""
-    p = (1 << 130) - 5
-    r = int.from_bytes(key[:16], "little") & 0x0FFFFFFC0FFFFFFC0FFFFFFC0FFFFFFF
-    acc = 0
-    for i in range(0, len(msg), 16):
-        acc = (acc + int.from_bytes(msg[i:i + 16] + b"\x01", "little")) * r % p
-    return ((acc + int.from_bytes(key[16:], "little")) & ((1 << 128) - 1)).to_bytes(16, "little")
 
 
 def h(b):
@@ -156,36 +121,47 @@ def main():
             print(f"crosscheck: {what} differs\n  input  {line[:200]}\n  got    {got[:200]}\n  want   {want.hex()[:200]}")
             sys.exit(1)
 
+    def ask_text(line, want, what):
+        proc.stdin.write(line + "\n")
+        proc.stdin.flush()
+        got = proc.stdout.readline().strip()
+        counts[what] = counts.get(what, 0) + 1
+        if got != want:
+            print(f"crosscheck: {what} differs\n  input  {line[:200]}\n  got    {got[:200]}\n  want   {want[:200]}")
+            sys.exit(1)
+
     for _ in range(a.rounds):
         m = rb(rlen())
-        ask(f"sha256 {h(m)}", hashlib.sha256(m).digest(), "SHA-256 vs hashlib")
         k = rb(rng.choice([0, 1, 16, 32, 63, 64, 65, 100, 200]))
-        ask(f"hmac {h(k)} {h(m)}", hmac.new(k, m, hashlib.sha256).digest(), "HMAC-SHA256 vs hmac")
+        ask(f"hmac {h(k)} {h(m)}", hmac.new(k, m, hashlib.sha256).digest(), "HMAC-SHA256 vs Python hmac")
         salt, ikm, info = rb(rng.choice([0, 13, 32, 80])), rb(rng.choice([1, 22, 32, 80])), rb(rng.choice([0, 10, 20, 80]))
         n = rng.choice([1, 32, 42, 64, 96, 200])
-        ask(f"hkdf {h(salt)} {h(ikm)} {h(info)} {n}", hkdf(salt, ikm, info, n), "HKDF vs RFC 5869 over hmac")
+        ask(f"hkdf {h(salt)} {h(ikm)} {h(info)} {n}", hkdf(salt, ikm, info, n), "HKDF vs RFC 5869 over Python hmac")
         key, nonce = rb(32), rb(12)
-        ctr = rng.choice([0, 1, 2, rng.randrange(0, 1000)])
-        if m:
-            ask(f"chacha {h(key)} {h(nonce)} {ctr} {h(m)}", ossl_chacha(key, nonce, ctr, m), "ChaCha20 vs OpenSSL")
-        ask(f"poly {h(key)} {h(m)}", ossl_poly(key, m), "Poly1305 vs OpenSSL")
         aad = rb(rng.choice([0, 2, 12, 16, 17, 40]))
-        ask(f"seal {h(key)} {h(nonce)} {h(aad)} {h(m)}", ossl_encrypt(CHACHAPOLY, key, nonce, m, aad),
-            "ChaCha20-Poly1305 vs OpenSSL")
-    # Limb carries and the final reduction only go wrong near 2^130 - 5:
-    # all-ones keys and blocks, clamped-r extremes, s that overflows 2^128.
-    edge_keys = [b"\xff" * 32, bytes(16) + b"\xff" * 16, b"\xff" * 16 + bytes(16), bytes(32),
-                 b"\x02" + bytes(31), b"\x01" + bytes(15) + b"\xff" * 16]
-    edge_msgs = [b"\xff" * n for n in (0, 1, 15, 16, 17, 32, 33, 64, 4096)]
-    edge_msgs += [bytes.fromhex("fbffffffffffffffffffffffffffffff") * k for k in (1, 2, 3)]
-    edge_msgs += [bytes.fromhex("fdffffffffffffffffffffffffffffff"), bytes.fromhex("ffffffffffffffffffffffffffffffff02" + "00" * 15)]
-    cases = [(k, m) for k in edge_keys for m in edge_msgs]
-    for _ in range(a.rounds * 4):
-        k = bytes(rng.choice([0, 0xFF, rng.getrandbits(8)]) for _ in range(32))
-        m = bytes(rng.choice([0, 0xFF, 0xFB, 0xFC, rng.getrandbits(8)]) for _ in range(rng.choice([16, 32, 48, rng.randrange(200)])))
-        cases.append((k, m))
-    for k, m in cases:
-        ask(f"poly {h(k)} {h(m)}", poly_ref(k, m), "Poly1305 edge cases vs RFC 8439 in integers")
+        sealed = ossl_encrypt(CHACHAPOLY, key, nonce, m, aad)
+        ask(f"seal {h(key)} {h(nonce)} {h(aad)} {h(m)}", sealed, "ChaCha20-Poly1305 seal vs OpenSSL")
+        ct, tag = sealed[:-16], sealed[-16:]
+        ask_text(f"open {h(key)} {h(nonce)} {h(aad)} {h(ct)} {h(tag)}", m.hex(), "ChaCha20-Poly1305 open of OpenSSL's")
+        # One damaged part (ciphertext bit, tag bit, associated data, nonce): refused.
+        part = rng.choice(["ct", "tag", "aad", "nonce"] if ct else ["tag", "aad", "nonce"])
+        if part == "aad" and not aad:
+            aad2 = b"\x00"
+        else:
+            aad2 = aad
+        ct2, tag2, nonce2 = bytearray(ct), bytearray(tag), bytearray(nonce)
+        if part == "ct":
+            ct2[rng.randrange(len(ct2))] ^= 1 << rng.randrange(8)
+        elif part == "tag":
+            tag2[rng.randrange(16)] ^= 1 << rng.randrange(8)
+        elif part == "aad" and aad:
+            aad2 = bytearray(aad)
+            aad2[rng.randrange(len(aad2))] ^= 1 << rng.randrange(8)
+            aad2 = bytes(aad2)
+        elif part == "nonce":
+            nonce2[rng.randrange(12)] ^= 1 << rng.randrange(8)
+        ask_text(f"open {h(key)} {h(bytes(nonce2))} {h(aad2)} {h(bytes(ct2))} {h(bytes(tag2))}", "refused",
+                 "ChaCha20-Poly1305 refuses damage")
     proc.stdin.close()
     proc.wait()
     for what, n in counts.items():

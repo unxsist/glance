@@ -88,6 +88,13 @@ static void upper(char *s) {
         if (*s >= 'a' && *s <= 'z') *s = (char)(*s - 'a' + 'A');
 }
 
+// The state's name, except that a host speaking another version of the
+// Wi-Fi protocol says what to do about it rather than "rejected".
+static const char *net_state_name(const gn_net_t &m) {
+    if (m.state == GN_NET_REJECTED && m.last_error == GN_ERR_VERSION) return "update needed";
+    return gn_net_state_name(m.state);
+}
+
 // One short line: "WI-FI OFF", "WI-FI JOINING", "WI-FI 10.0.0.7  -52 DBM"...
 static uint32_t wifi_line(char *out, size_t n) {
     const gn_net_t &m = net_machine();
@@ -105,7 +112,7 @@ static uint32_t wifi_line(char *out, size_t n) {
         snprintf(out, n, "WI-FI %s  %d DBM", ip, net_rssi());
         return m.state == GN_NET_ONLINE ? colors::ok : colors::text;
     default:
-        snprintf(out, n, "WI-FI %s", gn_net_state_name(m.state));
+        snprintf(out, n, "WI-FI %s", net_state_name(m));
         upper(out);
         return m.state == GN_NET_REJECTED || m.state == GN_NET_NO_NETWORK ? colors::warn : colors::text;
     }
@@ -114,7 +121,7 @@ static uint32_t wifi_line(char *out, size_t n) {
 // What the board is doing about its host, for the waiting screen.
 static uint32_t wifi_state_text(char *out, size_t n) {
     const gn_net_t &m = net_machine();
-    snprintf(out, n, "%s", gn_net_state_name(m.state));
+    snprintf(out, n, "%s", net_state_name(m));
     upper(out);
     switch (m.state) {
     case GN_NET_ONLINE: return colors::ok;

@@ -2,14 +2,15 @@
 import PackageDescription
 
 // Every library here is platform-neutral (Foundation only, plus the system's
-// zlib through `CZlib`) and is built and tested on Linux as well as macOS.
+// zlib through `CZlib` and its crypto library) and is built and tested on
+// Linux as well as macOS.
 // Only the `Glance` app target is macOS
 // code; on other hosts it compiles to a stub so `swift test` works anywhere.
 let v5: [SwiftSetting] = [.swiftLanguageMode(.v5)]
 
-func library(_ name: String, _ dependencies: [Target.Dependency] = ["GlanceCore"]) -> [Target] {
+func library(_ name: String, _ dependencies: [Target.Dependency] = ["GlanceCore"], linker: [LinkerSetting] = []) -> [Target] {
     [
-        .target(name: name, dependencies: dependencies, swiftSettings: v5),
+        .target(name: name, dependencies: dependencies, swiftSettings: v5, linkerSettings: linker),
         .testTarget(name: name + "Tests", dependencies: [.byName(name: name)] + dependencies, swiftSettings: v5),
     ]
 }
@@ -30,8 +31,11 @@ let package = Package(
         library("GlanceCore", [])
         // Wire protocol to the boards: framing, frame encoder, virtual board.
         // DEFLATE565 frames are compressed with the system's zlib.
+        // The Wi-Fi link's cryptography is the system's: CryptoKit on macOS,
+        // OpenSSL through `COpenSSL` on Linux, CNG (bcrypt) on Windows.
         + [.systemLibrary(name: "CZlib")]
-        + library("GlanceProtocol", ["GlanceCore", "CZlib"])
+        + library("GlanceProtocol", ["GlanceCore", "CZlib", .target(name: "COpenSSL", condition: .when(platforms: [.linux]))],
+                  linker: [.linkedLibrary("bcrypt", .when(platforms: [.windows]))])
         // OpenCode client, live event stream and the cockpit state store.
         + library("GlanceCockpit")
         // What agents use to drive a board: cards, draw commands, HTTP API, MCP.

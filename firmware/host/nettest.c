@@ -54,93 +54,102 @@ static int hex_is(const uint8_t *p, size_t n, const char *want) {
 
 /* ---- RFC vectors ------------------------------------------------------- */
 
+/* The library's answers to the RFCs' own test vectors: proves the calls
+ * are made the right way (key and nonce order, lengths, in-place use). */
 static void vectors(void) {
-    uint8_t out[128], key[64], msg[256];
-    printf("== SHA-256 (FIPS 180-2 examples)\n");
-    gn_sha256((const uint8_t *)"abc", 3, out);
-    check(hex_is(out, 32, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"), "sha256 abc");
-    gn_sha256((const uint8_t *)"", 0, out);
-    check(hex_is(out, 32, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"), "sha256 empty");
-    const char *two = "abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq";
-    gn_sha256((const uint8_t *)two, strlen(two), out);
-    check(hex_is(out, 32, "248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1"), "sha256 two blocks");
-    gn_sha256_t s;
-    gn_sha256_init(&s);
-    for (int i = 0; i < 1000000; i++) gn_sha256_update(&s, (const uint8_t *)"a", 1);
-    gn_sha256_final(&s, out);
-    check(hex_is(out, 32, "cdc76e5c9914fb9281a1c7e284d73e67f1809a48a497200e046d39ccc7112cd0"), "sha256 million a");
-
+    uint8_t out[512], key[64], msg[512];
     printf("== HMAC-SHA256 (RFC 4231)\n");
     memset(key, 0x0b, 20);
-    gn_hmac(key, 20, (const uint8_t *)"Hi There", 8, out);
-    check(hex_is(out, 32, "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7"), "rfc4231 case 1");
-    gn_hmac((const uint8_t *)"Jefe", 4, (const uint8_t *)"what do ya want for nothing?", 28, out);
-    check(hex_is(out, 32, "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843"), "rfc4231 case 2");
+    check(gn_hmac(key, 20, (const uint8_t *)"Hi There", 8, out) &&
+              hex_is(out, 32, "b0344c61d8db38535ca8afceaf0bf12b881dc200c9833da726e9376c2e32cff7"),
+          "rfc4231 case 1");
+    check(gn_hmac((const uint8_t *)"Jefe", 4, (const uint8_t *)"what do ya want for nothing?", 28, out) &&
+              hex_is(out, 32, "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843"),
+          "rfc4231 case 2");
     uint8_t big[131];
     memset(big, 0xaa, sizeof big);
     const char *t6 = "Test Using Larger Than Block-Size Key - Hash Key First";
-    gn_hmac(big, sizeof big, (const uint8_t *)t6, strlen(t6), out);
-    check(hex_is(out, 32, "60e431591ee0b67f0d8a26aacbf5b77f8e0bc6213728c5140546040f0ee37f54"), "rfc4231 case 6");
+    check(gn_hmac(big, sizeof big, (const uint8_t *)t6, strlen(t6), out) &&
+              hex_is(out, 32, "60e431591ee0b67f0d8a26aacbf5b77f8e0bc6213728c5140546040f0ee37f54"),
+          "rfc4231 case 6");
+    /* In parts, as the handshake uses it. */
+    gn_hmac_t h;
+    gn_hmac_init(&h, (const uint8_t *)"Jefe", 4);
+    gn_hmac_update(&h, (const uint8_t *)"what do ya ", 11);
+    gn_hmac_update(&h, NULL, 0);
+    gn_hmac_update(&h, (const uint8_t *)"want for nothing?", 17);
+    check(gn_hmac_final(&h, out) && hex_is(out, 32, "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843"),
+          "rfc4231 case 2 in three parts");
 
     printf("== HKDF-SHA256 (RFC 5869)\n");
     uint8_t ikm[22], salt[13], info[10], prk[32];
     memset(ikm, 0x0b, sizeof ikm);
     for (int i = 0; i < 13; i++) salt[i] = (uint8_t)i;
     for (int i = 0; i < 10; i++) info[i] = (uint8_t)(0xf0 + i);
-    gn_hkdf_extract(salt, sizeof salt, ikm, sizeof ikm, prk);
-    check(hex_is(prk, 32, "077709362c2e32df0ddc3f0dc47bba6390b6c73bb50f9c3122ec844ad7c2b3e5"), "rfc5869 case 1 prk");
-    gn_hkdf_expand(prk, info, sizeof info, out, 42);
-    check(hex_is(out, 42, "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865"),
+    check(gn_hkdf_extract(salt, sizeof salt, ikm, sizeof ikm, prk) &&
+              hex_is(prk, 32, "077709362c2e32df0ddc3f0dc47bba6390b6c73bb50f9c3122ec844ad7c2b3e5"),
+          "rfc5869 case 1 prk");
+    check(gn_hkdf_expand(prk, info, sizeof info, out, 42) &&
+              hex_is(out, 42, "3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf34007208d5b887185865"),
           "rfc5869 case 1 okm");
-    gn_hkdf_extract(NULL, 0, ikm, sizeof ikm, prk);
-    gn_hkdf_expand(prk, NULL, 0, out, 42);
-    check(hex_is(out, 42, "8da4e775a563c18f715f802a063c5a31b8a11f5c5ee1879ec3454e5f3c738d2d9d201395faa4b61a96c8"),
+    check(gn_hkdf_extract(NULL, 0, ikm, sizeof ikm, prk) && gn_hkdf_expand(prk, NULL, 0, out, 42) &&
+              hex_is(out, 42, "8da4e775a563c18f715f802a063c5a31b8a11f5c5ee1879ec3454e5f3c738d2d9d201395faa4b61a96c8"),
           "rfc5869 case 3 okm");
 
-    printf("== ChaCha20, Poly1305, AEAD (RFC 8439)\n");
-    uint8_t ckey[32], nonce[12];
-    for (int i = 0; i < 32; i++) ckey[i] = (uint8_t)i;
-    unhex("000000090000004a00000000", nonce, 12);
-    gn_chacha20_block(ckey, 1, nonce, out);
-    check(hex_is(out, 64,
-                 "10f1e7e4d13b5915500fdd1fa32071c4c7d1f4c733c068030422aa9ac3d46c4e"
-                 "d2826446079faa0914c2d705d98b02a2b5129cd1de164eb9cbd083e8a2503c4e"),
-          "rfc8439 2.3.2 block");
+    printf("== ChaCha20-Poly1305 (RFC 8439)\n");
+    uint8_t akey[32], nonce[12], aad[12], tag[16];
+    for (int i = 0; i < 32; i++) akey[i] = (uint8_t)(0x80 + i);
+    unhex("070000004041424344454647", nonce, 12);
+    unhex("50515253c0c1c2c3c4c5c6c7", aad, 12);
     const char *sun = "Ladies and Gentlemen of the class of '99: If I could offer you only one tip for the future, "
                       "sunscreen would be it.";
     size_t sun_len = strlen(sun);
     memcpy(msg, sun, sun_len);
-    unhex("000000000000004a00000000", nonce, 12);
-    gn_chacha20_xor(ckey, 1, nonce, msg, sun_len);
-    check(hex_is(msg, 16, "6e2e359a2568f98041ba0728dd0d6981"), "rfc8439 2.4.2 encryption (first block)");
-
-    uint8_t pkey[32];
-    unhex("85d6be7857556d337f4452fe42d506a80103808afb0db2fd4abff6af4149f51b", pkey, 32);
-    const char *cfrg = "Cryptographic Forum Research Group";
-    gn_poly1305(pkey, (const uint8_t *)cfrg, strlen(cfrg), out);
-    check(hex_is(out, 16, "a8061dc1305136c6c22b8baf0c0127a9"), "rfc8439 2.5.2 poly1305");
-
-    uint8_t akey[32], aad[12], tag[16];
-    for (int i = 0; i < 32; i++) akey[i] = (uint8_t)(0x80 + i);
-    unhex("070000004041424344454647", nonce, 12);
-    unhex("50515253c0c1c2c3c4c5c6c7", aad, 12);
-    memcpy(msg, sun, sun_len);
-    gn_aead_seal(akey, nonce, aad, 12, msg, sun_len, tag);
-    check(hex_is(msg, 16, "d31a8d34648e60db7b86afbc53ef7ec2"), "rfc8439 2.8.2 ciphertext");
+    check(gn_aead_seal(akey, nonce, aad, 12, msg, sun_len, tag) &&
+              hex_is(msg, sun_len,
+                     "d31a8d34648e60db7b86afbc53ef7ec2a4aded51296e08fea9e2b5a736ee62d63dbea45e8ca9671282fafb69da92728b"
+                     "1a71de0a9e060b2905d6a5b67ecd3b3692ddbd7f2d778b8c9803aee328091b58fab324e4fad675945585808b4831d7bc"
+                     "3ff4def08e4b7a9de576d26586cec64b6116"),
+          "rfc8439 2.8.2 ciphertext");
     check(hex_is(tag, 16, "1ae10b594f09e26a7e902ecbd0600691"), "rfc8439 2.8.2 tag");
-    check(gn_aead_open(akey, nonce, aad, 12, msg, sun_len, tag) && memcmp(msg, sun, sun_len) == 0, "aead opens");
+    check(gn_aead_open(akey, nonce, aad, 12, msg, sun_len, tag) && memcmp(msg, sun, sun_len) == 0, "2.8.2 opens");
     gn_aead_seal(akey, nonce, aad, 12, msg, sun_len, tag);
     msg[5] ^= 1;
-    uint8_t copy[256];
-    memcpy(copy, msg, sun_len);
-    check(!gn_aead_open(akey, nonce, aad, 12, msg, sun_len, tag) && memcmp(copy, msg, sun_len) == 0,
-          "aead refuses a flipped bit and leaves the data alone");
-    /* Poly1305 edge from RFC 8439 A.3 #11-ish: h wraps past 2^130 - 5. */
-    uint8_t k2[32] = {0}, m2[16], t2[16];
-    k2[0] = 2;
-    memset(m2, 0xff, 16);
-    gn_poly1305(k2, m2, 16, t2);
-    check(hex_is(t2, 16, "03000000000000000000000000000000"), "rfc8439 A.3 #5 (wraps)");
+    int zeros = 1;
+    check(!gn_aead_open(akey, nonce, aad, 12, msg, sun_len, tag), "a flipped ciphertext bit is refused");
+    for (size_t i = 0; i < sun_len; i++) zeros &= msg[i] == 0;
+    check(zeros, "a refused record leaves only zeros");
+    memcpy(msg, sun, sun_len);
+    gn_aead_seal(akey, nonce, aad, 12, msg, sun_len, tag);
+    aad[0] ^= 1;
+    check(!gn_aead_open(akey, nonce, aad, 12, msg, sun_len, tag), "a changed aad is refused");
+    aad[0] ^= 1;
+    memcpy(msg, sun, sun_len);
+    gn_aead_seal(akey, nonce, aad, 12, msg, sun_len, tag);
+    tag[15] ^= 0x80;
+    check(!gn_aead_open(akey, nonce, aad, 12, msg, sun_len, tag), "a changed tag is refused");
+
+    /* A.5: the RFC's decryption example. */
+    uint8_t k5[32], n5[12], a5[12], t5[16];
+    unhex("1c9240a5eb55d38af333888604f6b5f0473917c1402b80099dca5cbc207075c0", k5, 32);
+    unhex("000000000102030405060708", n5, 12);
+    unhex("f33388860000000000004e91", a5, 12);
+    unhex("eead9d67890cbb22392336fea1851f38", t5, 16);
+    size_t c5 = unhex("64a0861575861af460f062c79be643bd5e805cfd345cf389f108670ac76c8cb24c6cfc18755d43eea09ee94e382d26b0"
+                      "bdb7b73c321b0100d4f03b7f355894cf332f830e710b97ce98c8a84abd0b948114ad176e008d33bd60f982b1ff37c855"
+                      "9797a06ef4f0ef61c186324e2b3506383606907b6a7c02b0f9f6157b53c867e4b9166c767b804d46a59b5216cde7a4e9"
+                      "9040c5a40433225ee282a1b0a06c523eaf4534d7f83fa1155b0047718cbc546a0d072b04b3564eea1b422273f548271a"
+                      "0bb2316053fa76991955ebd63159434ecebb4e466dae5a1073a6727627097a1049e617d91d361094fa68f0ff77987130"
+                      "305beaba2eda04df997b714d6c6f2c29a6ad5cb4022b02709b",
+                      msg, sizeof msg);
+    const char *draft = "Internet-Drafts are draft documents valid for a maximum of six months";
+    check(c5 == 265 && gn_aead_open(k5, n5, a5, 12, msg, c5, t5) && memcmp(msg, draft, strlen(draft)) == 0,
+          "rfc8439 A.5 decrypts");
+
+    printf("== constant-time compare\n");
+    check(gn_ct_equal((const uint8_t *)"abcd", (const uint8_t *)"abcd", 4), "equal");
+    check(!gn_ct_equal((const uint8_t *)"abcd", (const uint8_t *)"abce", 4), "last byte differs");
+    check(!gn_ct_equal((const uint8_t *)"xbcd", (const uint8_t *)"abcd", 4), "first byte differs");
 }
 
 /* ---- handshake and records ------------------------------------------------- */
@@ -202,6 +211,77 @@ static void handshake(const uint8_t *bkey, const uint8_t *hkey, end_t *b, end_t 
         h->out.len = 0;
         if (n) gn_conn_push(&board_c, h->out.buf, n, &bio);
     }
+}
+
+/* ---- the wire, byte for byte --------------------------------------------- */
+
+/* A whole exchange with a synthetic key and fixed nonces. The expected
+ * bytes were made by the hand-written crypto this project used before
+ * Mbed TLS (and match the Swift host's, GlanceProtocolTests): the wire
+ * format did not change. */
+static void transcript(void) {
+    printf("== wire transcript (bytes of the earlier implementation)\n");
+    static const uint8_t uid[6] = {0x02, 0xc0, 0xff, 0xee, 0x00, 0xa1};
+    uint8_t key[32], qn[8], nb[16], nh[16], kid[4], q[GN_QUERY_SIZE], o[GN_OFFER_SIZE];
+    for (int i = 0; i < 32; i++) key[i] = (uint8_t)(i * 7 + 1);
+    for (int i = 0; i < 8; i++) qn[i] = (uint8_t)(i + 1);
+    for (int i = 0; i < 16; i++) nb[i] = (uint8_t)(0x10 + i), nh[i] = (uint8_t)(0x20 + i);
+    check(gn_key_id(key, kid) && hex_is(kid, 4, "f7a55cc1"), "key id");
+    gn_write_query(uid, qn, kid, q);
+    check(hex_is(q, sizeof q, "474c4e43010102c0ffee00a10102030405060708f7a55cc1"), "query");
+    check(gn_write_offer(key, uid, qn, 47478, o) &&
+              hex_is(o, sizeof o, "474c4e43010202c0ffee00a1010203040506070876b97ee0adc5342e82a8e152d627f31a9167"),
+          "offer");
+
+    end_t b, h;
+    memset(&b, 0, sizeof b);
+    memset(&h, 0, sizeof h);
+    h.key = key;
+    h.uid = uid;
+    gn_conn_io_t bio = {&b, end_write, end_deliver, NULL}, hio = {&h, end_write, end_deliver, end_lookup};
+    gn_conn_board_start(&board_c, key, uid, nb, &bio);
+    check(hex_is(b.out.buf, b.out.len, "474c4e4b010002c0ffee00a1f7a55cc1101112131415161718191a1b1c1d1e1f"), "HELLO1");
+    gn_conn_host_start(&host_c, nh);
+    gn_conn_push(&host_c, b.out.buf, b.out.len, &hio);
+    b.out.len = 0;
+    check(hex_is(h.out.buf, h.out.len,
+                 "474c4e4b0100202122232425262728292a2b2c2d2e2f30fc0d25b8d5b863c8ff40680a8854b3"),
+          "HELLO2");
+    gn_conn_push(&board_c, h.out.buf, h.out.len, &bio);
+    h.out.len = 0;
+    check(hex_is(b.out.buf, b.out.len, "a9f88b4107ecc09be21bc7a69f0ac8bf"), "FINISH");
+    gn_conn_push(&host_c, b.out.buf, b.out.len, &hio);
+    b.out.len = 0;
+    check(host_c.state == GN_CONN_OPEN && board_c.state == GN_CONN_OPEN, "both ends open");
+
+    const char *h1 = "glance golden host record 1";
+    uint8_t h2[300];
+    for (int i = 0; i < 300; i++) h2[i] = (uint8_t)(i * 13);
+    gn_conn_send(&host_c, (const uint8_t *)h1, strlen(h1), &hio);
+    check(hex_is(h.out.buf, h.out.len,
+                 "1b00fabcceaa5019a43495d84ec95548fd12fd60611d0b19e84d0f196d74ff1117ad4feff3485169149d8a73d2"),
+          "host record 0");
+    size_t first = h.out.len;
+    gn_conn_send(&host_c, h2, sizeof h2, &hio);
+    check(hex_is(h.out.buf + first, h.out.len - first,
+                 "2c014d05994ce053665e334e3d5e4d2ec5d00870e4b3939dccd1fb1b05c6d2c019a6242d65605fd9ed9eb39e8d869ad5"
+                 "7e320ae7ccf8400bb050ac28c7e77e38248b467c659fb5d59751743d112e2a74e5e7385e694cc19a4a9b0519a6c41585"
+                 "9a9974037e6ab12a9168409b15e790cdcd9c5af3df1560cc7b5dbf4dc348387366e4adbd706be031ac86a2c1714bf203"
+                 "b056a81d9c0b94112ce9c368059f84d5da5dcd261ec12f73b619fda7db1ae649c8771a7826a3571558d027b43d9754d9"
+                 "98b39d746a64f9b75c8a1d72ef5b7c27164379c47861d3a014951e9d8658045fdab8017bee30ca6cbacfaf4e69561028"
+                 "606b6f460a6febf65273279c45deba48d4a2cb7ff3d64ae4f9e412b5aad803892a98e92e30cb4ae153a541221d364b0d"
+                 "3cab3f26a5ab14c1c1925c89f7dcb34850adcdb2fb651d786620e9499464"),
+          "host record 1");
+    gn_conn_push(&board_c, h.out.buf, h.out.len, &bio);
+    check(b.got_len == strlen(h1) + sizeof h2 && memcmp(b.got + strlen(h1), h2, sizeof h2) == 0, "board reads both");
+    gn_conn_send(&board_c, (const uint8_t *)"tap 160,120", 11, &bio);
+    check(hex_is(b.out.buf, b.out.len, "0b00c8ac468c2b92174a54a5b2ebc0412fac7c18885d584bd83d9a20e1"), "board record 0");
+    first = b.out.len;
+    gn_conn_send(&board_c, (const uint8_t *)"board record 2", 14, &bio);
+    check(hex_is(b.out.buf + first, b.out.len - first, "0e0083db80a972f1b990b2e8e5364f15990c1626bd9afe79049c5d7c85c6eb20"),
+          "board record 1");
+    gn_conn_push(&host_c, b.out.buf, b.out.len, &hio);
+    check(h.got_len == 25 && memcmp(h.got, "tap 160,120board record 2", 25) == 0, "host reads both");
 }
 
 static void link_tests(void) {
@@ -320,6 +400,33 @@ static void link_tests(void) {
         check(!gn_conn_push(&board_c, fake, sizeof fake, &bio) && board_c.error == GN_ERR_AUTH, "impostor host refused");
     }
 
+    /* Versions: no fallback, and a clear answer instead of silence. */
+    {
+        static const uint8_t uid[6] = {0x24, 0x0a, 0xc4, 0x12, 0x34, 0x56};
+        uint8_t nb[16] = {7}, nh[16] = {8};
+        memset(&b, 0, sizeof b);
+        memset(&h, 0, sizeof h);
+        h.key = key;
+        h.uid = uid;
+        gn_conn_host_start(&host_c, nh);
+        uint8_t v2[6] = {'G', 'L', 'N', 'K', 2, 0}; /* a future board: only the header is fixed */
+        check(!gn_conn_push(&host_c, v2, sizeof v2, &hio) && host_c.error == GN_ERR_VERSION && host_c.peer_version == 2,
+              "host: a board of another version is refused after its 6-byte header");
+        check(h.out.len == GN_HELLO2_SIZE && hex_is(h.out.buf, 6, "474c4e4b0103") && h.out.buf[37] == 0,
+              "host answers with its version and status 3");
+        gn_conn_board_start(&board_c, key, uid, nb, &bio);
+        check(!gn_conn_push(&board_c, h.out.buf, h.out.len, &bio) && board_c.error == GN_ERR_VERSION,
+              "board: status 3 is a version mismatch");
+        gn_conn_board_start(&board_c, key, uid, nb, &bio);
+        uint8_t newer[GN_HELLO2_SIZE] = {'G', 'L', 'N', 'K', 2, 0};
+        check(!gn_conn_push(&board_c, newer, 6, &bio) && board_c.error == GN_ERR_VERSION && board_c.peer_version == 2,
+              "board: a host of another version is refused after its header");
+        gn_conn_host_start(&host_c, nh);
+        h.out.len = 0;
+        check(!gn_conn_push(&host_c, (const uint8_t *)"GET / ", 6, &hio) && host_c.error == GN_ERR_PROTOCOL && h.out.len == 0,
+              "host: not Glance at all, no answer");
+    }
+
     /* Oversized and empty records. */
     handshake(key, key, &b, &h);
     uint8_t hdr[2] = {0x01, 0x10}; /* 4097 */
@@ -378,53 +485,49 @@ static void link_tests(void) {
 /* ---- crypto oracle ------------------------------------------------------- */
 
 /* Lines on stdin:
- *   sha256 MSG | hmac KEY MSG | hkdf SALT IKM INFO LEN | chacha KEY NONCE CTR MSG
- *   poly KEY MSG | seal KEY NONCE AAD MSG     ("-" is empty)
- * Prints one hex line each (seal: ciphertext then tag). */
+ *   hmac KEY MSG | hkdf SALT IKM INFO LEN | seal KEY NONCE AAD MSG
+ *   open KEY NONCE AAD CIPHERTEXT TAG      ("-" is empty)
+ * Prints one hex line each (seal: ciphertext then tag; open: the
+ * plaintext, or "refused"). */
 static int crypto_oracle(void) {
     static char line[1 << 17];
-    static uint8_t a[1 << 15], b[1 << 15], c[1 << 15], d[1 << 15];
+    static uint8_t a[1 << 15], b[1 << 15], c[1 << 15], d[1 << 15], e[1 << 15];
     static char o[1 << 17];
+    static char s1[1 << 15], s2[1 << 15], s3[1 << 15], s4[1 << 15], s5[1 << 15];
     while (fgets(line, sizeof line, stdin)) {
-        char op[16], s1[1 << 15], s2[1 << 15], s3[1 << 15], s4[1 << 15];
-        s1[0] = s2[0] = s3[0] = s4[0] = 0;
-        int k = sscanf(line, "%15s %32767s %32767s %32767s %32767s", op, s1, s2, s3, s4);
+        char op[16];
+        s1[0] = s2[0] = s3[0] = s4[0] = s5[0] = 0;
+        int k = sscanf(line, "%15s %32767s %32767s %32767s %32767s %32767s", op, s1, s2, s3, s4, s5);
         if (k < 2) continue;
 #define H(s, buf) (strcmp((s), "-") == 0 ? 0 : unhex((s), (buf), sizeof(buf)))
-        if (!strcmp(op, "sha256")) {
-            size_t n = H(s1, a);
-            gn_sha256(a, n, b);
-            hex(b, 32, o);
-        } else if (!strcmp(op, "hmac")) {
+        if (!strcmp(op, "hmac")) {
             size_t kn = H(s1, a), n = H(s2, b);
-            gn_hmac(a, kn, b, n, c);
-            hex(c, 32, o);
+            if (gn_hmac(a, kn, b, n, c)) hex(c, 32, o);
+            else strcpy(o, "error");
         } else if (!strcmp(op, "hkdf")) {
             size_t sn = H(s1, a), in = H(s2, b), fn = H(s3, c);
             int len = atoi(s4);
             uint8_t prk[32];
-            gn_hkdf_extract(a, sn, b, in, prk);
-            gn_hkdf_expand(prk, c, fn, d, (size_t)len);
-            hex(d, (size_t)len, o);
-        } else if (!strcmp(op, "chacha")) {
-            H(s1, a);
-            H(s2, b);
-            size_t n = H(s4, c);
-            gn_chacha20_xor(a, (uint32_t)strtoul(s3, NULL, 10), b, c, n);
-            hex(c, n, o);
-        } else if (!strcmp(op, "poly")) {
-            H(s1, a);
-            size_t n = H(s2, b);
-            gn_poly1305(a, b, n, c);
-            hex(c, 16, o);
+            if (gn_hkdf_extract(a, sn, b, in, prk) && gn_hkdf_expand(prk, c, fn, d, (size_t)len)) hex(d, (size_t)len, o);
+            else strcpy(o, "error");
         } else if (!strcmp(op, "seal")) {
             H(s1, a);
             H(s2, b);
             size_t an = H(s3, c), n = H(s4, d);
             uint8_t tag[16];
-            gn_aead_seal(a, b, c, an, d, n, tag);
-            hex(d, n, o);
-            hex(tag, 16, o + 2 * n);
+            if (gn_aead_seal(a, b, c, an, d, n, tag)) {
+                hex(d, n, o);
+                hex(tag, 16, o + 2 * n);
+            } else {
+                strcpy(o, "error");
+            }
+        } else if (!strcmp(op, "open")) {
+            H(s1, a);
+            H(s2, b);
+            size_t an = H(s3, c), n = H(s4, d);
+            H(s5, e);
+            if (gn_aead_open(a, b, c, an, d, n, e)) hex(d, n, o);
+            else strcpy(o, "refused");
         } else {
             strcpy(o, "?");
         }
@@ -549,6 +652,7 @@ static int fuzz(uint64_t seed, long rounds) {
 int main(int argc, char **argv) {
     if (argc >= 2 && !strcmp(argv[1], "selftest")) {
         vectors();
+        transcript();
         link_tests();
         if (failures) {
             printf("%d FAILED\n", failures);

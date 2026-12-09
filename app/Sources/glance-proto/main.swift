@@ -28,6 +28,7 @@ import Darwin
 //       config KEY VALUE | reboot | rotate 0|1 | backlight N | led R G B | cal AX BX CX AY BY CY | bye
 //   glance-proto wifi-board [options]               a stand-in board on Wi-Fi (docs/wireless.md)
 //   glance-proto crypto                             crypto line oracle for firmware/host/crosscheck.py
+//   glance-proto crypto-backend                     the library doing the Wi-Fi crypto here
 
 var arguments = Array(CommandLine.arguments.dropFirst())
 
@@ -161,6 +162,10 @@ case "wifi-board":
 case "crypto":
     CryptoOracle.run()
 
+case "crypto-backend":
+    // The library behind the Wi-Fi link's crypto here, and whether it works.
+    print(GlanceCrypto.backend + (GlanceCrypto.unavailableReason.map { " (unavailable: \($0))" } ?? ""))
+
 case "send":
     guard arguments.count >= 2 else { fail("usage: glance-proto send PORT config KEY VALUE | reboot | rotate 0|1 | ...") }
     let path = arguments.removeFirst()
@@ -178,6 +183,7 @@ default:
       glance-proto send PORT config KEY VALUE | reboot | rotate 0|1 | backlight N | led R G B | cal AX BX CX AY BY CY | bye
       glance-proto wifi-board [--help]           a stand-in board on Wi-Fi
       glance-proto crypto                        crypto oracle for firmware/host/crosscheck.py
+      glance-proto crypto-backend                the library doing the Wi-Fi crypto here
     config keys: \(ConfigKey.allCases.map { "\($0.rawValue)=\($0)" }.joined(separator: " "))
     """)
 }

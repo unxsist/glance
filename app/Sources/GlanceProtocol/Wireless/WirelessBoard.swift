@@ -420,7 +420,7 @@ public final class WirelessBoard: @unchecked Sendable {
         if let f = ch.failure {
             lastError = WirelessBoard.errorCode(f)
             log("wifi: link failed: \(f)")
-            if f == .unknownBoard || f == .authentication {
+            if f == .unknownBoard || f == .authentication || WirelessBoard.isVersionMismatch(f) {
                 dropLink()
                 enter(.rejected)
             } else {
@@ -466,7 +466,14 @@ public final class WirelessBoard: @unchecked Sendable {
         case .refused: return 3
         case .authentication: return 4
         case .badRecord: return 5
+        // 6 is the board's "crypto failed"; Swift traps on that instead.
+        case .versionMismatch: return 7
         }
+    }
+
+    static func isVersionMismatch(_ f: SecureChannel.Failure) -> Bool {
+        if case .versionMismatch = f { return true }
+        return false
     }
 
     // MARK: - Bytes from the board model

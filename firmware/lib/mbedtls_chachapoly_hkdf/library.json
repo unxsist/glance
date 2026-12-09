@@ -1,0 +1,17 @@
+{
+  "name": "mbedtls_chachapoly_hkdf",
+  "version": "2.28.7",
+  "description": "Mbed TLS 2.28.7's own ChaCha20, Poly1305, ChaCha20-Poly1305 and HKDF modules, unchanged, built against the Mbed TLS inside arduino-esp32, which leaves these four out. See README.md.",
+  "license": "Apache-2.0",
+  "frameworks": "arduino",
+  "platforms": "espressif32",
+  "build": {
+    "srcFilter": "+<library/*.c>",
+    "flags": [
+      "-DCONFIG_MBEDTLS_CHACHA20_C=1",
+      "-DCONFIG_MBEDTLS_POLY1305_C=1",
+      "-DCONFIG_MBEDTLS_CHACHAPOLY_C=1",
+      "-DCONFIG_MBEDTLS_HKDF_C=1"
+    ]
+  }
+}

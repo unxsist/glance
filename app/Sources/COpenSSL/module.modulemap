@@ -1,7 +1,9 @@
-// The system's OpenSSL (libssl, libcrypto), for TLS to printers on Linux:
-// their status comes over MQTT with TLS, and Foundation there has no TLS
-// socket. It needs the OpenSSL headers (libssl-dev). macOS does not use
-// this module; it has Network.framework.
+// The system's OpenSSL (libssl, libcrypto) on Linux, for two things:
+// TLS to printers (their status comes over MQTT with TLS, and Foundation
+// there has no TLS socket) and the Wi-Fi link's cryptography (HMAC-SHA256,
+// HKDF, ChaCha20-Poly1305; GlanceProtocol's WirelessCrypto.swift). It needs
+// the OpenSSL headers (libssl-dev). macOS does not use this module; it has
+// Network.framework and CryptoKit.
 module COpenSSL [system] {
     header "shim.h"
     link "ssl"

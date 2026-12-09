@@ -2,11 +2,13 @@
 # Tests for Wi-Fi (docs/wireless.md) that need no board and no network:
 #
 #   1. the firmware's wireless C (lib/glance_net), built with the host
-#      compiler under ASan/UBSan: RFC test vectors, handshake and record
-#      attacks, fuzzing (FUZZ_ROUNDS, FUZZ_SEED);
-#   2. both crypto implementations (that C, and the Swift in GlanceProtocol)
-#      against Python's hashlib/hmac and OpenSSL's libcrypto, on random
-#      inputs (CROSS_ROUNDS);
+#      compiler under ASan/UBSan and linked with the system's Mbed TLS (the
+#      library that does its crypto on the board): RFC test vectors, the
+#      wire transcript byte for byte, handshake and record attacks, fuzzing
+#      (FUZZ_ROUNDS, FUZZ_SEED);
+#   2. the crypto calls of both sides (that C, and the Swift host's crypto
+#      layer in GlanceProtocol) against Python's hmac/hashlib and OpenSSL's
+#      libcrypto, on random inputs (CROSS_ROUNDS);
 #   3. end to end on loopback: firmware/host/netboard (the firmware's own
 #      wireless and packet code with POSIX sockets for the ESP32's) is paired
 #      by a real glanced over a pseudo-terminal "USB cable", moves to Wi-Fi
@@ -16,7 +18,9 @@
 #
 # Everything stays on 127.0.0.0/8: discovery goes to 127.255.255.255.
 #
-#   scripts/test-wireless.sh            (needs swift, gcc or cc, python3)
+#   scripts/test-wireless.sh            (needs swift, gcc or cc, python3, and
+#                                        the Mbed TLS headers: libmbedtls-dev,
+#                                        or mbedtls/mbedtls3 on Arch)
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -39,14 +43,34 @@ san=()
 if echo 'int main(void){return 0;}' | "$cc" -x c -fsanitize=address,undefined -o "$work/san" - 2>/dev/null; then
     san=(-fsanitize=address,undefined -fno-omit-frame-pointer)
 fi
+# The system's Mbed TLS (2.28 or 3.x; the board has 2.28). Arch keeps 3.x
+# apart in /usr/lib/mbedtls3; MBEDTLS_PKG_CONFIG_PATH points elsewhere.
+mbedtls_flags() {
+    local d
+    for d in "${MBEDTLS_PKG_CONFIG_PATH:-}" /usr/lib/mbedtls3/pkgconfig ""; do
+        if command -v pkg-config >/dev/null && PKG_CONFIG_PATH="$d" pkg-config --exists mbedcrypto 2>/dev/null; then
+            PKG_CONFIG_PATH="$d" pkg-config --cflags --libs mbedcrypto
+            return
+        fi
+    done
+    echo "-lmbedcrypto"
+}
+read -r -a mbed <<< "$(mbedtls_flags)"
+if ! echo '#include <mbedtls/chachapoly.h>
+#include <mbedtls/hkdf.h>
+int main(void){mbedtls_chachapoly_context c; mbedtls_chachapoly_init(&c); return 0;}' |
+    "$cc" -x c -o "$work/mbedtls-probe" - "${mbed[@]}" 2>/dev/null; then
+    echo "Mbed TLS not found (${mbed[*]}): install libmbedtls-dev (Debian, Ubuntu) or mbedtls (Arch)" >&2
+    exit 1
+fi
 net="$root/firmware/lib/glance_net/src"
 proto="$root/firmware/lib/glance_proto/src"
 "$cc" -std=c99 -Wall -Wextra -Werror -pedantic -O1 -g "${san[@]}" -o "$work/nettest" \
-    "$root/firmware/host/nettest.c" "$net"/*.c
+    "$root/firmware/host/nettest.c" "$net"/*.c "${mbed[@]}"
 "$cc" -std=c99 -Wall -Wextra -Werror -O1 -g "${san[@]}" -o "$work/netboard" \
-    "$root/firmware/host/netboard.c" "$net"/*.c "$proto"/*.c
+    "$root/firmware/host/netboard.c" "$net"/*.c "$proto"/*.c "${mbed[@]}"
 
-echo "== C: vectors, handshake and records"
+echo "== C: vectors, wire transcript, handshake and records"
 "$work/nettest" selftest > "$work/selftest.log" || { cat "$work/selftest.log"; bad "nettest selftest"; }
 grep -c '^  ok' "$work/selftest.log" | xargs printf '  ok    %s checks\n'
 
@@ -57,7 +81,7 @@ echo "== C: libFuzzer on the board's state machine (${FUZZ_SECONDS:=20} s)"
 lf_probe='int LLVMFuzzerTestOneInput(const unsigned char *d, unsigned long n) { (void)d; (void)n; return 0; }'
 if command -v clang >/dev/null && echo "$lf_probe" | clang -x c -fsanitize=fuzzer,address,undefined -o "$work/lf" - 2>/dev/null; then
     clang -std=c99 -Wall -Wextra -O1 -g -fsanitize=fuzzer,address,undefined -fno-sanitize-recover=undefined -I"$net" \
-        -o "$work/fuzz_net" "$root/firmware/host/fuzz_net.c" "$net"/*.c
+        -o "$work/fuzz_net" "$root/firmware/host/fuzz_net.c" "$net"/*.c "${mbed[@]}"
     mkdir -p "$work/net-corpus"
     if "$work/fuzz_net" -max_total_time="$FUZZ_SECONDS" -max_len=20000 -seed="${FUZZ_SEED:-1}" -artifact_prefix="$work/" \
         "$work/net-corpus" > "$work/fuzz_net.log" 2>&1; then
@@ -76,9 +100,9 @@ swift build --scratch-path .build-proto --product glanced 2>&1 | grep -E 'error'
 swift build --scratch-path .build-proto --product glancectl 2>&1 | grep -E 'error' || true
 bin="$(swift build --scratch-path .build-proto --show-bin-path)"
 
-echo "== Crypto against Python and OpenSSL (${CROSS_ROUNDS:=300} rounds each)"
-python3 -I "$root/firmware/host/crosscheck.py" --rounds "$CROSS_ROUNDS" -- "$work/nettest" crypto && ok "C (firmware)" || bad "C crosscheck"
-python3 -I "$root/firmware/host/crosscheck.py" --rounds "$CROSS_ROUNDS" -- "$bin/glance-proto" crypto && ok "Swift (host)" || bad "Swift crosscheck"
+echo "== Crypto calls against Python and OpenSSL (${CROSS_ROUNDS:=300} rounds each)"
+python3 -I "$root/firmware/host/crosscheck.py" --rounds "$CROSS_ROUNDS" -- "$work/nettest" crypto && ok "C (firmware, Mbed TLS)" || bad "C crosscheck"
+python3 -I "$root/firmware/host/crosscheck.py" --rounds "$CROSS_ROUNDS" -- "$bin/glance-proto" crypto && ok "Swift (host, $("$bin/glance-proto" crypto-backend))" || bad "Swift crosscheck"
 
 echo "== End to end: netboard and glanced on loopback"
 free_port() { python3 -I -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])'; }

@@ -87,8 +87,16 @@ public struct WirelessStatus: Equatable, Sendable {
         case 3: return "the host refused the connection"
         case 4: return "pairing key check failed"
         case 5: return "a record failed its check"
+        case 6: return "the board's cryptography failed"
+        case 7: return "the board and Glance speak different Wi-Fi link versions; update the board's firmware over USB, or Glance if the board is newer"
         default: return "error \(lastError)"
         }
+    }
+
+    /// `state.label`, except that a board turned away for its link
+    /// version says what to do about it.
+    public var stateLabel: String {
+        state == .rejected && lastError == 7 ? "UPDATE NEEDED" : state.label
     }
 
     // state:u8 configured:u8 rssi:i8 ip:4 host_ip:4 host_port:u16 key_id:4
