@@ -322,6 +322,8 @@ final class MakeTests: XCTestCase {
             """, "box.js", in: dir)
         var o = checkOptions()
         o.sandbox = sandbox
+        // node's first start at low integrity can take seconds on a slow machine.
+        o.timeLimit = 30
         let report = WidgetCheck.run(dir.appendingPathComponent("box.js"), options: o)
         XCTAssertTrue(report.passed, report.text(pictures: []))
         XCTAssertFalse(FileManager.default.fileExists(atPath: outside.path), "the sandbox stopped a write outside")

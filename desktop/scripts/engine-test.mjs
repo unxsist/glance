@@ -381,7 +381,11 @@ try {
   await Promise.race([server?.close().catch(() => {}), sleep(2000)]);
   if (!engineExited) engine.kill("SIGTERM");
   await sleep(300);
-  fs.rmSync(dir, { recursive: true, force: true });
+  // On Windows the engine's widgets end with it a moment later; until then
+  // their folder is busy. Retry for a few seconds, and never fail the run
+  // over a leftover temporary folder.
+  try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 }); }
+  catch (error) { console.warn(`note  left ${dir}: ${error.code ?? error.message}`); }
 }
 console.log(failures === 0 ? "\nall checks passed" : `\n${failures} check(s) failed`);
 process.exit(failures === 0 ? 0 : 1);
