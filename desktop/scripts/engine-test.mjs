@@ -68,6 +68,8 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), "glance-desktop-test-"));
 const out = path.join(here, "..", "test-out");
 fs.mkdirSync(out, { recursive: true });
 fs.mkdirSync(path.join(dir, "home"), { recursive: true });
+// A Windows profile always has these; Foundation's cookie store stops the program without them.
+if (process.platform === "win32") for (const sub of ["Local", "Roaming"]) fs.mkdirSync(path.join(dir, "home", "AppData", sub), { recursive: true });
 // The config sits where the engine looks for deck.json, so the engine hands the deck out
 // (on Windows that is %LOCALAPPDATA%\Glance, pointed into the temporary folder too).
 const configDir = process.platform === "win32" ? path.join(dir, "local", "Glance") : path.join(dir, "xdg", "glance");
@@ -83,7 +85,7 @@ const engine = spawn(
   ["run", "--virtual", "2", "--cockpit", "sample", "--no-serial", "--port", "0", "--config", config, "--control-config", control, "--widgets", path.join(dir, "widgets"), "--quiet"],
   {
     stdio: ["ignore", engineLog, engineLog],
-    env: { ...process.env, HOME: path.join(dir, "home"), LOCALAPPDATA: path.join(dir, "local"), APPDATA: path.join(dir, "roaming"), XDG_CONFIG_HOME: path.join(dir, "xdg"), XDG_CACHE_HOME: path.join(dir, "cache"), XDG_DATA_HOME: path.join(dir, "data"), XDG_STATE_HOME: path.join(dir, "state"), GLANCE_CONFIG: config, GLANCE_CONTROL_CONFIG: control, GLANCE_FIRMWARE: fs.existsSync(firmware) ? firmware : "" },
+    env: { ...process.env, HOME: path.join(dir, "home"), USERPROFILE: path.join(dir, "home"), LOCALAPPDATA: path.join(dir, "local"), APPDATA: path.join(dir, "roaming"), XDG_CONFIG_HOME: path.join(dir, "xdg"), XDG_CACHE_HOME: path.join(dir, "cache"), XDG_DATA_HOME: path.join(dir, "data"), XDG_STATE_HOME: path.join(dir, "state"), GLANCE_CONFIG: config, GLANCE_CONTROL_CONFIG: control, GLANCE_FIRMWARE: fs.existsSync(firmware) ? firmware : "" },
   },
 );
 let engineExited = false;

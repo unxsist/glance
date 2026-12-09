@@ -210,8 +210,10 @@ The same engine runs on Windows, with small platform files where Windows works d
   reads them (`%USERPROFILE%\.claude`, `.codex`, `.config\opencode`), and T3 Code is found in
   `%USERPROFILE%\.t3`.
 - **Boards on USB.** COM ports are found through SetupAPI, by the same USB ids as elsewhere, and
-  opened with `CreateFile` and `SetCommState`; DTR and RTS reset the board for flashing as esptool
-  does. `glanced ports` lists them, and `glanced flash COM3` writes the firmware.
+  opened with `CreateFile` and `SetCommState`. Windows changes DTR and RTS one at a time, which the
+  usual reset into the loader cannot use, so for flashing Glance asks the firmware on the board to
+  restart into its loader (docs/serial.md). `glanced ports` lists them, and `glanced flash COM3`
+  writes the firmware.
 - **The control API and the studio** listen on Winsock, on loopback only unless `--lan` (or the
   setting) says otherwise, and always with the token.
 - **Programs Glance starts** (agents, desk actions, Codex for its plan limits) run in a job object,
