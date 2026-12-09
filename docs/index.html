@@ -47,7 +47,7 @@
 <section class="hero" aria-labelledby="h-hero">
   <div class="wrap">
     <div>
-      <p class="eyebrow rv"><i class="dot beat"></i> Open source · runs on Linux and macOS</p>
+      <p class="eyebrow rv"><i class="dot beat"></i> Open source · engine on macOS and Linux · app on Windows too</p>
       <h1 id="h-hero" class="rv" style="--d:1">Desk displays for your <em>coding agents</em></h1>
       <p class="lead rv" style="--d:2">Glance turns Cheap Yellow Display touch boards, the 2.4″ ESP32-2432S024 and the 2.8″ ESP32-2432S028R, screens that cost a few euros, into small displays beside your keyboard. Your computer draws every page and streams it; the board sends touches back. One board is a cockpit for every agent you run. Three side by side are one screen.</p>
       <div class="ctas rv" style="--d:3">
@@ -449,12 +449,14 @@
         <h3>Install the app</h3>
         <p><b>On a Mac</b> (Apple Silicon, macOS 26 or later) the menu bar app finds boards on USB, mirrors every board in a studio window and links the command-line tools. <a href="guide/mac-app/#install">Install it with one line</a>.</p>
         <p><b>On Linux</b>, or headless on a Mac, <code>glanced run</code> is the same engine without a window. <a href="guide/runtime/">Runtime</a></p>
+        <p><b>The desktop app</b> runs on macOS, Linux and Windows, and comes as a download from 0.7.0 on. The engine runs on macOS and Linux; on Windows the app connects to Glance on another computer.</p>
       </div>
     </div>
     <div class="try card pad rv" id="try">
       <div>
         <h3>Or try it without a board</h3>
-        <p>You need a <a href="https://www.swift.org/install/">Swift 6 toolchain</a> on Linux or macOS (on Linux also the headers of zlib and OpenSSL). Open the studio link it prints: three virtual boards as a wall, sample agents, and clicking or dragging on a board is touch.</p>
+        <p>Open the desktop app: on macOS and Linux its first screen has <b>Open a virtual one</b>, a board on screen that the engine drives like a real one; on Windows, <b>Look around with sample boards</b>.</p>
+        <p>Or build it from source with a <a href="https://www.swift.org/install/">Swift 6 toolchain</a> on macOS or Linux (on Linux also the headers of zlib and OpenSSL) and open the studio link it prints: three virtual boards as a wall, sample agents, and clicking or dragging on a board is touch.</p>
       </div>
       <code class="code" tabindex="0">git clone https://github.com/unxsist/glance &amp;&amp; cd glance/app
 swift build -c release &amp;&amp; .build/release/glanced demo --wall</code>

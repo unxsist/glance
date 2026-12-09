@@ -337,6 +337,7 @@ figcaption,.cap{font-size:13.5px;line-height:1.45;color:var(--dim);margin-top:12
 .try{margin-top:16px;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:32px;align-items:center}
 .try h3{font-size:18px;margin-bottom:10px}
 .try p{margin:0;font-size:15.5px;color:var(--soft)}
+.try p+p{margin-top:10px}
 
 /* ---- status ---- */
 .status{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
