@@ -45,6 +45,7 @@ let usage = """
     \(wifiUsage)
     \(printerUsage)
     \(overheadUsage)
+    \(homeUsage)
 
     Connection: --host/--token, else $GLANCE_HOST/$GLANCE_TOKEN, else ~/.config/glance/control.json
     (written by the Glance app or `glancectl serve`). Override that path with $GLANCE_CONTROL_CONFIG.
@@ -391,6 +392,8 @@ case "wifi": wifiCommand()
 case "printer", "printers": printerCommand()
 
 case "overhead": overheadCommand()
+
+case "home": homeCommand()
 
 case "hook", "hooks", "agent", "statusline":
     exit(AgentCLI.main(command: command, arguments: args, host: hostOption, token: tokenOption))
