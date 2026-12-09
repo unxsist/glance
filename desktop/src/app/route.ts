@@ -7,20 +7,18 @@ export interface Place {
   id: string;
   name: string;
   icon: string;
-  /** False for a place of the old app that this app does not have yet. */
-  built: boolean;
   /** A gap in the rail before it, as in the mock-up. */
   gap?: boolean;
 }
 
 export const places: Place[] = [
-  { id: "boards", name: "Boards", icon: "usb", built: true },
-  { id: "agents", name: "Agents", icon: "agent", built: true },
-  { id: "deck", name: "Deck", icon: "keyboard", built: true },
-  { id: "pages", name: "Pages", icon: "sparkle", built: false },
-  { id: "wall", name: "Wall", icon: "monitor", built: false },
-  { id: "flash", name: "Flash", icon: "bolt", built: true, gap: true },
-  { id: "settings", name: "Settings", icon: "settings", built: true },
+  { id: "boards", name: "Boards", icon: "usb" },
+  { id: "agents", name: "Agents", icon: "agent" },
+  { id: "deck", name: "Deck", icon: "keyboard" },
+  { id: "pages", name: "Pages", icon: "sparkle" },
+  { id: "wall", name: "Wall", icon: "monitor" },
+  { id: "flash", name: "Flash", icon: "bolt", gap: true },
+  { id: "settings", name: "Settings", icon: "settings" },
 ];
 
 function fromHash(): string {

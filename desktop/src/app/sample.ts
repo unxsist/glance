@@ -20,6 +20,14 @@ const names: Record<string, string> = {
   life: "life",
   boot: "boot",
   permission: "permission",
+  "widget:git-status": "widget-git-status",
+  "widget:world-clock": "widget-world-clock",
+  "widget:github-actions": "widget-github-actions",
+  "widget:made-weather": "widget-made-weather",
+  "widget:made-pomodoro": "widget-made-pomodoro",
+  "widget:pull-requests": "widget-pull-requests",
+  "widget:pull-requests@amber": "widget-pull-requests-amber",
+  "widget:pull-requests@matrix": "widget-pull-requests-matrix",
 };
 
 export function sampleScreenURL(page: string): string | null {
@@ -30,7 +38,7 @@ export function sampleScreenURL(page: string): string | null {
 /** Every sample page as a preview picture. */
 export function samplePreviews(): Record<string, string> {
   const out: Record<string, string> = {};
-  for (const page of Object.keys(names)) {
+  for (const page of Object.keys(names).filter((p) => !p.includes("@"))) {
     const url = sampleScreenURL(page);
     if (url) out[page] = url;
   }

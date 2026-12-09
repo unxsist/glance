@@ -11,9 +11,10 @@ import { Boards } from "./Boards";
 import { Deck } from "./Deck";
 import { FirstRun } from "./FirstRun";
 import { Flash } from "./Flash";
+import { Pages } from "./Pages";
 import { Settings } from "./Settings";
+import { Wall } from "./Wall";
 import { Dot, Icon } from "./parts";
-import { NotYet } from "./NotYet";
 
 export function Brand(props: { style?: string }) {
   return (
@@ -24,10 +25,19 @@ export function Brand(props: { style?: string }) {
   );
 }
 
+const views: Record<string, () => preact.JSX.Element> = {
+  boards: () => <Boards />,
+  agents: () => <Agents />,
+  deck: () => <Deck />,
+  pages: () => <Pages />,
+  wall: () => <Wall />,
+  flash: () => <Flash />,
+  settings: () => <Settings />,
+};
+
 export function Shell() {
   const state = engine.value;
-  // The sample engine shows every place the mock-ups draw; a real one only what exists.
-  const shown = places.filter((p) => p.built || mode.value === "sample");
+  const shown = places;
   const current = shown.find((p) => p.id === view.value) ?? shown[0]!;
   const empty = !state || (state.boards.length === 0 && state.agents.list.length === 0);
   const rail = useMarker<HTMLElement>(current.id);
@@ -66,7 +76,7 @@ export function Shell() {
               <span>{info.value?.version ?? ""}</span>
             </div>
           </div>
-          <div class="main" ref={main}>{current.id === "boards" ? <Boards /> : current.id === "agents" ? <Agents /> : current.id === "deck" ? <Deck /> : current.id === "flash" ? <Flash /> : current.id === "settings" ? <Settings /> : <NotYet place={current} />}</div>
+          <div class="main" ref={main}>{views[current.id]?.() ?? <Boards />}</div>
         </>
       )}
       {mode.value === "sample" && sampleChosen.value ? (

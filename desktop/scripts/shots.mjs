@@ -25,8 +25,22 @@ export const views = [
   { name: "first-run", page: "/?sample=empty#/boards", wait: ".pill" },
   { name: "agents", page: "/?sample=boards#/agents", wait: "[data-request]" },
   { name: "deck", page: "/?sample=deck#/deck?page=2&key=3", wait: ".keys .key" },
-  { name: "pages", page: "/?sample=boards#/pages", wait: ".th" },
-  { name: "wall", page: "/?sample=boards#/wall", wait: ".th" },
+  { name: "boards-wifi", page: "/?sample=boards#/boards", wait: ".card canvas", act: ['[data-action="wifi"]'], settle: 900 },
+  { name: "boards-look", page: "/?sample=boards#/boards", wait: ".card canvas", act: ['[data-action="look"]'] },
+  { name: "boards-pages", page: "/?sample=boards#/boards", wait: ".card canvas", act: ['[data-action="edit-pages"]'] },
+  { name: "boards-drop", page: "/?sample=boards#/boards", wait: ".card canvas", script: "drag" },
+  { name: "boards-picture", page: "/?sample=boards#/boards", wait: ".card canvas", script: "drop", settle: 1200 },
+  { name: "pages", page: "/?sample=boards#/pages", wait: '[data-panel="describe"]' },
+  { name: "pages-working", page: "/?sample=boards#/pages", wait: '[data-panel="describe"]', script: "make", settle: 3500 },
+  { name: "pages-ready", page: "/?sample=make#/pages", wait: '[data-panel="ready"]', act: ['[data-action="source"]'], settle: 900 },
+  { name: "pages-widgets", page: "/?sample=boards#/pages", wait: '[data-panel="describe"]', act: ['[data-tab="widgets"]'], settle: 700 },
+  { name: "pages-default", page: "/?sample=boards#/pages", wait: '[data-panel="describe"]', act: ['[data-tab="default"]'] },
+  { name: "pages-refused", page: "/?sample=refuse#/pages", wait: ".refusal" },
+  { name: "pages-refused-widgets", page: "/?sample=refuse#/pages", wait: ".refusal", act: ['[data-tab="widgets"]'], settle: 700 },
+  { name: "wall", page: "/?sample=wall#/wall", wait: ".wallpic canvas" },
+  { name: "wall-test-card", page: "/?sample=wall#/wall", wait: ".wallpic canvas", act: ['[data-action="test-card"]'], settle: 900 },
+  { name: "wall-arrange", page: "/?sample=wall#/wall", wait: ".wallpic canvas", act: ['[data-action="arrange"]', '.wsc[data-board="240ac4d35e01"]'], settle: 900 },
+  { name: "wall-make", page: "/?sample=boards#/wall", wait: ".wchoose canvas" },
   { name: "flash", page: "/?sample=flash#/flash", wait: '[data-action="flash"]' },
   { name: "flash-running", page: "/?sample=flash#/flash", wait: '[data-action="flash"]', act: ['[data-port="/dev/ttyUSB1"]', '[data-model="2432s028"]', '[data-action="flash"]', '[data-action="flash-confirm"]'], settle: 1900 },
   { name: "flash-which", page: "/?sample=flash#/flash", wait: '[data-action="flash"]', act: ['[data-port="/dev/ttyUSB1"]'] },
@@ -49,6 +63,58 @@ const scale = Number(arg("--scale") ?? 1);
 const only = arg("--only");
 const chosen = size ? [{ tag: `${size}${scale === 1 ? "" : `@${scale}x`}`, width: Number(size.split("x")[0]), height: Number(size.split("x")[1]), scale }] : arg("--scale") ? [{ tag: `1280x800@${scale}x`, width: 1280, height: 800, scale }] : sizes;
 
+/** What some views need done in the page before the still: a file dragged over a board, dropped, a page asked for. */
+const scripts = {
+  drag: async () => {
+    const zone = document.querySelector(".card .dropzone");
+    const data = new DataTransfer();
+    data.items.add(new File([new Uint8Array(8)], "desk.png", { type: "image/png" }));
+    const box = zone.getBoundingClientRect();
+    zone.dispatchEvent(new DragEvent("dragenter", { bubbles: true, cancelable: true, dataTransfer: data, clientX: box.left + box.width * 0.3, clientY: box.top + box.height / 2 }));
+  },
+  drop: async () => {
+    const zone = document.querySelector(".card .dropzone");
+    const c = document.createElement("canvas");
+    c.width = 640;
+    c.height = 480;
+    const g = c.getContext("2d");
+    const sky = g.createLinearGradient(0, 0, 0, 480);
+    sky.addColorStop(0, "#1b2a4a");
+    sky.addColorStop(0.6, "#e0785a");
+    sky.addColorStop(1, "#f6c27a");
+    g.fillStyle = sky;
+    g.fillRect(0, 0, 640, 480);
+    g.fillStyle = "#ffe9b0";
+    g.beginPath();
+    g.arc(420, 300, 70, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = "#14202c";
+    g.beginPath();
+    g.moveTo(0, 480);
+    g.lineTo(0, 340);
+    g.lineTo(160, 250);
+    g.lineTo(300, 330);
+    g.lineTo(470, 230);
+    g.lineTo(640, 320);
+    g.lineTo(640, 480);
+    g.fill();
+    const blob = await new Promise((r) => c.toBlob(r, "image/png"));
+    const data = new DataTransfer();
+    data.items.add(new File([blob], "evening.png", { type: "image/png" }));
+    const box = zone.getBoundingClientRect();
+    const at = { bubbles: true, cancelable: true, dataTransfer: data, clientX: box.left + box.width * 0.3, clientY: box.top + box.height / 2 };
+    zone.dispatchEvent(new DragEvent("dragenter", at));
+    zone.dispatchEvent(new DragEvent("drop", at));
+  },
+  make: async () => {
+    const area = document.querySelector('[data-field="prompt"]');
+    area.value = "my open pull requests and whether their checks pass";
+    area.dispatchEvent(new Event("input", { bubbles: true }));
+    await new Promise((r) => setTimeout(r, 50));
+    document.querySelector('[data-action="make"]').click();
+  },
+};
+
 const server = await serveDist();
 const browser = await puppeteer.launch({ executablePath: findBrowser(), headless: true, args: ["--no-sandbox", "--disable-gpu", "--hide-scrollbars"] });
 try {
@@ -68,6 +134,7 @@ try {
         await page.waitForSelector(target, { timeout: 5000 });
         await page.click(target);
       }
+      if (view.script) await page.evaluate(scripts[view.script]);
       await new Promise((r) => setTimeout(r, view.settle ?? 400));
       const file = path.join(out, `${view.name}-${s.tag}.png`);
       await page.screenshot({ path: file });
