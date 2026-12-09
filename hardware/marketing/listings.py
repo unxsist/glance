@@ -102,7 +102,8 @@ CASES = {
                   ("`pod-lightbar`", "clear", "Solid. " + LIGHT.format(where="face")), ("`pod-cover`", "black", "Outside down."),
                   ("`dock-1`, `dock-2`", "black", "As it stands. Takes four 10 mm stick-on feet."),
                   ("`name-*`", "cyan, white", "Lettering down. Presses into the front of the dock.")],
-        "parts_note": "A pod is about 20 g of filament (2.8\": about 25 g) without its dock. One colour works too: load all files "
+        "parts_note": "A pod is about 21 g of filament at 15 % infill (2.8\": about 26 g), its single dock about 34 g (2.8\": about 41 g), "
+                      "the wide dock about 63 g (2.8\": about 76 g). One colour works too: load all files "
                       "of a part as one object and give them the same filament.",
         "print": [MULTI.format(part="pod-face"), "Face down on the plate: a textured PEI plate gives a matte front."],
         "assembly": [LIGHT_STEP.format(where="face"),
@@ -135,7 +136,8 @@ CASES = {
                   ("`link-cover`", "black", "1 per board. Outside down."),
                   ("`link-key` (or `-tight`, `-loose`)", "black", "2 per joint: 4 for a row of three, 8 for 2 × 2. Standing."),
                   ("`link-foot`", "black", "4 for a row on a desk. On its side.")],
-        "parts_note": "A link with its cover is about 30 g of filament (2.8\": about 37 g).",
+        "parts_note": "A link with its cover is about 31 g of filament at 15 % infill, its share of keys and feet included "
+                      "(2.8\": about 37 g). A row of three comes to about 97 g with the purge (2.8\": about 114 g).",
         "print": [MULTI.format(part="link-frame"), "Keys print standing, a handful at once; a brim helps if they let go of the plate."],
         "assembly": [LIGHT_STEP.format(where="frame"),
                      "Plug an angled cable into the board first, then lower the board onto the four pins, screen down, with the plug in the bay.",
@@ -148,7 +150,7 @@ CASES = {
         "extra_buy": ["One board and one cable per link, all of one size.",
                       "For links in the middle of a row: cables with an **angled plug**, head no deeper than about 10.5 mm (search for `USB-C 90 degree cable`).",
                       "For the wall: one screw per link, head up to 8 mm, shank up to 4 mm."],
-        "tags": "esp32, cyd, cheap yellow display, esp32-2432s024, esp32-2432s028, 2.8 inch, case, modular, video wall, wall mount, interlocking, snap fit, multicolor, touchscreen, desk, glance",
+        "tags": "esp32, cyd, cheap yellow display, esp32-2432s024, esp32-2432s028, 2.4 inch, 2.8 inch, case, modular, video wall, wall mount, interlocking, snap fit, multicolor, touchscreen, desk, glance",
         "photo": "at least two printed links keyed together with boards running",
     },
     "terminal": {
@@ -170,7 +172,7 @@ CASES = {
                   ("`terminal-lightbar`", "clear", "Solid. " + LIGHT.format(where="front")),
                   ("`terminal-cover`", "brown", "Outside down."), ("`terminal-back`", "brown", "Outside down."),
                   ("`terminal-foot`", "brown", "As it stands.")],
-        "parts_note": "Roughly 120 g of filament (2.8\": about 155 g), most of it the head.",
+        "parts_note": "About 104 g of filament at 15 % infill (2.8\": about 134 g), most of it the head, plus about 3 g of purge.",
         "print": [MULTI.format(part="terminal-head"), "Head front down on the plate: a textured PEI plate gives a matte front."],
         "assembly": [LIGHT_STEP.format(where="head"),
                      "Lower the board through the open back onto the four pins, screen down.",
@@ -179,7 +181,7 @@ CASES = {
                      "Slide the head onto the foot's rail from the front."],
         "after": "",
         "extra_buy": [],
-        "tags": "esp32, cyd, cheap yellow display, esp32-2432s024, esp32-2432s028, 2.8 inch, case, enclosure, retro, terminal, crt, desk, snap fit, no screws, multicolor, touchscreen, glance",
+        "tags": "esp32, cyd, cheap yellow display, esp32-2432s024, esp32-2432s028, 2.4 inch, 2.8 inch, case, enclosure, retro, terminal, crt, desk, snap fit, no screws, multicolor, touchscreen, glance",
         "photo": "the printed terminal on its foot with a board running",
     },
     "console": {
@@ -200,7 +202,7 @@ CASES = {
         "parts": [("`fit-test`", "any one", "Print first."), ("`console-body`", "black, white, amber", "Panel down."),
                   ("`console-lightbar`", "clear", "Solid. " + LIGHT.format(where="panel")), ("`console-cover`", "black", "Outside down."),
                   ("`console-cheek-left`, `console-cheek-right`", "wood", "Outside down.")],
-        "parts_note": "Roughly 90 g of filament (2.8\": about 125 g).",
+        "parts_note": "About 74 g of filament at 15 % infill (2.8\": about 97 g), plus about 3 g of purge.",
         "print": [MULTI.format(part="console-body"), "Body panel down on the plate: a textured PEI plate gives a matte panel.",
                   "Wood-filled PLA for the cheeks wants a 0.6 mm or a hardened nozzle on many printers."],
         "assembly": [LIGHT_STEP.format(where="body"),
@@ -210,7 +212,7 @@ CASES = {
                      "Cable in through the left cheek, or angled inside and out under the back."],
         "after": "",
         "extra_buy": ["Optional: wood-filled PLA for the cheeks (plain brown or black works too)."],
-        "tags": "esp32, cyd, cheap yellow display, esp32-2432s024, esp32-2432s028, 2.8 inch, case, enclosure, macro pad, key deck, control desk, wood, retro, snap fit, multicolor, touchscreen, glance",
+        "tags": "esp32, cyd, cheap yellow display, esp32-2432s024, esp32-2432s028, 2.4 inch, 2.8 inch, case, enclosure, macro pad, key deck, control desk, wood, retro, snap fit, multicolor, touchscreen, glance",
         "photo": "the printed console with a board showing the key deck",
     },
     "radio": {
@@ -232,7 +234,7 @@ CASES = {
                   ("`radio-lightbar`", "clear", "Solid. " + LIGHT.format(where="front") + " On the 2.8\" it shows through a small window in the back."),
                   ("`radio-cover`", "teal", "Outside down."),
                   ("`radio-back`", "teal", "Outside down.")],
-        "parts_note": "Roughly 75 g of filament (2.8\": about 100 g). The cream plate covers most of the front, so this is the case with the most purging.",
+        "parts_note": "About 69 g of filament at 15 % infill (2.8\": about 88 g), plus about 3 g of purge.",
         "print": [MULTI.format(part="radio-body"), "Body front down on the plate: a textured PEI plate gives a matte front."],
         "assembly": [LIGHT_STEP.format(where="body"),
                      "Lay the speaker between the two ribs behind the grille, cone towards the grille.",
@@ -248,7 +250,7 @@ CASES = {
                   "The 2.8\" board has no battery connector."),
         "extra_buy": ["Optional: a \"2030\" speaker (30 × 20 mm, 8 Ω, up to 7 mm thick) with a 2-pin JST 1.25 plug. Search for `2030 speaker 8 ohm JST 1.25`.",
                       "Optional, 2.4\" only: a 603450 LiPo cell (50 × 34 × 6 mm) with a protection circuit and a 2-pin JST 1.25 plug. Read the battery note first."],
-        "tags": "esp32, cyd, cheap yellow display, esp32-2432s024, esp32-2432s028, 2.8 inch, case, enclosure, retro, radio, speaker, now playing, snap fit, multicolor, touchscreen, glance",
+        "tags": "esp32, cyd, cheap yellow display, esp32-2432s024, esp32-2432s028, 2.4 inch, 2.8 inch, case, enclosure, retro, radio, speaker, now playing, snap fit, multicolor, touchscreen, glance",
         "photo": "the printed radio with a board showing the now-playing page",
     },
 }
@@ -263,7 +265,7 @@ PICTURE_NOTES = {
     "feature-print": "render with callouts: how it prints", "assembly": "render, all assembly steps on one sheet",
     "duo": "render, two pods in the wide dock", "grid": "render, four links on a wall", "side": "render, from the side",
     "inside": "render, the inside with the back off",
-    "2.8in-hero": "render, the 2.8\" version in its stand", "2.8in-back": "render with callouts, the 2.8\" version from behind, LED lit",
+    "2.8in-hero": "render, the 2.8\" version from the cover's side", "2.8in-back": "render with callouts, the 2.8\" version from behind: where its LED shows",
     "2.8in-front": "render, the 2.8\" version straight on with the size",
 }
 
@@ -575,8 +577,7 @@ welcome.
 
 ## Pictures
 
-The family pictures were composed for the 2.4" cases and name only the 2.4" board. Recompose them (`kit family`)
-before they go next to text that offers both sizes.
+The family pictures show the cases at 2.4", side by side at one scale; their words name both boards.
 
 - `family/01-family-poster.jpg` (render with a painted backdrop: Printables, README, social)
 - `family/01-family-poster-no-backdrop.jpg` (the same scene with plain lamps: MakerWorld)

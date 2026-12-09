@@ -48,6 +48,7 @@ Each step also runs alone:
 | `check` | `check.py`: no metadata in pictures and clips, no personal data in any file. | here |
 | `2.8in <case>` | The case's 2.8" version: exports it (`export_case.py --board 2432s028`), renders `SIZE_SHOTS` (in its stand, the back with the LED lit, the front) on the render PC, and composes them into `makerworld/<case>/` after the 2.4" pictures as `NN-2.8in-<shot>.jpg`, with the texts in `SIZE_TEXT` (`compose.py`). Not part of `all`. | both |
 | `cover <case> <photo>` | A MakerWorld cover from a real photo: crops it to 4:3 (`--tall`: 3:4), lays the title over it, writes `makerworld/<case>/01-cover.jpg` without metadata. `--zoom` and `--shift` move the crop. Not part of `all`. | here |
+| `post <case>` | `post.py`: everything to post the case on MakerWorld. `makerworld/<case>/files/` (the print files of both sizes as committed, the size in front of every name, a zip per size, README.txt, SHA256SUMS.txt), `upload/` (the renders numbered in upload order), `LISTING.md` (the owner's checklist with the Bambu project as print profile, then every field of the form) and `makerworld/glance-<case>-makerworld.zip` with all of it, the cover template, the Bambu projects and the shot list. Run `copy` first. Not part of `all`. | here |
 
 Useful while working on a look:
 
@@ -75,14 +76,18 @@ KIT_STILLS=preview hardware/marketing/kit compose pod                # compose t
 glance-marketing/
   SPECS.md                 the sites' rules, with sources
   shot-list.md             the real photos to take, matched to the renders
-  makerworld/<case>/       renders from 05- on, in upload order (no generated backdrop anywhere);
-                           01- is the cover photo, 02- to 04- the owner's three photos: the kit leaves them alone
+  makerworld/<case>/       renders from 05- on (no generated backdrop anywhere); 01- is the cover photo, 02- to 04-
+                           the owner's three photos: the kit leaves them alone
+    LISTING.md             `kit post`: the checklist and every field of the form
+    upload/                `kit post`: the gallery renders, renamed in upload order
+    files/                 `kit post`: the print files of both sizes, zips, README.txt, SHA256SUMS.txt
     cover-template/        guide (where the print sits, where the words go), title overlay, HOWTO.md with the camera
                            numbers, and the render cover as the permitted alternative
     steps/                 the single assembly steps, for the description
   printables/<case>/       the full set with the painted backdrops, render cover first
   family/                  poster, "which case?", family GIF
   video/<case>/, video/family/   MP4s for a video site
+  makerworld/glance-<case>-makerworld.zip   `kit post`: everything above for one case, plus the Bambu projects
   copy/<site>/<case>.md    listing text; <case>.description.html to paste into the editor
   masters/<case>/          every render without text, and STATE.md
   contact/                 one sheet per case, and overall.jpg
@@ -136,5 +141,6 @@ orientations the case script already declares.
 | `compose.py` | Pillow: type, callouts, per-site folders, contact sheets. |
 | `family.py` | Poster, comparison, family clip. |
 | `listings.py` | The listing texts. |
+| `post.py` | LISTING.md, the print-file bundles and the upload zip per case. |
 | `check.py` | Metadata and personal-data check. |
 | `art/backdrops.prompt` | The prompt the painted backdrops were made with. |

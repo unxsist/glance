@@ -126,8 +126,8 @@ def poster(img, wide=False):
         x, y = w * 0.045, h - 300 * u
         compose.tracked(d, (x, y), "GLANCE", compose.font("mono", 30 * u), (*compose.CYAN, 255), tracking=11 * u)
         d.line((x + 205 * u, y + 16 * u, x + 460 * u, y + 16 * u), fill=(*compose.CYAN, 150), width=max(1, round(2 * u)))
-        compose.tracked(d, (x - 4 * u, y + 46 * u), "FIVE CASES, ONE BOARD", compose.font("head", 76 * u), (*compose.TEXT, 255), tracking=7 * u)
-        d.text((x, y + 150 * u), f'Printable cases for the 2.4" {compose.BOARD} touch display: Pod, Link, Terminal, Console, Radio',
+        compose.tracked(d, (x - 4 * u, y + 46 * u), "FIVE CASES, TWO BOARDS", compose.font("head", 76 * u), (*compose.TEXT, 255), tracking=7 * u)
+        d.text((x, y + 150 * u), f'Printable cases for the 2.4" {compose.BOARD} and 2.8" {compose.BOARD_28}: Pod, Link, Terminal, Console, Radio',
                font=compose.font("body", 36 * u), fill=(*compose.TEXT, 235))
         d.text((x, y + 202 * u), "No screws, no supports. Source script, STEP, STL and 3MF included.",
                font=compose.font("body", 30 * u), fill=(204, 214, 224, 240))
@@ -224,11 +224,11 @@ def comparison(cases):
             x = 108 + 1150 + 110
             d.line((x, row2 - 322, x + 760, row2 - 322), fill=(*compose.CYAN, 90), width=2)
             words(d, wide, x, row2 - 300, 760)
-        d.text((108, H - 162), "All five hold the board the same way: a click-on cover, no screws, no supports, a light bar for the RGB LED, "
-               "and a fit test to print first.", font=compose.font("body", 28), fill=(204, 214, 224, 240))
-        d.text((108, H - 118), "Shown at one scale.", font=fm, fill=(*compose.DIM, 240))
+        d.text((108, H - 162), "All five come for both boards and hold them the same way: a click-on cover, no screws, no supports, a clear part "
+               "for the RGB LED, and a fit test to print first.", font=compose.font("body", 28), fill=(204, 214, 224, 240))
+        d.text((108, H - 118), 'Shown at one scale, at 2.4". The 2.8" versions are a little larger.', font=fm, fill=(*compose.DIM, 240))
     img = compose.shadowed(img, paint, blur=10, strength=0.5).convert("RGB")
-    img = compose.heading(img, "Which case?", f'Five cases for the 2.4" {compose.BOARD}, each made for one way of using Glance')
+    img = compose.heading(img, "Which case?", f'Five cases for the 2.4" and 2.8" boards, each made for one way of using Glance')
     return compose.render_tag(img)
 
 

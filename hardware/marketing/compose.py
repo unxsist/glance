@@ -501,6 +501,39 @@ SIZE_TEXT = {
             ("buttons", "BOOT / RST", "One opening over both buttons", None)]),
         "front": ("The 2.8\" Pod, front", None),
     },
+    "link": {
+        "hero": ("The 2.8\" Link", "Its own print files, for the ESP32-2432S028 board: a wall is all one size"),
+        "back": ("The 2.8\" Link, back", "The board's LED is on its back: a light pipe through the cover, and it glows behind the link", [
+            ("part:link-lightbar", "LIGHT PIPE", "Clear, through the cover: the LED glows behind the link", None),
+            ("bay", "CABLE BAY", "Room for an angled plug beside the board", None),
+            ("buttons", "BOOT / RST", "One opening over both buttons", None)]),
+        "front": ("The 2.8\" Link, front", None),
+    },
+    "terminal": {
+        "hero": ("The 2.8\" Terminal", "Its own print files, for the ESP32-2432S028 board"),
+        "back": ("The 2.8\" Terminal, back", "The board's LED is on its back: it glows inside the head, out of the slits in the top", [
+            ("part:terminal-back", "CLICK-IN BACK", "Four latches, no screws", None),
+            ("side-usb", "USB", "A straight plug enters through the side, into either socket", None),
+            ("top", "SLITS", "The LED lights the head from inside; its glow leaves here", None)]),
+        "front": ("The 2.8\" Terminal, front", None),
+    },
+    "console": {
+        "hero": ("The 2.8\" Console", "Its own print files, for the ESP32-2432S028 board"),
+        "back": ("The 2.8\" Console, back", "The board's LED is on its back: a light pipe through the cover, and it glows under the wedge, on the desk", [
+            ("part:console-cheek-left", "CHEEKS", "Slide on from below on dovetail rails", None),
+            ("side-usb", "USB", "A straight plug enters through the left cheek, into either socket", None),
+            ("part:console-body", "BODY", "Open underneath: BOOT and RST are reached from below", "l")]),
+        "front": ("The 2.8\" Console, front", None),
+    },
+    "radio": {
+        "hero": ("The 2.8\" Radio", "Its own print files, for the ESP32-2432S028 board; it runs from USB"),
+        "back": ("The 2.8\" Radio, back", "The board's LED is on its back: a light pipe makes it a pilot light in the back", [
+            ("back-led", "PILOT LIGHT", "The LED shows in this round window, through a light pipe", None),
+            ("part:radio-back", "CLICK-IN BACK", "Four latches, no screws", None),
+            ("back-buttons", "BOOT / RST", "A slot in the back reaches both buttons", None),
+            ("top", "CARRYING BAR", "Printed with the body", None)]),
+        "front": ("The 2.8\" Radio, front", None),
+    },
 }
 
 

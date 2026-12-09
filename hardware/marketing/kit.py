@@ -650,7 +650,7 @@ def seat_bounds(case, lay):
 
 def back_anchors(case, lay):
     """Points a callout can lead to. Seat points are exact; "side-usb",
-    "back-buttons" and "top" push a seat point out to the case's own skin;
+    "back-buttons", "back-led" and "top" push a seat point out to the case's own skin;
     "part:<name>" lets the render pick a visible spot on that part."""
     s = case.kit["seat"]
     lo, hi = seat_bounds(case, lay)
@@ -664,6 +664,8 @@ def back_anchors(case, lay):
         bx = (s["buttons"][0][0] + s["buttons"][-1][0]) / 2
         pts["buttons"] = world_point(lay, (bx, s["buttons"][0][1], s["z_cover_out"]))
         pts["back-buttons"] = world_point(lay, (bx, s["buttons"][0][1], lo[2]))
+    if s.get("led"):                                          # where the LED is, on the back's skin (a window for a light pipe)
+        pts["back-led"] = world_point(lay, (s["led"][0], s["led"][1], lo[2]))
     cb = CONFIG[case.base].get("cable_back")
     if cb:                                                    # the cable's way out, on the back's skin
         pts["cable"] = world_point(lay, (cb[0], cb[1], lo[2]))
@@ -1379,7 +1381,7 @@ def ready(case):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("step", choices=["all", "export", "screens", "jobs", "push", "render", "motion", "encode", "pull", "compose", "family", "copy",
-                                     "sheet", "check", "cover", "2.8in"])
+                                     "sheet", "check", "cover", "2.8in", "post"])
     ap.add_argument("cases", nargs="*")
     ap.add_argument("--preview", type=float)
     ap.add_argument("--only")
@@ -1438,6 +1440,9 @@ def main():
     if a.step in ("all", "sheet"):
         import compose
         compose.sheets(built)
+    if a.step == "post":                                    # kit post <case>: LISTING.md, files/, upload/ and the upload zip
+        import post
+        post.build(cases)
     if a.step in ("all", "check"):
         import check
         check.run()
