@@ -76,7 +76,7 @@ glancectl home add light.desk_lamp scene.movie sensor.office_temperature
 | **Printer** | A Bambu Lab printer's job, time left, temperatures and filament, read over your own network. [→](https://unxsist.github.io/glance/guide/printer/) |
 | **Plan limits** | How much of your Claude Code and Codex plan is used, one ring per window, with the pace and the reset. [→](https://unxsist.github.io/glance/guide/screens/#plan-limits) |
 | **Overhead** | The aircraft around you on a scope; tap one for its route, height and where to look. [→](https://unxsist.github.io/glance/guide/overhead/) |
-| **Now playing** | Cover, track, seek bar, volume and transport keys, for any MPRIS player on Linux and for Music or Spotify on a Mac. [→](https://unxsist.github.io/glance/guide/screens/#now-playing) |
+| **Now playing** | Cover, track, seek bar, volume and transport keys, for any MPRIS player on Linux, Music or Spotify on a Mac, and whatever shows in the media controls on Windows. [→](https://unxsist.github.io/glance/guide/screens/#now-playing) |
 
 Clocks, a pulse monitor, vitals, a focus timer, pictures, video and more are in [the desk pages](https://unxsist.github.io/glance/guide/screens/).
 
@@ -217,7 +217,8 @@ Every page is drawn on the computer into a 320x240 bitmap by pure-Swift code wit
 | [Desk pages](https://unxsist.github.io/glance/guide/screens/) · [Printer](https://unxsist.github.io/glance/guide/printer/) · [Overhead](https://unxsist.github.io/glance/guide/overhead/) | Clocks, pulse, pet, plan limits, focus, media, now playing; the printer; the sky |
 | [The wall](https://unxsist.github.io/glance/guide/wall/) | Several boards as one: arranging, pages and video across boards |
 | [Wireless](https://unxsist.github.io/glance/guide/wireless/) | Boards on Wi-Fi: setup, discovery, the handshake, the threat model |
-| [Runtime](https://unxsist.github.io/glance/guide/runtime/) · [Mac app](https://unxsist.github.io/glance/guide/mac-app/) · [Browser studio](https://unxsist.github.io/glance/guide/web-studio/) | The engine and its configuration; the studios |
+| [The desktop app](https://unxsist.github.io/glance/guide/desktop-app/) · [Mac menu bar app](https://unxsist.github.io/glance/guide/mac-app/) | Installing, every view and the tray; the Mac's menu bar app |
+| [Runtime](https://unxsist.github.io/glance/guide/runtime/) · [Browser studio](https://unxsist.github.io/glance/guide/web-studio/) | The engine and its configuration; the studio in a browser |
 | [Protocol](https://unxsist.github.io/glance/guide/protocol/) · [Serial and flashing](https://unxsist.github.io/glance/guide/serial/) | The bytes on the link; ports and flashing |
 
 Everything, in reading order: [the guide](https://unxsist.github.io/glance/guide/). Changes per release: [Releases](https://github.com/unxsist/glance/releases).

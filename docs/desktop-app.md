@@ -24,7 +24,7 @@ xattr -dr com.apple.quarantine /Applications/Glance.app
 
 The menu bar app is also `Glance.app`, so either one replaces the other. Its line is `curl -fsSL https://raw.githubusercontent.com/unxsist/glance/main/install.sh | GLANCE_APP=menu-bar bash`.
 
-**Windows.** Download [`Glance-desktop-windows-x64-setup.exe`](https://github.com/unxsist/glance/releases/latest/download/Glance-desktop-windows-x64-setup.exe) or [`Glance-desktop-windows-x64.msi`](https://github.com/unxsist/glance/releases/latest/download/Glance-desktop-windows-x64.msi) and run it. If SmartScreen stops it, choose **More info**, then **Run anyway**. Boards on Wi-Fi need Windows 11 or Windows Server 2022.
+**Windows.** Download [`Glance-desktop-windows-x64-setup.exe`](https://github.com/unxsist/glance/releases/latest/download/Glance-desktop-windows-x64-setup.exe) or [`Glance-desktop-windows-x64.msi`](https://github.com/unxsist/glance/releases/latest/download/Glance-desktop-windows-x64.msi) and run it. Both install into `C:\Program Files\Glance` for every account, so Windows asks for an administrator once. If SmartScreen stops it, choose **More info**, then **Run anyway**. Boards on Wi-Fi need Windows 11 or Windows Server 2022.
 
 **Linux** (Debian, Ubuntu and their relatives, 64-bit). Download [`Glance-desktop-linux-amd64.deb`](https://github.com/unxsist/glance/releases/latest/download/Glance-desktop-linux-amd64.deb), then:
 

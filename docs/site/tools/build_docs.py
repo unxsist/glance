@@ -48,7 +48,7 @@ LIVE = {"terminal", "console", "radio"}  # the three cases on the home page
 
 # Short names for the sidebar and for links whose text is a file name.
 SHORT = {
-    "runtime": "Runtime", "web-studio": "Web studio", "mac-app": "The Mac menu bar app",
+    "desktop-app": "The desktop app", "runtime": "Runtime", "web-studio": "Web studio", "mac-app": "The Mac menu bar app",
     "serial": "Serial and flashing", "wireless": "Boards on Wi-Fi", "wall": "A wall of boards",
     "cockpit": "Agent cockpit", "agents": "Agents", "opencode": "OpenCode", "t3": "T3 Code",
     "agent-api": "Agent API", "screens": "Desk pages", "deck": "Deck", "printer": "Printer",

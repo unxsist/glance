@@ -1,6 +1,6 @@
 # The Mac menu bar app
 
-On a Mac, Glance comes two ways: the [desktop app](../README.md#the-desktop-app), the same app as on Linux and Windows, and this menu bar app. Both are called `Glance.app` and run the same engine on the same files, so you use one of the two and can switch at any time.
+On a Mac, Glance comes two ways: the [desktop app](desktop-app.md), the same app as on Linux and Windows, and this menu bar app. Both are called `Glance.app` and run the same engine on the same files, so you use one of the two and can switch at any time.
 
 This `Glance.app` is a menu bar app with a studio window, built on the same engine as `glanced` (`GlanceEngine`). The engine starts with the app and runs until you quit. It finds boards on USB, drives their pages, serves the control API that `glancectl` and the MCP server use, and runs your widgets. The app adds a window onto all of that.
 
