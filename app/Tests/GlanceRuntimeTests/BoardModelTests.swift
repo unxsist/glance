@@ -91,7 +91,13 @@ final class BoardModelTests: XCTestCase {
         }
         XCTAssertEqual(images.version(.stable, .esp32_2432S028), images.version(.stable, .esp32_2432S024),
                        "the 2.8\" image is built from the same source as the 2.4\"")
-        XCTAssertEqual(images.version(.stable, .esp32_2432S024), "0.5.0")
+        // The published images are the firmware the source builds: rebuild them after a version bump.
+        let ini = try String(contentsOf: checkout.appendingPathComponent("firmware/platformio.ini"), encoding: .utf8)
+        let source = ["MAJOR", "MINOR", "PATCH"].map { part in
+            ini.split(separator: "\n").first { $0.contains("-DGLANCE_FW_\(part)=") }
+                .map { String($0.split(separator: "=").last ?? "").trimmingCharacters(in: .whitespaces) } ?? "?"
+        }.joined(separator: ".")
+        XCTAssertEqual(images.version(.stable, .esp32_2432S024), source, "docs/flash holds the firmware platformio.ini builds")
     }
 
     func testToolsLookForImagesInOrder() throws {

@@ -70,7 +70,7 @@ Drop a picture (PNG, JPEG, HEIC, GIF, ...) or a video (MP4, MOV) on a mirror to 
 
 ![Editing a deck key](img/mac/studio-deck-edit.png)
 
-**Flash.** Puts the Glance firmware on a new board. Pick the serial port (the CYD's CH340 shows up as `/dev/cu.usbserial-…` or `/dev/cu.wchusbserial…`) and the board, and press **Flash**. A board that already runs Glance says which board it is, and the tab picks that one; otherwise choose the 2.4" ESP32-2432S024 or the 2.8" ESP32-2432S028 (the screen tells them apart: about 61 mm corner to corner on the 2.4", 71 mm on the 2.8"). The firmware for both boards, 0.5.0, is bundled with the app; the tab shows its version, then progress and the full flasher log. If the board does not connect, hold BOOT, tap RST, release BOOT and try again.
+**Flash.** Puts the Glance firmware on a new board. Pick the serial port (the CYD's CH340 shows up as `/dev/cu.usbserial-…` or `/dev/cu.wchusbserial…`) and the board, and press **Flash**. A board that already runs Glance says which board it is, and the tab picks that one; otherwise choose the 2.4" ESP32-2432S024 or the 2.8" ESP32-2432S028 (the screen tells them apart: about 61 mm corner to corner on the 2.4", 71 mm on the 2.8"). The firmware for both boards, 0.5.1, is bundled with the app; the tab shows its version, then progress and the full flasher log. If the board does not connect, hold BOOT, tap RST, release BOOT and try again.
 
 **Agent access.** Covers three things:
 

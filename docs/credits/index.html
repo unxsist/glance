@@ -91,6 +91,20 @@ unchanged, only compressed.</p>
 </tr>
 </tbody>
 </table></div>
+<h2 id="in-the-firmware-images-flash">In the firmware images (<code>flash/</code>) <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#in-the-firmware-images-flash">#</a></h2>
+<p>The board images the flasher writes are built from <code>firmware/</code> with
+arduino-esp32 2.0.17 (LGPL-2.1, on ESP-IDF, Apache License 2.0) and
+LovyanGFX 1.2.7 (FreeBSD licence). The Wi-Fi link's encryption and
+authentication come from Mbed TLS 2.28.7 (Apache License 2.0): the
+framework's own copy for SHA-256 and HMAC, and its ChaCha20, Poly1305,
+ChaCha20-Poly1305 and HKDF modules, unchanged, from
+<code>firmware/lib/mbedtls_chachapoly_hkdf</code> (with its <code>LICENSE</code> and the source
+hashes in its <code>README.md</code>).</p>
+<ul>
+<li>https://github.com/espressif/arduino-esp32</li>
+<li>https://github.com/lovyan03/LovyanGFX</li>
+<li>https://github.com/Mbed-TLS/mbedtls</li>
+</ul>
 <h2 id="not-copied-here-esp-web-tools-flasher-page-only">Not copied here: ESP Web Tools (flasher page only) <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#not-copied-here-esp-web-tools-flasher-page-only">#</a></h2>
 <p><code>docs/flash/index.html</code> loads the installer button from
 <code>https://unpkg.com/esp-web-tools@10.4.0/</code>. It is the only request the site

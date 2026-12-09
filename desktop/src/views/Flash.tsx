@@ -1,7 +1,7 @@
 // Flash: put Glance on a board. Pick the board on USB, which board it is
 // when it cannot say (2.4" or 2.8"), one confirm; then the engine writes it
 // and says how far it is, with the flasher's own lines underneath. The
-// firmware is one line ("Firmware 0.5.0"); a choice of stable or preview
+// firmware is one line ("Firmware 0.5.1"); a choice of stable or preview
 // shows only while the engine has images in both.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";

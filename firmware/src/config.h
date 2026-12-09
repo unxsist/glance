@@ -15,7 +15,7 @@
 #ifndef GLANCE_FW_MAJOR
 #define GLANCE_FW_MAJOR 0
 #define GLANCE_FW_MINOR 5
-#define GLANCE_FW_PATCH 0
+#define GLANCE_FW_PATCH 1
 #endif
 
 #define GLANCE_STR2(x) #x

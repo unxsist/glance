@@ -2,7 +2,11 @@
 
 ## Unreleased
 
-- **Firmware 0.5.0 is the stable firmware, for both boards.** The 2.4" and the 2.8" board get it from the browser flasher, the desktop app's Flash view, the Mac app's Flash tab and `glanced flash`. It brings the page slides scrolled by the panel (a sideways page change arrives a strip of columns at a time, about ten times as many positions in less time) and DEFLATE565 drawn in one pass while it inflates. There is no separate preview channel for now: the flasher has one Install button per board, and the apps show "Firmware 0.5.0" with no choice to make. If the slide runs the wrong way on your panel (the new page arrives in pieces at the wrong edge; the picture is right again afterwards), `glance-proto send PORT config 8 1` (`config 8 2` for a board that is turned 180 degrees) reverses it.
+- **Firmware 0.5.1 is the stable firmware, for both boards.** The 2.4" and the 2.8" board get it from the browser flasher, the desktop app's Flash view, the Mac app's Flash tab and `glanced flash`. It brings the page slides scrolled by the panel (a sideways page change arrives a strip of columns at a time, about ten times as many positions in less time) and DEFLATE565 drawn in one pass while it inflates. There is no separate preview channel for now: the flasher has one Install button per board, and the apps show "Firmware 0.5.1" with no choice to make. If the slide runs the wrong way on your panel (the new page arrives in pieces at the wrong edge; the picture is right again afterwards), `glance-proto send PORT config 8 1` (`config 8 2` for a board that is turned 180 degrees) reverses it.
+- **Wi-Fi encryption from established libraries.** Encryption and authentication use Mbed TLS on the board and CryptoKit, OpenSSL or Windows CNG on the computer, instead of Glance's own code. The bytes on the wire are unchanged, so boards on earlier firmware keep working. On Windows, Wi-Fi boards need Windows 11 or Windows Server 2022.
+- **Board and host say which one to update** when their Wi-Fi link versions differ: the board shows UPDATE NEEDED and the host's log names the side.
+- Unpairing a board closes its Wi-Fi link at once, and a pairing-keys file that others can read is made private again.
+- **Bambu Studio projects for every case**, at both sizes, for the X1 Carbon with an AMS: multicolour parts as one object with their filaments set, and named plates that keep filament changes to the first layers. They are in each case's `bambu/` folder.
 
 ## 0.7.0
 
@@ -200,5 +204,5 @@ This release lets a touch run commands and approve what an agent does, so read t
 - **Treat a paired wireless board like a key.** Its key is stored on the board; unpair a lost board with `glancectl wifi unpair`.
 - **A made page runs as you once you approve it.** It is confined while it is being written and checked, not afterwards. Read the code you are shown.
 - On the board, ALLOW is offered only when the whole request fits on the screen and contains no hidden characters; otherwise the board sends you to the terminal and offers only DENY.
-- **The Wi-Fi cryptography** (HMAC-SHA256, HKDF, ChaCha20-Poly1305) is this project's own implementation, tested against the RFC vectors and OpenSSL. **It has not been audited.**
+- **The Wi-Fi cryptography** (HMAC-SHA256, HKDF, ChaCha20-Poly1305) was this project's own implementation, tested against the RFC vectors and OpenSSL. Since 0.8.0 it comes from Mbed TLS on the board and CryptoKit, OpenSSL or Windows CNG on the computer.
 - Before release the new code was reviewed for security and twelve confirmed problems were fixed (among them: a page being made could approve itself, a crafted JPEG could take the engine down, one paired board could pose as another). What is known and not fixed is written in each feature's doc under its threat model.

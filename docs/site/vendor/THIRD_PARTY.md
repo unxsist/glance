@@ -32,6 +32,21 @@ unchanged, only compressed.
 | Chakra Petch | `ChakraPetch-Medium.*`, `ChakraPetch-Bold.*` | `../fonts/ChakraPetch-OFL.txt` |
 | Share Tech Mono | `ShareTechMono-Regular.*` | `../fonts/ShareTechMono-OFL.txt` |
 
+## In the firmware images (`flash/`)
+
+The board images the flasher writes are built from `firmware/` with
+arduino-esp32 2.0.17 (LGPL-2.1, on ESP-IDF, Apache License 2.0) and
+LovyanGFX 1.2.7 (FreeBSD licence). The Wi-Fi link's encryption and
+authentication come from Mbed TLS 2.28.7 (Apache License 2.0): the
+framework's own copy for SHA-256 and HMAC, and its ChaCha20, Poly1305,
+ChaCha20-Poly1305 and HKDF modules, unchanged, from
+`firmware/lib/mbedtls_chachapoly_hkdf` (with its `LICENSE` and the source
+hashes in its `README.md`).
+
+- https://github.com/espressif/arduino-esp32
+- https://github.com/lovyan03/LovyanGFX
+- https://github.com/Mbed-TLS/mbedtls
+
 ## Not copied here: ESP Web Tools (flasher page only)
 
 `docs/flash/index.html` loads the installer button from

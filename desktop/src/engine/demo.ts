@@ -261,7 +261,7 @@ export class DemoEngine {
       ports: this.ports,
       firmware: {
         channels: ["stable"],
-        stable: { version: "0.5.0", models: { "2432s024": { version: "0.5.0" }, "2432s028": { version: "0.5.0" } } },
+        stable: { version: "0.5.1", models: { "2432s024": { version: "0.5.1" }, "2432s028": { version: "0.5.1" } } },
         preview: null,
         models: [
           { id: "2432s024", model: "ESP32-2432S024", screen: '2.4"' },
@@ -436,7 +436,7 @@ export class DemoEngine {
       }
       case "flash": {
         // As the engine: stable is the only firmware there is.
-        if (command.channel !== "stable") return { ok: false, error: `there is no ${command.channel} firmware, only stable (0.5.0)` };
+        if (command.channel !== "stable") return { ok: false, error: `there is no ${command.channel} firmware, only stable (0.5.1)` };
         if (!this.ports.some((p) => p.path === command.port)) return { ok: false, error: `nothing is plugged in on ${command.port}` };
         if (this.flashes.get(command.port)?.phase === "running") return { ok: false, error: `${command.port} is being flashed` };
         // As the engine: the model asked for, else the board on that port (the sample's are all 2.4"), else the 2.4".
