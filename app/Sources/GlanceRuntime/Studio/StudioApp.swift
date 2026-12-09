@@ -57,7 +57,7 @@ extension Studio {
 
     /// The parts of the state this file adds.
     func appState() -> [(String, StudioJSON?)] {
-        [("deck", deckState()), ("firmware", firmwareState()), ("flash", flashState())]
+        [("deck", deckState()), ("firmware", firmwareState()), ("flash", flashState()), ("mirror", mirrorState()), ("folders", foldersState())]
     }
 
     // MARK: - Deck
@@ -266,9 +266,11 @@ extension Studio {
 
     // MARK: - Agents that report
 
-    /// `[{kind, name, state}]` for the agent programs on this computer:
-    /// `reporting` (our hook is in), `self` (OpenCode, found by itself) or
-    /// `silent` (installed, no hook yet). Empty until a client asks for a
+    /// `[{kind, name, state, current, target, version}]` for the agent
+    /// programs on this computer: `reporting` (our hook is in; `current`
+    /// false when it is outdated), `self` (OpenCode, found by itself) or
+    /// `silent` (installed, no hook yet). `target` is the settings it
+    /// changes (`~` for the home folder). Empty until a client asks for a
     /// look (`hookCheck`): looking runs the programs and reads their
     /// settings, which an engine should do only for someone who wants to know.
     func reportingState() -> StudioJSON {
@@ -292,15 +294,23 @@ extension Studio {
         let programs = StudioApp.hookPrograms
         var list: [StudioJSON] = []
         for agent in [HookInstaller.Agent.claude, .opencode, .codex] {
-            let present = programs.map { $0.contains(agent) } ?? HookCLI.detect(agent).installed
+            let cli = programs == nil ? HookCLI.detect(agent) : nil
+            let present = programs.map { $0.contains(agent) } ?? cli?.installed ?? false
             guard present else { continue }
             let state: String
+            var current = true
+            let installer = HookInstaller(agent: agent, executable: Studio.glancectl(), environment: environment)
             if agent == .opencode {
                 state = "self"
+            } else if installer.isInstalled() {
+                state = "reporting"
+                current = (try? installer.plan())?.allSatisfy { !$0.changed } ?? false
             } else {
-                state = HookInstaller(agent: agent, executable: Studio.glancectl(), environment: environment).isInstalled() ? "reporting" : "silent"
+                state = "silent"
             }
-            list.append(.object([("kind", .string(agent.rawValue)), ("name", .string(agent.displayName)), ("state", .string(state))]))
+            list.append(.object([("kind", .string(agent.rawValue)), ("name", .string(agent.displayName)), ("state", .string(state)),
+                                 ("current", .bool(current)), ("target", .string(Studio.shownPath(agent == .opencode ? installer.place : installer.target))),
+                                 ("version", StudioJSON(cli?.version))]))
         }
         app.lock.lock()
         let changed = list != app.hooks
@@ -464,8 +474,13 @@ extension Studio {
                 if let level { c.night.level = level }
             }
         case "control":
-            guard let lan = json["lan"]?.bool else { throw StudioError("missing lan") }
-            engine.updateConfiguration { $0.control.lan = lan }
+            let lan = json["lan"]?.bool, port = json["port"]?.int
+            guard lan != nil || port != nil else { throw StudioError("missing lan or port") }
+            if let port, !(1024...65535).contains(port) { throw StudioError("port is 1024 to 65535") }
+            engine.updateConfiguration { c in
+                if let lan { c.control.lan = lan }
+                if let port { c.control.port = UInt16(port) }
+            }
         default:
             return false
         }

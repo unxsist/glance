@@ -279,7 +279,7 @@ final class Studio: @unchecked Sendable {
             socket.close(code: 4401, reason: "unauthorized")
             return
         }
-        let client = StudioClient(studio: self, socket: socket)
+        let client = StudioClient(studio: self, socket: socket, remote: connection.remote)
         lock.lock()
         clients[ObjectIdentifier(client)] = client
         lock.unlock()
@@ -319,17 +319,28 @@ final class Studio: @unchecked Sendable {
             client.enqueue(#"{"type":"pong"}"#)
         case "resync":
             if let board = json["board"]?.string { client.resync(board) }
-        default:
-            var reply = perform(json)
-            if case .object(var o) = reply {
-                o["type"] = "reply"
-                if let id = json["id"] { o["id"] = id }
-                reply = .object(o)
+        case let op? where Studio.slowOps.contains(op):
+            // API calls, pictures and the self-test can take a while; the
+            // reply carries the id, so it may come after later ones.
+            DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+                guard let self else { return }
+                self.reply(self.perform(json, remote: client.remote), to: json, client)
             }
-            // Moves come at pointer rate; only failures are worth an answer.
-            if json["op"]?.string == "touch", reply["ok"]?.bool == true, json["id"] == nil { return }
-            client.enqueue(reply.serialized())
+        default:
+            reply(perform(json, remote: client.remote), to: json, client)
         }
+    }
+
+    private func reply(_ result: StudioJSON, to json: StudioJSON, _ client: StudioClient) {
+        var reply = result
+        if case .object(var o) = reply {
+            o["type"] = "reply"
+            if let id = json["id"] { o["id"] = id }
+            reply = .object(o)
+        }
+        // Moves come at pointer rate; only failures are worth an answer.
+        if json["op"]?.string == "touch", reply["ok"]?.bool == true, json["id"] == nil { return }
+        client.enqueue(reply.serialized())
     }
 
     // MARK: - Frames
@@ -502,8 +513,9 @@ final class Studio: @unchecked Sendable {
     // MARK: - Commands
 
     /// Runs one command: `{"op": ..., "board": id, ...}`. Replies
-    /// `{"ok": true, ...}` or `{"ok": false, "error": ...}`.
-    func perform(_ json: StudioJSON) -> StudioJSON {
+    /// `{"ok": true, ...}` or `{"ok": false, "error": ...}`. `remote` is the
+    /// socket client's address; nil over plain HTTP.
+    func perform(_ json: StudioJSON, remote: String? = nil) -> StudioJSON {
         guard let engine else { return Studio.failure("engine stopped") }
         guard let op = json["op"]?.string else { return Studio.failure("missing op") }
         let themeIDs = Theme.all.map { $0.name.lowercased() }
@@ -597,6 +609,7 @@ final class Studio: @unchecked Sendable {
                 guard engine.board(id)?.kind == .virtual else { throw StudioError("only virtual boards can be removed") }
                 engine.removeVirtualBoard(id)
             default:
+                if let reply = try performDesktop(op, json, remote: remote) { return reply }
                 guard try performDeck(op, json) || performHooks(op, json) || performFlash(op, json) || performSettings(op, json) else {
                     throw StudioError("unknown op \(op)")
                 }
@@ -718,6 +731,8 @@ final class StudioClient: @unchecked Sendable {
     static let maxInflight = 2
 
     let socket: WebSocket
+    /// The peer's address, as the HTTP server saw it.
+    let remote: String
     private weak var studio: Studio?
     private let queue = DispatchQueue(label: "glance.studio.client")
     private let lock = NSLock()
@@ -728,9 +743,10 @@ final class StudioClient: @unchecked Sendable {
     private var inflight = 0
     private var scheduled = false
 
-    init(studio: Studio, socket: WebSocket) {
+    init(studio: Studio, socket: WebSocket, remote: String) {
         self.studio = studio
         self.socket = socket
+        self.remote = remote
     }
 
     func enqueue(_ text: String) {
