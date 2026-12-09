@@ -108,10 +108,17 @@ public enum Artwork {
         config.timeoutIntervalForRequest = min(6, timeout)
         config.timeoutIntervalForResource = timeout
         let session = URLSession(configuration: config, delegate: delegate, delegateQueue: nil)
-        defer { session.invalidateAndCancel() }
         var request = URLRequest(url: url, timeoutInterval: min(6, timeout))
         request.setValue("Glance", forHTTPHeaderField: "User-Agent")
         let task = session.dataTask(with: request)
+        // Both return at once. invalidateAndCancel() would not: outside Apple
+        // systems it waits for the session's queue, which a cancelled
+        // transfer can keep busy for seconds (over a minute on Windows),
+        // holding the answer back and a thread of the task pool with it.
+        defer {
+            task.cancel()
+            session.finishTasksAndInvalidate()
+        }
         // The time limit is kept here, not left to URLSession: on Linux a
         // cancelled or endless transfer can report its end long after it.
         let watchdog = Task {

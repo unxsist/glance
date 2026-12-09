@@ -59,6 +59,11 @@ final class ArtworkSafetyTests: XCTestCase {
         let data = await Artwork.download(URL(string: "http://127.0.0.1:\(server.port)/cover.jpg")!, maxBytes: 1 << 20, timeout: 20)
         XCTAssertNil(data)
         XCTAssertLessThan(Date().timeIntervalSince(started), 15, "stopped at the cap, not the time limit")
+        // Winding the cancelled transfer down is the network library's job.
+        // On Windows it reads on until the sender stops, and a sender on this
+        // machine outpaces it (one on the internet cannot), holding up every
+        // other transfer of the process. The server stops here.
+        server.stop()
 
         let small = try EndlessServer(limit: 100_000)
         small.start()
@@ -76,6 +81,8 @@ final class EndlessServer: @unchecked Sendable {
     let listener: SOCKET
     let port: UInt16
     private var running = true
+    private let lock = NSLock()
+    private var connections: [SOCKET] = []
     /// Bytes to send before closing; nil never stops.
     let limit: Int?
 
@@ -97,9 +104,10 @@ final class EndlessServer: @unchecked Sendable {
     func start() {
         let listener = self.listener
         Thread.detachNewThread { [self] in
-            while self.running {
+            while self.isRunning {
                 let c = accept(listener, nil, nil)
                 guard c != INVALID_SOCKET else { return }
+                self.lock.lock(); self.connections.append(c); self.lock.unlock()
                 Thread.detachNewThread {
                     var buf = [CChar](repeating: 0, count: 4096)
                     _ = recv(c, &buf, Int32(buf.count), 0)
@@ -115,14 +123,26 @@ final class EndlessServer: @unchecked Sendable {
                         guard send(chunk, n) else { break }
                         sent += n
                     }
+                    self.lock.lock(); self.connections.removeAll { $0 == c }; self.lock.unlock()
                     closesocket(c)
                 }
             }
         }
     }
 
+    private var isRunning: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return running
+    }
+
+    /// Stops listening and ends the connections still open. Once is enough.
     func stop() {
+        lock.lock()
+        defer { lock.unlock() }
+        guard running else { return }
         running = false
+        for c in connections { shutdown(c, Int32(SD_BOTH)) }
         closesocket(listener)
     }
 }
@@ -132,6 +152,8 @@ final class EndlessServer: @unchecked Sendable {
     let fd: Int32
     let port: UInt16
     private var running = true
+    private let lock = NSLock()
+    private var connections: [Int32] = []
     /// Bytes to send before closing; nil never stops.
     let limit: Int?
 
@@ -159,9 +181,10 @@ final class EndlessServer: @unchecked Sendable {
     func start() {
         let fd = self.fd
         Thread.detachNewThread { [self] in
-            while self.running {
+            while self.isRunning {
                 let c = accept(fd, nil, nil)
                 guard c >= 0 else { return }
+                self.lock.lock(); self.connections.append(c); self.lock.unlock()
                 #if canImport(Darwin)
                 // The client hangs up mid-body; without this the write raises SIGPIPE.
                 var on: Int32 = 1
@@ -170,23 +193,43 @@ final class EndlessServer: @unchecked Sendable {
                 Thread.detachNewThread {
                     var buf = [UInt8](repeating: 0, count: 4096)
                     _ = read(c, &buf, buf.count)
+                    // A write after stop() or a hang-up fails instead of raising SIGPIPE.
+                    func put(_ bytes: [UInt8], _ count: Int) -> Int {
+                        #if os(Linux)
+                        send(c, bytes, count, Int32(MSG_NOSIGNAL))
+                        #else
+                        write(c, bytes, count)
+                        #endif
+                    }
                     let head = Array("HTTP/1.1 200 OK\r\nContent-Type: image/jpeg\r\nConnection: close\r\n\r\n".utf8)
-                    _ = write(c, head, head.count)
+                    _ = put(head, head.count)
                     let chunk = [UInt8](repeating: 0x41, count: 64 * 1024)
                     var sent = 0
                     while sent < (self.limit ?? Int.max) {
                         let n = min(chunk.count, (self.limit ?? Int.max) - sent)
-                        guard write(c, chunk, n) > 0 else { break }
+                        guard put(chunk, n) > 0 else { break }
                         sent += n
                     }
+                    self.lock.lock(); self.connections.removeAll { $0 == c }; self.lock.unlock()
                     close(c)
                 }
             }
         }
     }
 
+    private var isRunning: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return running
+    }
+
+    /// Stops listening and ends the connections still open. Once is enough.
     func stop() {
+        lock.lock()
+        defer { lock.unlock() }
+        guard running else { return }
         running = false
+        for c in connections { shutdown(c, Int32(SHUT_RDWR)) }
         shutdown(fd, Int32(SHUT_RDWR))
         close(fd)
     }
