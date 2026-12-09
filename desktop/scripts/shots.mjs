@@ -51,6 +51,7 @@ export const views = [
   { name: "settings-mirror", page: "/?sample=boards#/settings", wait: ".theme", script: "screen", scriptFirst: true, act: ['[data-tab="mirror"]', '[data-action="share"]', '[data-board="240ac4d35e01"] [data-action="show-mirror"]'], settle: 2500 },
   { name: "settings-doctor", page: "/?sample=boards#/settings", wait: ".theme", act: ['[data-tab="doctor"]'], settle: 900 },
   { name: "tray", page: "/tray.html?sample=boards", wait: ".trow canvas", window: false, width: 360, height: 480 },
+  { name: "tray-making", page: "/tray.html?sample=make", wait: ".trow canvas", window: false, width: 360, height: 600 },
   { name: "tray-quiet", page: "/tray.html?sample=quiet", wait: ".trow canvas", window: false, width: 360, height: 314 },
   { name: "connect", page: "/", wait: ".stage" },
 ];

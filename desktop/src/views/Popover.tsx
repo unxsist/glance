@@ -1,12 +1,15 @@
 // The tray popover, as the mock-up draws it: the request that waits first
-// with its one filled button, then every board with four quick page keys.
+// with its one filled button, pages being made, followed computers that are
+// not reached, then every board with four quick page keys.
 
 import emblem from "../assets/img/art/b/emblem-accent.png";
 import { host } from "../app/host";
 import { signal } from "@preact/signals";
 import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
 import { E, T, enter, play, useFlow, useHold, useMarker } from "../app/motion";
-import { connected, engine, send } from "../app/session";
+import { usePoll } from "../app/poll";
+import { api, connected, engine, send } from "../app/session";
+import { parseMake } from "../engine/extras";
 import { boardTransport, boardsFoot, sessionWho, waitingItems, waitingLine } from "../app/words";
 import type { AgentSession, Board, PageInfo, Waiting } from "../engine/protocol";
 import { Dot, Icon, ScreenPicture, Tick } from "./parts";
@@ -143,6 +146,20 @@ export function Popover() {
           </span>
         </button>
       ))}
+      {state ? <Making /> : null}
+      {state
+        ? state.hosts
+            .filter((h) => !h.live)
+            .map((h) => (
+              <div class="more" style="padding:9px 2px" key={`host:${h.id}`} data-flow={`host:${h.id}`}>
+                <Dot tone="att" style="opacity:.6" />
+                {h.name}
+                <span class="dim" style="margin-left:auto;font-size:12.5px">
+                  {h.connection}
+                </span>
+              </div>
+            ))
+        : null}
       {state && state.boards.length > 0 ? (
         <>
           <div class="lbl" style={`margin-bottom:9px${list.length > 0 ? "" : ";margin-top:16px"}`} data-flow="boards">
@@ -186,5 +203,38 @@ function BoardRow(props: { board: Board; small: boolean }) {
                 ))}
               </div>
             </div>
+  );
+}
+
+/** Pages being made, and made pages that wait to be looked at before they run. */
+function Making() {
+  const make = usePoll(async () => parseMake(await api("GET", "/v1/make")), 3000);
+  const jobs = (make.data?.jobs ?? []).filter((j) => j.status === "working" || j.status === "ready").slice(0, 2);
+  return (
+    <>
+      {jobs.map((job) => {
+        const ready = job.status === "ready";
+        return (
+          <button class="card mkrow" key={job.id} data-flow={`job:${job.id}`} data-job={job.id} onClick={() => host.showMain("pages")}>
+            <div class="set" style="gap:8px">
+              <Icon name="sparkle" size={16} />
+              <span class="lbl" style={`color:${ready ? "var(--att)" : "var(--acc)"}`}>{ready ? "Ready to install" : "Making a page"}</span>
+              {job.costUSD !== null ? <span class="mono dim" style="margin-left:auto">{`$${job.costUSD.toFixed(2)}`}</span> : null}
+            </div>
+            <b>{job.title ?? job.prompt}</b>
+            {ready ? (
+              <span class="dim">Look at it and its code before it runs.</span>
+            ) : (
+              <>
+                <div class="track" style="margin-top:8px">
+                  <i style={`transform:scaleX(${job.progress})`} />
+                </div>
+                <span class="dim">{job.stageLabel}</span>
+              </>
+            )}
+          </button>
+        );
+      })}
+    </>
   );
 }

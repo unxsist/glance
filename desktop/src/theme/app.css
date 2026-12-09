@@ -224,6 +224,9 @@ body.popover{background:#0c1016}
 body.popover .B.popB{border-radius:0;box-shadow:none;height:auto;display:flex;flex-direction:column}
 body.popover .B.popB.needs{min-height:480px;padding-bottom:15px}
 .B .popfoot{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:13px;margin-top:auto;flex:none}
+.B .mkrow{display:block;width:100%;text-align:left;margin:12px 0 14px;padding:11px 14px 12px;cursor:pointer}
+.B .mkrow b{display:block;margin-top:6px;font:600 14px "Chakra Petch";color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.B .mkrow span.dim{display:block;font-size:12.5px;margin-top:4px}
 .B .more{display:flex;align-items:center;gap:9px;width:100%;padding:13px 2px 14px;font-size:13.5px;color:var(--body)}
 .B .qp button{width:30px;height:30px;display:grid;place-items:center;color:#536171;border-radius:3px;position:relative}
 .B .qp button:hover{color:var(--soft)}
