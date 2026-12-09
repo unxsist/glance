@@ -61,6 +61,10 @@ npm run sidecar        # glanced.exe and glancectl.exe (release) into src-tauri\
 npm run tauri build    # target\release\glance-desktop.exe, an .msi and a setup .exe
 ```
 
+Both installers put the app in `C:\Program Files\Glance` for every account (the setup `.exe` has
+`installMode` `perMachine` for that), never in `%LOCALAPPDATA%\Glance`, where the engine keeps its
+files: installing, updating and uninstalling leave those alone.
+
 On Windows the app looks for `%LOCALAPPDATA%\Glance\control.json` and otherwise starts its bundled
 `glanced.exe` the same way, without a console window. That engine stops when the app quits or dies:
 it holds a pipe from the app and stops cleanly when the pipe closes (`--stop-on-eof`).
@@ -229,9 +233,9 @@ The Windows app carries the same engine as on macOS and Linux, `glanced.exe` and
 with small platform files where Windows works differently:
 
 - **Folders.** Everything lives in `%LOCALAPPDATA%\Glance` (config, `control.json`, `hosts.json`),
-  with `State\` and `Cache\` inside; only your account can read it. Agent hooks go where each agent
-  reads them (`%USERPROFILE%\.claude`, `.codex`, `.config\opencode`), and T3 Code is found in
-  `%USERPROFILE%\.t3`.
+  with `State\` and `Cache\` inside; only your account can read it. The program itself is in
+  `C:\Program Files\Glance`. Agent hooks go where each agent reads them (`%USERPROFILE%\.claude`,
+  `.codex`, `.config\opencode`), and T3 Code is found in `%USERPROFILE%\.t3`.
 - **Boards on USB.** COM ports are found through SetupAPI, by the same USB ids as elsewhere, and
   opened with `CreateFile` and `SetCommState`. Windows changes DTR and RTS one at a time, which the
   usual reset into the loader cannot use, so for flashing Glance asks the firmware on the board to

@@ -147,6 +147,8 @@ Glance keeps everything in `%LOCALAPPDATA%\Glance`, which only your account can 
 
 Widgets, [making a page](make.md), printers (through Windows' own TLS) and now playing (whatever shows in the media controls of Windows) work as on the other systems, and the built-in [deck](deck.md) has keys of its own for Windows. While a page is being made, its code runs in Glance's own Windows sandbox, `glanced confine`: your account lowered to low integrity, in a job object ([how it compares](make.md#the-sandbox-on-each-system)). The sandbox marks `%LOCALAPPDATA%\Glance` as unreadable from low integrity, which changes nothing for your own programs. The Home Assistant token file gets the same private access list as the Wi-Fi keys. Wi-Fi boards need Windows 11 or Windows Server 2022, whose CNG has the ChaCha20-Poly1305 the link uses ([wireless.md](wireless.md)).
 
+The installers, the `.msi` and the setup `.exe`, both put the program in `C:\Program Files\Glance` for every account on the computer, so each asks for an administrator once. Neither touches `%LOCALAPPDATA%\Glance`: installing, updating and uninstalling leave your settings, keys and state as they are. The uninstaller's option to delete the app's data removes only the window's own browser data (`%LOCALAPPDATA%\io.github.unxsist.glance.desktop`); to remove Glance's files as well, delete `%LOCALAPPDATA%\Glance`.
+
 Reading is tolerant: a missing file or missing keys give defaults, values of the wrong type are ignored, and unknown keys (top level and per board) are kept and written back. A file that is not JSON at all is left alone at start (the engine runs on defaults and logs it); on the first save it is moved to `config.json.bad` first, so nothing is lost.
 
 ## glanced
