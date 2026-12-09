@@ -1,6 +1,11 @@
 {
   "bundle": {
     "externalBin": ["binaries/glanced", "binaries/glancectl"],
-    "resources": { "../../app/Assets": "Assets", "../../docs/flash": "Firmware" }
+    "resources": {
+      "../../app/Assets": "Assets",
+      "../../docs/flash": "Firmware",
+      "binaries/msvcp140.dll": "msvcp140.dll",
+      "binaries/vcruntime140.dll": "vcruntime140.dll"
+    }
   }
 }

@@ -88,7 +88,9 @@ it holds a pipe from the app and stops cleanly when the pipe closes (`--stop-on-
   in `tauri.macos.conf.json`, `tauri.linux.conf.json` and `tauri.windows.conf.json`, with the engine's
   `Assets` and the firmware images (`docs/flash`, as `Firmware`) as resources; the app points the
   engine at both. On Linux and Windows `npm run sidecar` links the Swift runtime into the two programs
-  (`--static-swift-stdlib`), so they need no Swift libraries beside them.
+  (`--static-swift-stdlib`), so they need no Swift libraries beside them. On Windows that runtime uses
+  Microsoft's C++ runtime, so `msvcp140.dll` and `vcruntime140.dll` from Visual Studio's
+  redistributable files go beside them in the installer.
 - **The tray** (`src-tauri/src/tray.rs`). A menu everywhere: what needs you, each board with its
   pages, Open Glance, Quit. On macOS and Windows a left click opens the popover (`tray.html`), a small
   window of its own that takes the height of what it shows; Linux trays only do menus. Closing the

@@ -399,6 +399,9 @@ jobs:
           $glanced = $files | Where-Object Name -eq 'glanced.exe' | Select-Object -First 1
           if (-not $glanced) { throw 'no glanced.exe in the .msi' }
           if (-not ($files | Where-Object Name -eq 'glancectl.exe')) { throw 'no glancectl.exe in the .msi' }
+          foreach ($dll in 'msvcp140.dll', 'vcruntime140.dll') {
+            if (-not ($files | Where-Object { $_.Name -eq $dll -and $_.DirectoryName -eq $glanced.DirectoryName })) { throw "no $dll beside glanced.exe" }
+          }
           if (-not ($files | Where-Object { $_.FullName -match '\\Firmware\\manifest\.json$' })) { throw 'no firmware in the .msi' }
           if (-not ($files | Where-Object { $_.FullName -match '\\Assets\\fonts\\' })) { throw 'no engine assets in the .msi' }
           & $glanced.FullName pages | Select-Object -First 3
