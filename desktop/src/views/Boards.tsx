@@ -168,7 +168,7 @@ function BoardDetail(props: { board: Board }) {
   );
 }
 
-/** "USB · firmware 0.4.0", plus the trouble when there is any. */
+/** "USB · firmware 0.5.1", plus the trouble when there is any. */
 function lineSummary(board: Board): string {
   const parts: string[] = [board.transport === "usb" ? "USB" : board.transport === "wifi" ? "Wi-Fi" : "in this computer"];
   if (board.link.rate && board.link.rate !== parts[0]) parts.push(board.link.rate);

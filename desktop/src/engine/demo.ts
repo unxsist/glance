@@ -235,7 +235,7 @@ export class DemoEngine {
         pages: b.pages.map((p) => ({ id: p.id, name: p.name, summary: "", source: "catalog" })),
         brightness: b.brightness, flipped: b.flipped, autoDim: false, nightDim: this.settings.nightDim.has(b.id), attention: b.page === "cockpit" ? waiting : 0,
         identified: true,
-        firmware: b.transport === "virtual" ? null : { version: "0.4.0", panel: "ST7789", touch: "XPT2046", uid: b.id, model: "ESP32-2432S024", modelId: "2432s024", screen: '2.4"' },
+        firmware: b.transport === "virtual" ? null : { version: "0.5.1", panel: "ST7789", touch: "XPT2046", uid: b.id, model: "ESP32-2432S024", modelId: "2432s024", screen: '2.4"' },
         link: { fps: 12, bps: 21000, frames: 48210, bytes: 91234567, timeouts: 0, errors: 0, rate: b.baud },
       })),
       wall: null,
