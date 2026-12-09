@@ -1,6 +1,6 @@
 # Glance: notes for agents
 
-Glance turns ESP32-2432S024 touch boards (320x240, USB serial) into desk-side screens for a Mac and for AI coding agents. Read `README.md` for the product; this file is how to work in the repo.
+Glance turns ESP32-2432S024 (2.4") and ESP32-2432S028 (2.8") touch boards (320x240, USB serial) into desk-side screens for a Mac and for AI coding agents. Read `README.md` for the product; this file is how to work in the repo.
 
 ## How it fits together
 
@@ -16,7 +16,7 @@ Glance turns ESP32-2432S024 touch boards (320x240, USB serial) into desk-side sc
 - Several boards as one wall: `docs/wall.md`; code in `*/Wall/` folders, `glance-sim wall ...` renders it.
 - Tools: `glance-sim` (renders screens to PNG on any OS), `glance-proto`, `glance-watch`, `glancectl`.
 - `app/Assets`: runtime assets. `fonts/*.gfont` are built by `scripts/build-fonts.py`; `img/*.qoi` are images.
-- `firmware/`: the ESP32 firmware. `docs/`: protocol and other specs.
+- `firmware/`: the ESP32 firmware, one PlatformIO env and image per board (`esp32-2432s024`, `esp32-2432s028`; `src/config.h` says why). `docs/`: protocol and other specs.
 
 ## Build, test, look
 

@@ -95,8 +95,9 @@ COBS( type:u8 | payload:0..4096 bytes | crc:u16 big-endian ) 0x00
 | 0x87 | `SPEED_REPLY` | `baud:u32 status:u8` (0 switching now, 1 rate not offered), the answer to `SPEED` (see 9) |
 | 0x88 | `NET_STATUS` | Firmware 0.3+: the Wi-Fi state (never the password), on request and on every change. See [wireless.md](wireless.md#messages). |
 
-`INFO` (34 bytes up to firmware 0.1, 38 from 0.2; hosts treat missing
-trailing fields as zero):
+`INFO` (34 bytes up to firmware 0.1, 38 from 0.2, 39 from an image for a
+board other than the ESP32-2432S024; hosts treat missing trailing fields as
+zero and ignore bytes past the ones they know):
 
 | Offset | Field | Notes |
 |---|---|---|
@@ -115,6 +116,7 @@ trailing fields as zero):
 | 26 | `uptimeMs:u32` | |
 | 30 | `freeHeap:u32` | |
 | 34 | `maxBaud:u32` | fastest rate `SPEED` may ask for; absent or 0: none (stay at 921600) |
+| 38 | `board:u8` | which board the image is built for: 0 ESP32-2432S024 (2.4"), 1 ESP32-2432S028 (2.8"). Sent by the 2.8" image (firmware 0.4.0 and later builds for it); the 2.4" image leaves it off, and absent means 0. Hosts use it to name the board and to pick the image when flashing. |
 
 ## 4. Pixels and encodings
 
@@ -484,8 +486,8 @@ y = (ay * rawX + by * rawY + cy) >> 16
 ```
 
 which covers scale, offset, swapped axes and mirroring. The firmware's
-default calibration and the capacitive mapping are in
-`firmware/src/touch.cpp`.
+default calibration (one per board: the 2.8"'s XPT2046 has its own pins and
+its own mounting) and the capacitive mapping are in `firmware/src/touch.cpp`.
 
 ## 7. Config keys
 
@@ -496,13 +498,21 @@ flash (NVS); `-1` erases a key back to its default. The device answers with a
 | Key | Meaning | Values | Applies |
 |---|---|---|---|
 | 1 | panel driver | 0 auto-detect, 1 ILI9341, 2 ST7789 | reboot |
-| 2 | touch | 0 auto-detect, 1 none, 2 XPT2046, 3 CST820 | reboot |
-| 3 | panel colour inversion | 0 off, 1 on | reboot |
+| 2 | touch | 0 auto-detect, 1 none, 2 XPT2046, 3 CST820 (the 2.4" image only: the 2.8" has no capacitive controller and refuses 3) | reboot |
+| 3 | panel colour inversion | 0 off, 1 on. On the 2.8" the BOOT step on the splash sets it too (see below) | reboot |
 | 4 | panel colour order | 0 RGB, 1 BGR | reboot |
 | 5 | RGB LED pins | 0 R4 G16 B17, 1 R4 G17 B16 | reboot |
 | 6 | SPI write clock | MHz, 10 to 80 (default 40; the bus makes it 80 / n, so 41 to 79 run at 40) | now (firmware 0.5; reboot before). An experiment: see serial.md, "A faster panel clock" |
 | 7 | idle timeout | seconds, 2 to 600 | now |
 | 8 | scroll direction (firmware 0.5) | bit 0: reverse `SCROLL` in the normal rotation; bit 1: when turned 180 degrees. Default 0 | now |
+
+Keys 1 and 3 can also be set on the board itself, for a panel that shows
+nothing usable to talk to: a press of BOOT while the splash says `PRESS BOOT
+NOW` steps to the next setting, saves it and restarts. The 2.4" image steps
+the driver (auto, ILI9341, ST7789; the RGB LED lights white, red, green). The
+2.8" image steps the driver and then the same three with the colours
+inverted (white, red, green, then yellow, magenta, cyan), so a batch that
+shows a negative picture is one press sequence away from the right one.
 
 ## 8. State machines and timing
 

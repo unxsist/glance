@@ -154,7 +154,7 @@ show(page);
 
 ## Tips
 
-- The screen is 320x240 and 2.4" across. Use `labelBold` or bigger for anything that matters, `small` for detail, nothing smaller than `small` for text you need to read.
+- The screen is 320x240 and 2.4" or 2.8" across. Use `labelBold` or bigger for anything that matters, `small` for detail, nothing smaller than `small` for text you need to read.
 - The deck draws the page dots in the bottom 4 pixels and the "needs you" marker over the top-right 44x30; keep those clear (the header's `trailing` text sits under the marker only while agents wait).
 - Every frame travels over a ~90 KB/s serial link. Flat colours are cheap. Animate small things (a sweep, a dot, a number) rather than the whole page, and keep long-running animations at 10 frames a second or less.
 - Test a widget by running it: `node --experimental-strip-types my-widget.ts` prints its frames. Look at it on a virtual board with `glanced shot --standalone --widgets DIR --pages widget:my-widget`.

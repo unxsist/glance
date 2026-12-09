@@ -6,7 +6,7 @@ Any AI agent or script can put things on the Glance desk screens and ask the use
 - **CLI**: `glancectl notify|progress|metric|ask|draw|image|screenshot|...`. Use it from shell scripts, git hooks and CI jobs.
 - **HTTP**: a small JSON API, bearer-token protected, served by the Mac app (or by `glancectl serve --sim`). Both of the above are built on it.
 
-The screen is 320x240 pixels, a 2.4" touch panel that sits beside the keyboard. The user glances at it while working. Keep text short and use it for things worth a glance: a task finished or failed, live progress, a decision you can wait for, or a small picture.
+The screen is 320x240 pixels, a 2.4" or 2.8" touch panel that sits beside the keyboard. The user glances at it while working. Keep text short and use it for things worth a glance: a task finished or failed, live progress, a decision you can wait for, or a small picture.
 
 ## What agents can put up
 

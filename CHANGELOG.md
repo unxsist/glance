@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **The 2.8" board (ESP32-2432S028, the "Cheap Yellow Display").** Glance now runs on the larger sibling of the 2.4" board too, with its ILI9341 and ST7789 panels and touch calibration. It has its own firmware image in both channels (stable 0.4.0, preview 0.5.0, built from the same source as the 2.4" images), and its firmware tells the host which board it is. The browser flasher, the Mac app and `glanced flash --board 2432s028` pick the right image, the Mac app and the studio name the board, and on the board the BOOT step on the splash also inverts the colours.
+
 ## 0.6.0
 
 No new firmware: the stable image stays 0.4.0 and the preview 0.5.0. Everything here is new since 0.5.0 and has run in tests and the simulator only: none of it has been on a real board, and the printer page has not talked to a real printer.

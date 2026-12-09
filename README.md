@@ -1,8 +1,8 @@
 # Glance
 
-**Desk screens for your computer and your AI coding agents, on 2.4" touchscreens that cost a few euros.**
+**Desk screens for your computer and your AI coding agents, on 2.4" and 2.8" touchscreens that cost a few euros.**
 
-Glance turns ESP32-2432S024 boards (the "Cheap Yellow Display") into small screens beside your keyboard. Your computer draws every page in a painted sci-fi HUD style and streams it to the boards; the boards send touches back. One board is a cockpit for every agent you run. Three of them side by side are one screen.
+Glance turns ESP32-2432S024 (2.4") and ESP32-2432S028 (2.8") boards, the "Cheap Yellow Display", into small screens beside your keyboard. Your computer draws every page in a painted sci-fi HUD style and streams it to the boards; the boards send touches back. One board is a cockpit for every agent you run. Three of them side by side are one screen.
 
 <p align="center">
   <img src="docs/img/readme/hero.gif" width="900" alt="Three yellow boards side by side acting as one screen: digital rain, then a heartbeat trace and a clock running across all three. A Claude Code permission request to run git push takes the right-hand board, ALLOW is tapped, and the clock closes up again.">
@@ -109,7 +109,14 @@ export GLANCE_CONTROL_CONFIG=~/.cache/glance/demo/control.json
 
 ### Flash a board
 
-Search for **ESP32-2432S024** (silkscreen `ESP32-024`; the C, R and N variants all take the same image) and use a USB-C cable that carries data. Open **[the browser flasher](https://unxsist.github.io/glance/flash/)** in desktop Chrome or Edge and click Install. It offers the stable firmware (0.4.0), which finds a serial speed your computer can do by itself, and a preview channel for the newest build. Other Cheap Yellow Display sizes use other pins and are not supported yet.
+Glance runs on two boards. Both have a 320x240 screen, so every page and the protocol are the same on both:
+
+| Board | Screen | Variants | Cable |
+|---|---|---|---|
+| **ESP32-2432S024** (silkscreen `ESP32-024`) | 2.4" | C (capacitive touch), R (resistive), N (no touch); ILI9341 and ST7789 panels | USB-C, one that carries data |
+| **ESP32-2432S028R**, the most common Cheap Yellow Display | 2.8" | ILI9341 and ST7789 panels, including the revision with a micro-USB and a USB-C port | micro-USB; the second revision's USB-C port only works with a USB-A to USB-C cable |
+
+Each board has its own firmware image: the two wire the backlight and the touch controller to different pins. Open **[the browser flasher](https://unxsist.github.io/glance/flash/)** in desktop Chrome or Edge, pick your board and click Install. It offers the stable firmware (0.4.0), which finds a serial speed your computer can do by itself, and a preview channel for the newest build. The Mac app and `glanced flash` read which board is plugged in from the firmware it already runs, and let you choose when it runs something else.
 
 ### On a Mac
 
@@ -145,7 +152,7 @@ If you have a board, please try it and open an issue with what you see, even if 
 ## How it works
 
 ```
- your computer (Mac app or glanced)                                 ESP32-2432S024
+ your computer (Mac app or glanced)                                 2.4" or 2.8" board
 ┌──────────────────────────────────────────────────────────┐      ┌─────────────────┐
 │ agents: hooks, OpenCode ─┐                               │ USB  │                 │
 │ glancectl / MCP / HTTP ──┼─► engine ─► page ─► 320x240   │ or   │  thin client:   │

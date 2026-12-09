@@ -9,7 +9,7 @@ Start with the [project README](../README.md) for what Glance is, how to try it 
 | [runtime.md](runtime.md) | The engine, the `glanced` daemon (`run`, `demo`, `shot`, `flash`), virtual boards, the configuration file, backlight and dimming |
 | [web-studio.md](web-studio.md) | The browser studio served by the engine: live boards, touch by mouse, the demo, security |
 | [mac-app.md](mac-app.md) | The macOS menu bar app and studio window, the self-test, building and releasing |
-| [serial.md](serial.md) | Serial ports, auto-reset, discovery, the pure-Swift ESP32 flasher, a faster line, and how to test on a real board |
+| [serial.md](serial.md) | The two boards (2.4" and 2.8") and their pins, serial ports, auto-reset, discovery, the pure-Swift ESP32 flasher, a faster line, and how to test on a real board |
 | [wireless.md](wireless.md) | Boards on Wi-Fi: setting one up over USB, discovery, pairing and encryption, the threat model, troubleshooting, the first-board checklist |
 | [wall.md](wall.md) | Several boards as one wall: arranging them by touch, pages and video across the boards, boards working together, keeping them in step |
 

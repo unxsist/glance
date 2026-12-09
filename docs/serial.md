@@ -10,9 +10,43 @@ short: everything runs and is tested on Linux against pseudo-terminals and a
 simulated bootloader; the macOS-only parts are compiled, never run; nothing has
 touched a real board yet.
 
+## The boards
+
+Glance runs on two ESP32 boards with a 320x240 panel. Each has its own
+firmware image (PlatformIO envs `esp32-2432s024` and `esp32-2432s028`, both
+from the same source; `scripts/build-firmware.sh` builds both):
+
+| | ESP32-2432S024 (2.4") | ESP32-2432S028 (2.8") |
+|---|---|---|
+| Panel (HSPI) | SCK 14, MOSI 13, MISO 12, CS 15, DC 2; ILI9341 or ST7789 | the same |
+| Backlight | GPIO 27 | GPIO 21 |
+| Touch | XPT2046 on the panel's bus (CS 33), or CST820 on I2C (SDA 33, SCL 32, INT 21) | XPT2046 on its own pins through VSPI: CLK 25, MOSI 32, MISO 39, CS 33, IRQ 36 |
+| RGB LED, light sensor | 4 / 16 / 17, active low; LDR on 34 | the same |
+| USB | USB-C, CH340 | micro-USB (and USB-C on a later revision), CH340C |
+
+The two cannot share an image: GPIO 21 drives the 2.8"'s backlight but is the
+CST820's interrupt output on a capacitive 2.4", and GPIO 27 is the 2.4"'s
+backlight but a free connector pin on the 2.8". Both use the same module and
+the same panel bus, and both come with either panel controller, so nothing
+tells them apart without driving a pin of the other board's touch
+controller. The 2.4" image sends the `INFO` it always has; the 2.8" image
+adds its board to it ([protocol.md](protocol.md#device-to-host)), which is how the
+Mac app and `glanced flash` pick the image for a board that runs Glance.
+
+The 2.8" pins come from the vendor's schematic (ESP32-2432S028 V0.1) and
+agree with the ESP32-Cheap-Yellow-Display community repository, LovyanGFX's
+autodetect entries for the board and rzeldent's PlatformIO board
+definitions. On the 2.8" the ILI9341 batch runs with LovyanGFX's rotation
+turned half a turn (as in LovyanGFX's own entry for it), so both batches show
+the same picture and share one touch mapping. Colours are BGR without
+inversion on both, as LovyanGFX's entries for the board set them. A batch
+that shows a negative picture is put right on the board itself, with the
+BOOT step on the splash, or with `CONFIG` key 3; red and blue swapped is key 4
+([protocol.md](protocol.md#7-config-keys)).
+
 ## The link
 
-- USB-C to a WCH **CH340** bridge (USB `1a86:7523`). macOS names it
+- USB (USB-C on the 2.4", micro-USB on the 2.8") to a WCH **CH340** bridge (USB `1a86:7523`). macOS names it
   `/dev/cu.usbserial-<location>` with Apple's driver, `/dev/cu.wchusbserial<location>`
   with WCH's; Linux names it `/dev/ttyUSB<n>`.
 - **921600 baud, 8N1, no flow control** for the Glance protocol
@@ -137,7 +171,7 @@ This has not been tried on a real board.
 
 ## Auto-reset
 
-The ESP32-2432S024, like most ESP32 dev boards, wires the bridge's DTR and RTS
+Both boards, like most ESP32 dev boards, wire the bridge's DTR and RTS
 to the chip's EN (reset) and GPIO0 (boot mode) through two cross-coupled
 transistors. "Asserted" below means the bridge drives the pin low, which is
 what `true` means in `ModemLines`.

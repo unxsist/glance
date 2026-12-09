@@ -4,7 +4,7 @@ How to write a good Glance page as a widget script. This is the brief Glance giv
 
 ## What a page is for
 
-A Glance board is a 2.4" screen, 320x240 pixels, next to a keyboard, about 60 cm from the eyes. People look at it for a second, between other things. A good page answers one question at a glance ("is CI green?", "how long until Friday 17:00?") and gives detail only to someone who keeps looking.
+A Glance board is a 2.4" or 2.8" screen, 320x240 pixels, next to a keyboard, about 60 cm from the eyes. People look at it for a second, between other things. A good page answers one question at a glance ("is CI green?", "how long until Friday 17:00?") and gives detail only to someone who keeps looking.
 
 - **One headline.** Decide what the single most important value or state is and make it the biggest thing on the page. Everything else is smaller and dimmer.
 - **Few things, large.** Five list rows at most. Short words. Uppercase labels read best in the HUD fonts.
