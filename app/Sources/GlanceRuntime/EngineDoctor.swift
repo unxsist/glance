@@ -169,9 +169,6 @@ struct EngineDoctor {
         }
 
         // Widgets.
-        #if os(Windows)
-        line(.info, "widgets", WidgetSandbox.windowsRefusal)
-        #else
         let folder = engine.widgetManager.folder
         let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
         let scripts = names.filter { name in
@@ -190,7 +187,6 @@ struct EngineDoctor {
         for w in engine.widgets {
             if case .failed(let message, _) = w.state { line(.warn, "widgets", "\(w.name): \(message)") }
         }
-        #endif
         return lines
     }
 

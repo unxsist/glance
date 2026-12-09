@@ -225,14 +225,10 @@ extension Studio {
 
     // MARK: - Widgets
 
-    /// Why this engine runs no widgets (Windows), or nil.
-    static var widgetRefusal: String? {
-        #if os(Windows)
-        return WidgetSandbox.windowsRefusal
-        #else
-        return nil
-        #endif
-    }
+    /// Why this engine runs no widgets, or nil. Every engine runs them now
+    /// (in its sandbox); the desktop app still shows the reason an engine
+    /// gives, so it keeps working against one that refuses.
+    static var widgetRefusal: String? { nil }
 
     private func widgetsInfo(_ engine: GlanceEngine) -> [(String, StudioJSON?)] {
         let finder = InterpreterFinder()
