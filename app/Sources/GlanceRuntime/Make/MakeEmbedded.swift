@@ -255,7 +255,7 @@ Three were [made by describing them](make.md) and kept unedited; each says at th
 | ![Weather](../widgets/examples/shots/made-weather.png) | ![Cube](../widgets/examples/shots/made-cube-clock.png) | ![Pomodoro](../widgets/examples/shots/made-pomodoro.png) |
 | `made-weather.ts` (Codex): Amsterdam's weather from Open-Meteo, no key. | `made-cube-clock.ts` (Claude Code): a rotating wireframe cube over the time, 4 fps. | `made-pomodoro.ts` (Claude Code): tap to start or pause, hold to reset. |
 
-Try them: `glanced run --virtual 1 --cockpit sample --widgets widgets/examples`, or render them to PNG with `glanced shot --standalone --widgets widgets/examples --pages widget:git-status --out /tmp/shots`.
+Copy them into your widget folder with **Install examples** in the [desktop app](desktop-app.md) (**Pages**, **Widgets**), or try them where they are: `glanced run --virtual 1 --cockpit sample --widgets widgets/examples`, or render them to PNG with `glanced shot --standalone --widgets widgets/examples --pages widget:git-status --out /tmp/shots`.
 
 ## The contract
 
@@ -300,7 +300,7 @@ A widget runs as you, with your rights and unconfined. So, as ssh does with its 
 
 Not pages: files starting with `.` or `_`, `glance.ts`, `*.d.ts`, `README*`, data files (`.json`, `.md`, ...) and anything in subfolders. Put shared code in `_lib.ts` or a subfolder; a change to a non-page file in the folder restarts every widget.
 
-Scripts run with the widget folder as working directory. Glance searches the usual install locations (`~/.bun/bin`, `~/.deno/bin`, mise shims, Homebrew, `/usr/local/bin`) as well as `PATH`, and gives the script that search path as its `PATH`, so tools like `gh` and `git` are found even when the Mac app was started from the Dock. On Windows the search path is `PATH` plus `~\.local\bin` and `~\.bun\bin`.
+Scripts run with the widget folder as working directory. Glance searches the usual install locations (`~/.bun/bin`, `~/.deno/bin`, mise shims, Homebrew, `/usr/local/bin`) as well as `PATH`, and gives the script that search path as its `PATH`, so tools like `gh` and `git` are found even when the app was started from the Dock or an app menu. On Windows the search path is `PATH` plus `~\.local\bin` and `~\.bun\bin`.
 
 ### Environment
 
