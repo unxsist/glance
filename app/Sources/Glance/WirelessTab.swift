@@ -202,7 +202,7 @@ private struct SetUpPanel: View {
                     }
                 }
                 if let info = chosen(usb), !info.firmwareSupportsWireless {
-                    Text("This board's firmware has no Wi-Fi. Flash the preview firmware (0.3) first.")
+                    Text("This board's firmware has no Wi-Fi. Flash firmware 0.3 or later first.")
                         .font(HUDFont.label(11)).foregroundStyle(palette.warn)
                     Button("Open Flash") { model.tab = .flash }
                         .buttonStyle(HUDButtonStyle(tone: .warn, compact: true))
