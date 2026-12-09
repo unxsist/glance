@@ -61,7 +61,8 @@ private func describeOverhead(_ settings: OverheadSettings?, requests: Int? = ni
         say("Routes are off: no other service is asked anything.")
     }
     say("Each request names itself \"\(URLSessionOverheadTransport.userAgent)\" and sends no cookie, account or key.")
-    say("Like every request, it comes from your internet address. Data: \(settings.service.site), personal use.")
+    let terms = settings.service == .adsbfi ? ", for personal, non-commercial use" : ""
+    say("Like every request, it comes from your internet address. Data: \(settings.service.site)\(terms).")
     if let requests { say("Requests since Glance started: \(requests)") }
 }
 
