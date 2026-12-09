@@ -4,7 +4,7 @@ Any AI agent or script can put things on the Glance desk screens and ask the use
 
 - **MCP**: `glancectl mcp` is a Model Context Protocol server over stdio. Use it to hook up OpenCode, Claude Code, Codex or any other MCP client.
 - **CLI**: `glancectl notify|progress|metric|ask|draw|image|screenshot|...`. Use it from shell scripts, git hooks and CI jobs.
-- **HTTP**: a small JSON API, bearer-token protected, served by the Mac app (or by `glancectl serve --sim`). Both of the above are built on it.
+- **HTTP**: a small JSON API, bearer-token protected, served by the engine (`glanced`, the desktop app or the Mac app; or `glancectl serve --sim`). Both of the above are built on it.
 
 The screen is 320x240 pixels, a 2.4" or 2.8" touch panel that sits beside the keyboard. The user glances at it while working. Keep text short and use it for things worth a glance: a task finished or failed, live progress, a decision you can wait for, or a small picture.
 
@@ -29,13 +29,13 @@ An open question raises the "needs you" marker in the top-right corner of every 
 
 ## Connecting
 
-The Mac app runs the control server on `127.0.0.1:47474` and writes its address and token to `~/.config/glance/control.json` (mode 0600):
+The engine runs the control server on `127.0.0.1:47474` and writes its address and token to `~/.config/glance/control.json` (mode 0600; on Windows `%LOCALAPPDATA%\Glance\control.json`, readable by your account only):
 
 ```json
 {"host":"127.0.0.1","pid":4242,"port":47474,"token":"6f1c…","url":"http://127.0.0.1:47474"}
 ```
 
-`glancectl` on the same Mac reads that file, so nothing needs configuring. To reach the Mac from another machine on your LAN, the server must bind `0.0.0.0` (`ControlServer.Options.host`; `glancectl serve --sim --lan` does the same). The token still guards every request, but it travels in clear text over plain HTTP: anyone who can read your network traffic can take it and then do everything the token allows, including answering agents' permission requests and pressing deck keys that run commands. Open it only on a network you trust. Then give the client the host and token in either of these ways:
+`glancectl` on the same computer reads that file, so nothing needs configuring. To reach it from another machine on your LAN, the server must bind `0.0.0.0` (`ControlServer.Options.host`; `glancectl serve --sim --lan` does the same). The token still guards every request, but it travels in clear text over plain HTTP: anyone who can read your network traffic can take it and then do everything the token allows, including answering agents' permission requests and pressing deck keys that run commands. Open it only on a network you trust. Then give the client the host and token in either of these ways:
 
 ```sh
 glancectl --host mac.local:47474 --token 6f1c… notify "Hello"
@@ -45,7 +45,7 @@ export GLANCE_HOST=mac.local:47474 GLANCE_TOKEN=6f1c…
 
 The client looks in this order: `--host`/`--token`, then `$GLANCE_HOST`/`$GLANCE_TOKEN`, then the config file. `$GLANCE_CONTROL_CONFIG` overrides the config file's path. A restart keeps the token, so remote agents stay configured.
 
-**No Mac?** `glancectl serve --sim` runs the same server against virtual boards in memory. It works on Linux, which is where the test suite runs it. Screenshots show what a board would display.
+**No board?** `glancectl serve --sim` runs the same server against virtual boards in memory, on any system. Screenshots show what a board would display.
 
 ```sh
 glancectl serve --sim --boards 2 [--port 47474] [--lan] [--demo] [--config PATH] [--token T]
@@ -55,7 +55,7 @@ glancectl swipe up
 
 ## MCP setup
 
-`glancectl mcp` speaks MCP over stdio. It supports the stateless 2026-07-28 revision (`server/discover`) and also the `initialize` handshake of 2025-11-25 and earlier, which most clients still send. To reach a Mac from another machine, add `GLANCE_HOST` and `GLANCE_TOKEN` to the environment.
+`glancectl mcp` speaks MCP over stdio. It supports the stateless 2026-07-28 revision (`server/discover`) and also the `initialize` handshake of 2025-11-25 and earlier, which most clients still send. To reach Glance on another machine, add `GLANCE_HOST` and `GLANCE_TOKEN` to the environment. It runs on macOS, Linux and Windows.
 
 **OpenCode** (v2 config format, servers under `mcp.servers`) in `opencode.json` or `~/.config/opencode/opencode.json`:
 
@@ -75,7 +75,7 @@ glancectl swipe up
 }
 ```
 
-Or run `opencode mcp add glance --global -- glancectl mcp`. Leave out `environment` when the agent runs on the Mac itself. Raise `execution` so that a long `glance_ask` is not cut off.
+Or run `opencode mcp add glance --global -- glancectl mcp`. Leave out `environment` when the agent runs on the computer that runs Glance. Raise `execution` so that a long `glance_ask` is not cut off.
 
 **Claude Code**:
 
@@ -141,7 +141,7 @@ play FILE|- [--fps N] [--fill] [--loop] [--seconds S] [--keep] [--capture DIR [-
 serve --sim ...  mcp                     gallery [--out DIR] [--scale N]
 ```
 
-`ask` prints the chosen option and exits 0. It exits 2 on timeout, 3 if the user dismissed the question, 4 if the Mac cannot be reached, and 1 on any other error. `draw` prints notes about problems on stderr and still draws everything that was valid. Examples:
+`ask` prints the chosen option and exits 0. It exits 2 on timeout, 3 if the user dismissed the question, 4 if Glance cannot be reached, and 1 on any other error. `draw` prints notes about problems on stderr and still draws everything that was valid. Examples:
 
 ```sh
 glancectl progress deploy 0 --title "Deploy api" --detail "building image"

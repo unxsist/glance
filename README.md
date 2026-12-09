@@ -22,7 +22,7 @@
   <a href="https://github.com/unxsist/glance/releases/latest"><img src="https://img.shields.io/github/v/release/unxsist/glance?style=flat-square&label=release&color=4fd8ee&labelColor=10151c" alt="Latest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/code-MIT-4fd8ee?style=flat-square&labelColor=10151c" alt="Code: MIT"></a>
   <a href="hardware/LICENSE"><img src="https://img.shields.io/badge/cases-CC%20BY--NC%204.0-f0b94a?style=flat-square&labelColor=10151c" alt="Cases: CC BY-NC 4.0"></a>
-  <img src="https://img.shields.io/badge/engine-macOS%20%C2%B7%20Linux-8394a4?style=flat-square&labelColor=10151c" alt="Engine: macOS and Linux">
+  <img src="https://img.shields.io/badge/engine-macOS%20%C2%B7%20Linux%20%C2%B7%20Windows-8394a4?style=flat-square&labelColor=10151c" alt="Engine: macOS, Linux and Windows">
   <img src="https://img.shields.io/badge/app-macOS%20%C2%B7%20Linux%20%C2%B7%20Windows-8394a4?style=flat-square&labelColor=10151c" alt="Desktop app: macOS, Linux and Windows">
 </p>
 
@@ -36,7 +36,7 @@ Your computer draws every page and streams it to the board; the board sends touc
 - **A desk that shows what matters.** A pet that acts out what your agents do, a deck of keys for your computer and your home, your printer, your plan limits, the sky overhead and what is playing.
 - **Several boards as one screen.** Pages, clocks and video run across two to four boards, lined up across the bezels.
 - **Pages made from a sentence.** Your own coding agent writes the page, Glance checks what it draws, and you approve the code.
-- **Five printable cases**, each for both boards, and a desktop app for macOS, Linux and Windows.
+- **Runs on macOS, Linux and Windows.** One desktop app carries the engine and the firmware on all three, and five printable cases come for both boards, with Bambu Studio projects.
 
 <br>
 
@@ -106,9 +106,17 @@ glancectl make "a slowly rotating wireframe cube with the time underneath"
 
 <img src="docs/img/readme/show-app.png" width="100%" alt="The Glance desktop app on its Agents page: a Claude Code request to run git push origin v0.9.0 with Allow, Deny and Always allow git push; an OpenCode question; the running sessions; and which agents report to Glance on which machines.">
 
-One app for macOS, Linux and Windows: your boards with their live pictures, what your agents need with Allow and Deny, the deck editor, flashing a board, the settings for every board and a tray icon. The engine runs on macOS, Linux and Windows, and the desktop app carries it on all three. It comes as a download from 0.7.0 on; until then it builds from [`desktop/`](desktop/).
+One app for macOS, Linux and Windows: your boards with their live pictures, what your agents need with Allow and Deny, the deck editor, flashing a board, the settings for every board and a tray icon. It carries the engine and the firmware on all three: [download it](https://github.com/unxsist/glance/releases/latest), open it and plug in a board.
 
-On an Apple Silicon Mac with macOS 26 or later there is also the menu bar app, installed with [one line](https://unxsist.github.io/glance/guide/mac-app/#install). On Linux, or headless on a Mac, `glanced run` is the same engine without a window. &nbsp;[Runtime →](https://unxsist.github.io/glance/guide/runtime/)
+| System | Download | Install |
+|---|---|---|
+| **macOS** | `Glance-desktop-macos.tar.gz` | Unpack it and move `Glance.app` to Applications. It has the same name as the menu bar app, so use one of the two. A browser download is quarantined: clear that once with `xattr -dr com.apple.quarantine /Applications/Glance.app`. |
+| **Linux** | `Glance_<version>_amd64.deb` | `sudo apt install ./Glance_<version>_amd64.deb`; your user needs to be in the `dialout` or `uucp` group. |
+| **Windows** | `Glance_<version>_x64_en-US.msi` or `Glance_<version>_x64-setup.exe` | Run it. Wi-Fi boards need Windows 11 or Windows Server 2022. |
+
+On Windows, printers, now playing, widgets and making a page are not there yet; everything else is.
+
+On an Apple Silicon Mac with macOS 26 or later there is also the menu bar app, installed with [one line](https://unxsist.github.io/glance/guide/mac-app/#install). On any of the three systems, `glanced run` is the same engine without a window. &nbsp;[Runtime →](https://unxsist.github.io/glance/guide/runtime/)
 
 ## Five cases, both boards
 
@@ -116,7 +124,7 @@ On an Apple Silicon Mac with macOS 26 or later there is also the menu bar app, i
   <a href="https://unxsist.github.io/glance/cases/"><img src="hardware/img/family.jpg" width="560" alt="The five cases, each in both sizes, drawn to the same scale: Pod, Link, Terminal, Console and Radio, the 2.4-inch case on the left and the 2.8-inch on the right."></a>
 </p>
 
-Every case comes for the 2.4″ and the 2.8″ board, holds it the same way, closes without screws, prints without supports and has its graphics printed into the first layers of the front.
+Every case comes for the 2.4″ and the 2.8″ board, holds it the same way, closes without screws, prints without supports and has its graphics printed into the first layers of the front. The files are an STL per colour, STEP and 3MF, and a ready Bambu Studio project for the X1 Carbon with an AMS at both sizes, its filaments set and its plates named.
 
 | Case | What it is |
 |---|---|
@@ -139,7 +147,7 @@ Each board has its own firmware image: the two wire the backlight and the touch 
 
 1. **Get a board.** Either of the two above; they cost a few euros.
 2. **Flash it from the browser.** Open [the flasher](https://unxsist.github.io/glance/flash/) in desktop Chrome or Edge, pick your board and click Install. It writes firmware 0.5.1, the same release for both boards.
-3. **Run Glance.** The [desktop app](#the-desktop-app), the [menu bar app](https://unxsist.github.io/glance/guide/mac-app/#install) on a Mac, or `glanced run` on Linux. Plug the board in and it shows up by itself.
+3. **Run Glance.** The [desktop app](#the-desktop-app) on macOS, Linux or Windows, the [menu bar app](https://unxsist.github.io/glance/guide/mac-app/#install) on a Mac, or `glanced run` without a window. Plug the board in and it shows up by itself.
 
 **Try it without a board.** Open the desktop app: its first screen has *Open a virtual one*, a board on screen that the engine drives like a real one. Or build it from source with a [Swift 6 toolchain](https://www.swift.org/install/) on macOS, Linux or Windows (on Linux also the headers of zlib and OpenSSL: `zlib1g-dev libssl-dev` on Debian and Ubuntu, `zlib-devel openssl-devel` on Fedora):
 
@@ -151,11 +159,13 @@ swift build -c release && .build/release/glanced demo --wall
 Open the studio link it prints: three virtual boards as a wall, sample agents, and clicking or dragging on a board is touch.
 
 <details>
-<summary><b>On Linux, on Wi-Fi, and from your own scripts</b></summary>
+<summary><b>On Linux, on Windows, on Wi-Fi, and from your own scripts</b></summary>
 
 <br>
 
 **On Linux** a board shows up as `/dev/ttyUSB0`; your user needs to be in the `dialout` or `uucp` group. Settings live in `~/.config/glance/config.json`. [Runtime](https://unxsist.github.io/glance/guide/runtime/), [Serial and flashing](https://unxsist.github.io/glance/guide/serial/)
+
+**On Windows** a board shows up as a COM port (`glanced ports` lists them), and Glance keeps its settings in `%LOCALAPPDATA%\Glance`, readable by your account only. Agents, the deck, the wall, Wi-Fi boards, Home Assistant and `glancectl mcp` are all there; printers, now playing, widgets and making a page are not on Windows yet. [Runtime on Windows](https://unxsist.github.io/glance/guide/runtime/#on-windows)
 
 **On Wi-Fi.** Set a board up once over USB; after that it runs from any USB charger on the same network and finds its host by itself. The board dials the host, both prove they hold a key that only ever travelled over the cable, and every byte after that is encrypted and authenticated. Encryption and authentication use Mbed TLS on the board and CryptoKit, OpenSSL or Windows CNG on the computer. USB needs none of it. [Wireless](https://unxsist.github.io/glance/guide/wireless/)
 
@@ -183,7 +193,7 @@ glancectl wifi setup --ssid YourNetwork
                                                                   └─────────────────┘
 ```
 
-Every page is drawn on the computer into a 320x240 bitmap by pure-Swift code with no platform graphics libraries, so the same renderer runs on macOS and Linux. Each frame is diffed against the last, flat UI goes exactly as RGB565 (run-length coded, or DEFLATE-compressed for firmware 0.4 and later), photos and video go as JPEG, and packets are CRC-checked; the board acknowledges each frame before the next goes out. The serial link carries about 90 KB/s at 921600 baud (a faster rate is negotiated when the cable allows), which is why the pages are flat colour and painted chrome that compress well. On Wi-Fi the same packets travel in an encrypted TCP connection the board opens to the host. A wall is drawn once on one canvas and cut into each board's part. The firmware never needs updating to get a new page. [Protocol](https://unxsist.github.io/glance/guide/protocol/)
+Every page is drawn on the computer into a 320x240 bitmap by pure-Swift code with no platform graphics libraries, so the same renderer runs on macOS, Linux and Windows. Each frame is diffed against the last, flat UI goes exactly as RGB565 (run-length coded, or DEFLATE-compressed for firmware 0.4 and later), photos and video go as JPEG, and packets are CRC-checked; the board acknowledges each frame before the next goes out. The serial link carries about 90 KB/s at 921600 baud (a faster rate is negotiated when the cable allows), which is why the pages are flat colour and painted chrome that compress well. On Wi-Fi the same packets travel in an encrypted TCP connection the board opens to the host. A wall is drawn once on one canvas and cut into each board's part. The firmware never needs updating to get a new page. [Protocol](https://unxsist.github.io/glance/guide/protocol/)
 
 </details>
 
@@ -214,7 +224,7 @@ Everything, in reading order: [the guide](https://unxsist.github.io/glance/guide
 
 ```sh
 cd app
-swift build && swift test                 # macOS or Linux: every library, tool and test
+swift build && swift test                 # macOS, Linux or Windows: every library, tool and test
 .build/debug/glance-sim render cockpit --scale 3 --out /tmp/shots    # any page to PNG
 cd ..
 scripts/make-demo-media.sh                # the demo pictures and clips, from the real engine

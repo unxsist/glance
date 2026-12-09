@@ -47,7 +47,7 @@
 <ul>
 <li><strong>MCP</strong>: <code>glancectl mcp</code> is a Model Context Protocol server over stdio. Use it to hook up OpenCode, Claude Code, Codex or any other MCP client.</li>
 <li><strong>CLI</strong>: <code>glancectl notify|progress|metric|ask|draw|image|screenshot|...</code>. Use it from shell scripts, git hooks and CI jobs.</li>
-<li><strong>HTTP</strong>: a small JSON API, bearer-token protected, served by the Mac app (or by <code>glancectl serve --sim</code>). Both of the above are built on it.</li>
+<li><strong>HTTP</strong>: a small JSON API, bearer-token protected, served by the engine (<code>glanced</code>, the desktop app or the Mac app; or <code>glancectl serve --sim</code>). Both of the above are built on it.</li>
 </ul>
 <p>The screen is 320x240 pixels, a 2.4&quot; or 2.8&quot; touch panel that sits beside the keyboard. The user glances at it while working. Keep text short and use it for things worth a glance: a task finished or failed, live progress, a decision you can wait for, or a small picture.</p>
 <h2 id="what-agents-can-put-up">What agents can put up <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#what-agents-can-put-up">#</a></h2>
@@ -97,22 +97,22 @@
 <p>An open question raises the &quot;needs you&quot; marker in the top-right corner of every page (see <code>ask-live.png</code> below). Tapping the marker jumps to the feed. Agents never switch pages on their own unless they pass <code>focus: true</code>. The MCP <code>glance_ask</code> and <code>glance_draw</code> tools do that by default, because an unseen question is useless.</p>
 <p><img src="../../img/agent-api/ask-live.png" alt="a live question on a simulated board" loading="lazy" decoding="async" width="640" height="480"></p>
 <h2 id="connecting">Connecting <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#connecting">#</a></h2>
-<p>The Mac app runs the control server on <code>127.0.0.1:47474</code> and writes its address and token to <code>~/.config/glance/control.json</code> (mode 0600):</p>
+<p>The engine runs the control server on <code>127.0.0.1:47474</code> and writes its address and token to <code>~/.config/glance/control.json</code> (mode 0600; on Windows <code>%LOCALAPPDATA%\Glance\control.json</code>, readable by your account only):</p>
 <div class="pre"><span class="lang">json</span><pre><code>{&quot;host&quot;:&quot;127.0.0.1&quot;,&quot;pid&quot;:4242,&quot;port&quot;:47474,&quot;token&quot;:&quot;6f1c…&quot;,&quot;url&quot;:&quot;http://127.0.0.1:47474&quot;}
 </code></pre></div>
-<p><code>glancectl</code> on the same Mac reads that file, so nothing needs configuring. To reach the Mac from another machine on your LAN, the server must bind <code>0.0.0.0</code> (<code>ControlServer.Options.host</code>; <code>glancectl serve --sim --lan</code> does the same). The token still guards every request, but it travels in clear text over plain HTTP: anyone who can read your network traffic can take it and then do everything the token allows, including answering agents' permission requests and pressing deck keys that run commands. Open it only on a network you trust. Then give the client the host and token in either of these ways:</p>
+<p><code>glancectl</code> on the same computer reads that file, so nothing needs configuring. To reach it from another machine on your LAN, the server must bind <code>0.0.0.0</code> (<code>ControlServer.Options.host</code>; <code>glancectl serve --sim --lan</code> does the same). The token still guards every request, but it travels in clear text over plain HTTP: anyone who can read your network traffic can take it and then do everything the token allows, including answering agents' permission requests and pressing deck keys that run commands. Open it only on a network you trust. Then give the client the host and token in either of these ways:</p>
 <div class="pre"><span class="lang">sh</span><pre><code>glancectl --host mac.local:47474 --token 6f1c… notify &quot;Hello&quot;
 <span class="c"># or</span>
 export GLANCE_HOST=mac.local:47474 GLANCE_TOKEN=6f1c…
 </code></pre></div>
 <p>The client looks in this order: <code>--host</code>/<code>--token</code>, then <code>$GLANCE_HOST</code>/<code>$GLANCE_TOKEN</code>, then the config file. <code>$GLANCE_CONTROL_CONFIG</code> overrides the config file's path. A restart keeps the token, so remote agents stay configured.</p>
-<p><strong>No Mac?</strong> <code>glancectl serve --sim</code> runs the same server against virtual boards in memory. It works on Linux, which is where the test suite runs it. Screenshots show what a board would display.</p>
+<p><strong>No board?</strong> <code>glancectl serve --sim</code> runs the same server against virtual boards in memory, on any system. Screenshots show what a board would display.</p>
 <div class="pre"><span class="lang">sh</span><pre><code>glancectl serve --sim --boards 2 [--port 47474] [--lan] [--demo] [--config PATH] [--token T]
 glancectl tap 232 189<span class="c">          # inject a touch, as if the board had been tapped</span>
 glancectl swipe up
 </code></pre></div>
 <h2 id="mcp-setup">MCP setup <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#mcp-setup">#</a></h2>
-<p><code>glancectl mcp</code> speaks MCP over stdio. It supports the stateless 2026-07-28 revision (<code>server/discover</code>) and also the <code>initialize</code> handshake of 2025-11-25 and earlier, which most clients still send. To reach a Mac from another machine, add <code>GLANCE_HOST</code> and <code>GLANCE_TOKEN</code> to the environment.</p>
+<p><code>glancectl mcp</code> speaks MCP over stdio. It supports the stateless 2026-07-28 revision (<code>server/discover</code>) and also the <code>initialize</code> handshake of 2025-11-25 and earlier, which most clients still send. To reach Glance on another machine, add <code>GLANCE_HOST</code> and <code>GLANCE_TOKEN</code> to the environment. It runs on macOS, Linux and Windows.</p>
 <p><strong>OpenCode</strong> (v2 config format, servers under <code>mcp.servers</code>) in <code>opencode.json</code> or <code>~/.config/opencode/opencode.json</code>:</p>
 <div class="pre"><span class="lang">jsonc</span><pre><code>{
   &quot;$schema&quot;: &quot;https://opencode.ai/config.json&quot;,
@@ -128,7 +128,7 @@ glancectl swipe up
   }
 }
 </code></pre></div>
-<p>Or run <code>opencode mcp add glance --global -- glancectl mcp</code>. Leave out <code>environment</code> when the agent runs on the Mac itself. Raise <code>execution</code> so that a long <code>glance_ask</code> is not cut off.</p>
+<p>Or run <code>opencode mcp add glance --global -- glancectl mcp</code>. Leave out <code>environment</code> when the agent runs on the computer that runs Glance. Raise <code>execution</code> so that a long <code>glance_ask</code> is not cut off.</p>
 <p><strong>Claude Code</strong>:</p>
 <div class="pre"><span class="lang">sh</span><pre><code>claude mcp add --transport stdio --scope user glance -- glancectl mcp
 <span class="c"># from another machine:</span>
@@ -214,7 +214,7 @@ page PAGE        tap X Y [--long]        swipe DIR        dismiss ID        clea
 play FILE|- [--fps N] [--fill] [--loop] [--seconds S] [--keep] [--capture DIR [--every S]]
 serve --sim ...  mcp                     gallery [--out DIR] [--scale N]
 </code></pre></div>
-<p><code>ask</code> prints the chosen option and exits 0. It exits 2 on timeout, 3 if the user dismissed the question, 4 if the Mac cannot be reached, and 1 on any other error. <code>draw</code> prints notes about problems on stderr and still draws everything that was valid. Examples:</p>
+<p><code>ask</code> prints the chosen option and exits 0. It exits 2 on timeout, 3 if the user dismissed the question, 4 if Glance cannot be reached, and 1 on any other error. <code>draw</code> prints notes about problems on stderr and still draws everything that was valid. Examples:</p>
 <div class="pre"><span class="lang">sh</span><pre><code>glancectl progress deploy 0 --title &quot;Deploy api&quot; --detail &quot;building image&quot;
 glancectl progress deploy 45% --detail &quot;pushing&quot;
 glancectl progress deploy --done

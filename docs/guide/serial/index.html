@@ -537,8 +537,11 @@ board rises faster than that, so the chip samples GPIO0 high and boots
 normally (<code>boot:0x13</code>). Linux and macOS switch both lines in one call.
 Firmware 0.1.1 adds a way that needs no timing: <code>REBOOT</code> with mode 1 does a
 full chip reset, and a host that holds GPIO0 low with DTR lands in download
-mode. <code>firmware/tools/flash-windows.py</code> does that, and falls back to
-waiting for someone to hold BOOT on older firmware.</p>
+mode. Glance on Windows (<code>glanced flash</code>, the desktop app's Flash view) does
+that by itself for a board that runs Glance firmware. A board with other
+firmware may need BOOT once: hold BOOT, tap RST, release BOOT, then
+flash. <code>firmware/tools/flash-windows.py</code> does the same with esptool, and
+falls back to waiting for someone to hold BOOT on older firmware.</p>
 <h3 id="bring-up-tools">Bring-up tools <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#bring-up-tools">#</a></h3>
 <p><code>firmware/tools/</code> holds small Python scripts (pyserial, esptool) for a board
 on a machine that cannot run the Swift tools:</p>

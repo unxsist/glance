@@ -1,12 +1,12 @@
 # Make a page by describing it
 
-Say what you want on the board in a sentence ("my open pull requests and whether their checks pass", "weather here for the next six hours", "a pomodoro timer, tap to start"). Glance has **your own coding agent** (Claude Code or Codex, already signed in on this computer) write it as an ordinary [widget](widgets.md), checks that it really runs and draws something sensible, shows it to you, and puts it on the board once you say so. You can then change it in words ("bigger text", "amber tone", "also show the branch name") or throw it away.
+Say what you want on the board in a sentence ("my open pull requests and whether their checks pass", "weather here for the next six hours", "a pomodoro timer, tap to start"). Glance has **your own coding agent** (Claude Code or Codex, already signed in on this computer) write it as an ordinary [widget](widgets.md), checks that it really runs and draws something sensible, shows it to you, and puts it on the board once you say so. You can then change it in words ("bigger text", "amber tone", "also show the branch name") or throw it away. Making a page is on macOS and Linux; it is not on Windows yet.
 
 | Being made, on the board | Ready, on the board | In the studio |
 |---|---|---|
 | <img src="img/make/board-making.png" width="320" alt="The board while a page is being made: the request, five steps with the current one lit, the agent's latest draft, progress"> | <img src="img/make/board-ready.png" width="320" alt="The board when the page is ready: a picture of it, what it does, Install and Discard"> | <img src="img/make/studio-ready.png" width="320" alt="The studio's Make a page panel with the page in three themes, what the code does, Install and Discard"> |
 
-Pages it made in testing (more under [Results](#results)):
+Pages it has made (more under [Results](#results)):
 
 | | | |
 |---|---|---|

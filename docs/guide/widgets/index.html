@@ -43,7 +43,7 @@
     </details>
     </aside>
     <article class="prose">
-<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-sparkle"></i>Pages</p><h1>Widgets</h1></header><p>A widget is a page you write yourself, as a script. Every file in the widget folder becomes a page called <code>widget:&lt;name&gt;</code> on every board, and is reloaded when you save it. Widgets can be written in TypeScript, JavaScript, Python, shell, or anything executable, by you or by an agent.</p>
+<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-sparkle"></i>Pages</p><h1>Widgets</h1></header><p>A widget is a page you write yourself, as a script. Every file in the widget folder becomes a page called <code>widget:&lt;name&gt;</code> on every board, and is reloaded when you save it. Widgets can be written in TypeScript, JavaScript, Python, shell, or anything executable, by you or by an agent. Widgets run on macOS and Linux; they are not on Windows yet.</p>
 <p>Rather not write it yourself? <a href="../make/">Describe the page</a> and your coding agent writes it, Glance checks it, and you install it. The <a href="../widget-brief/">widget brief</a> is the short version of this page that the agent works from.</p>
 <p>The folder is <code>~/.config/glance/widgets/</code> unless <code>widgetFolder</code> in the <a href="../runtime/#configuration">config</a> says otherwise (<code>glanced run --widgets DIR</code> overrides both). Examples ship in <a href="https://github.com/unxsist/glance/tree/main/widgets/examples"><code>widgets/examples/</code></a>:</p>
 <div class="tbl"><table>

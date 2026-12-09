@@ -188,9 +188,9 @@ pictures as an artifact.
 | Agents: what waits on you | Agents | Done, and new: allow and deny from the app (the Mac app only showed them). Questions go to a board. |
 | Agents: sessions | Agents | Running and finished sessions, by machine. Reply, stop and start an agent: not yet. |
 | Agents: hooks ("Reporting to Glance"), other machines | Agents | Done: which agents report, Install for one that does not, and the machines with their sessions. Pairing: not yet. |
-| Menu bar item | Tray | Done as a menu (all three systems) and a popover (macOS, Windows): boards, pages, what needs you, open, quit. Not checked on a Mac. |
+| Menu bar item | Tray | Done as a menu (all three systems) and a popover (macOS, Windows): boards, pages, what needs you, open, quit. |
 | Wall | Wall | Not yet. |
-| Wi-Fi | Boards | Not yet. Wi-Fi boards show as such; setting one up stays in the Mac app. |
+| Wi-Fi | Boards | Not yet. Wi-Fi boards show as such; setting one up is `glancectl wifi setup`, or the Mac app. |
 | Make a page | Pages | Not yet. |
 | Widgets | Pages | Not yet. |
 | Deck | Deck | Done: pages of keys, edit a key (label, colour, action, icon, a check that lights it), swap by dragging, add a page, Allow a new key from `deck.json`. |
@@ -205,7 +205,8 @@ show a "not yet" page so the rail matches the mock-ups.
 
 ## The engine on Windows
 
-The same engine runs on Windows, with small platform files where Windows works differently:
+The Windows app carries the same engine as on macOS and Linux, `glanced.exe` and `glancectl.exe`,
+with small platform files where Windows works differently:
 
 - **Folders.** Everything lives in `%LOCALAPPDATA%\Glance` (config, `control.json`, `hosts.json`),
   with `State\` and `Cache\` inside; only your account can read it. Agent hooks go where each agent
@@ -223,8 +224,14 @@ The same engine runs on Windows, with small platform files where Windows works d
   status line Glance wraps for Claude Code runs where Claude Code would run it, in Git Bash or
   PowerShell.
 - **The desk.** System stats come from Windows' own counters; keys, typing, media keys and opening
-  apps or links go through `SendInput` and the shell. Now playing has no source on Windows yet, and
-  printers need TLS, which Glance does not have there yet.
-- **Widgets and making pages** run code Glance did not write, so they run only in a sandbox:
-  bubblewrap on Linux, the Seatbelt on macOS. Windows has none that Glance uses, so there both are off
-  and say why. Every page that comes with Glance works.
+  apps or links go through `SendInput` and the shell.
+- **Secrets.** The Wi-Fi board keys and the Home Assistant token get an access list of their own
+  (your account, SYSTEM and Administrators), and a copied file that others could read is made
+  private again.
+- **Wi-Fi boards** need Windows 11 or Windows Server 2022: the link's ChaCha20-Poly1305 comes from
+  CNG, which has it from those versions on.
+- **`glancectl mcp`** speaks MCP over stdio as elsewhere, with binary stdin and stdout.
+- **Not on Windows yet:** printers, now playing, widgets and making a page. Widgets and making pages
+  run code Glance did not write, so they run only in a sandbox (bubblewrap on Linux, the Seatbelt on
+  macOS), and Windows has none that Glance uses; there both are off and say why. Every page that
+  comes with Glance works.

@@ -50,7 +50,7 @@
 <p>Page id: <code>deck</code>. It is in the default page set, right after the cockpit pages.</p>
 </li>
 <li>
-<p>Configuration: <code>~/.config/glance/deck.json</code> (or <code>$XDG_CONFIG_HOME/glance/deck.json</code>). Without the file the board shows a built-in deck for the platform (see <a href="../../deck/deck-linux.json">deck-linux.json</a> and <a href="../../deck/deck-macos.json">deck-macos.json</a>; copy one to start your own).</p>
+<p>Configuration: <code>~/.config/glance/deck.json</code> (or <code>$XDG_CONFIG_HOME/glance/deck.json</code>; on Windows <code>%LOCALAPPDATA%\Glance\deck.json</code>). Without the file the board shows a built-in deck for the platform (see <a href="../../deck/deck-linux.json">deck-linux.json</a> and <a href="../../deck/deck-macos.json">deck-macos.json</a>; copy one to start your own).</p>
 </li>
 <li>
 <p>The file is checked every two seconds and reloaded when it changes. A file that is not valid JSON keeps the last good deck on screen, and the header shows a warning badge. Tap the header to read the problems. A single bad key is drawn as a red broken key with its reason. The rest of the deck still works.</p>
@@ -139,17 +139,17 @@
 <tbody>
 <tr>
 <td><code>run</code></td>
-<td>Runs a shell command with <code>/bin/sh -c</code>, as you, with your environment plus <code>GLANCE_KEY</code> (the label). Exit 0 is success; the last output line is shown. An array (<code>[&quot;notify-send&quot;, &quot;hi there&quot;]</code>) is quoted for you.</td>
+<td>Runs a shell command with <code>/bin/sh -c</code> (<code>cmd.exe /d /s /c</code> on Windows), as you, with your environment plus <code>GLANCE_KEY</code> (the label). Exit 0 is success; the last output line is shown. An array (<code>[&quot;notify-send&quot;, &quot;hi there&quot;]</code>) is quoted for you.</td>
 <td><code>cwd</code> (default: your home), <code>timeout</code> in seconds (default 30; the whole process group is killed)</td>
 </tr>
 <tr>
 <td><code>open</code></td>
-<td>Opens a URL, file or folder in its default app (<code>xdg-open</code>; <code>open</code> on macOS). <code>~</code> works.</td>
+<td>Opens a URL, file or folder in its default app (<code>xdg-open</code>; <code>open</code> on macOS; the shell on Windows). <code>~</code> works.</td>
 <td></td>
 </tr>
 <tr>
 <td><code>app</code></td>
-<td>Starts an app. <code>terminal</code> and <code>browser</code> mean your default ones. Other names are desktop entries (<code>firefox</code>, <code>org.gnome.Nautilus</code>) or programs on Linux, app names (<code>Spotify</code>, <code>Visual Studio Code</code>) on macOS.</td>
+<td>Starts an app. <code>terminal</code> and <code>browser</code> mean your default ones. Other names are desktop entries (<code>firefox</code>, <code>org.gnome.Nautilus</code>) or programs on Linux, app names (<code>Spotify</code>, <code>Visual Studio Code</code>) on macOS, and programs on the path or names Windows knows (<code>notepad</code>, <code>chrome</code>) on Windows.</td>
 <td></td>
 </tr>
 <tr>
@@ -164,7 +164,7 @@
 </tr>
 <tr>
 <td><code>media</code></td>
-<td><code>play-pause</code>, <code>play</code>, <code>pause</code>, <code>next</code>, <code>previous</code>, <code>stop</code> go to the player on the Now playing page (MPRIS on Linux; Music or Spotify on macOS); with no player, the desktop's media key. <code>volume-up</code>, <code>volume-down</code>, <code>mute</code>, <code>mic-mute</code> change the system mixer (<code>wpctl</code>, else <code>pactl</code>; AppleScript on macOS, where mic mute sets the input volume to 0 and back).</td>
+<td><code>play-pause</code>, <code>play</code>, <code>pause</code>, <code>next</code>, <code>previous</code>, <code>stop</code> go to the player on the Now playing page (MPRIS on Linux; Music or Spotify on macOS); with no player, the desktop's media key. <code>volume-up</code>, <code>volume-down</code>, <code>mute</code>, <code>mic-mute</code> change the system mixer (<code>wpctl</code>, else <code>pactl</code>; AppleScript on macOS, where mic mute sets the input volume to 0 and back). On Windows they are the system's media and volume keys, and <code>mic-mute</code> has none.</td>
 <td></td>
 </tr>
 <tr>
@@ -417,7 +417,7 @@ glancectl home add light.desk_lamp scene.movie sensor.office_temperature
 <ul>
 <li><strong>Keys from the file that run code ask once, on the board.</strong> That means <code>run</code>, <code>http</code>, <code>entity</code>, <code>app</code>, <code>keys</code>, <code>text</code>, <code>open</code> of anything but an <code>http(s)</code> URL, a <code>steps</code> list containing one of those, and <code>run</code> or <code>http</code> state. The first tap shows a sheet with everything the key does (the command, directory, timeout, URL, headers, state command, hold action). Long commands page; Allow works only after the last page has been shown. Allow and Cancel swap sides so that the button under your finger is never Allow.</li>
 <li><strong>The approval is the whole key.</strong> Its label, action, hold action and state source together are its fingerprint. Change any of them (a different command, a new header) and the key asks again. Its icon, colour and position do not count.</li>
-<li>Approvals are stored in <code>~/.local/state/glance/deck-approved.json</code> (<code>$XDG_STATE_HOME</code>), outside the config folder and mode 0600, so a tool that may only write in the config folder (a sync client, an editor confined to it, a page Glance made, which cannot read the config folder at all) cannot approve its own keys by writing the approvals next to it. It is a list of plain fingerprints, not a signature: <strong>any program running as you</strong> (a shell, or a coding agent with one) can write both files, and then a new key runs on the first tap without asking. The approval protects you from a deck file you did not expect to change, not from code that already runs as you.</li>
+<li>Approvals are stored in <code>~/.local/state/glance/deck-approved.json</code> (<code>$XDG_STATE_HOME</code>; on Windows <code>%LOCALAPPDATA%\Glance\State\deck-approved.json</code>), outside the config folder and readable by you only, so a tool that may only write in the config folder (a sync client, an editor confined to it, a page Glance made, which cannot read the config folder at all) cannot approve its own keys by writing the approvals next to it. It is a list of plain fingerprints, not a signature: <strong>any program running as you</strong> (a shell, or a coding agent with one) can write both files, and then a new key runs on the first tap without asking. The approval protects you from a deck file you did not expect to change, not from code that already runs as you.</li>
 <li><strong>Unsafe files are locked.</strong> If <code>deck.json</code> is owned by another user or writable by others, or its folder is writable by others (without the sticky bit) or owned by another user, every code-running key shows LOCKED and does not run (media, page and deck keys still work). <code>chmod go-w ~/.config/glance/deck.json</code> fixes it.</li>
 <li>Keys marked NEW are waiting for approval; their state commands do not run until then.</li>
 <li><code>media</code>, <code>page</code>, <code>deck</code> and <code>launch</code> need no approval: they cannot run arbitrary code. <code>launch</code> asks every time by default, because it starts an agent that runs with your permissions.</li>
@@ -481,6 +481,7 @@ glancectl home add light.desk_lamp scene.movie sensor.office_temperature
 <ul>
 <li><strong>Linux</strong> (<code>LinuxDeskPlatform</code>): <code>xdg-open</code> (or <code>gio open</code>); desktop entries via <code>gtk-launch</code>; <code>xdg-terminal-exec</code>, <code>$TERMINAL</code> or a known terminal; <code>wtype</code> on Wayland or <code>xdotool</code> on X11 for keys and text; <code>wpctl</code> (PipeWire) or <code>pactl</code> (PulseAudio) for volume. A missing tool is reported on the key (<code>needs wtype</code>).</li>
 <li><strong>macOS</strong> (<code>MacDeskPlatform</code>): <code>open</code>, <code>open -a</code>; <code>osascript</code> with System Events for keys and text (text is passed as an argument, never spliced into the script), and AppleScript <code>set volume</code> for volume. Keys and text need the Accessibility permission for Glance; macOS asks the first time.</li>
+<li><strong>Windows</strong> (<code>WindowsDeskPlatform</code>): the engine's own <code>desk-input</code> presses keys and types text with <code>SendInput</code> and opens files, links and apps with <code>ShellExecute</code>, so nothing needs installing and nothing passes through a shell. <code>terminal</code> is Windows Terminal when it is installed, else <code>cmd.exe</code>. Commands from <code>run</code> run in <code>cmd.exe</code>, in a job object, so stopping one stops everything it started. A deck file or folder that others may write is locked, read from its access list.</li>
 <li>Commands run through <code>HostProcess</code> (<code>posix_spawn</code>, own process group, output capped at 64 KB, the whole group killed on timeout; apps are started detached so they outlive Glance).</li>
 </ul>
 <h2 id="costs">Costs <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#costs">#</a></h2>

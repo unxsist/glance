@@ -1,11 +1,11 @@
 # Glance: notes for agents
 
-Glance turns ESP32-2432S024 (2.4") and ESP32-2432S028 (2.8") touch boards (320x240, USB serial) into desk-side screens for a Mac and for AI coding agents. Read `README.md` for the product; this file is how to work in the repo.
+Glance turns ESP32-2432S024 (2.4") and ESP32-2432S028 (2.8") touch boards (320x240, USB serial) into desk-side screens for a computer (macOS, Linux or Windows) and for AI coding agents. Read `README.md` for the product; this file is how to work in the repo.
 
 ## How it fits together
 
-- **The Mac renders, the board displays.** Every screen is drawn on the Mac into a 320x240 bitmap by pure-Swift code, diffed, compressed and streamed to the board over USB serial. The board sends touches back. The firmware is a thin client; it only draws its own idle clock.
-- The Swift package in `app/` is split into platform-neutral libraries (Foundation only: no AppKit, SwiftUI or CoreGraphics), each with its own test target, all built and tested on Linux:
+- **The computer renders, the board displays.** Every screen is drawn on the computer into a 320x240 bitmap by pure-Swift code, diffed, compressed and streamed to the board over USB serial. The board sends touches back. The firmware is a thin client; it only draws its own idle clock.
+- The Swift package in `app/` is split into platform-neutral libraries (Foundation only: no AppKit, SwiftUI or CoreGraphics), each with its own test target; they build and test on Linux, macOS and Windows:
   - `GlanceCore`: `Graphics/` (`Canvas`, `Bitmap` + QOI, `Font`, `Assets`, `PNG`), `UI/` (`Screen` protocol, `Deck` for pages and swipes, `Theme`, `HUD` widget kit, `Gallery` of every screen with sample data), `ByteTransport`.
   - `GlanceProtocol`: the wire protocol to the boards (framing, frame encoder, virtual board, session state machine).
   - `GlanceCockpit`: OpenCode 2 client, live event stream, cockpit state store; `Agents/` holds hook-reported sessions (Claude Code, Codex, others).
@@ -13,6 +13,8 @@ Glance turns ESP32-2432S024 (2.4") and ESP32-2432S028 (2.8") touch boards (320x2
   - `GlanceSerial`: serial ports.
 - `app/Sources/GlanceRuntime/Make/`: making a page by describing it (`docs/make.md`): the brief (`docs/widget-brief.md`, embedded by `scripts/embed-make.py`; rerun it after changing the brief, `docs/widgets.md`, `widgets/glance.ts` or the examples), the Claude Code and Codex runners, the widget check (`glanced widget-check`), jobs, storage and `/v1/make`. Test it with a fake `MakeAgentDriver`; real agent runs cost money.
 - `app/Sources/Glance`: the macOS app (SwiftUI). Wrapped in `#if canImport(AppKit)`; on Linux it compiles to a stub.
+- Windows: `glanced` and `glancectl` build there too. Platform code sits behind `#if os(Windows)`, mostly in `*Windows.swift` files and `GlanceCore/Platform/`; macOS and Linux keep their own paths. Printers, now playing, widgets and making a page are not on Windows yet. The `windows` CI job builds and tests it.
+- `desktop/`: the desktop app for all three systems (Tauri 2, Preact), with the engine as a side binary; `desktop/README.md` has how it fits together.
 - Several boards as one wall: `docs/wall.md`; code in `*/Wall/` folders, `glance-sim wall ...` renders it.
 - Tools: `glance-sim` (renders screens to PNG on any OS), `glance-proto`, `glance-watch`, `glancectl`.
 - `app/Assets`: runtime assets. `fonts/*.gfont` are built by `scripts/build-fonts.py`; `img/*.qoi` are images.

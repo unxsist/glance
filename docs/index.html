@@ -47,7 +47,7 @@
 <section class="hero" aria-labelledby="h-hero">
   <div class="wrap">
     <div>
-      <p class="eyebrow rv"><i class="dot beat"></i> Open source · engine on macOS and Linux · app on Windows too</p>
+      <p class="eyebrow rv"><i class="dot beat"></i> Open source · macOS · Linux · Windows</p>
       <h1 id="h-hero" class="rv" style="--d:1">Desk displays for your <em>coding agents</em></h1>
       <p class="lead rv" style="--d:2">Glance turns Cheap Yellow Display touch boards, the 2.4″ ESP32-2432S024 and the 2.8″ ESP32-2432S028R, screens that cost a few euros, into small displays beside your keyboard. Your computer draws every page and streams it; the board sends touches back. One board is a cockpit for every agent you run. Three side by side are one screen.</p>
       <div class="ctas rv" style="--d:3">
@@ -336,7 +336,7 @@
     <div class="sh rv">
       <span class="lbl acc">03 · The app</span>
       <h2 id="h-app">One app for every desk</h2>
-      <p>The desktop app for macOS, Linux and Windows, in the look of this page: your boards with their live pictures, what your agents need with Allow and Deny, the deck editor, flashing a board, the settings for every board and a tray icon. On macOS and Linux it carries the engine; on Windows it connects to Glance on another computer.</p>
+      <p>The desktop app for macOS, Linux and Windows, in the look of this page: your boards with their live pictures, what your agents need with Allow and Deny, the deck editor, flashing a board, the settings for every board and a tray icon. It carries the engine and the firmware on all three: download it, open it and plug in a board.</p>
     </div>
     <div class="app">
       <figure class="slot vid card pad rv" data-slot="app-tour-video">
@@ -361,7 +361,7 @@
         <figcaption>Deck: the keys, live on the board as you edit them.</figcaption>
       </figure>
     </div>
-    <p class="cap rv" style="margin-top:16px"><a class="lnk" href="https://github.com/unxsist/glance/tree/main/desktop">The desktop app in the repository</a></p>
+    <p class="rv" style="margin-top:20px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center"><a class="btn pri" href="https://github.com/unxsist/glance/releases/latest"><i class="ic s16 i-deploy"></i>Download for macOS, Linux and Windows</a><a class="lnk" href="https://github.com/unxsist/glance/tree/main/desktop">The desktop app in the repository</a></p>
   </div>
 </section>
 
@@ -408,7 +408,7 @@
     <div class="get">
       <div class="card pad rv">
         <h3>Where to get them</h3>
-        <p>Each case has its own page: the print files for both boards (an STL per colour, plus STEP and 3MF), colours, print settings and assembly. The scripts that draw them are in the repository, to remix from.</p>
+        <p>Each case has its own page: the print files for both boards (an STL per colour, plus STEP and 3MF), a ready Bambu Studio project for the X1 Carbon with an AMS at each size, colours, print settings and assembly. The scripts that draw them are in the repository, to remix from.</p>
         <p>Listings on MakerWorld and Printables are coming.</p>
         <p style="margin-top:18px"><a class="btn" href="cases/"><i class="ic s16 i-deploy"></i>Print files and instructions</a></p>
       </div>
@@ -447,16 +447,21 @@
       <div class="step card cut rv" style="--d:2">
         <i class="ic s28 i-monitor"></i>
         <h3>Install the app</h3>
-        <p><b>On a Mac</b> (Apple Silicon, macOS 26 or later) the menu bar app finds boards on USB, mirrors every board in a studio window and links the command-line tools. <a href="guide/mac-app/#install">Install it with one line</a>.</p>
-        <p><b>On Linux</b>, or headless on a Mac, <code>glanced run</code> is the same engine without a window. <a href="guide/runtime/">Runtime</a></p>
-        <p><b>The desktop app</b> runs on macOS, Linux and Windows, and comes as a download from 0.7.0 on. The engine runs on macOS and Linux; on Windows the app connects to Glance on another computer.</p>
+        <p>The desktop app carries the engine and the firmware. Download it for your system, open it and plug in the board:</p>
+        <ul class="boards">
+          <li><b>macOS</b>: <code>Glance-desktop-macos.tar.gz</code>. Move <code>Glance.app</code> to Applications.</li>
+          <li><b>Linux</b>: the <code>.deb</code>, installed with <code>sudo apt install</code>.</li>
+          <li><b>Windows</b>: the <code>.msi</code> or the setup <code>.exe</code>.</li>
+        </ul>
+        <p>On a Mac there is also the menu bar app (Apple Silicon, macOS 26 or later), <a href="guide/mac-app/#install">installed with one line</a>; use one of the two. Without a window, <code>glanced run</code> is the same engine on all three. <a href="guide/runtime/">Runtime</a></p>
+        <a class="btn pri" href="https://github.com/unxsist/glance/releases/latest"><i class="ic s16 i-deploy"></i>Download the app</a>
       </div>
     </div>
     <div class="try card pad rv" id="try">
       <div>
         <h3>Or try it without a board</h3>
         <p>Open the desktop app: its first screen has <b>Open a virtual one</b>, a board on screen that the engine drives like a real one.</p>
-        <p>Or build it from source with a <a href="https://www.swift.org/install/">Swift 6 toolchain</a> on macOS or Linux (on Linux also the headers of zlib and OpenSSL) and open the studio link it prints: three virtual boards as a wall, sample agents, and clicking or dragging on a board is touch.</p>
+        <p>Or build it from source with a <a href="https://www.swift.org/install/">Swift 6 toolchain</a> on macOS, Linux or Windows (on Linux also the headers of zlib and OpenSSL) and open the studio link it prints: three virtual boards as a wall, sample agents, and clicking or dragging on a board is touch.</p>
       </div>
       <code class="code" tabindex="0">git clone https://github.com/unxsist/glance &amp;&amp; cd glance/app
 swift build -c release &amp;&amp; .build/release/glanced demo --wall</code>
@@ -486,6 +491,7 @@ swift build -c release &amp;&amp; .build/release/glanced demo --wall</code>
       <ul>
         <li><a href="flash/">Flash a board</a></li>
         <li><a href="#try">Try it without a board</a></li>
+        <li><a href="https://github.com/unxsist/glance/releases/latest">Desktop app</a></li>
         <li><a href="guide/mac-app/#install">Mac app</a></li>
         <li><a href="cases/">Printable cases</a></li>
       </ul>
