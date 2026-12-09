@@ -329,7 +329,7 @@ private struct AddBoardCard: View {
         VStack(spacing: 12) {
             HUDIcon(name: "usb", tone: .dim, size: 36)
             Text("PLUG IN A BOARD").font(HUDFont.display(13, .heavy)).tracking(1.5).foregroundStyle(palette.dim)
-            Text("Boards appear here as soon as they are connected by USB-C. No board? A virtual one behaves exactly like hardware.")
+            Text("Boards appear here as soon as they are connected by USB. No board? A virtual one behaves exactly like hardware.")
                 .font(HUDFont.label(12)).foregroundStyle(palette.dim).multilineTextAlignment(.center)
                 .frame(maxWidth: 300)
             Button("Add virtual board") { model.addVirtualBoard() }

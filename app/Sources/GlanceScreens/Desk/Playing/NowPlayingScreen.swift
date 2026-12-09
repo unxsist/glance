@@ -136,9 +136,12 @@ public final class NowPlayingScreen: Screen {
         } else {
             canvas.text(snap.problem != nil ? "NO ACCESS" : snap.ready ? "NOTHING PLAYING" : "LISTENING", at: Point(col.x, y), font: fonts.heading, theme.text, maxWidth: col.w)
             y += fonts.heading.lineHeight + 2
-            let hint = snap.problem ?? (services?.platform.name == "macos"
-                ? "Play something in Music or Spotify."
-                : "Play something in any MPRIS player: Spotify, a browser, mpv, VLC.")
+            let hint: String
+            switch services?.platform.name {
+            case "macos": hint = snap.problem ?? "Play something in Music or Spotify."
+            case "windows": hint = "Now playing is not on Windows yet."
+            default: hint = snap.problem ?? "Play something in any MPRIS player: Spotify, a browser, mpv, VLC."
+            }
             canvas.paragraph(hint, in: Rect(col.x, y, col.w, 40), font: fonts.small, theme.textDim, maxLines: 3)
         }
 

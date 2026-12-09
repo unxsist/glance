@@ -60,7 +60,7 @@ private struct WirelessBoardsPanel: View {
         let boards = model.wireless.filter { $0.link == .wifi || $0.pairedHere || $0.status?.configured == true }
         HUDPanel(title: "On Wi-Fi", trailing: "\(boards.filter { $0.link == .wifi }.count) connected") {
             if boards.isEmpty {
-                Text("No board has been set up for Wi-Fi yet. Plug one in by USB-C and give it your network on the right; after that it finds this Mac by itself, anywhere on the network.")
+                Text("No board has been set up for Wi-Fi yet. Plug one in by USB and give it your network on the right; after that it finds this Mac by itself, anywhere on the network.")
                     .font(HUDFont.label(12)).foregroundStyle(palette.dim)
             }
             ForEach(boards, id: \.boardID) { info in
@@ -188,7 +188,7 @@ private struct SetUpPanel: View {
             if usb.isEmpty {
                 HStack(spacing: 10) {
                     HUDIcon(name: "usb", tone: .dim, size: 26)
-                    Text("Plug a board in by USB-C to set it up. Virtual boards have no Wi-Fi.")
+                    Text("Plug a board in by USB to set it up. Virtual boards have no Wi-Fi.")
                         .font(HUDFont.label(12, bold: true)).foregroundStyle(palette.text)
                         .fixedSize(horizontal: false, vertical: true)
                 }

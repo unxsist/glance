@@ -60,7 +60,7 @@ export function Flash() {
           </div>
           {ports.length === 0 ? (
             <p class="dim" style="max-width:470px" data-ports="none">
-              {state.serial ? "No board is plugged in. Connect one with a USB-C cable that carries data; it shows up here." : "This engine does not look at USB, so it cannot flash a board."}
+              {state.serial ? "No board is plugged in. Connect one with a USB cable that carries data; it shows up here." : "This engine does not look at USB, so it cannot flash a board."}
             </p>
           ) : (
             ports.map((p, index) => <PortItem key={p.path} port={p} board={state.boards.find((b) => b.path === p.path)} on={p === chosen} first={index === 0} pick={() => setPort(p.path)} />)
