@@ -53,6 +53,9 @@ extension ScreensGallery {
             Gallery.Entry("printer-offline", "Printer that does not answer, with when it was last heard") {
                 page(S.printer(.printing, link: .offline(.unreachable), units: 1) { $0.updatedAt = S.now.addingTimeInterval(-(2 * 3600 + 14 * 60)) })
             },
+            Gallery.Entry("printer-unreachable", "Printer that has not answered since Glance started") {
+                page(S.printer(.unknown, link: .offline(.unreachable), units: 1) { $0.updatedAt = nil })
+            },
             Gallery.Entry("printer-code", "Printer that refused the access code") {
                 page(S.printer(.unknown, link: .offline(.accessDenied), units: 1) { $0.updatedAt = nil })
             },

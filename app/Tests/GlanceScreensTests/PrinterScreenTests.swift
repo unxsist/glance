@@ -489,18 +489,22 @@ final class PrinterScreenTests: XCTestCase {
     }
 
     func testEveryWayOfNotHearingAPrinterSaysWhatToDo() {
-        func words(_ link: PrinterStatus.Link) -> (String, String) {
+        func words(_ link: PrinterStatus.Link) -> PrinterScreen.LinkWords {
             PrinterScreen.linkWords(S.printer(.unknown, link: link) { $0.updatedAt = nil }, timeZone: utc)
         }
-        XCTAssertEqual(words(.connecting).0, "Connecting")
-        XCTAssertTrue(words(.silent).1.contains("LAN Only"))
-        XCTAssertTrue(words(.silent).1.contains("Developer Mode"))
-        XCTAssertTrue(words(.offline(.accessDenied)).1.contains("glancectl printer add"))
-        XCTAssertTrue(words(.offline(.certificateChanged)).1.contains("glancectl printer add"))
-        XCTAssertEqual(words(.offline(.unreachable)).0, "Offline")
-        XCTAssertEqual(words(.offline(.other("TLS handshake failed"))).1, "TLS handshake failed.")
+        XCTAssertEqual(words(.connecting), PrinterScreen.LinkWords(head: "Connecting", text: "Looking for the printer on the network."))
+        XCTAssertTrue(words(.silent).text.contains("LAN Only"))
+        XCTAssertTrue(words(.silent).text.contains("Developer Mode"))
+        XCTAssertEqual(words(.offline(.accessDenied)).command, "glancectl printer add")
+        XCTAssertEqual(words(.offline(.certificateChanged)).command, "glancectl printer add")
+        // A printer never heard from: the step-by-step test says where it stops.
+        XCTAssertEqual(words(.offline(.unreachable)).head, "Offline")
+        XCTAssertEqual(words(.offline(.unreachable)).command, "glancectl printer test")
+        XCTAssertEqual(words(.offline(.other("TLS handshake failed"))).text, "TLS handshake failed.")
+        // One that was there a while ago: when, and nothing to run.
         let seen = PrinterScreen.linkWords(S.printer(.printing, link: .offline(.unreachable)) { $0.updatedAt = self.now }, timeZone: utc)
-        XCTAssertTrue(seen.1.hasSuffix("Last heard 12:28."), seen.1)
+        XCTAssertTrue(seen.text.hasSuffix("Last heard 12:28."), seen.text)
+        XCTAssertNil(seen.command)
     }
 
     func testThePageIsInTheCatalogAndEveryGalleryStateDraws() throws {

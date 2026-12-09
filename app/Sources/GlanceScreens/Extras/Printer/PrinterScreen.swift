@@ -89,6 +89,11 @@ public final class PrinterScreen: Screen {
         drawHeaderExtras(canvas, context, list: list, selected: index)
 
         let look = Look(p, context)
+        // Never heard from: there is no last state to show, only what to do.
+        if look.dim, p.updatedAt == nil {
+            drawUnheard(canvas, context, p, look)
+            return
+        }
         drawRing(canvas, context, p, look)
         drawSummary(canvas, context, p, look)
         if let error = p.error, p.link == .online || p.link == .silent {
@@ -222,8 +227,9 @@ public final class PrinterScreen: Screen {
 
         // What can be said when the printer cannot be heard.
         if look.dim {
-            let (head, lines) = PrinterScreen.linkWords(p, timeZone: timeZone)
-            canvas.text(head.uppercased(), at: Point(x, 34), font: fonts.heading, look.tone == .dim ? theme.text : color, maxWidth: width)
+            let words = PrinterScreen.linkWords(p, timeZone: timeZone)
+            canvas.text(words.head.uppercased(), at: Point(x, 34), font: fonts.heading, look.tone == .dim ? theme.text : color, maxWidth: width)
+            let lines = words.text + (words.command.map { " Run \($0)." } ?? "")
             canvas.paragraph(lines, in: Rect(x, 60, width, 62), font: fonts.small, theme.textDim, lineSpacing: 1)
             return
         }
@@ -424,11 +430,11 @@ public final class PrinterScreen: Screen {
         canvas.text(head.joined(separator: " · ").uppercased(), at: Point(inner.x + 34, inner.y + 2), font: fonts.heading, tone.color(theme), maxWidth: inner.w - 36)
         var what = p.stage ?? (p.phase == .failed ? "Job stopped" : look.word)
         if p.phase == .failed, let layer = p.layer, let total = p.totalLayers { what = "Stopped at layer \(layer) of \(total)" }
-        canvas.text(what.uppercased(), at: Point(inner.x + 34, inner.y + 22), font: fonts.small, theme.textDim, maxWidth: inner.w - 36)
+        canvas.text(what.uppercased(), at: Point(inner.x + 34, inner.y + 25), font: fonts.small, theme.textDim, maxWidth: inner.w - 36)
         // The code is what the printer's help pages are looked up by.
         let codeFont = fonts.body.width(of: error.code) <= inner.w - 8 ? fonts.body : fonts.small
-        canvas.text(error.code, at: Point(inner.midX, inner.y + 44), font: codeFont, theme.text, align: .center, maxWidth: inner.w - 4)
-        canvas.text("LOOK THE CODE UP ON THE PRINTER'S SCREEN", at: Point(inner.midX, inner.y + 66), font: fonts.tiny, theme.textDim, align: .center, maxWidth: inner.w - 4)
+        canvas.text(error.code, at: Point(inner.midX, inner.y + 47), font: codeFont, theme.text, align: .center, maxWidth: inner.w - 4)
+        canvas.text("LOOK THE CODE UP ON THE PRINTER'S SCREEN", at: Point(inner.midX, inner.y + 68), font: fonts.tiny, theme.textDim, align: .center, maxWidth: inner.w - 4)
         var temps = [String]()
         if let h = p.hotend { temps.append("NOZZLE \(Int(h.current.rounded()))") }
         if let b = p.bed { temps.append("BED \(Int(b.current.rounded()))") }
@@ -454,29 +460,55 @@ public final class PrinterScreen: Screen {
         canvas.text("BAMBU LAB PRINTERS ON YOUR NETWORK", at: Point(inner.midX, inner.y + 130), font: fonts.tiny, theme.textDim, align: .center, maxWidth: inner.w)
     }
 
+    /// A printer Glance has not heard from since it started: one plate
+    /// that says why and what to run, in place of gauges with nothing in them.
+    private func drawUnheard(_ canvas: Canvas, _ context: RenderContext, _ p: PrinterStatus, _ look: Look) {
+        let theme = context.theme
+        let fonts = context.fonts
+        let words = PrinterScreen.linkWords(p, timeZone: timeZone)
+        let rect = Rect(24, 44, canvas.width - 48, 160)
+        let inner = HUD.panel(canvas, context, rect, tone: look.tone)
+        let ink = look.tone == .dim ? theme.textDim : look.tone.color(theme)
+        if let art = HUD.art(context, "icon-printer-48") {
+            canvas.draw(art, in: Rect(inner.midX - 24, inner.y + 2, 48, 48), ramp: Ramp.glyph(ink, theme: theme))
+        }
+        canvas.text(words.head.uppercased(), at: Point(inner.midX, inner.y + 56), font: fonts.heading, look.tone == .dim ? theme.text : ink, align: .center, maxWidth: inner.w)
+        let lines = canvas.paragraph(words.text, in: Rect(inner.x + 6, inner.y + 82, inner.w - 12, 42), font: fonts.small, theme.textDim, align: .center, lineSpacing: 1, maxLines: 3)
+        if let command = words.command {
+            canvas.text(command, at: Point(inner.midX, inner.y + 89 + lines * 14), font: fonts.body, theme.accent, align: .center, maxWidth: inner.w)
+        }
+    }
+
     // MARK: Words
 
-    /// A headline and a sentence for a printer that cannot be heard.
-    static func linkWords(_ p: PrinterStatus, timeZone: TimeZone) -> (String, String) {
+    /// What to say about a printer that cannot be heard: a headline, a
+    /// sentence, and the command that helps, when one does.
+    struct LinkWords: Equatable {
+        var head: String
+        var text: String
+        var command: String?
+    }
+
+    static func linkWords(_ p: PrinterStatus, timeZone: TimeZone) -> LinkWords {
         var seen = ""
         if let at = p.updatedAt {
             seen = " Last heard \(clock(at, now: Date.distantFuture, timeZone: timeZone))."
         }
         switch p.link {
         case .connecting:
-            return ("Connecting", "Looking for the printer on the network.")
+            return LinkWords(head: "Connecting", text: "Looking for the printer on the network.")
         case .silent:
-            return ("No data", "Connected, but the printer sends nothing. If this stays, turn on LAN Only and Developer Mode on the printer.")
+            return LinkWords(head: "No data", text: "Connected, but the printer sends nothing. If this stays, turn on LAN Only and Developer Mode on the printer.")
         case .offline(.unreachable):
-            return ("Offline", "No answer at its address: off, asleep or on another network." + seen)
+            return LinkWords(head: "Offline", text: "No answer at its address: off, asleep or on another network." + seen, command: p.updatedAt == nil ? "glancectl printer test" : nil)
         case .offline(.accessDenied):
-            return ("Access code", "The printer refused the access code. Run glancectl printer add again with the code on its screen.")
+            return LinkWords(head: "Access code", text: "The printer refused the access code. Set it up again with the code on its screen.", command: "glancectl printer add")
         case .offline(.certificateChanged):
-            return ("Not trusted", "This is not the certificate remembered at setup. If the printer was reset, run glancectl printer add again.")
+            return LinkWords(head: "Not trusted", text: "Not the certificate Glance remembers. If the printer was reset, set it up again.", command: "glancectl printer add")
         case .offline(.other(let why)):
-            return ("Offline", why + "." + seen)
+            return LinkWords(head: "Offline", text: why + "." + seen, command: p.updatedAt == nil ? "glancectl printer test" : nil)
         case .online:
-            return ("", "")
+            return LinkWords(head: "", text: "")
         }
     }
 
