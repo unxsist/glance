@@ -2,6 +2,7 @@ import Foundation
 import GlanceCockpit
 import GlanceControl
 import GlanceCore
+import GlanceProtocol
 import GlanceScreens
 import XCTest
 
@@ -30,12 +31,13 @@ final class AgentHookRoundTripTests: XCTestCase {
         try? FileManager.default.removeItem(at: dir)
     }
 
-    func startEngine(withBoard: Bool) throws {
+    func startEngine(withBoard: Bool, configure: (inout GlanceEngine.Options) -> Void = { _ in }) throws {
         var options = testOptions(dir)
         options.controlServer = true
         options.controlPort = 0
         options.controlToken = "hook-test-token"
         options.controlConfigURL = dir.appendingPathComponent("control.json")
+        configure(&options)
         let e = GlanceEngine(options: options)
         e.start()
         engine = e
@@ -249,6 +251,68 @@ final class AgentHookRoundTripTests: XCTestCase {
         let decision = try XCTUnwrap(try ControlJSON.parse(out.stdout)["hookSpecificOutput"]?["decision"])
         XCTAssertEqual(decision["behavior"]?.string, "allow")
         XCTAssertEqual(decision["updatedInput"]?["answers"]?["Which color?"]?.string, "Blue")
+    }
+
+    // MARK: A board that is out of step for a moment
+
+    /// Makes the line to the virtual board carry nothing readable, either
+    /// way, and waits until the session has noticed and started over: what
+    /// a lost frame does on a real cable, held for as long as the test wants.
+    func cutTheLine() throws {
+        let transport = try XCTUnwrap(engine.sync { engine.controllers[board]?.link?.transport as? VirtualBoardTransport })
+        engine.sync {
+            engine.controllers[board]?.link?.session.timing.silenceTimeout = 0.2
+            transport.faults.maxWorkingBaud = 0
+        }
+        XCTAssertTrue(eventually { self.engine.board(self.board)?.status == .connecting }, "the session is finding the board again")
+    }
+
+    func mendTheLine() throws {
+        let transport = try XCTUnwrap(engine.sync { engine.controllers[board]?.link?.transport as? VirtualBoardTransport })
+        engine.sync {
+            transport.faults.maxWorkingBaud = nil
+            engine.controllers[board]?.link?.session.timing.silenceTimeout = 5
+        }
+        XCTAssertTrue(eventually { self.engine.board(self.board)?.status == .live }, "the board is back")
+    }
+
+    /// A fresh engine and board with other options than `setUp` gave.
+    func restartEngine(_ configure: (inout GlanceEngine.Options) -> Void) throws {
+        engine.stop()
+        try? FileManager.default.removeItem(at: dir)
+        dir = temporaryDirectory("glance-hooks")  // the old config remembers the board
+        try startEngine(withBoard: true, configure: configure)
+    }
+
+    func testARequestThatArrivesDuringAResyncStillGoesToTheBoard() throws {
+        // Longer than any runner takes from the cut to the hook's report.
+        try restartEngine { $0.resyncGrace = 60 }
+        try cutTheLine()
+        let (done, result) = start(runner(ClaudeHook()), bashPermission("make"))
+        // Told "no board" here, the hook would return at once and the
+        // request would only ever be in the terminal.
+        let offered = eventually(timeout: 5) { self.pendingPermission() != nil }
+        XCTAssertTrue(offered, "offered although the board is out of step right now: \(result.current?.outcome ?? "still waiting")")
+        try mendTheLine()
+        if offered {
+            XCTAssertTrue(eventually { self.engine.board(self.board)?.attention == 1 })
+            openRequest()
+            tapUntilAnswered(Point(118, 212), result)
+        }
+        wait(for: [done], timeout: 20)
+        XCTAssertEqual(result.current?.outcome, "decided: allow")
+    }
+
+    func testABoardThatStaysOutOfStepIsNotAskedForLong() throws {
+        try restartEngine { $0.resyncGrace = 0.3 }
+        try cutTheLine()
+        Thread.sleep(forTimeInterval: 0.5)
+        let started = Date()
+        let out = runner(ClaudeHook()).run(input: bashPermission("make"))
+        XCTAssertEqual(out.stdout, "")
+        XCTAssertEqual(out.outcome, "no board: unseen")
+        XCTAssertLessThan(Date().timeIntervalSince(started), 3, "no waiting on a board that did not come back")
+        XCTAssertNil(pendingPermission())
     }
 
     // MARK: Every way it can fail: the agent's own prompt stays in charge

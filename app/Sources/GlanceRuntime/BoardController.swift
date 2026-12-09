@@ -71,6 +71,9 @@ final class BoardController {
     var lastPath: String?
     var virtualBoard: VirtualBoard?
     var info: GlanceProtocol.BoardInfo?
+    /// When the session of a live board lost its place on the line and
+    /// started over (a resync); nil once it is ready again.
+    var resyncingSince: Double?
 
     var latestFrame: Bitmap?
     /// A sideways page change the board's panel will scroll itself: its

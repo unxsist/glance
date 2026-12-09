@@ -169,16 +169,30 @@ enum AgentRoutes {
 }
 
 extension GlanceEngine {
-    /// The hub behind `/v1/agents`. Its requests are offered only while a
-    /// live board has the cockpit page.
-    func makeAgentHub() -> AgentHub {
-        let hub = AgentHub(store: cockpit)
-        hub.audience = { [weak self] in
-            guard let self else { return false }
-            return self.boards.contains { board in
-                board.status == .live && board.pages.contains { $0.id == "cockpit" }
+    /// Whether a board could show a request now: it has the cockpit page
+    /// and is live, or was live a moment ago and is finding its place on
+    /// the line again. A lost frame costs a resync, and a request that
+    /// arrives in that moment belongs on the board, which is back before
+    /// anybody has looked up, not in the terminal.
+    func canShowRequests() -> Bool {
+        sync {
+            let t = time
+            return controllers.values.contains { c in
+                guard c.deck.screens.contains(where: { $0.id == "cockpit" }) else { return false }
+                switch c.status {
+                case .live: return true
+                case .connecting: return c.resyncingSince.map { t - $0 < options.resyncGrace } ?? false
+                default: return false
+                }
             }
         }
+    }
+
+    /// The hub behind `/v1/agents`. Its requests are offered only while a
+    /// board with the cockpit page can show them (`canShowRequests`).
+    func makeAgentHub() -> AgentHub {
+        let hub = AgentHub(store: cockpit)
+        hub.audience = { [weak self] in self?.canShowRequests() ?? false }
         hub.log = { [weak self] line in self?.options.log?(line) }
         // T3 Code's threads join the cockpit the engine made itself. A
         // cockpit handed in (a sample, a test's) stays as it was given;

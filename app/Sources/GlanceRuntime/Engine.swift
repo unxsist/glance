@@ -80,6 +80,10 @@ public final class GlanceEngine: @unchecked Sendable {
         public var date: (() -> Date)?
         /// Render loop period.
         public var renderInterval = 1.0 / 50
+        /// Seconds a board that is finding its place on the line again (a
+        /// resync after a lost frame, normally well under a second) still
+        /// counts as able to show an agent's request.
+        public var resyncGrace = 5.0
         /// Delay that merges bursts of changes into one observer call.
         public var coalesceInterval = 1.0 / 30
         /// Line rate (bits/s) to model on a virtual board's link, by board
@@ -702,6 +706,7 @@ public final class GlanceEngine: @unchecked Sendable {
         }
         c.link = link
         c.info = info
+        c.resyncingSince = nil
         if let path = link.portPath { c.lastPath = path }
         link.board = c
         c.sentVersion = -1
@@ -716,7 +721,10 @@ public final class GlanceEngine: @unchecked Sendable {
     private func linkStateChanged(_ link: BoardLink, _ state: BoardSession.State) {
         switch state {
         case .ready:
-            if let c = link.board { log("board \(c.name) live") }
+            if let c = link.board {
+                if c.link === link { c.resyncingSince = nil }
+                log("board \(c.name) live")
+            }
         case .closed:
             if let path = link.portPath, links[path] === link {
                 links[path] = nil
@@ -730,10 +738,13 @@ public final class GlanceEngine: @unchecked Sendable {
                 }
             }
             if let c = link.board, c.link === link {
+                c.resyncingSince = nil
                 log("board \(c.name) \(c.isVirtual ? "closed" : "unplugged")")
             }
         case .connecting:
-            break
+            // A session starts out connecting, so this is one that was
+            // ready: the board is still there, the two are out of step.
+            if let c = link.board, c.link === link { c.resyncingSince = time }
         }
         emit(.boards)
     }
