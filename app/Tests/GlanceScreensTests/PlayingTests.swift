@@ -217,6 +217,89 @@ final class AppleScriptSourceTests: XCTestCase {
     }
 }
 
+/// Windows' media controls, as the C side reports them. The mapping runs
+/// on every system; reading real sessions only on Windows.
+final class WindowsMediaTests: XCTestCase {
+    func testAppNamesFromAppUserModelIDs() {
+        XCTAssertEqual(WindowsMedia.appName("Spotify.exe"), "Spotify")
+        XCTAssertEqual(WindowsMedia.appName("SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify"), "Spotify")
+        XCTAssertEqual(WindowsMedia.appName("Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic"), "Media Player")
+        XCTAssertEqual(WindowsMedia.appName("MSEdge"), "Edge")
+        XCTAssertEqual(WindowsMedia.appName("Chrome"), "Chrome")
+        XCTAssertEqual(WindowsMedia.appName("308046B0AF4A39CB"), "Firefox")
+        XCTAssertEqual(WindowsMedia.appName("{6D809377-6AF0-444B-8957-A3773F02200E}\\VideoLAN\\VLC\\vlc.exe"), "VLC")
+        XCTAssertEqual(WindowsMedia.appName("C:\\Tools\\Strawberry\\strawberry.exe"), "strawberry")
+        XCTAssertEqual(WindowsMedia.appName("Contoso.Player_abc123!App"), "App")
+    }
+
+    func testPlayerIDsKeepSeveralSessionsOfOneApp() {
+        XCTAssertEqual(WindowsMedia.playerID(app: "MSEdge", occurrence: 0), "MSEdge")
+        XCTAssertEqual(WindowsMedia.playerID(app: "MSEdge", occurrence: 2), "MSEdge#2")
+        XCTAssertEqual(WindowsMedia.session(of: "MSEdge#2").app, "MSEdge")
+        XCTAssertEqual(WindowsMedia.session(of: "MSEdge#2").occurrence, 2)
+        XCTAssertEqual(WindowsMedia.session(of: "Spotify.exe").occurrence, 0)
+        XCTAssertEqual(WindowsMedia.session(of: "odd#name").app, "odd#name")
+    }
+
+    func testASessionBecomesThePagesPlayer() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        var r = WindowsMediaRecord(app: "Spotify.exe")
+        r.title = "Neon Rain"
+        r.artist = "Glance Test Band"
+        r.album = "Serial Link Sessions"
+        r.status = 4
+        r.end = 240 * 10_000_000
+        r.position = 30 * 10_000_000
+        // Sampled two seconds ago, as a FILETIME.
+        r.updated = Int64((now.timeIntervalSince1970 - 2 + 11_644_473_600) * 10_000_000)
+        r.canToggle = true
+        r.canNext = true
+        r.canSeek = true
+        let info = WindowsMedia.info(r, occurrence: 0, artworkURL: "file:///C:/cover.jpg", now: now)
+        XCTAssertEqual(info.playerName, "Spotify")
+        XCTAssertEqual(info.state, .playing)
+        XCTAssertEqual(info.duration, 240)
+        XCTAssertEqual(info.position(at: now) ?? 0, 32, accuracy: 0.01, "moves on from when it was sampled")
+        XCTAssertTrue(info.canPlay && info.canPause && info.canGoNext && info.canSeek)
+        XCTAssertFalse(info.canGoPrevious)
+        XCTAssertNil(info.volume, "Windows has no per-app volume here; the page shows the system's")
+        XCTAssertEqual(info.artworkURL, "file:///C:/cover.jpg")
+
+        r.status = 5
+        r.updated = 0
+        let paused = WindowsMedia.info(r, occurrence: 1, artworkURL: nil, now: now)
+        XCTAssertEqual(paused.state, .paused)
+        XCTAssertEqual(paused.playerID, "Spotify.exe#1")
+        XCTAssertEqual(paused.position(at: now.addingTimeInterval(60)), 30, "a paused position stays")
+
+        // A live stream: no end, no position; a sample from the future is now.
+        var stream = WindowsMediaRecord(app: "MSEdge")
+        stream.status = 4
+        stream.updated = Int64((now.timeIntervalSince1970 + 3600 + 11_644_473_600) * 10_000_000)
+        stream.canSeek = true
+        let live = WindowsMedia.info(stream, occurrence: 0, artworkURL: nil, now: now)
+        XCTAssertNil(live.duration)
+        XCTAssertNil(live.position)
+        XCTAssertFalse(live.canSeek, "nothing to seek in")
+        XCTAssertEqual(live.sampledAt, now)
+        XCTAssertFalse(live.canControl)
+
+        XCTAssertEqual(WindowsMedia.info(WindowsMediaRecord(app: "x"), occurrence: 0, artworkURL: nil).state, .stopped)
+    }
+
+    func testCoverFilesAreNamedByWhatTheyAre() {
+        XCTAssertEqual(WindowsMedia.imageExtension([0x89, 0x50, 0x4E, 0x47, 0x0D]), "png")
+        XCTAssertEqual(WindowsMedia.imageExtension([0xFF, 0xD8, 0xFF, 0xE0]), "jpg")
+        XCTAssertNil(WindowsMedia.imageExtension([0x3C, 0x73, 0x76, 0x67]), "not an image the page can show")
+    }
+
+    func testThePageSaysWhatToPlayOnEachSystem() {
+        XCTAssertTrue(NowPlayingScreen.hint(platform: "windows").contains("media controls"))
+        XCTAssertTrue(NowPlayingScreen.hint(platform: "macos").contains("Music"))
+        XCTAssertTrue(NowPlayingScreen.hint(platform: "linux").contains("MPRIS"))
+    }
+}
+
 final class NowPlayingFormatTests: XCTestCase {
     func testTime() {
         XCTAssertEqual(NowPlayingFormat.time(0), "0:00")

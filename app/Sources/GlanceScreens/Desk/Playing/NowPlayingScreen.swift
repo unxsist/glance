@@ -21,6 +21,15 @@ public final class NowPlayingScreen: Screen {
     public let id = "playing"
     public let title = "PLAYING"
 
+    /// What to play, said the way each system lists its players.
+    static func hint(platform: String?) -> String {
+        switch platform {
+        case "macos": return "Play something in Music or Spotify."
+        case "windows": return "Play something in any app with media controls: Spotify, a browser, Media Player, VLC."
+        default: return "Play something in any MPRIS player: Spotify, a browser, mpv, VLC."
+        }
+    }
+
     let monitor: NowPlayingMonitor
     let services: DeskServices?
     let settings: PageSettings
@@ -136,12 +145,7 @@ public final class NowPlayingScreen: Screen {
         } else {
             canvas.text(snap.problem != nil ? "NO ACCESS" : snap.ready ? "NOTHING PLAYING" : "LISTENING", at: Point(col.x, y), font: fonts.heading, theme.text, maxWidth: col.w)
             y += fonts.heading.lineHeight + 2
-            let hint: String
-            switch services?.platform.name {
-            case "macos": hint = snap.problem ?? "Play something in Music or Spotify."
-            case "windows": hint = "Now playing is not on Windows yet."
-            default: hint = snap.problem ?? "Play something in any MPRIS player: Spotify, a browser, mpv, VLC."
-            }
+            let hint = snap.problem ?? NowPlayingScreen.hint(platform: services?.platform.name)
             canvas.paragraph(hint, in: Rect(col.x, y, col.w, 40), font: fonts.small, theme.textDim, maxLines: 3)
         }
 

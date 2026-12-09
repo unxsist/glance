@@ -63,10 +63,13 @@ public final class NowPlayingMonitor: @unchecked Sendable {
         state = fixed
     }
 
-    /// MPRIS on Linux, Music and Spotify on macOS.
+    /// MPRIS on Linux, Music and Spotify on macOS, the media controls'
+    /// sessions on Windows.
     public static func platform(runner: HostRunner = HostProcess()) -> NowPlayingMonitor {
         #if os(macOS)
         return NowPlayingMonitor(source: AppleScriptSource(runner: runner), runner: runner)
+        #elseif os(Windows)
+        return NowPlayingMonitor(source: WindowsMediaSource(), runner: runner)
         #else
         return NowPlayingMonitor(source: MPRISSource(runner: runner), runner: runner)
         #endif
