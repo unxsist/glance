@@ -1,0 +1,21 @@
+$imagegen
+
+Paint the images below with GPT image and save each as a PNG in the current folder, with exactly the file name given. Skip any file that already exists (this job may be relaunched after a usage limit). Do not write any other files.
+
+What they are for: far, out-of-focus backdrops behind product renders of small desk screens. Each one hangs a metre behind the product and is seen blurred, and it is mirrored in a dark glossy table. So: big calm shapes of light, no fine detail that matters, no subject in the middle. They all belong to ONE world: premium painted cyberpunk, the finish of a high-end game's key art, painted rather than photographed. Deep blue-black shadows dominate every image (at least 60 percent of each image is near black), light comes from glowing panels, windows and lamps. No film grain, no noise, no lens dirt.
+
+Rules for every image: 1536x1024, opaque, full colour. No text, no letters, no numbers, no logos, no brand names, no people, no faces, no recognisable real places, no watermarks, no frames or borders. The lower third is the darkest part and fades to near black at the bottom edge. Nothing bright in the exact centre.
+
+Items:
+
+1. link_wall.png: an operations room at night seen from the back of the room: a far wall made of many small glowing rectangular panels in rows, cyan and cold blue with two or three in amber, dark silhouettes of consoles below them, a faint haze. Calm, ordered, like mission control after hours.
+
+2. terminal_archive.png: a dim archive or computer lab at night: tall dark shelves of old equipment receding to the back, a few warm amber desk lamps and small green and amber indicator lights, one tall window with a deep blue night sky. Warm amber against blue-black, quiet and a little nostalgic.
+
+3. console_deck.png: the inside of a dark flight deck or control gallery at dusk: a wide band of windows across the upper half with a burnt orange and deep violet horizon far away, dark slanted instrument banks in silhouette below with small cyan and amber lamps. Strong orange against blue-black.
+
+4. radio_room.png: a small listening room at night: a warm tungsten lamp glow on a wood-panelled wall at the left, a round window with teal city light at the right, dark shelf silhouettes with a few small teal and orange lights. Warm orange and teal, cosy and dark.
+
+5. family_skyline.png: a wide calm skyline at blue hour seen from a high room: distant towers as soft dark shapes with rows of tiny cyan windows, one thin band of magenta light low on the horizon, a deep blue-black sky that takes the upper half. Very calm and wide, cyan as the single strong colour with only a little magenta.
+
+6. desk_room.png: a home office at night seen across a desk, everything soft and far away: at the left a tall window with a rainy night city in cyan and magenta dots of light, in the middle a dark wall, at the right the glow of a large monitor seen at an angle as a plain soft blue-white rectangle with no readable content, a desk lamp with a small warm pool of light. Mostly dark.

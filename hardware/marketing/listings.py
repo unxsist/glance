@@ -1,0 +1,547 @@
+"""The listing texts, one per site and case, written to <out>/copy/.
+
+Facts come from the case READMEs and the drafts in hardware/publish/;
+this file only arranges them for each site. Every listing is written twice:
+`.md` to read and edit, `.html` to open in a browser and copy from, so the
+headings, lists and tables arrive in the sites' rich-text editors.
+
+    hardware/marketing/kit copy
+"""
+from __future__ import annotations
+
+import html
+import re
+from pathlib import Path
+
+import kit
+
+REPO_URL = "https://github.com/unxsist/glance"
+FLASH_URL = "https://unxsist.github.io/glance/flash/"
+BOARD = "ESP32-2432S024"
+
+GLANCE = ("Glance turns {board} boards (the 2.4\" \"Cheap Yellow Display\") into small touchscreens beside your keyboard. "
+          "Your computer draws every page and streams it to the boards over USB or Wi-Fi; the boards send touches back. {angle} "
+          "It is open source (MIT): " + REPO_URL)
+
+OPEN = ("**Open.** The source script (Python, build123d), STEP, STL and 3MF are all included, and remixes are welcome. "
+        "Change a number in the script and every part follows.")
+
+TESTED = ("**Tested so far.** `[replace after the test print]` The fit-test part of the Pod was printed on a Bambu Lab X1C and fits one "
+          "ESP32-2432S024R: snug. {own} The project has run on one real board.")
+
+ONLY = ("**For the 2.4\" {board} only.** It does not fit the 2.8\" ESP32-2432S028R, which looks alike and is the more common "
+        "\"Cheap Yellow Display\", or any other size.")
+
+FITS = ("**Fits.** {board} (silkscreen ESP32-024): PCB 74.3 × 43.0 mm, mounting holes 68.0 × 36.8 mm apart. Drawn for and tried with "
+        "the resistive R variant; the capacitive C and the touchless N have not been tried. It does **not** fit the 2.8\" "
+        "ESP32-2432S028R or other sizes. The microSD slot is covered: take the card out.")
+
+BUY = [
+    "**The board:** an ESP32-2432S024, sold as the 2.4\" \"Cheap Yellow Display\" (320 × 240 touchscreen, USB-C). "
+    "Search for `ESP32-2432S024R` (R is resistive touch, the variant this was drawn for) or `ESP32-2432S024 2.4 inch`. "
+    "Look for the silkscreen `ESP32-024` and a USB-C socket in the seller's photos; the 2.8\" ESP32-2432S028R looks alike and does not fit.",
+    "**A USB-C cable that carries data** (charge-only cables will not flash or stream).",
+]
+
+PRINT_COMMON = [
+    "0.4 mm nozzle, 0.2 mm layers, 3 walls, 15 % infill. No part needs support.",
+    "PLA or PETG (PETG for the click-on parts if PLA latches break).",
+    "Light bar: clear PETG or PLA, 100 % infill.",
+    "Print the one-colour `fit-test` first: it is the board's seat alone and tells you in minutes whether your printer's "
+    "tolerances suit the click fit.",
+]
+
+LICENCE_LINE = ("Licence: CC BY-NC 4.0 (Creative Commons Attribution-NonCommercial 4.0 International). Share and remix freely with "
+                "credit; do not sell the files or prints. The software is MIT.")
+
+LICENCE_PICK = {
+    "makerworld": "In the licence menu pick **\"Creative Commons - Attribution - Noncommercial\"** (CC BY-NC), not the "
+                  "\"Standard Digital File License\" the form may offer first, and leave the exclusive and commercial programmes off.",
+    "printables": "In the licence menu pick **\"Creative Commons - Attribution - Noncommercial\"** (CC BY-NC 4.0): "
+                  "the one without ShareAlike and without NoDerivatives.",
+}
+
+CATEGORY = {"makerworld": "Hobby & DIY > Electronics (from the case agent's draft, not checked in the form)",
+            "printables": "Hobby & Makers > Electronics (from the case agent's draft, not checked in the form)"}
+
+MULTI = ("Multicolour: import all `{part}` STLs together and answer *Yes* to \"load these files as a single object with multiple "
+         "parts\", then give each part its filament. The colours change in the first three layers (0.6 mm) only, so there is little purging.")
+
+CASES = {
+    "pod": {
+        "title": {"makerworld": "Glance Pod: no-screw multicolour case and dock for the ESP32-2432S024 (2.4\" CYD)",
+                  "printables": "Glance Pod: case and dock for ESP32-2432S024 (2.4\" CYD)"},
+        "hook": "Slim click-together case and dock for the 2.4\" ESP32-2432S024 (CYD): printed-in graphics, a light bar, no screws.",
+        "angle": "One board is a cockpit for your AI coding agents, with permission requests answered by touch; several side by side act as one screen.",
+        "what": "The plain case of the Glance family: a shell 80 × 49 × 16 mm round the board, and a dock that leans it back at 40°.",
+        "points": [
+            "No screws, no glue, no supports. The back tilts in and clicks.",
+            "The graphics (brackets, hairlines, lettering) are printed into the first three layers of the face: no paint, no stickers, little purging.",
+            "A clear bar brings the board's RGB LED to the front; a window lets the light sensor see the room.",
+            "USB-C leaves on the left. BOOT and RST stay reachable with a paper clip.",
+            "A dock for one pod or for two side by side, with a name plate you can change.",
+            "A one-colour fit test (about 20 minutes) to print first.",
+        ],
+        "own": "The complete pod, its cover and the dock had not been printed when this text was written.",
+        "parts": [("`fit-test`", "any one", "Print first."), ("`pod-face`", "black, cyan, white, amber", "Front down."),
+                  ("`pod-face-flipped`", "the same", "The right-hand pod of the two-pod dock."),
+                  ("`pod-lightbar`", "clear", "Solid."), ("`pod-cover`", "black", "Outside down."),
+                  ("`dock-1`, `dock-2`", "black", "As it stands. Takes four 10 mm stick-on feet."),
+                  ("`name-*`", "cyan, white", "Lettering down.")],
+        "parts_note": "One colour works too: load all files of a part as one object and give them the same filament.",
+        "print": [MULTI.format(part="pod-face"), "Face down on the plate: a textured PEI plate gives a matte front."],
+        "assembly": ["Push the light bar into its slot from the inside of the face.",
+                     "Lower the board onto the four pins, screen down, USB-C at the notch.",
+                     "Cover: hook the two tabs in on the USB side, then swing it down until three latches click. A pin through the latch windows opens it again.",
+                     "Stand the pod in its dock."],
+        "after": "In the two-pod dock the right pod stands upside down so both cables leave outwards; in Glance, turn on **Upside down** for that board.",
+        "extra_buy": ["Optional: four 10 mm stick-on feet for the dock."],
+        "tags": "esp32, cyd, cheap yellow display, esp32-2432s024, case, enclosure, snap fit, no screws, multicolor, ams, mmu, touchscreen, desk, dock, glance",
+        "photo": "the printed pod in its dock with a board running",
+    },
+    "link": {
+        "title": {"makerworld": "Glance Link: keyed frames for a row or wall of ESP32-2432S024 (2.4\" CYD) screens",
+                  "printables": "Glance Link: keyed wall frames, ESP32-2432S024 (2.4\" CYD)"},
+        "hook": "Keyed frames that join 2 to 6 ESP32-2432S024 boards (the 2.4\" CYD) into a row or a wall. One frame fits every position.",
+        "angle": "One board is a cockpit for your AI coding agents; several side by side act as one screen, with clocks and graphs running across the bezels.",
+        "what": "Frames that build several boards into one wall of screens. Each link holds one board; loose keys join it to its neighbours.",
+        "points": [
+            "One frame part for every position. Bow-tie keys slide in from behind and lock neighbours left-right and top-bottom; three key fits are included.",
+            "A constant, known gap: links are 93.2 × 51.5 mm, and `glancectl wall spacing 20 8` tells Glance to draw straight across them.",
+            "A cable bay down the USB side of every link, for an angled USB-C plug. In a column the bays line up into one duct.",
+            "On a desk: four feet lean a row back 18°. On the wall: one screw per link, or adhesive strips on the flat back.",
+            "No screws in the case itself, no supports. Hairlines printed into the first three layers run from link to link.",
+            "The same click-on back, light bar and fit test as the Glance Pod.",
+        ],
+        "own": "No link, key or foot had been printed when this text was written, and how the keys slide is something only a print can tell.",
+        "parts": [("`fit-test`", "any one", "1, first."), ("`link-frame`", "black, cyan, white", "1 per board. Front down."),
+                  ("`link-lightbar`", "clear", "1 per board. Solid."), ("`link-cover`", "black", "1 per board. Outside down."),
+                  ("`link-key` (or `-tight`, `-loose`)", "black", "2 per joint: 4 for a row of three, 8 for 2 × 2. Standing."),
+                  ("`link-foot`", "black", "4 for a row on a desk. On its side.")],
+        "parts_note": "A link with its cover is about 30 g of filament.",
+        "print": [MULTI.format(part="link-frame"), "Keys print standing, a handful at once; a brim helps if they let go of the plate."],
+        "assembly": ["Push the light bar into its slot from the inside of the frame.",
+                     "Plug an angled cable into the board first, then lower the board onto the four pins, screen down, with the plug in the bay.",
+                     "Cover: hook the two tabs in on the USB side, then swing it down until three latches click.",
+                     "Lay the links face down next to each other and push two keys into every joint from behind.",
+                     "Desk: slide a foot into each bottom socket of the first and the last link. Wall: one screw per link (head up to 8 mm, shank up to 4 mm, about 3 mm proud).",
+                     "In Glance: `glancectl wall arrange`, then `glancectl wall spacing 20 8`."],
+        "after": "Links in the middle of a row need an **angled USB-C plug** with a head no deeper than about 10.5 mm; a straight plug only fits the leftmost link. Keep every link the same way up (USB on the left).",
+        "extra_buy": ["One board and one cable per link.", "For links in the middle of a row: USB-C cables with an **angled plug**, head no deeper than about 10.5 mm (search for `USB-C 90 degree cable`; none has been tried in a print yet).",
+                      "For the wall: one screw per link, head up to 8 mm, shank up to 4 mm."],
+        "tags": "esp32, cyd, cheap yellow display, esp32-2432s024, case, modular, video wall, wall mount, interlocking, snap fit, multicolor, touchscreen, desk, glance",
+        "photo": "at least two printed links keyed together with boards running",
+    },
+    "terminal": {
+        "title": {"makerworld": "Glance Terminal: a tiny video terminal case for the ESP32-2432S024 (2.4\" CYD)",
+                  "printables": "Glance Terminal: retro case for ESP32-2432S024 (2.4\" CYD)"},
+        "hook": "A tiny video terminal on a foot for the 2.4\" ESP32-2432S024 (CYD): dark screen mask, ivory and brown, no screws.",
+        "angle": "One board is a cockpit for your AI coding agents, with permission requests answered by touch.",
+        "what": "A case that makes the board look like what it does when it shows your agents: a small terminal. 106 × 76 mm at the front, 54 mm deep, 96 mm high on its foot.",
+        "points": [
+            "A deep head that narrows to the back, with slits in the top.",
+            "The screen sits in a dark mask printed into the front, with a block cursor after the name.",
+            "A foot the head slides onto, leaning it back 8°.",
+            "No screws, no glue, no supports: the board's cover and the back click in.",
+            "A straight USB-C plug enters through the side; an angled one hides inside with the cable leaving at the back.",
+            "A light bar for the board's RGB LED, and a one-colour fit test to print first.",
+        ],
+        "own": "The Terminal itself had not been printed when this text was written.",
+        "parts": [("`fit-test`", "any one", "Print first."), ("`terminal-head`", "ivory, brown, green", "Front down."),
+                  ("`terminal-lightbar`", "clear", "Solid. Longer than the other cases' bars."),
+                  ("`terminal-cover`", "brown", "Outside down."), ("`terminal-back`", "brown", "Outside down."),
+                  ("`terminal-foot`", "brown", "As it stands.")],
+        "parts_note": "Roughly 120 g of filament, most of it the head.",
+        "print": [MULTI.format(part="terminal-head"), "Head front down on the plate: a textured PEI plate gives a matte front."],
+        "assembly": ["Push the light bar into its slot from the inside of the head.",
+                     "Lower the board through the open back onto the four pins, screen down.",
+                     "Cover: hook the two tabs in on the USB side, then swing it down until three latches click.",
+                     "Cable in, then press the back in until its four latches click.",
+                     "Slide the head onto the foot's rail from the front."],
+        "after": "",
+        "extra_buy": [],
+        "tags": "esp32, cyd, cheap yellow display, esp32-2432s024, case, enclosure, retro, terminal, crt, desk, snap fit, no screws, multicolor, touchscreen, glance",
+        "photo": "the printed terminal on its foot with a board running",
+    },
+    "console": {
+        "title": {"makerworld": "Glance Console: a control-desk wedge with wood cheeks for the ESP32-2432S024 (2.4\" CYD)",
+                  "printables": "Glance Console: desk wedge for ESP32-2432S024 (2.4\" CYD)"},
+        "hook": "A low control-desk wedge for the 2.4\" ESP32-2432S024 (CYD) as a key deck: screen at 28°, wood cheeks, write-on fields.",
+        "angle": "One of its pages is a deck of keys that run shortcuts and commands.",
+        "what": "A case for a board that is mostly pressed: a low wedge like one section of a studio desk. 123 mm wide, 75 mm deep, 44 mm high at the back.",
+        "points": [
+            "The screen lies back at 28°, like a desk you press down on.",
+            "Two thick end cheeks slide on from below on dovetail rails. Print them in wood-filled PLA, or any colour.",
+            "Four white write-on fields under the four columns of keys, and a level ladder beside the name, printed into the first three layers.",
+            "No screws, no glue, no supports.",
+            "A straight USB-C plug enters through the left cheek; an angled one hides inside with the cable leaving under the back.",
+            "BOOT and RST reachable from underneath. A light bar for the board's RGB LED, and a one-colour fit test to print first.",
+        ],
+        "own": "The Console itself had not been printed when this text was written.",
+        "parts": [("`fit-test`", "any one", "Print first."), ("`console-body`", "black, white, amber", "Panel down."),
+                  ("`console-lightbar`", "clear", "Solid. Its own length."), ("`console-cover`", "black", "Outside down."),
+                  ("`console-cheek-left`, `console-cheek-right`", "wood", "Outside down.")],
+        "parts_note": "Roughly 90 g of filament.",
+        "print": [MULTI.format(part="console-body"), "Body panel down on the plate: a textured PEI plate gives a matte panel.",
+                  "Wood-filled PLA for the cheeks wants a 0.6 mm or a hardened nozzle on many printers."],
+        "assembly": ["Push the light bar into its slot from the inside of the body.",
+                     "Lower the board onto the four pins, screen down.",
+                     "Cover: hook the two tabs in on the USB side, then swing it down until three latches click.",
+                     "Push each cheek on from below, at right angles to the panel, until it stops.",
+                     "Cable in through the left cheek, or angled inside and out under the back."],
+        "after": "",
+        "extra_buy": ["Optional: wood-filled PLA for the cheeks (plain brown or black works too)."],
+        "tags": "esp32, cyd, cheap yellow display, esp32-2432s024, case, enclosure, macro pad, key deck, control desk, wood, retro, snap fit, multicolor, touchscreen, glance",
+        "photo": "the printed console with a board showing the key deck",
+    },
+    "radio": {
+        "title": {"makerworld": "Glance Radio: a portable-radio case with speaker pocket for the ESP32-2432S024 (2.4\" CYD)",
+                  "printables": "Glance Radio: radio case for ESP32-2432S024 (2.4\" CYD)"},
+        "hook": "A little portable radio for the 2.4\" ESP32-2432S024 (CYD): grille with a speaker pocket, tuning scale, carrying bar.",
+        "angle": "One of its pages shows what is playing, with the cover art and the controls.",
+        "what": "A case for a now-playing page: a portable radio 113 × 68 mm, 83 mm with its carrying bar, 25.5 mm deep.",
+        "points": [
+            "Grille and screen side by side under a carrying bar; a tuning scale with a red needle above the screen, printed into the first three layers.",
+            "Behind the grille, a pocket for a 30 × 20 mm speaker (up to 7 mm thick) on the board's 2-pin speaker connector.",
+            "Behind the board, room for a flat 603450 LiPo cell (50 × 34 × 6 mm).",
+            "A straight USB-C plug fits inside; the cable leaves at the back.",
+            "No screws, no glue, no supports: the board's cover and the back click in.",
+            "BOOT and RST reachable through a slot in the back. A light bar for the board's RGB LED, and a one-colour fit test to print first.",
+        ],
+        "own": "The Radio itself had not been printed when this text was written, and no speaker, cell or cable has been put in one.",
+        "parts": [("`fit-test`", "any one", "Print first."), ("`radio-body`", "teal, cream, red", "Front down."),
+                  ("`radio-lightbar`", "clear", "Solid."), ("`radio-cover`", "teal", "Outside down."),
+                  ("`radio-back`", "teal", "Outside down.")],
+        "parts_note": "Roughly 75 g of filament. The cream plate covers most of the front, so this is the case with the most purging.",
+        "print": [MULTI.format(part="radio-body"), "Body front down on the plate: a textured PEI plate gives a matte front."],
+        "assembly": ["Push the light bar into its slot from the inside of the body.",
+                     "Lay the speaker between the two ribs behind the grille, cone towards the grille.",
+                     "Lower the board onto the four pins, screen down, USB-C towards the grille. Plug the speaker in at the board's bottom edge.",
+                     "Cover: hook the two tabs in on the USB side, then swing it down until three latches click.",
+                     "USB-C cable in, led down behind the grille.",
+                     "Cell on the cover if you use one; press the back in until its four latches click, cable in its notch."],
+        "after": ("**The speaker and the cell are optional, and Glance's own firmware does not drive the speaker output yet**; "
+                  "the pocket is there for firmware that does.\n\n"
+                  "**Battery: read before you buy one.** Whether this board charges a cell is **not confirmed**: it has a connector marked "
+                  "BAT, and nobody on this project has plugged a cell in. Cells with this plug come wired both ways round: check polarity "
+                  "against the board before connecting, and use a cell with a protection circuit."),
+        "extra_buy": ["Optional: a \"2030\" speaker (30 × 20 mm, 8 Ω, up to 7 mm thick) with a 2-pin JST 1.25 plug. Search for `2030 speaker 8 ohm JST 1.25`.",
+                      "Optional: a 603450 LiPo cell (50 × 34 × 6 mm) with a protection circuit and a 2-pin JST 1.25 plug. Read the battery note first."],
+        "tags": "esp32, cyd, cheap yellow display, esp32-2432s024, case, enclosure, retro, radio, speaker, now playing, snap fit, multicolor, touchscreen, glance",
+        "photo": "the printed radio with a board showing the now-playing page",
+    },
+}
+
+NAMES = {"pod": "Pod", "link": "Link", "terminal": "Terminal", "console": "Console", "radio": "Radio"}
+
+PICTURE_NOTES = {
+    "cover": "render, the cover", "cover-phone-3x4": "render, 3:4 cover for the phone app (optional)", "hero": "render, three-quarter view",
+    "front": "render, straight front with the size", "back": "render, back with ports and buttons", "exploded": "render, exploded view",
+    "colours": "render, four filament sets", "desk": "render, on a desk beside a keyboard (the keyboard, mug and monitor are stand-ins, not part of the files)",
+    "print-plate": "render, the parts as they lie on the plate", "feature-light": "render with callouts: light bar, sensor window, printed graphics",
+    "feature-print": "render with callouts: how it prints", "assembly": "render, all assembly steps on one sheet",
+    "duo": "render, two pods in the wide dock", "grid": "render, four links on a wall", "side": "render, from the side",
+    "inside": "render, the inside with the back off",
+}
+
+
+def pictures(site, case):
+    d = kit.OUT / site / case
+    out = []
+    for f in sorted(d.glob("*")):
+        if f.suffix not in (".jpg", ".gif", ".png"):
+            continue
+        key = re.sub(r"^\d+-", "", f.stem)
+        note = PICTURE_NOTES.get(key)
+        if note is None and key.startswith("step-"):
+            note = "render, assembly step"
+        if f.suffix == ".gif":
+            note = ("GIF (render), assembly from loose parts to a lit screen" if "assembly" in key
+                    else "GIF (render), the case turning with the screen playing pages")
+        out.append((f.name, note or "render"))
+    return out
+
+
+def listing(site, case):
+    c = CASES[case]
+    name = NAMES[case]
+    L = []
+    A = L.append
+    A(f"# {site.capitalize() if site != 'makerworld' else 'MakerWorld'} listing: Glance {name}")
+    A("")
+    A("> **Not test-printed.** Only the Pod's fit-test part has been printed (it fits). Do not publish this listing until the "
+      f"{name} has been printed and fitted; then replace the \"Tested so far\" paragraph with what was printed, on which printer, in which filament.")
+    if site == "makerworld":
+        A(">")
+        A("> **MakerWorld needs real photos, and the cover should be one.** At least three photos of the finished print from "
+          "different angles, a cover that agrees with them (MakerWorld recommends a photo of the print; a render may lead only if "
+          "it closely matches the print), and a photo of a print made with the print profile. See `../../SPECS.md` and "
+          f"`../../shot-list.md`. The cover is made from your photo with `makerworld/{case}/cover-template/` "
+          f"(`hardware/marketing/kit cover {case} your-photo.jpg`). The numbered pictures in `makerworld/{case}/` are renders "
+          "without any generated backdrop, each marked as a render; they go after the photos.")
+    else:
+        A(">")
+        A("> **Printables asks \"Made with generative AI?\"** The upload will not publish without an answer. The geometry was written as "
+          "build123d scripts by an AI coding agent, directed by the owner: that is the owner's answer to give. See `../../SPECS.md`.")
+    A("")
+    A("## Title")
+    A("")
+    A(c["title"][site])
+    A("")
+    A("## One-line hook (summary)")
+    A("")
+    A(c["hook"])
+    A("")
+    A("## Description")
+    A("")
+    A("<!-- description:start -->")
+    A(ONLY.format(board=BOARD))
+    A("")
+    A(f"**{c['what']}**")
+    A("")
+    for p in c["points"]:
+        A(f"- {p}")
+    A("")
+    A(OPEN)
+    A("")
+    A("The case works with any firmware for this board; it is not tied to Glance." if case != "link" else
+      "The frames work with any firmware for this board; the spacing numbers are for Glance.")
+    A("")
+    A("**What Glance is.** " + GLANCE.format(board=BOARD, angle=c["angle"]))
+    A("")
+    A(TESTED.format(own=c["own"]))
+    A("")
+    A(FITS.format(board=BOARD))
+    A("")
+    if c["after"]:
+        A(c["after"])
+        A("")
+    A("### What to buy")
+    A("")
+    for b in BUY + c["extra_buy"]:
+        A(f"- {b}")
+    A("")
+    A("### Parts and colours")
+    A("")
+    A("| Part | Colours | Notes |")
+    A("|---|---|---|")
+    for row in c["parts"]:
+        A("| " + " | ".join(row) + " |")
+    A("")
+    A(c["parts_note"] + " Every part comes as STL (one per colour), STEP and a plain 3MF.")
+    A("")
+    A("### Print settings")
+    A("")
+    for p in PRINT_COMMON[:2] + c["print"] + PRINT_COMMON[2:]:
+        A(f"- {p}")
+    A("")
+    A("### Assembly")
+    A("")
+    for i, s in enumerate(c["assembly"], 1):
+        A(f"{i}. {s}")
+    A("")
+    A("### Firmware")
+    A("")
+    A(f"Flash a board from the browser (desktop Chrome or Edge, a USB-C cable that carries data): {FLASH_URL}")
+    A("")
+    A("### About the pictures")
+    A("")
+    if site == "printables":
+        A("Every picture with \"render of the print files\" in its corner is a render, not a photo: the print files themselves, "
+          "rendered in Blender (Cycles), with a stand-in for the board and real pages from Glance's simulator on its screen. Nothing "
+          "was added to the geometry. The blurred painted backdrop behind the cover, the hero and the desk picture was made with an "
+          "AI image model; the product in front of it was not. The keyboard, mug and monitor in the desk picture are stand-ins. "
+          "The models are written in build123d (Python).")
+    else:
+        A("Every picture with \"render of the print files\" in its corner is a render, not a photo: the print files themselves, "
+          "rendered in Blender (Cycles), with a stand-in for the board and real pages from Glance's simulator on its screen. Nothing "
+          "was added to the geometry, and no picture was made with an AI image model. The keyboard, mug and monitor in the desk "
+          "picture are stand-ins. The models are written in build123d (Python).")
+    A("")
+    A("### Source and licence")
+    A("")
+    A(f"Parametric source, STEP and STL: {REPO_URL}/tree/main/hardware/cases/{case}")
+    A("")
+    A(LICENCE_LINE)
+    A("<!-- description:end -->")
+    A("")
+    A("## Tags")
+    A("")
+    A(c["tags"])
+    A("")
+    A("## Category")
+    A("")
+    A(CATEGORY[site])
+    A("")
+    A("## Licence")
+    A("")
+    A(LICENCE_PICK[site])
+    A("")
+    A("In one sentence: share and remix freely with credit; do not sell the files or prints.")
+    A("")
+    A("## Pictures, in upload order")
+    A("")
+    pics = pictures(site, case)
+    if site == "makerworld":
+        A(f"1. `makerworld/{case}/01-cover.jpg`: **the cover, a photo** (to be taken: shot A in `shot-list.md`, {c['photo']}), "
+          f"put into the cover frame with `kit cover {case} your-photo.jpg`. See `makerworld/{case}/cover-template/HOWTO.md`.")
+        A("2. to 4. **Three more photos of the print** from different angles (shots B, C and D in `shot-list.md`). Save them as "
+          f"`makerworld/{case}/02-…jpg` to `04-…jpg`; the kit leaves those names alone.")
+        gallery = [x for x in pics if "assembly.gif" not in x[0]]
+        for i, (f, note) in enumerate(gallery, 5):
+            A(f"{i}. `{site}/{case}/{f}` ({note})")
+        if not gallery:
+            A("5. (the pictures have not been composed yet: run `hardware/marketing/kit all`)")
+        A("")
+        A(f"That is {4 + len(gallery)} pictures. 16 a model is the reported limit (not confirmed), which is why the single step pictures "
+          f"(`makerworld/{case}/steps/`) and `{case}-assembly.gif` are not in the list: put them in the description, where "
+          "MakerWorld takes pictures too, or leave them out; the assembly sheet shows every step.")
+        A("")
+        A(f"Not in the gallery unless the print matches it: `makerworld/{case}/cover-template/render-cover-4x3.jpg` (the render cover). "
+          "Never upload `guide-*.jpg`.")
+    else:
+        A(f"1. **A photo first, once there is a print** (see `shot-list.md`): {c['photo']}. Until then the render cover leads, "
+          "which Printables allows as long as the picture matches the files.")
+        for i, (f, note) in enumerate(pics, 2):
+            A(f"{i}. `{site}/{case}/{f}` ({note})")
+        if not pics:
+            A("2. (the pictures have not been composed yet: run `hardware/marketing/kit all`)")
+    A("")
+    A("Last, if you like: `family/02-which-case.jpg`"
+      + (" and `family/01-family-poster-no-backdrop.jpg`" if site == "makerworld" else " and `family/01-family-poster.jpg`")
+      + " (renders: the five cases together).")
+    A("")
+    A(f"Video: `video/{case}/{case}-turntable.mp4` and `video/{case}/{case}-assembly.mp4` are for a video site; "
+      + ("paste the link into the description (MakerWorld takes videos by URL only)." if site == "makerworld"
+         else "link them from the description (a video upload on Printables is not confirmed)."))
+    A("")
+    A("## Files to upload")
+    A("")
+    A(f"Everything in `hardware/cases/{case}/print/`: every `.stl` (one per colour per part), every `.step`, and the `.3mf` files. "
+      "The 3MFs are plain meshes with colours, not slicer projects.")
+    if site == "makerworld":
+        A("")
+        A("Print profile: make it by hand in Bambu Studio after the test print, with the settings that worked (import each part's "
+          "STLs together, assign filaments, name every plate, slice, save as 3MF). List the board under \"Bill of Materials\". "
+          "Upload type: Original.")
+    A("")
+    return "\n".join(L)
+
+
+# ---- Markdown to HTML, for pasting into a rich-text editor ---------------------------
+
+def inline(t):
+    t = html.escape(t, quote=False)
+    t = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", t)
+    t = re.sub(r"(?<![\w*])\*(.+?)\*(?![\w*])", r"<em>\1</em>", t)
+    t = re.sub(r"`(.+?)`", r"<code>\1</code>", t)
+    t = re.sub(r"(https?://[^\s<]+[^\s<.,)])", r'<a href="\1">\1</a>', t)
+    return t
+
+
+def to_html(md, title):
+    body = md.split("<!-- description:start -->")[1].split("<!-- description:end -->")[0].strip("\n")
+    out, mode, table = [], None, []
+
+    def close():
+        nonlocal mode, table
+        if mode in ("ul", "ol"):
+            out.append(f"</{mode}>")
+        if mode == "table":
+            out.append("<table>")
+            for i, row in enumerate(table):
+                tag = "th" if i == 0 else "td"
+                out.append("<tr>" + "".join(f"<{tag}>{inline(c.strip())}</{tag}>" for c in row) + "</tr>")
+            out.append("</table>")
+            table = []
+        mode = None
+
+    for line in body.split("\n"):
+        if line.startswith("### "):
+            close()
+            out.append(f"<h3>{inline(line[4:])}</h3>")
+        elif line.startswith("- "):
+            if mode != "ul":
+                close()
+                out.append("<ul>")
+                mode = "ul"
+            out.append(f"<li>{inline(line[2:])}</li>")
+        elif re.match(r"\d+\. ", line):
+            if mode != "ol":
+                close()
+                out.append("<ol>")
+                mode = "ol"
+            out.append(f"<li>{inline(line.split('. ', 1)[1])}</li>")
+        elif line.startswith("|"):
+            if mode != "table":
+                close()
+                mode = "table"
+            cells = line.strip("|").split("|")
+            if not all(set(c.strip()) <= set("-:") for c in cells):
+                table.append(cells)
+        elif not line.strip():
+            close()
+        else:
+            close()
+            out.append(f"<p>{inline(line)}</p>")
+    close()
+    return ("<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>" + html.escape(title) + "</title>\n"
+            "<style>body{font:16px/1.5 system-ui,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem}"
+            "table{border-collapse:collapse}td,th{border:1px solid #999;padding:.3rem .6rem;text-align:left}"
+            "code{background:#eee;padding:0 .2rem}</style></head>\n<body>\n" + "\n".join(out) + "\n</body></html>\n")
+
+
+FAMILY_TEXT = """# The family: text for a collection, a profile or the README
+
+## One line
+
+Five printable cases for the {board} touch display, each made for one way of using Glance.
+
+## Short
+
+Glance turns the 2.4" "Cheap Yellow Display" into a small touchscreen beside your keyboard. These are its cases:
+
+- **Pod**: the plain one. A slim shell and a dock, for one board or two.
+- **Link**: frames that key into a row or a wall of two to six boards.
+- **Terminal**: a small video terminal on a foot, for the agent cockpit.
+- **Console**: a control-desk wedge with cheeks, for the key deck.
+- **Radio**: a portable-radio block with a speaker pocket, for the now-playing page.
+
+All five hold the board the same way: a click-on cover, no screws, no supports, a light bar for the board's RGB LED,
+and a one-colour fit test to print first. Open: the source script, STEP, STL and 3MF are included, and remixes are
+welcome.
+
+{tested}
+
+{licence}
+
+## Pictures
+
+- `family/01-family-poster.jpg` (render with a painted backdrop: Printables, README, social)
+- `family/01-family-poster-no-backdrop.jpg` (the same scene with plain lamps: MakerWorld)
+- `family/03-family-poster-wide.jpg` (16:9)
+- `family/02-which-case.jpg` (which case for whom, at one scale)
+- `family/family.gif`, `video/family/family.mp4` (the five together, screens running)
+
+MakerWorld counts the same cover on several models as flooding: use the family pictures at the end of each gallery or
+on a collection, never as a model's cover.
+"""
+
+
+def build(cases):
+    (kit.OUT / "copy").mkdir(parents=True, exist_ok=True)
+    (kit.OUT / "copy" / "family.md").write_text(FAMILY_TEXT.format(
+        board=BOARD, licence=LICENCE_LINE,
+        tested="Tested so far: the fit-test part of the Pod was printed on a Bambu Lab X1C and fits one board, snug. No complete case "
+               "had been printed when this text was written; the pictures are renders."))
+    for site in ("makerworld", "printables"):
+        d = kit.OUT / "copy" / site
+        d.mkdir(parents=True, exist_ok=True)
+        for case in cases:
+            md = listing(site, case)
+            title, hook = CASES[case]["title"][site], CASES[case]["hook"]
+            assert BOARD in title and BOARD in hook, f"{case}: the exact board must be in the title and the first line"
+            assert len(hook) <= 120 and (site != "printables" or len(title) <= 60), f"{case} {site}: title {len(title)}, hook {len(hook)}"
+            (d / f"{case}.md").write_text(md)
+            (d / f"{case}.description.html").write_text(to_html(md, CASES[case]["title"][site]))
+    print(f"copy written for {', '.join(cases)}")

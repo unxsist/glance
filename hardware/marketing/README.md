@@ -1,0 +1,139 @@
+# The marketing kit for the cases
+
+Everything that turns the case scripts in [`../cases/`](../cases/) into what a listing on MakerWorld or Printables
+needs: covers, gallery pictures, feature and assembly pictures, turntable and assembly clips, a family poster, a
+comparison picture, the listing texts and contact sheets.
+
+**The pictures are renders of the model files.** The printed parts are the STLs the case scripts export, in the
+filament colours the scripts name, with a procedural printed-plastic surface (layer lines along each part's print
+direction, the plate's texture on the face that lay on it). Nothing is added to the geometry. Two things in the
+pictures are not print files and are named as such where it matters:
+
+- **the board** is a stand-in built from the measurement table in `cases/common/glance_case.py` (PCB, display,
+  connectors as blocks), with a real frame from Glance's simulator on its screen;
+- **the desk props** (keyboard, mug, monitor, cable, build plate) are simple shapes that give scale.
+
+No output is kept in this repository. It goes to `../../../glance-marketing/` (next to the checkout), or wherever
+`GLANCE_MARKETING_OUT` points.
+
+## One command
+
+```sh
+hardware/marketing/kit all pod      # one case, from the case script to the finished folders
+hardware/marketing/kit all          # every case that has a print/ folder, then the family, texts and sheets
+```
+
+`all` exports the case, takes the screens from the simulator, stages the jobs, renders on the render PC, encodes the
+clips there, pulls the results, composes the per-site folders, rebuilds the family pictures, the listing texts and the
+contact sheets, and checks the output for metadata. Every picture carries a stamp of what it was made from (its job,
+the STLs, the screens, the render script), so running `all` again after a case changed renders exactly the pictures the
+change touches and nothing else.
+
+Each step also runs alone:
+
+| Step | What it does | Where |
+|---|---|---|
+| `export` | Runs `export_case.py`: assembled STLs per colour, the scene description, and `kit.json` (how each part lies on the bed, where the seat's features are, and hashes of `print/`). | here |
+| `screens` | Renders the pages with `app/.build/*/glance-sim` under a temporary home; the app's real settings are never read. | here |
+| `jobs` | Writes one JSON job per case for stills and one for motion: cameras, lights, sets, objects. | here |
+| `push` | Copies jobs, STLs, screens and the Blender scripts to the render PC. | `beast push` |
+| `render` | `blender -b -P blender/scene.py -- <case>.stills.json` (Cycles, HIP, the RX card only). | render PC |
+| `motion` | The same for `<case>.motion.json`, then `encode`. | render PC |
+| `encode` | `blender/encode.py`: MP4 through Blender's sequencer, GIF through `blender/gifenc.py`, each with the render line in its corner. No ffmpeg needed there. | render PC |
+| `pull` | Brings the stills home. | `beast pull` |
+| `compose` | `compose.py`: titles, callouts, grids, the per-site folders, `STATE.md`, the case's contact sheet. | here |
+| `family` | `family.py`: poster, comparison, family clip. | both |
+| `copy` | `listings.py`: the listing texts per site, as Markdown and as HTML to paste. | here |
+| `sheet` | The overall contact sheet. | here |
+| `check` | `check.py`: no metadata in pictures and clips, no personal data in any file. | here |
+| `cover <case> <photo>` | A MakerWorld cover from a real photo: crops it to 4:3 (`--tall`: 3:4), lays the title over it, writes `makerworld/<case>/01-cover.jpg` without metadata. `--zoom` and `--shift` move the crop. Not part of `all`. | here |
+
+Useful while working on a look:
+
+```sh
+hardware/marketing/kit render pod --preview 0.35 --only cover,back   # small, fast, into out/pod/preview/
+KIT_STILLS=preview hardware/marketing/kit compose pod                # compose those into <out>/.work/preview-out/
+```
+
+## What it needs
+
+- `uv` (the wrapper runs everything through `uv run` with numpy and Pillow; `export` adds build123d 0.14.0).
+- `swift build` in `app/` once, for `glance-sim`.
+- `ffmpeg` here, only to copy the finished MP4s into clean containers.
+- The fonts in the repository's `art/fonts-src/` (Orbitron, Chakra Petch, Share Tech Mono).
+- A render PC reached through the `beast` command (`wake`, `run`, `push`, `pull`), with Blender 5.2 and a GPU. The
+  paths are at the top of `kit.py`: `GLANCE_MARKETING_REMOTE` and `GLANCE_MARKETING_BLENDER` override them. Wake and
+  hold the PC before, release it after; the kit does neither.
+- Painted backdrops in `<out>/art/backdrops/`. They were made once with the prompt in `art/backdrops.prompt`
+  (`codex exec` with `$imagegen`, as the repository's `CLAUDE.md` describes) and are only blurred light behind the
+  product. Pictures for MakerWorld do not use them (see below).
+
+## What comes out
+
+```
+glance-marketing/
+  SPECS.md                 the sites' rules, with sources
+  shot-list.md             the real photos to take, matched to the renders
+  makerworld/<case>/       renders from 05- on, in upload order (no generated backdrop anywhere);
+                           01- is the cover photo, 02- to 04- the owner's three photos: the kit leaves them alone
+    cover-template/        guide (where the print sits, where the words go), title overlay, HOWTO.md with the camera
+                           numbers, and the render cover as the permitted alternative
+    steps/                 the single assembly steps, for the description
+  printables/<case>/       the full set with the painted backdrops, render cover first
+  family/                  poster, "which case?", family GIF
+  video/<case>/, video/family/   MP4s for a video site
+  copy/<site>/<case>.md    listing text; <case>.description.html to paste into the editor
+  masters/<case>/          every render without text, and STATE.md
+  contact/                 one sheet per case, and overall.jpg
+```
+
+`masters/<case>/STATE.md` lists the hash of every file in `print/` and of every STL the pictures were rendered from,
+and whether `print/` matched the scripts at that moment. That is the answer to "which state of the case does this
+picture show".
+
+## Rules the kit keeps
+
+- **Two sets, because the sites differ.** MakerWorld does not accept AI-generated pictures as model images and wants
+  real photos of the print; Printables allows renders that match the files exactly. So every cover, hero, desk
+  picture and turntable is rendered twice: with the painted backdrop for Printables, and with plain lamps behind it
+  for MakerWorld. `SPECS.md` in the output folder has the rules and their sources.
+- **On MakerWorld the cover is a photo.** The site recommends a photo of the print as the cover and wants the cover to
+  agree with the three real photos every listing needs. The kit therefore delivers the frame for that photo
+  (`cover-template/`), `kit cover` to put the title on it, and a shot list whose cover shot is written from the same
+  camera as the guide (`shot_list_covers` in `compose.py`).
+- **The exact board is on every cover and in every title and first line** (`BOARD_LINE` in `compose.py`, asserted in
+  `listings.py`): the cases fit the 2.4" ESP32-2432S024 only.
+- **No third-party character, logo or brand name in any picture.**
+- **Every delivered picture and clip says it is a render**, bottom right.
+- **The cable follows the case.** It leaves where the case's README says it does: through the side opening, or, for a
+  case with the plug inside (the Radio), through the notch in its back (`cable_back` in `CONFIG`). Such a case also
+  gets its own words for the last two assembly steps (`step_text`, `power`): the cable goes in before the back.
+- **Callouts say only what the case's README says.** The texts are in `compose.py` (`BACK`, `feature_text`) and
+  `kit.py` (`CONFIG`); if a case changes, read them again.
+- **Screens are the simulator's frames.** One retouch: the now-playing page names the music player in its header (a
+  product name), and that label is painted over in the stills and in every clip frame (`upscale` in `kit.py`). No other pixel of any page is changed. Pages
+  that name products or services are not used.
+- **No metadata.** Pictures are written fresh by Pillow, MP4s are copied into a new container without tags, and
+  `kit check` looks at every delivered file.
+
+## Adding a case
+
+Give it an entry in `CONFIG` in `kit.py` (mood, screens, four filament sets, the words for its "stand" step, extra
+views) and in `TITLES`, `HOOKS` and `BACK` in `compose.py`, `PLACES` and `FOR_WHOM` in `family.py`, and `CASES` in
+`listings.py`. The shots themselves are generic: they are derived from the views, parts, explode vectors and print
+orientations the case script already declares.
+
+## Files
+
+| File | |
+|---|---|
+| `kit`, `kit.py` | The driver: layouts, cameras, sets, jobs, the render PC. |
+| `export_case.py` | Runs a case script and writes what the kit needs. Reads `../cases/`, writes nothing there. |
+| `blender/scene.py` | Builds and renders one job in Blender. |
+| `blender/encode.py`, `blender/gifenc.py` | Frames to MP4 and GIF inside Blender. |
+| `motion.py` | Which frames make which clip, and the render line that goes over them. |
+| `compose.py` | Pillow: type, callouts, per-site folders, contact sheets. |
+| `family.py` | Poster, comparison, family clip. |
+| `listings.py` | The listing texts. |
+| `check.py` | Metadata and personal-data check. |
+| `art/backdrops.prompt` | The prompt the painted backdrops were made with. |
