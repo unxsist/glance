@@ -481,8 +481,8 @@ On the host:
 
 In order, most likely failure first:
 
-1. **Flash firmware 0.3.0 or later over USB** (the flasher, or
-   `cd firmware && pio run -t upload`). The splash shows the firmware
+1. **Flash the Glance firmware over USB** (the flasher, which writes
+   0.5.0, or `cd firmware && pio run -t upload`; Wi-Fi needs 0.3.0 or later). The splash shows the firmware
    version; `glancectl wifi` lists the board as `link usb, OFF`.
 2. **Set it up** on a 2.4 GHz network: `glancectl wifi setup --ssid NAME`.
    Within 20 s the NETWORK page shows STANDBY (USB) with an address and a

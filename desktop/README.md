@@ -187,7 +187,7 @@ pictures as an artifact.
 | Make a page | Pages | Not yet. |
 | Widgets | Pages | Not yet. |
 | Deck | Deck | Done: pages of keys, edit a key (label, colour, action, icon, a check that lights it), swap by dragging, add a page, Allow a new key from `deck.json`. |
-| Flash | Flash | Done: a board on USB, stable or preview, a confirm step, progress and the flasher's log. |
+| Flash | Flash | Done: a board on USB, the firmware it gets (a choice only when the engine has more than one channel), a confirm step, progress and the flasher's log. |
 | Agent access (control API, MCP, glancectl) | Settings | Open to the network, with the addresses. The token itself and MCP: not yet. |
 | Settings: look, open at login, folders, control server, log | Settings | Colours for every board and the night (times, brightness, which boards). Open at login, folders, log: not yet. |
 | Screen mirror | | Not yet; needs screen capture on each system. |

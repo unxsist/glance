@@ -52,7 +52,7 @@ Drop a picture (PNG, JPEG, HEIC, GIF, ...) or a video (MP4, MOV) on a mirror to 
 |---|---|
 | ![A wall of three showing the wall pulse](img/mac/studio-wall-span.png) | ![Arranging by tapping](img/mac/studio-wall-arrange.png) |
 
-**Wi-Fi.** Boards with the preview firmware can run from any charger ([wireless.md](wireless.md)). Plug one in, type the network name and password, and press **Send to board**: the password goes over the USB cable to the board and nowhere else (the app does not keep, log or save it, and the field empties as soon as it is sent). The tab lists the boards on Wi-Fi with their signal, state, network, address and pairing, and lets you **Forget network** (the board turns Wi-Fi off) or **Unpair** a lost board (this Mac stops accepting it).
+**Wi-Fi.** Boards with the Glance firmware can run from any charger ([wireless.md](wireless.md)). Plug one in, type the network name and password, and press **Send to board**: the password goes over the USB cable to the board and nowhere else (the app does not keep, log or save it, and the field empties as soon as it is sent). The tab lists the boards on Wi-Fi with their signal, state, network, address and pairing, and lets you **Forget network** (the board turns Wi-Fi off) or **Unpair** a lost board (this Mac stops accepting it).
 
 ![Wi-Fi](img/mac/studio-wifi.png)
 
@@ -70,9 +70,7 @@ Drop a picture (PNG, JPEG, HEIC, GIF, ...) or a video (MP4, MOV) on a mirror to 
 
 ![Editing a deck key](img/mac/studio-deck-edit.png)
 
-**Flash.** Puts the Glance firmware on a new board. Pick the serial port (the CYD's CH340 shows up as `/dev/cu.usbserial-…` or `/dev/cu.wchusbserial…`), the board and the firmware, and press **Flash**. A board that already runs Glance says which board it is, and the tab picks that one; otherwise choose the 2.4" ESP32-2432S024 or the 2.8" ESP32-2432S028 (the screen tells them apart: about 61 mm corner to corner on the 2.4", 71 mm on the 2.8"). **Stable** is the release most boards run; **Preview** is the newest build, ahead of stable (flash Stable again if it misbehaves). Both channels, for both boards, are bundled with the app. The tab shows progress and the full flasher log. If the board does not connect, hold BOOT, tap RST, release BOOT and try again.
-
-![Flash, preview firmware chosen](img/mac/studio-flash-preview.png)
+**Flash.** Puts the Glance firmware on a new board. Pick the serial port (the CYD's CH340 shows up as `/dev/cu.usbserial-…` or `/dev/cu.wchusbserial…`) and the board, and press **Flash**. A board that already runs Glance says which board it is, and the tab picks that one; otherwise choose the 2.4" ESP32-2432S024 or the 2.8" ESP32-2432S028 (the screen tells them apart: about 61 mm corner to corner on the 2.4", 71 mm on the 2.8"). The firmware for both boards, 0.5.0, is bundled with the app; the tab shows its version, then progress and the full flasher log. If the board does not connect, hold BOOT, tap RST, release BOOT and try again.
 
 **Agent access.** Covers three things:
 
@@ -122,7 +120,7 @@ Capture only runs while a board is showing the page, and it stops a few seconds 
 Each check prints one line, marked `ok`, `info`, `warn` or `FAIL`. It checks:
 
 - the app's version, commit and signature, and the system;
-- the bundled assets, fonts, both firmware images (stable and preview, with their versions) and widget examples;
+- the bundled assets, fonts, the firmware image for each board (with its version) and widget examples;
 - whether `glancectl` and `glanced` are on your PATH, and that the bundled copies run;
 - the config;
 - serial devices;
@@ -157,12 +155,12 @@ scripts/build-app.sh        # dist/Glance.app and dist/Glance.app.tar.gz
 On a Mac this uses the local toolchain. On Linux it cross-compiles with a Darwin Swift SDK and signs with `rcodesign`. The bundle holds:
 
 - `Contents/MacOS`: `Glance`, `glancectl` and `glanced`;
-- `Contents/Resources`: the runtime assets, the studio's fonts and bezel, the firmware (`Firmware/` stable, `Firmware/preview/` preview), the example widgets (`Widgets/`) and the demo's photo (`Demo/`).
+- `Contents/Resources`: the runtime assets, the studio's fonts and bezel, the firmware (`Firmware/`, laid out as `docs/flash/`), the example widgets (`Widgets/`) and the demo's photo (`Demo/`).
 
 CI (`.github/workflows/ci.yml`) runs on every push:
 
 - Linux: builds, runs the tests and the protocol conformance test.
-- macOS (the newest runner image): builds and tests natively, builds the bundle, verifies its signature, runs `--doctor --doctor-live`, then launches the app with `--demo --capture` to screenshot every studio tab, the states above (a wall spanning a page and being arranged, a page waiting for approval, a deck key being edited, a dropped photo, the preview firmware) and the menu bar panel. The screenshots (`macos-screens`) and the bundle (`Glance.app`) are uploaded as artifacts.
+- macOS (the newest runner image): builds and tests natively, builds the bundle, verifies its signature, runs `--doctor --doctor-live`, then launches the app with `--demo --capture` to screenshot every studio tab, the states above (a wall spanning a page and being arranged, a page waiting for approval, a deck key being edited, a dropped photo) and the menu bar panel. The screenshots (`macos-screens`) and the bundle (`Glance.app`) are uploaded as artifacts.
 
 ## Releasing
 

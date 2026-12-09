@@ -138,7 +138,7 @@ Each board has its own firmware image: the two wire the backlight and the touch 
 ## Get started
 
 1. **Get a board.** Either of the two above; they cost a few euros.
-2. **Flash it from the browser.** Open [the flasher](https://unxsist.github.io/glance/flash/) in desktop Chrome or Edge, pick your board and click Install. It offers the stable firmware (0.4.0) and a preview channel with the newest build.
+2. **Flash it from the browser.** Open [the flasher](https://unxsist.github.io/glance/flash/) in desktop Chrome or Edge, pick your board and click Install. It writes firmware 0.5.0, the same release for both boards.
 3. **Run Glance.** The [desktop app](#the-desktop-app), the [menu bar app](https://unxsist.github.io/glance/guide/mac-app/#install) on a Mac, or `glanced run` on Linux. Plug the board in and it shows up by itself.
 
 **Try it without a board.** Open the desktop app: on macOS and Linux its first screen has *Open a virtual one*, a board on screen that the engine drives like a real one; on Windows, *Look around with sample boards*. Or build it from source with a [Swift 6 toolchain](https://www.swift.org/install/) on macOS or Linux (on Linux also the headers of zlib and OpenSSL: `zlib1g-dev libssl-dev` on Debian and Ubuntu, `zlib-devel openssl-devel` on Fedora):

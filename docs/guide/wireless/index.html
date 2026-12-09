@@ -658,8 +658,8 @@ the board once, but it was set up with another host (or again) since.</li>
 <h2 id="checklist-a-board-on-wi-fi-step-by-step">Checklist: a board on Wi-Fi, step by step <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#checklist-a-board-on-wi-fi-step-by-step">#</a></h2>
 <p>In order, most likely failure first:</p>
 <ol>
-<li><strong>Flash firmware 0.3.0 or later over USB</strong> (the flasher, or
-<code>cd firmware &amp;&amp; pio run -t upload</code>). The splash shows the firmware
+<li><strong>Flash the Glance firmware over USB</strong> (the flasher, which writes
+0.5.0, or <code>cd firmware &amp;&amp; pio run -t upload</code>; Wi-Fi needs 0.3.0 or later). The splash shows the firmware
 version; <code>glancectl wifi</code> lists the board as <code>link usb, OFF</code>.</li>
 <li><strong>Set it up</strong> on a 2.4 GHz network: <code>glancectl wifi setup --ssid NAME</code>.
 Within 20 s the NETWORK page shows STANDBY (USB) with an address and a

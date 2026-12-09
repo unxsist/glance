@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Firmware 0.5.0 is the stable firmware, for both boards.** The 2.4" and the 2.8" board get it from the browser flasher, the desktop app's Flash view, the Mac app's Flash tab and `glanced flash`. It brings the page slides scrolled by the panel (a sideways page change arrives a strip of columns at a time, about ten times as many positions in less time) and DEFLATE565 drawn in one pass while it inflates. There is no separate preview channel for now: the flasher has one Install button per board, and the apps show "Firmware 0.5.0" with no choice to make. If the slide runs the wrong way on your panel (the new page arrives in pieces at the wrong edge; the picture is right again afterwards), `glance-proto send PORT config 8 1` (`config 8 2` for a board that is turned 180 degrees) reverses it.
+
 ## 0.7.0
 
 The desktop app is now a download for macOS, Linux and Windows, next to the menu bar app, and Glance runs on the 2.8" board.
