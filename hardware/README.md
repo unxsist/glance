@@ -84,7 +84,6 @@ hardware/
       img/             renders, 2.4"
       img/2.8in/       renders, 2.8"
       README.md        parts, colours, print settings, assembly
-  publish/             listing drafts for MakerWorld and Printables
 ```
 
 Every case ships its source script, STEP files and STL files, as the

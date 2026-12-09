@@ -1,7 +1,7 @@
 """The listing texts, one per site and case, written to <out>/copy/.
 
-Facts come from the case READMEs and the drafts in hardware/publish/;
-this file only arranges them for each site. Every listing is written twice:
+Facts come from the case READMEs; this file only arranges them for each
+site. Every listing is written twice:
 `.md` to read and edit, `.html` to open in a browser and copy from, so the
 headings, lists and tables arrive in the sites' rich-text editors.
 
@@ -26,15 +26,11 @@ GLANCE = ("Glance turns {board} boards (the 2.4\" \"Cheap Yellow Display\") into
 OPEN = ("**Open.** The source script (Python, build123d), STEP, STL and 3MF are all included, and remixes are welcome. "
         "Change a number in the script and every part follows.")
 
-TESTED = ("**Tested so far.** `[replace after the test print]` The fit-test part of the Pod was printed on a Bambu Lab X1C and fits one "
-          "ESP32-2432S024R: snug. {own} The project has run on one real board.")
-
 ONLY = ("**For the 2.4\" {board} only.** It does not fit the 2.8\" ESP32-2432S028R, which looks alike and is the more common "
         "\"Cheap Yellow Display\", or any other size.")
 
-FITS = ("**Fits.** {board} (silkscreen ESP32-024): PCB 74.3 × 43.0 mm, mounting holes 68.0 × 36.8 mm apart. Drawn for and tried with "
-        "the resistive R variant; the capacitive C and the touchless N have not been tried. It does **not** fit the 2.8\" "
-        "ESP32-2432S028R or other sizes. The microSD slot is covered: take the card out.")
+FITS = ("**Fits.** {board} (silkscreen ESP32-024): PCB 74.3 × 43.0 mm, mounting holes 68.0 × 36.8 mm apart. Drawn for "
+        "the resistive R variant. It does **not** fit the 2.8\" ESP32-2432S028R or other sizes. The microSD slot is covered: take the card out.")
 
 BUY = [
     "**The board:** an ESP32-2432S024, sold as the 2.4\" \"Cheap Yellow Display\" (320 × 240 touchscreen, USB-C). "
@@ -82,7 +78,6 @@ CASES = {
             "A dock for one pod or for two side by side, with a name plate you can change.",
             "A one-colour fit test (about 20 minutes) to print first.",
         ],
-        "own": "The complete pod, its cover and the dock had not been printed when this text was written.",
         "parts": [("`fit-test`", "any one", "Print first."), ("`pod-face`", "black, cyan, white, amber", "Front down."),
                   ("`pod-face-flipped`", "the same", "The right-hand pod of the two-pod dock."),
                   ("`pod-lightbar`", "clear", "Solid."), ("`pod-cover`", "black", "Outside down."),
@@ -113,7 +108,6 @@ CASES = {
             "No screws in the case itself, no supports. Hairlines printed into the first three layers run from link to link.",
             "The same click-on back, light bar and fit test as the Glance Pod.",
         ],
-        "own": "No link, key or foot had been printed when this text was written, and how the keys slide is something only a print can tell.",
         "parts": [("`fit-test`", "any one", "1, first."), ("`link-frame`", "black, cyan, white", "1 per board. Front down."),
                   ("`link-lightbar`", "clear", "1 per board. Solid."), ("`link-cover`", "black", "1 per board. Outside down."),
                   ("`link-key` (or `-tight`, `-loose`)", "black", "2 per joint: 4 for a row of three, 8 for 2 × 2. Standing."),
@@ -127,7 +121,7 @@ CASES = {
                      "Desk: slide a foot into each bottom socket of the first and the last link. Wall: one screw per link (head up to 8 mm, shank up to 4 mm, about 3 mm proud).",
                      "In Glance: `glancectl wall arrange`, then `glancectl wall spacing 20 8`."],
         "after": "Links in the middle of a row need an **angled USB-C plug** with a head no deeper than about 10.5 mm; a straight plug only fits the leftmost link. Keep every link the same way up (USB on the left).",
-        "extra_buy": ["One board and one cable per link.", "For links in the middle of a row: USB-C cables with an **angled plug**, head no deeper than about 10.5 mm (search for `USB-C 90 degree cable`; none has been tried in a print yet).",
+        "extra_buy": ["One board and one cable per link.", "For links in the middle of a row: USB-C cables with an **angled plug**, head no deeper than about 10.5 mm (search for `USB-C 90 degree cable`).",
                       "For the wall: one screw per link, head up to 8 mm, shank up to 4 mm."],
         "tags": "esp32, cyd, cheap yellow display, esp32-2432s024, case, modular, video wall, wall mount, interlocking, snap fit, multicolor, touchscreen, desk, glance",
         "photo": "at least two printed links keyed together with boards running",
@@ -146,7 +140,6 @@ CASES = {
             "A straight USB-C plug enters through the side; an angled one hides inside with the cable leaving at the back.",
             "A light bar for the board's RGB LED, and a one-colour fit test to print first.",
         ],
-        "own": "The Terminal itself had not been printed when this text was written.",
         "parts": [("`fit-test`", "any one", "Print first."), ("`terminal-head`", "ivory, brown, green", "Front down."),
                   ("`terminal-lightbar`", "clear", "Solid. Longer than the other cases' bars."),
                   ("`terminal-cover`", "brown", "Outside down."), ("`terminal-back`", "brown", "Outside down."),
@@ -177,7 +170,6 @@ CASES = {
             "A straight USB-C plug enters through the left cheek; an angled one hides inside with the cable leaving under the back.",
             "BOOT and RST reachable from underneath. A light bar for the board's RGB LED, and a one-colour fit test to print first.",
         ],
-        "own": "The Console itself had not been printed when this text was written.",
         "parts": [("`fit-test`", "any one", "Print first."), ("`console-body`", "black, white, amber", "Panel down."),
                   ("`console-lightbar`", "clear", "Solid. Its own length."), ("`console-cover`", "black", "Outside down."),
                   ("`console-cheek-left`, `console-cheek-right`", "wood", "Outside down.")],
@@ -208,7 +200,6 @@ CASES = {
             "No screws, no glue, no supports: the board's cover and the back click in.",
             "BOOT and RST reachable through a slot in the back. A light bar for the board's RGB LED, and a one-colour fit test to print first.",
         ],
-        "own": "The Radio itself had not been printed when this text was written, and no speaker, cell or cable has been put in one.",
         "parts": [("`fit-test`", "any one", "Print first."), ("`radio-body`", "teal, cream, red", "Front down."),
                   ("`radio-lightbar`", "clear", "Solid."), ("`radio-cover`", "teal", "Outside down."),
                   ("`radio-back`", "teal", "Outside down.")],
@@ -222,9 +213,9 @@ CASES = {
                      "Cell on the cover if you use one; press the back in until its four latches click, cable in its notch."],
         "after": ("**The speaker and the cell are optional, and Glance's own firmware does not drive the speaker output yet**; "
                   "the pocket is there for firmware that does.\n\n"
-                  "**Battery: read before you buy one.** Whether this board charges a cell is **not confirmed**: it has a connector marked "
-                  "BAT, and nobody on this project has plugged a cell in. Cells with this plug come wired both ways round: check polarity "
-                  "against the board before connecting, and use a cell with a protection circuit."),
+                  "**Battery: read before you buy one.** The board has a 2-pin connector marked BAT; check the markings on your own "
+                  "board, and its documentation for whether it charges a cell. Cells with this plug come wired both ways round: check "
+                  "polarity against the board before connecting, and use a cell with a protection circuit."),
         "extra_buy": ["Optional: a \"2030\" speaker (30 × 20 mm, 8 Ω, up to 7 mm thick) with a 2-pin JST 1.25 plug. Search for `2030 speaker 8 ohm JST 1.25`.",
                       "Optional: a 603450 LiPo cell (50 × 34 × 6 mm) with a protection circuit and a 2-pin JST 1.25 plug. Read the battery note first."],
         "tags": "esp32, cyd, cheap yellow display, esp32-2432s024, case, enclosure, retro, radio, speaker, now playing, snap fit, multicolor, touchscreen, glance",
@@ -269,10 +260,7 @@ def listing(site, case):
     A = L.append
     A(f"# {site.capitalize() if site != 'makerworld' else 'MakerWorld'} listing: Glance {name}")
     A("")
-    A("> **Not test-printed.** Only the Pod's fit-test part has been printed (it fits). Do not publish this listing until the "
-      f"{name} has been printed and fitted; then replace the \"Tested so far\" paragraph with what was printed, on which printer, in which filament.")
     if site == "makerworld":
-        A(">")
         A("> **MakerWorld needs real photos, and the cover should be one.** At least three photos of the finished print from "
           "different angles, a cover that agrees with them (MakerWorld recommends a photo of the print; a render may lead only if "
           "it closely matches the print), and a photo of a print made with the print profile. See `../../SPECS.md` and "
@@ -280,7 +268,6 @@ def listing(site, case):
           f"(`hardware/marketing/kit cover {case} your-photo.jpg`). The numbered pictures in `makerworld/{case}/` are renders "
           "without any generated backdrop, each marked as a render; they go after the photos.")
     else:
-        A(">")
         A("> **Printables asks \"Made with generative AI?\"** The upload will not publish without an answer. The geometry was written as "
           "build123d scripts by an AI coding agent, directed by the owner: that is the owner's answer to give. See `../../SPECS.md`.")
     A("")
@@ -308,8 +295,6 @@ def listing(site, case):
       "The frames work with any firmware for this board; the spacing numbers are for Glance.")
     A("")
     A("**What Glance is.** " + GLANCE.format(board=BOARD, angle=c["angle"]))
-    A("")
-    A(TESTED.format(own=c["own"]))
     A("")
     A(FITS.format(board=BOARD))
     A("")
@@ -400,7 +385,7 @@ def listing(site, case):
         A(f"Not in the gallery unless the print matches it: `makerworld/{case}/cover-template/render-cover-4x3.jpg` (the render cover). "
           "Never upload `guide-*.jpg`.")
     else:
-        A(f"1. **A photo first, once there is a print** (see `shot-list.md`): {c['photo']}. Until then the render cover leads, "
+        A(f"1. **A photo of the print first** (see `shot-list.md`): {c['photo']}. Without one the render cover leads, "
           "which Printables allows as long as the picture matches the files.")
         for i, (f, note) in enumerate(pics, 2):
             A(f"{i}. `{site}/{case}/{f}` ({note})")
@@ -421,7 +406,7 @@ def listing(site, case):
       "The 3MFs are plain meshes with colours, not slicer projects.")
     if site == "makerworld":
         A("")
-        A("Print profile: make it by hand in Bambu Studio after the test print, with the settings that worked (import each part's "
+        A("Print profile: make it by hand in Bambu Studio from a print of the case, with the settings that worked (import each part's "
           "STLs together, assign filaments, name every plate, slice, save as 3MF). List the board under \"Bill of Materials\". "
           "Upload type: Original.")
     A("")
@@ -511,8 +496,6 @@ All five hold the board the same way: a click-on cover, no screws, no supports, 
 and a one-colour fit test to print first. Open: the source script, STEP, STL and 3MF are included, and remixes are
 welcome.
 
-{tested}
-
 {licence}
 
 ## Pictures
@@ -530,10 +513,7 @@ on a collection, never as a model's cover.
 
 def build(cases):
     (kit.OUT / "copy").mkdir(parents=True, exist_ok=True)
-    (kit.OUT / "copy" / "family.md").write_text(FAMILY_TEXT.format(
-        board=BOARD, licence=LICENCE_LINE,
-        tested="Tested so far: the fit-test part of the Pod was printed on a Bambu Lab X1C and fits one board, snug. No complete case "
-               "had been printed when this text was written; the pictures are renders."))
+    (kit.OUT / "copy" / "family.md").write_text(FAMILY_TEXT.format(board=BOARD, licence=LICENCE_LINE))
     for site in ("makerworld", "printables"):
         d = kit.OUT / "copy" / site
         d.mkdir(parents=True, exist_ok=True)

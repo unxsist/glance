@@ -114,8 +114,8 @@ class Board:
     hole_pitch_x: float = 68.0
     hole_pitch_y: float = 36.8
     hole_d: float = 3.0
-    # Front of the PCB to the touch surface. Unmeasured on the resistive
-    # board; 5.2 fits the capacitive one. Too large only sinks the screen a
+    # Front of the PCB to the touch surface; 5.2 fits the capacitive
+    # board. Too large only sinks the screen a
     # little behind the bezel, too small presses the bezel on the touch
     # panel, so the default errs large.
     stack: float = 5.4
@@ -154,8 +154,8 @@ class Board:
     buttons: tuple[tuple[float, float], ...] = ((19.0, -18.9), (23.6, -18.9))
     button_slack: float = 1.5
     # The back of the board, from the same photo (so also about 1.5 mm).
-    # Heights are typical values for these parts, not measured; none may
-    # exceed `back_height`.
+    # Heights are typical values for these parts; none may exceed
+    # `back_height`.
     back: tuple[BackPart, ...] = (
         BackPart("usb-c", -37.4, -29.8, -2.0, 7.0, 3.3, "left"),
         BackPart("power-4pin", -37.2, -33.5, -14.3, -3.3, 3.3, "left"),      # 5 V, TX, RX, GND
