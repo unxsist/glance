@@ -1,4 +1,7 @@
 import Foundation
+#if os(Windows)
+import GlanceCore
+#endif
 
 /// Adds and removes `glancectl statusline` as Claude Code's status line
 /// (`statusLine` in its `settings.json`).
@@ -33,9 +36,20 @@ public struct StatusLineInstaller {
 
     /// The command for the setting: ours alone, or ours around `chain`.
     public func command(chain: String? = nil) -> String {
+        #if os(Windows)
+        // Claude Code runs it in Git Bash or PowerShell, which quote
+        // differently. A path without quotes, with forward slashes, reads the
+        // same in both (`plan` refuses one that cannot be written so), and
+        // so does base64, which carries the user's own command whatever is
+        // in it.
+        let base = (Win32.commandWord(executable) ?? executable).replacingOccurrences(of: "\\", with: "/") + " statusline"
+        guard let chain else { return base }
+        return base + " --chain-base64 " + Data(chain.utf8).base64EncodedString()
+        #else
         let base = HookInstaller.shellQuote(executable) + " statusline"
         guard let chain else { return base }
         return base + " --chain " + StatusLineInstaller.quote(chain)
+        #endif
     }
 
     /// The state of the settings file as it is now.
@@ -56,6 +70,13 @@ public struct StatusLineInstaller {
     public func plan(remove: Bool = false) throws -> HookInstaller.Change {
         let (before, root) = try read()
         let state = try StatusLineInstaller.state(of: root, path: target)
+        #if os(Windows)
+        if !remove {
+            guard Win32.commandWord(executable) != nil else {
+                throw HookInstaller.Failure.conflict("\(executable): Claude Code runs the status line through Git Bash or PowerShell, and this path cannot be written so that both read it the same (it has spaces or symbols, and no short 8.3 name). Pass --command with a path of letters, digits and \\ / : . _ - only.")
+            }
+        }
+        #endif
         var after = root
         switch (state, remove) {
         case (.none, true), (.other, true):
@@ -103,8 +124,14 @@ public struct StatusLineInstaller {
             return .other(command)
         }
         if words.count == 2 { return .ours }
-        guard words.count == 4, words[2] == "--chain" else {
+        guard words.count == 4, words[2] == "--chain" || words[2] == "--chain-base64" else {
             throw HookInstaller.Failure.conflict("\(path): cannot read the statusLine command (\(command)); edit it by hand")
+        }
+        if words[2] == "--chain-base64" {
+            guard let own = Data(base64Encoded: words[3]).flatMap({ String(data: $0, encoding: .utf8) }) else {
+                throw HookInstaller.Failure.conflict("\(path): cannot read the statusLine command (\(command)); edit it by hand")
+            }
+            return .chained(own)
         }
         return .chained(words[3])
     }

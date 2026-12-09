@@ -1,4 +1,5 @@
 import Foundation
+import GlanceCore
 
 #if canImport(Glibc)
 import Glibc
@@ -33,10 +34,15 @@ public enum HookSupport {
     /// `ProcessInfo.hostName`, which on macOS resolves the name through DNS
     /// and can take longer than a hook may (15 s on the CI runner).
     public static var machine: String {
+        #if os(Windows)
+        guard let name = Win32.hostName() else { return "localhost" }
+        return name.split(separator: ".").first.map(String.init) ?? name
+        #else
         var buffer = [CChar](repeating: 0, count: 256)
         guard gethostname(&buffer, buffer.count) == 0 else { return "localhost" }
         let name = String(cString: buffer)
         return name.split(separator: ".").first.map(String.init) ?? name
+        #endif
     }
 
     /// The T3 Code thread the agent runs in, which T3 puts in its
@@ -71,6 +77,8 @@ public enum HookSupport {
             return String(decoding: bytes, as: UTF8.self)
         }
         return (name, info.kp_eproc.e_ppid)
+        #elseif os(Windows)
+        return Win32.processEntry(pid)
         #else
         return nil
         #endif
@@ -79,7 +87,11 @@ public enum HookSupport {
     /// The nearest ancestor of this process whose name starts with one of
     /// `names` (e.g. the `codex` that ran this hook through a shell).
     public static func ancestor(named names: [String], maxDepth: Int = 8) -> Int32? {
+        #if os(Windows)
+        guard var pid = Win32.processEntry(Win32.currentProcess)?.parent else { return nil }
+        #else
         var pid = getppid()
+        #endif
         for _ in 0..<maxDepth {
             guard pid > 1, let info = processInfo(pid) else { return nil }
             let lower = info.name.lowercased()

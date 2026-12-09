@@ -1,4 +1,5 @@
 import Foundation
+import GlanceCore
 
 #if canImport(Glibc)
 import Glibc
@@ -98,9 +99,13 @@ public final class AgentHub: @unchecked Sendable {
 
     /// `gethostname`, which does not wait for DNS as `ProcessInfo.hostName` can on macOS.
     static func hostName() -> String? {
+        #if os(Windows)
+        return Win32.hostName()
+        #else
         var buffer = [CChar](repeating: 0, count: 256)
         guard gethostname(&buffer, buffer.count) == 0 else { return nil }
         return String(cString: buffer)
+        #endif
     }
     /// Whether a local process still exists.
     public var processAlive: @Sendable (Int32) -> Bool = { AgentHub.isAlive($0) }
@@ -559,8 +564,12 @@ public final class AgentHub: @unchecked Sendable {
     /// `kill(pid, 0)`: true unless the process does not exist.
     public static func isAlive(_ pid: Int32) -> Bool {
         guard pid > 0 else { return false }
+        #if os(Windows)
+        return Win32.processExists(pid)
+        #else
         if kill(pid, 0) == 0 { return true }
         return errno != ESRCH
+        #endif
     }
 }
 

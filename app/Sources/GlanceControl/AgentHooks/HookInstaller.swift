@@ -1,4 +1,5 @@
 import Foundation
+import GlanceCore
 
 #if canImport(Glibc)
 import Glibc
@@ -91,6 +92,21 @@ public struct HookInstaller {
     /// `~/.claude/settings.json` (or under `$CLAUDE_CONFIG_DIR`); Codex:
     /// `$CODEX_HOME` or `~/.codex`; OpenCode: `OpenCodePlugin.configDirectory`.
     public static func defaultTarget(_ agent: Agent, environment: [String: String]) -> String {
+        #if os(Windows)
+        // Each agent keeps its folder in the user profile on Windows too
+        // (`%USERPROFILE%\.claude`, `%USERPROFILE%\.codex`).
+        let home = WindowsFolders.profile(environment)
+        switch agent {
+        case .claude:
+            let dir = environment["CLAUDE_CONFIG_DIR"].flatMap { $0.isEmpty ? nil : $0 } ?? home + "\\.claude"
+            return (dir as NSString).expandingTildeInPath + "\\settings.json"
+        case .codex:
+            let dir = environment["CODEX_HOME"].flatMap { $0.isEmpty ? nil : $0 } ?? home + "\\.codex"
+            return (dir as NSString).expandingTildeInPath
+        case .opencode:
+            return OpenCodePlugin.configDirectory(environment: environment)
+        }
+        #else
         let home = environment["HOME"] ?? NSHomeDirectory()
         switch agent {
         case .claude:
@@ -102,6 +118,7 @@ public struct HookInstaller {
         case .opencode:
             return OpenCodePlugin.configDirectory(environment: environment)
         }
+        #endif
     }
 
     /// The file `hooks status` and the app name for this agent.
@@ -166,7 +183,11 @@ public struct HookInstaller {
     func isOursClaude(_ handler: OrderedJSON) -> Bool {
         guard handler["type"]?.string == "command", let command = handler["command"]?.string else { return false }
         if let args = handler["args"]?.array?.compactMap(\.string), args.count >= 2, args[0] == "hook", args[1] == "claude" {
+            #if os(Windows)
+            return HostPaths.lastComponent(command).lowercased().hasPrefix("glancectl")
+            #else
             return (command as NSString).lastPathComponent.hasPrefix("glancectl")
+            #endif
         }
         return command.contains("glancectl") && command.contains(" hook claude")
     }
@@ -214,7 +235,17 @@ public struct HookInstaller {
         ("SessionEnd", "session_end", false, 2),
     ]
 
-    var codexCommand: String { HookInstaller.shellQuote(executable) + " hook codex" }
+    var codexCommand: String {
+        #if os(Windows)
+        // Codex runs a hook's command through cmd.exe or PowerShell,
+        // depending on its version and settings; the line must parse the
+        // same in both, which rules out quoting. `codexChanges` refuses a
+        // path that cannot be written that way.
+        return (Win32.commandWord(executable) ?? executable) + " hook codex"
+        #else
+        return HookInstaller.shellQuote(executable) + " hook codex"
+        #endif
+    }
 
     func codexHandler(_ event: String, async: Bool, timeout: Int?) -> OrderedJSON {
         var pairs: [(String, OrderedJSON)] = [("type", .string("command")), ("command", .string(codexCommand))]
@@ -234,6 +265,11 @@ public struct HookInstaller {
     }
 
     private func codexChanges(remove: Bool) throws -> [Change] {
+        #if os(Windows)
+        if !remove, Win32.commandWord(executable) == nil {
+            throw Failure.conflict("\(executable): Codex runs hooks through cmd.exe or PowerShell, and this path cannot be written so that both read it the same (it has spaces or symbols, and no short 8.3 name). Pass --command with a path of letters, digits and \\ / : . _ - only.")
+        }
+        #endif
         let hooksBefore = try HookInstaller.read(codexHooksPath)
         var root = try hooksBefore.map { text -> OrderedJSON in
             if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return .object([]) }
@@ -279,8 +315,7 @@ public struct HookInstaller {
             if HookInstaller.hasInlineHookState(config) {
                 throw Failure.conflict("\(codexConfigPath) sets hooks.state inline; add trust in Codex (/hooks) or pass --no-trust")
             }
-            if !config.isEmpty && !config.hasSuffix("\n") { config += "\n" }
-            if !config.isEmpty && !config.hasSuffix("\n\n") { config += "\n" }
+            while !config.isEmpty && HookInstaller.lineEndsAtTheEnd(config) < 2 { config += "\n" }
             config += "# Glance (glancectl hooks install codex): trust for its hooks in hooks.json.\n"
             config += "# Remove with: glancectl hooks uninstall codex\n"
             for (n, (key, hash)) in trustEntries.enumerated() {
@@ -334,6 +369,24 @@ public struct HookInstaller {
         for change in changes where change.changed {
             let url = URL(fileURLWithPath: change.path)
             let fm = FileManager.default
+            #if os(Windows)
+            // No POSIX modes: the files live in the user's profile, which
+            // only the user can read.
+            if change.delete {
+                if let why = Win32.removeFile(change.path) { throw Failure.conflict("cannot remove \(change.path): \(why)") }
+                continue
+            }
+            try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            if let before = change.before, change.backup {
+                try? Data(before.utf8).write(to: URL(fileURLWithPath: change.path + ".glance-backup"), options: .atomic)
+            }
+            let temp = url.deletingLastPathComponent().appendingPathComponent(".\(url.lastPathComponent).glance-\(Win32.currentProcess)")
+            try Data(change.after.utf8).write(to: temp)
+            if let why = Win32.replaceFile(temp.path, with: change.path) {
+                _ = Win32.removeFile(temp.path)
+                throw Failure.conflict("cannot replace \(change.path): \(why)")
+            }
+            #else
             if change.delete {
                 guard unlink(change.path) == 0 || errno == ENOENT else {
                     throw Failure.conflict("cannot remove \(change.path): \(String(cString: strerror(errno)))")
@@ -354,6 +407,7 @@ public struct HookInstaller {
                 unlink(temp.path)
                 throw Failure.conflict("cannot replace \(change.path): \(String(cString: strerror(errno)))")
             }
+            #endif
         }
     }
 
@@ -467,8 +521,8 @@ public struct HookInstaller {
         var out: [Substring] = []
         var skipping = false
         var dropped = false
-        for line in text.split(separator: "\n", omittingEmptySubsequences: false) {
-            let trimmed = line.trimmingCharacters(in: .whitespaces)
+        for line in rawLines(text) {
+            let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
             if trimmed.hasPrefix("[") {
                 skipping = headers.contains(trimmed)
                 if skipping { dropped = true; continue }
@@ -482,10 +536,33 @@ public struct HookInstaller {
         }
         guard dropped else { return text }
         var result = out.joined(separator: "\n")
-        while result.hasSuffix("\n\n") { result.removeLast() }
+        // The last Character is "\n" or "\r\n" (one Character) while there are two.
+        while lineEndsAtTheEnd(result) > 1 { result.removeLast() }
         if result.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "" }
-        if !result.hasSuffix("\n") { result += "\n" }
+        if lineEndsAtTheEnd(result) == 0 { result += "\n" }
         return result
+    }
+
+    /// How many line ends, "\n" or "\r\n", `text` ends with in a row.
+    /// `hasSuffix("\n")` compares Characters, so it is false after "\r\n".
+    static func lineEndsAtTheEnd(_ text: String) -> Int {
+        var count = 0
+        var scalars = text.unicodeScalars.reversed().makeIterator()
+        var next = scalars.next()
+        while next == "\n" {
+            count += 1
+            next = scalars.next()
+            if next == "\r" { next = scalars.next() }
+        }
+        return count
+    }
+
+    /// The lines of `text`, split at "\n" alone: a file with "\r\n" endings
+    /// (Notepad's) keeps the "\r" in each line, so it is written back as it
+    /// was. Splitting by Character would not split it at all, since "\r\n"
+    /// is one Character.
+    static func rawLines(_ text: String) -> [Substring] {
+        text.unicodeScalars.split(separator: "\n", omittingEmptySubsequences: false).map { Substring($0) }
     }
 
     /// `hooks = {...}` or `hooks.state = ...` at the top level, or
@@ -493,8 +570,8 @@ public struct HookInstaller {
     /// after it would be a TOML error.
     static func hasInlineHookState(_ text: String) -> Bool {
         var table: String? = nil  // nil: top level
-        for line in text.split(separator: "\n") {
-            let t = line.trimmingCharacters(in: .whitespaces)
+        for line in rawLines(text) where !line.isEmpty {
+            let t = line.trimmingCharacters(in: .whitespacesAndNewlines)
             if t.hasPrefix("[") { table = t; continue }
             guard let eq = t.firstIndex(of: "="), !t.hasPrefix("#") else { continue }
             let key = t[..<eq].trimmingCharacters(in: .whitespaces)

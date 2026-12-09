@@ -4,6 +4,8 @@ import GlanceCore
 import Glibc
 #elseif canImport(Darwin)
 import Darwin
+#elseif os(Windows)
+import WinSDK
 #endif
 #if canImport(FoundationNetworking)
 import FoundationNetworking
@@ -49,6 +51,15 @@ public enum Artwork {
     /// A regular file's bytes, or nil for anything else (devices, FIFOs,
     /// sockets) and for files over `maxBytes`.
     static func readRegularFile(_ path: String, maxBytes: Int) -> Data? {
+        #if os(Windows)
+        guard let attributes = try? FileManager.default.attributesOfItem(atPath: path),
+              attributes[.type] as? FileAttributeType == .typeRegular,
+              let size = attributes[.size] as? NSNumber, size.intValue <= maxBytes,
+              let handle = FileHandle(forReadingAtPath: path) else { return nil }
+        defer { try? handle.close() }
+        guard let data = try? handle.read(upToCount: maxBytes + 1), data.count <= maxBytes else { return nil }
+        return data
+        #else
         let fd = open(path, O_RDONLY | O_NONBLOCK)
         guard fd >= 0 else { return nil }
         let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
@@ -56,6 +67,7 @@ public enum Artwork {
         guard fstat(fd, &info) == 0, (info.st_mode & S_IFMT) == S_IFREG, Int(info.st_size) <= maxBytes else { return nil }
         guard let data = try? handle.read(upToCount: maxBytes + 1), data.count <= maxBytes else { return nil }
         return data
+        #endif
     }
 
     /// Whether a cover URL may be fetched: http(s) to a name or a public
@@ -68,7 +80,7 @@ public enum Artwork {
         if host == "localhost" || host.hasSuffix(".localhost") || host.hasSuffix(".local") { return false }
         var v4 = in_addr()
         if inet_pton(AF_INET, host, &v4) == 1 {
-            let a = [UInt8](withUnsafeBytes(of: v4.s_addr) { Array($0) })
+            let a = [UInt8](withUnsafeBytes(of: v4) { Array($0) })
             switch (a[0], a[1]) {
             case (0, _), (10, _), (127, _), (169, 254), (192, 168), (100, 64...127): return false
             case (172, 16...31): return false

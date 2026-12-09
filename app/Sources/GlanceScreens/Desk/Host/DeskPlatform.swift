@@ -93,7 +93,7 @@ public struct DeskError: Error, Equatable, CustomStringConvertible {
 /// `HostCommand` (an argument vector), so the platforms are plain data
 /// transforms that tests check on any OS; `HostRunner` runs them.
 public protocol DeskPlatform: Sendable {
-    /// `linux` or `macos`.
+    /// `linux`, `macos` or `windows`.
     var name: String { get }
     /// A URL, file or folder in its default app.
     func open(_ target: String) -> Result<HostCommand, DeskError>
@@ -122,6 +122,8 @@ extension DeskPlatform {
 public func currentDeskPlatform() -> DeskPlatform {
     #if os(macOS)
     return MacDeskPlatform()
+    #elseif os(Windows)
+    return WindowsDeskPlatform()
     #else
     return LinuxDeskPlatform()
     #endif

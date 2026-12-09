@@ -1,5 +1,8 @@
 import Foundation
 import GlanceSerial
+#if os(Windows)
+import GlanceProtocol
+#endif
 
 /// A running flash job. Cancel stops it at the next packet; the board then
 /// stays in its bootloader until it is flashed again or reset.
@@ -79,6 +82,12 @@ extension GlanceEngine {
         return job
     }
 
+    #if os(Windows)
+    /// REBOOT mode 1, a full chip reset, as it travels; the leading 0x00
+    /// ends whatever the firmware's reader held.
+    static let downloadModeRequest: [UInt8] = [0] + Packet.unknown(type: MessageType.reboot, payload: [1]).encoded()
+    #endif
+
     private static func runFlash(job: FlashJob, port: String, data: Data, offset: UInt32, options: ESP32Flasher.Options,
                                  progress: @escaping (FlashProgress) -> Void, log: @escaping (String) -> Void) -> Result<ChipInfo, Error> {
         // The session's port may take a moment to let go (it drains first).
@@ -96,6 +105,13 @@ extension GlanceEngine {
         }
         guard let serial else { return .failure(FlashError.serial("\(lastError.map { "\($0)" } ?? "cannot open \(port)")")) }
         defer { serial.close() }
+        #if os(Windows)
+        // Windows cannot switch DTR and RTS together, so the reset lines
+        // alone rarely reach the loader; Glance firmware restarts into it
+        // when asked (docs/serial.md, "Download mode from Windows").
+        var options = options
+        if options.downloadRequest == nil { options.downloadRequest = GlanceEngine.downloadModeRequest }
+        #endif
         let flasher = ESP32Flasher(link: serial, options: options)
         flasher.onProgress = progress
         flasher.onLog = log

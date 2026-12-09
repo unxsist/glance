@@ -3,6 +3,13 @@ import XCTest
 
 @testable import GlanceSerial
 
+#if os(Windows)
+final class EsptoolCrossCheckTests: XCTestCase {
+    func testNotOnWindows() throws {
+        throw XCTSkip("runs esptool against a simulated ROM on a pseudo-terminal; Windows has none without a virtual COM driver")
+    }
+}
+#else
 /// Runs the real esptool (when installed, e.g. `uv tool install esptool`)
 /// against `SimulatedROM`, then the Glance flasher against a fresh one, and
 /// compares. This checks the simulator against esptool's behaviour and the
@@ -144,3 +151,4 @@ final class EsptoolCrossCheckTests: XCTestCase {
         print("compressed size: esptool \(theirBlocks.reduce(0) { $0 + $1.data.count - 16 }), glance \(ourBlocks.reduce(0) { $0 + $1.data.count - 16 })")
     }
 }
+#endif

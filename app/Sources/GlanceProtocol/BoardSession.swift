@@ -280,7 +280,7 @@ public final class BoardSession {
     ///   - clock: seconds, monotonic, on the same clock as the deck's
     ///     `RenderContext.time` (touch events carry it).
     public init(transport: ByteTransport, queue: DispatchQueue? = nil,
-                clock: @escaping () -> Double = { ProcessInfo.processInfo.systemUptime }) {
+                clock: @escaping () -> Double = { Uptime.seconds }) {
         self.transport = transport
         self.queue = queue
         self.clock = clock

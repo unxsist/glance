@@ -103,8 +103,17 @@ public enum T3Discovery {
         if let explicit = environment["GLANCE_T3_CLI"], !explicit.isEmpty {
             out.append(URL(fileURLWithPath: (explicit as NSString).expandingTildeInPath))
         }
+        #if os(Windows)
+        // npm also leaves a shell script named `t3` there, for Git Bash;
+        // Windows itself runs the .exe or the .cmd.
+        let names = ["t3.exe", "t3.cmd"]
+        // A drive letter has a colon; Windows separates PATH with ";" only.
+        let folders = (environment["PATH"] ?? environment["Path"] ?? "").split(separator: ";")
+        #else
         let names = ["t3", "t3.exe", "t3.cmd"]
-        for folder in (environment["PATH"] ?? "").split(whereSeparator: { $0 == ":" || $0 == ";" }) where !folder.isEmpty {
+        let folders = (environment["PATH"] ?? "").split(whereSeparator: { $0 == ":" || $0 == ";" })
+        #endif
+        for folder in folders where !folder.isEmpty {
             for name in names { out.append(URL(fileURLWithPath: String(folder)).appendingPathComponent(name)) }
         }
         for folder in [".local/bin", "bin"] {
@@ -127,8 +136,13 @@ public enum T3Discovery {
     ) -> URL? {
         commandCandidates(t3Home: t3Home, environment: environment, home: home).first {
             var isDirectory: ObjCBool = false
-            return FileManager.default.fileExists(atPath: $0.path, isDirectory: &isDirectory) && !isDirectory.boolValue
-                && FileManager.default.isExecutableFile(atPath: $0.path)
+            guard FileManager.default.fileExists(atPath: $0.path, isDirectory: &isDirectory), !isDirectory.boolValue else { return false }
+            #if os(Windows)
+            // Foundation asks Windows for a program image, which a .cmd is not.
+            return true
+            #else
+            return FileManager.default.isExecutableFile(atPath: $0.path)
+            #endif
         }
     }
 }

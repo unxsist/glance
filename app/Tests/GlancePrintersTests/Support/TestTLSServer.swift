@@ -4,11 +4,12 @@ import Foundation
 
 #if os(Linux)
 import COpenSSL
-#else
+#elseif !os(Windows)
 import Network
 import Security
 #endif
 
+#if !os(Windows)
 /// The printer's end of the TLS connection, for the tests: listens on a
 /// free port of this computer only, shows the test certificate, and hands
 /// every connection whose handshake completed to `serve` on a thread of its
@@ -167,4 +168,4 @@ final class TestTLSServer: @unchecked Sendable {
     }
     #endif
 }
-
+#endif

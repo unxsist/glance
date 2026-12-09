@@ -1,0 +1,9 @@
+// Win32 calls that Swift's WinSDK module leaves out: SetupAPI and the
+// configuration manager, to find COM ports and the USB devices behind them.
+// Only Windows builds use this module.
+module CWindows [system] {
+    header "shim.h"
+    link "setupapi"
+    link "cfgmgr32"
+    export *
+}

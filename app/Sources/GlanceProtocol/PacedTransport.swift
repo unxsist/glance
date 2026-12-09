@@ -39,7 +39,7 @@ public final class PacedTransport: BaudSwitchable, @unchecked Sendable {
             busyUntil = start + seconds
             return busyUntil
         }
-        queue.asyncAfter(deadline: due) { [inner] in inner.write(data) }
+        queue.preciseAsyncAfter(deadline: due) { [inner] in inner.write(data) }
     }
 
     public func close() { inner.close() }

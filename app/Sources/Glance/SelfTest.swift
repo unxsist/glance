@@ -102,9 +102,17 @@ final class SelfTest {
 
     private func checkSystem() {
         let p = ProcessInfo.processInfo
+        #if os(Windows)
+        #if arch(arm64)
+        let machine = "arm64"
+        #else
+        let machine = "x86_64"
+        #endif
+        #else
         var u = utsname()
         uname(&u)
         let machine = withUnsafeBytes(of: &u.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+        #endif
         let memory = Double(p.physicalMemory) / 1_073_741_824
         line(.info, "system", "\(p.operatingSystemVersionString), \(machine), \(p.activeProcessorCount) cores, \(String(format: "%.0f", memory)) GB, host \(p.hostName)")
     }

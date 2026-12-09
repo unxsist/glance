@@ -233,6 +233,29 @@ public enum PNG {
 
 // MARK: - zlib and deflate
 
+/// Raw DEFLATE streams (RFC 1951, no zlib header or checksum) from the same
+/// encoder, for hosts without a system zlib to make them with.
+public enum RawDeflate {
+    /// `bytes` as one complete raw DEFLATE stream whose matches reach back at
+    /// most `1 << windowBits` bytes. `level` 0 stores, 1...3 favour speed,
+    /// higher levels search longer chains with lazy matching.
+    public static func compress(_ bytes: [UInt8], level: Int = 9, windowBits: Int = 15) -> [UInt8] {
+        let reach = 1 << min(max(windowBits, 8), 15)
+        var w = Deflate.BitWriter()
+        switch level {
+        case ...0:
+            Deflate.writeStored(&w, bytes, 0, bytes.count, final: true)
+        case 1...3:
+            Deflate.LZ77.run(bytes, Deflate.Settings(chain: 8, nice: 64, lazy: false, reach: reach), &w)
+        case 4...6:
+            Deflate.LZ77.run(bytes, Deflate.Settings(chain: 64, nice: 160, lazy: true, reach: reach), &w)
+        default:
+            Deflate.LZ77.run(bytes, Deflate.Settings(chain: 512, nice: 258, lazy: true, reach: reach), &w)
+        }
+        return w.finish()
+    }
+}
+
 /// A zlib stream (RFC 1950) around raw deflate (RFC 1951).
 enum Zlib {
     static func compress(_ data: [UInt8], _ level: PNG.Compression) -> [UInt8] {
@@ -268,6 +291,8 @@ enum Deflate {
         var chain: Int
         var nice: Int
         var lazy: Bool
+        /// The farthest back a match may reach (at most `LZ77.window`).
+        var reach = LZ77.window
     }
 
     static func compress(_ data: [UInt8], _ level: PNG.Compression) -> [UInt8] {
@@ -344,6 +369,7 @@ enum Deflate {
             var prev = [Int32](repeating: -1, count: window)
             let mask = window - 1
             let chainLimit = settings.chain, nice = settings.nice, lazy = settings.lazy
+            let reach = min(settings.reach, window)
 
             /// Adds a token; `end` is the input position after it.
             func emit(_ token: UInt32, upTo end: Int) {
@@ -374,7 +400,7 @@ enum Deflate {
                             guard maxLen >= 3 else { return (0, 0) }
                             var cand = Int(headp[hash(i)])
                             var best = 2, bestDist = 0, chain = chainLimit
-                            while cand >= 0, i - cand <= window, chain > 0 {
+                            while cand >= 0, i - cand <= reach, chain > 0 {
                                 if d[cand + best] == d[i + best], d[cand] == d[i], d[cand + 1] == d[i + 1] {
                                     var l = 2
                                     while l < maxLen, d[cand + l] == d[i + l] { l += 1 }

@@ -82,6 +82,27 @@ final class T3DiscoveryTests: XCTestCase {
         for version in ["0.1.7", "0.1.8"] {
             try FileManager.default.createDirectory(at: t3.appendingPathComponent("runtime/versions/\(version)"), withIntermediateDirectories: true)
         }
+        #if os(Windows)
+        // Windows runs the .exe or the .cmd npm leaves; PATH uses ";" only.
+        func path(_ folder: URL, _ name: String) -> String { folder.appendingPathComponent(name).path }
+        let a = URL(fileURLWithPath: "C:\\a"), b = URL(fileURLWithPath: "C:\\b")
+        let candidates = T3Discovery.commandCandidates(t3Home: t3, environment: ["GLANCE_T3_CLI": "C:\\opt\\t3.exe", "PATH": "C:\\a;C:\\b"], home: home).map(\.path)
+        XCTAssertEqual(candidates.first, URL(fileURLWithPath: "C:\\opt\\t3.exe").path)
+        XCTAssertEqual(Array(candidates[1...4]), [path(a, "t3.exe"), path(a, "t3.cmd"), path(b, "t3.exe"), path(b, "t3.cmd")])
+        let local = try XCTUnwrap(candidates.firstIndex(of: path(home, ".local/bin/t3.cmd")))
+        let newest = try XCTUnwrap(candidates.firstIndex(of: path(t3, "runtime/versions/0.1.8/t3.exe")))
+        let older = try XCTUnwrap(candidates.firstIndex(of: path(t3, "runtime/versions/0.1.7/t3.exe")))
+        let own = try XCTUnwrap(candidates.firstIndex(of: path(home, "bin/t3.exe")))
+        XCTAssertTrue(local < own && own < newest && newest < older)
+        XCTAssertFalse(candidates.contains(path(a, "t3")), "the shell script npm leaves for Git Bash is not a program")
+
+        XCTAssertNil(T3Discovery.command(t3Home: t3, environment: [:], home: home))
+        try Data("#!/bin/sh\n".utf8).write(to: t3.appendingPathComponent("runtime/versions/0.1.8/t3"))
+        XCTAssertNil(T3Discovery.command(t3Home: t3, environment: [:], home: home), "a shell script is no program here")
+        let tool = t3.appendingPathComponent("runtime/versions/0.1.8/t3.exe")
+        try Data([0x4D, 0x5A]).write(to: tool)
+        XCTAssertEqual(T3Discovery.command(t3Home: t3, environment: [:], home: home)?.path, tool.path)
+        #else
         let candidates = T3Discovery.commandCandidates(t3Home: t3, environment: ["GLANCE_T3_CLI": "/opt/t3", "PATH": "/usr/bin:/bin"], home: home).map(\.path)
         XCTAssertEqual(candidates.first, "/opt/t3")
         XCTAssertEqual(Array(candidates[1...3]), ["/usr/bin/t3", "/usr/bin/t3.exe", "/usr/bin/t3.cmd"])
@@ -100,6 +121,7 @@ final class T3DiscoveryTests: XCTestCase {
         XCTAssertNil(T3Discovery.command(t3Home: t3, environment: [:], home: home), "not executable yet")
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: tool.path)
         XCTAssertEqual(T3Discovery.command(t3Home: t3, environment: [:], home: home)?.path, tool.path)
+        #endif
     }
 
     func testSettingsFileHasDefaultsAndSaysWhenItIsBroken() throws {
@@ -544,8 +566,12 @@ final class T3SourceTests: XCTestCase {
         try Data(#"{"version":1,"pid":4242,"origin":"\#(fake.origin.absoluteString)","serverVersion":"0.0.0-fake"}"#.utf8).write(to: T3Discovery.runtimeFile(in: t3Home))
         let bin = root.appendingPathComponent("home/.local/bin")
         try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
+        #if os(Windows)
+        try Data("@echo off\r\n".utf8).write(to: bin.appendingPathComponent("t3.cmd"))
+        #else
         try Data("#!/bin/sh\n".utf8).write(to: bin.appendingPathComponent("t3"))
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: bin.appendingPathComponent("t3").path)
+        #endif
     }
 
     func source(_ fake: FakeT3, store: CockpitStore, environment: [String: String] = [:], enabled: Bool? = nil) -> T3Source {
@@ -784,7 +810,11 @@ final class T3SourceTests: XCTestCase {
     func testAMissingCommandIsSaidPlainly() async throws {
         let fake = fleet("http://127.0.0.1:39026")
         try install(fake)
+        #if os(Windows)
+        try FileManager.default.removeItem(at: root.appendingPathComponent("home/.local/bin/t3.cmd"))
+        #else
         try FileManager.default.removeItem(at: root.appendingPathComponent("home/.local/bin/t3"))
+        #endif
         let store = CockpitStore()
         let t3 = source(fake, store: store)
         await t3.pollOnce()

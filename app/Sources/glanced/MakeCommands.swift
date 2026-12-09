@@ -20,6 +20,7 @@ let makeUsage = """
                                        run a command that can read and use the network but write only to DIR
     """
 
+#if !os(Windows)
 func widgetCheckCommand() -> Never {
     let out = option("--out")
     let scale = max(1, min(4, option("--scale").flatMap(Int.init) ?? 2))
@@ -136,3 +137,4 @@ func sandboxRunCommand() -> Never {
     if timedOut { print("[stopped after \(Int(timeout)) s]") }
     exit(timedOut ? 124 : p.terminationStatus)
 }
+#endif

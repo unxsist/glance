@@ -1,3 +1,4 @@
+#if !os(Windows)
 import Foundation
 
 #if canImport(Glibc)
@@ -153,3 +154,4 @@ final class ChildProcess: @unchecked Sendable {
         }
     }
 }
+#endif

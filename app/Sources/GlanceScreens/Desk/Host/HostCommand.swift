@@ -1,4 +1,5 @@
 import Foundation
+import GlanceCore
 
 /// One program to run on the host: an argument vector, never a string
 /// that is re-parsed, so labels, URLs and typed text cannot turn into shell
@@ -30,14 +31,22 @@ public struct HostCommand: Equatable, Sendable, CustomStringConvertible {
         self.detached = detached
     }
 
-    /// `/bin/sh -c <script>`.
+    /// `/bin/sh -c <script>`; on Windows `cmd.exe /d /s /c <script>`.
     public static func shell(_ script: String, directory: String? = nil, environment: [String: String] = [:]) -> HostCommand {
+        #if os(Windows)
+        let comspec = ProcessInfo.processInfo.environment.first { $0.key.uppercased() == "COMSPEC" }?.value ?? "C:\\Windows\\System32\\cmd.exe"
+        return HostCommand(comspec, ["/d", "/s", "/c", script], directory: directory, environment: environment)
+        #else
         HostCommand("/bin/sh", ["-c", script], directory: directory, environment: environment)
+        #endif
     }
 
     /// For logs and the confirmation sheet: what a person would type.
     public var description: String {
         if executable == "/bin/sh", arguments.count == 2, arguments[0] == "-c" { return arguments[1] }
+        #if os(Windows)
+        if WindowsCommandLine.isCommandInterpreter(executable), arguments.count == 4, arguments[2].lowercased() == "/c" { return arguments[3] }
+        #endif
         return ([executable] + arguments).map(HostCommand.quoted).joined(separator: " ")
     }
 
@@ -96,6 +105,14 @@ public protocol HostRunner: Sendable {
 /// PATH, so the usual install locations are searched too (as for widgets).
 public enum HostSearchPath {
     public static func directories(environment: [String: String] = ProcessInfo.processInfo.environment) -> [String] {
+        #if os(Windows)
+        let home = WindowsFolders.profile(environment)
+        let path = environment.first { $0.key.uppercased() == "PATH" }?.value ?? ""
+        var dirs = path.split(separator: ";").map(String.init)
+        dirs += ["\(home)\\.local\\bin", "\(home)\\.bun\\bin"]
+        var seen = Set<String>()
+        return dirs.filter { !$0.isEmpty && seen.insert($0.lowercased()).inserted }
+        #else
         let home = environment["HOME"] ?? FileManager.default.homeDirectoryForCurrentUser.path
         var dirs = (environment["PATH"] ?? "").split(separator: ":").map(String.init)
         dirs += [
@@ -104,16 +121,49 @@ public enum HostSearchPath {
         ]
         var seen = Set<String>()
         return dirs.filter { !$0.isEmpty && seen.insert($0).inserted }
+        #endif
     }
 
+    #if os(Windows)
+    public static var variable: String { directories().joined(separator: ";") }
+    #else
     public static var variable: String { directories().joined(separator: ":") }
+    #endif
 
     /// The full path of `program`, or nil. Paths with a slash are taken as given.
     public static func find(_ program: String, in dirs: [String] = directories()) -> String? {
+        #if os(Windows)
+        return findWindows(program, in: dirs)
+        #else
         if program.contains("/") { return FileManager.default.isExecutableFile(atPath: program) ? program : nil }
         for dir in dirs {
             let path = (dir as NSString).appendingPathComponent(program)
             if FileManager.default.isExecutableFile(atPath: path) { return path }
+        }
+        return nil
+        #endif
+    }
+
+    /// Windows runs programs by extension: a name without one is tried
+    /// with each of these, in this order (cmd.exe's PATHEXT order for the
+    /// ones CreateProcess or cmd.exe can start).
+    public static let windowsExtensions = [".exe", ".com", ".cmd", ".bat"]
+
+    /// The Windows lookup: a path (with `\`, `/` or a drive) as given,
+    /// else each folder in turn; a name without an extension also with each
+    /// of `windowsExtensions`.
+    public static func findWindows(_ program: String, in dirs: [String], exists: (String) -> Bool = { path in
+        var isDirectory: ObjCBool = false
+        return FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory) && !isDirectory.boolValue
+    }) -> String? {
+        let hasExtension = windowsExtensions.contains { program.lowercased().hasSuffix($0) }
+        let names = hasExtension ? [program] : windowsExtensions.map { program + $0 }
+        if program.contains("\\") || program.contains("/") || program.contains(":") {
+            return names.first(where: exists)
+        }
+        for dir in dirs {
+            let base = dir.hasSuffix("\\") || dir.hasSuffix("/") ? dir : dir + "\\"
+            if let hit = names.map({ base + $0 }).first(where: exists) { return hit }
         }
         return nil
     }

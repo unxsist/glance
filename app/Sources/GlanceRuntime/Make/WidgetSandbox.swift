@@ -1,4 +1,7 @@
 import Foundation
+#if os(Windows)
+import GlanceCore
+#endif
 
 /// Runs a program so that it can read the machine and use the network, but
 /// write only into the folders it is given (plus a private `/tmp`). The page
@@ -48,6 +51,11 @@ public struct WidgetSandbox: Sendable {
     }
 
     public static let none = WidgetSandbox(kind: .none, tool: nil)
+
+    /// Why widgets and the page maker are off on Windows: a widget is a
+    /// program with the user's rights, and Windows has no sandbox Glance
+    /// can put one in without installing anything.
+    public static let windowsRefusal = "Glance runs widgets only inside a sandbox, and has none on Windows yet, so widgets and making pages are off here. The pages that come with Glance work."
 
     /// A plain-language line for reports: what the sandbox does here.
     public var summary: String {

@@ -147,6 +147,12 @@ final class EngineTests: XCTestCase {
     }
 
     func testSerialBoardBehindAPTYIsFoundRunsAndSurvivesReplug() throws {
+
+        #if os(Windows)
+
+        throw XCTSkip("plays the board on a pseudo-terminal; Windows has none without a virtual COM driver")
+
+        #else
         let uid: [UInt8] = [0x24, 0x0a, 0xc4, 0x12, 0x34, 0x56]
         let id = "240ac4123456"
         let current = Locked<PTYBoard?>(try PTYBoard(uid: uid))
@@ -182,6 +188,9 @@ final class EngineTests: XCTestCase {
         XCTAssertTrue(eventually { !second.board.isIdle && second.board.framebuffer == e.frame(of: id)?.rgb565 })
         XCTAssertEqual(e.boards.filter { $0.identified }.count, 1)
         second.unplug()
+
+        #endif
+
     }
 
     func testControlServerReachesTheEnginesBoards() throws {
@@ -225,6 +234,12 @@ final class EngineTests: XCTestCase {
     }
 
     func testWidgetsBecomePages() throws {
+
+        #if os(Windows)
+
+        throw XCTSkip("widgets and making pages are refused on Windows: Glance has no widget sandbox there")
+
+        #else
         var options = testOptions(dir)
         options.widgets = true
         let folder = options.widgetFolder!
@@ -242,6 +257,9 @@ final class EngineTests: XCTestCase {
         // Leaving a widget out of the page list hides it.
         e.setPages(id, [AgentFeedScreen.screenID])
         XCTAssertTrue(eventually { e.board(id)?.pages.map(\.id) == [AgentFeedScreen.screenID, AgentCanvasScreen.screenID] })
+
+        #endif
+
     }
 
     func testObserversGetCoalescedChanges() throws {

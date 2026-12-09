@@ -3,7 +3,7 @@ import PackageDescription
 
 // Every library here is platform-neutral (Foundation only, plus the system's
 // zlib through `CZlib` and its crypto library) and is built and tested on
-// Linux as well as macOS.
+// Linux and Windows as well as macOS.
 // Only the `Glance` app target is macOS
 // code; on other hosts it compiles to a stub so `swift test` works anywhere.
 let v5: [SwiftSetting] = [.swiftLanguageMode(.v5)]
@@ -34,14 +34,18 @@ let package = Package(
         // The Wi-Fi link's cryptography is the system's: CryptoKit on macOS,
         // OpenSSL through `COpenSSL` on Linux, CNG (bcrypt) on Windows.
         + [.systemLibrary(name: "CZlib")]
-        + library("GlanceProtocol", ["GlanceCore", "CZlib", .target(name: "COpenSSL", condition: .when(platforms: [.linux]))],
+        // Windows has no system zlib; there the encoder is GlanceCore's own.
+        + library("GlanceProtocol", ["GlanceCore", .target(name: "CZlib", condition: .when(platforms: [.macOS, .linux])),
+                                     .target(name: "COpenSSL", condition: .when(platforms: [.linux]))],
                   linker: [.linkedLibrary("bcrypt", .when(platforms: [.windows]))])
         // OpenCode client, live event stream and the cockpit state store.
         + library("GlanceCockpit")
         // What agents use to drive a board: cards, draw commands, HTTP API, MCP.
         + library("GlanceControl")
         // Serial ports: open, configure, read and write, watch for hot-plug.
-        + library("GlanceSerial")
+        // On Windows, SetupAPI (through `CWindows`) finds the COM ports.
+        + [.systemLibrary(name: "CWindows")]
+        + library("GlanceSerial", ["GlanceCore", .target(name: "CWindows", condition: .when(platforms: [.windows]))])
         // Every page a board can show: cockpit, clock, vitals and the rest.
         + library("GlanceScreens", ["GlanceCore", "GlanceCockpit", "GlanceControl"])
         // 3D printers on the local network, for the printer page: a small MQTT

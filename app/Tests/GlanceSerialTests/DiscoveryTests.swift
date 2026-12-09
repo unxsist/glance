@@ -82,6 +82,12 @@ final class DiscoveryTests: XCTestCase {
     }
 
     func testSysfsListingClassifiesAndOrders() throws {
+
+        #if os(Windows)
+
+        throw XCTSkip("builds a Linux sysfs tree, whose names hold colons that Windows file names cannot")
+
+        #else
         let root = try makeSysfs()
         defer { try? FileManager.default.removeItem(at: root) }
         let devices = SerialDevice.sortedForDisplay(SerialDiscovery.listSysfs(sysRoot: root.path, devRoot: "/dev"))
@@ -100,6 +106,9 @@ final class DiscoveryTests: XCTestCase {
         XCTAssertEqual(cp.usb?.location, "1-3.4")
 
         XCTAssertEqual(devices[1].bridge, .espressifUSBJTAG)
+
+        #endif
+
     }
 
     func testRealSysfsDoesNotCrash() {

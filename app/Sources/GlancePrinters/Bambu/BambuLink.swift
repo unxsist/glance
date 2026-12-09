@@ -225,6 +225,8 @@ public final class BambuLink: @unchecked Sendable {
             return (.unreachable, "no answer at its address (\(why))", false)
         case StreamError.handshake(let why):
             return (.other("TLS handshake failed"), "TLS handshake failed: \(why)", false)
+        case StreamError.unsupported:
+            return (.other("Printers need TLS, which Glance has not got on this system yet"), "no TLS on this system", true)
         case MQTTError.refused(let code) where code == MQTTPacket.badUserOrPassword || code == MQTTPacket.notAuthorized:
             return (.accessDenied, "the printer refused the access code (MQTT return code \(code))", true)
         case MQTTError.refused(let code):

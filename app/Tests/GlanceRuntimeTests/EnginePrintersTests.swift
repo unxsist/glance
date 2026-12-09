@@ -90,6 +90,12 @@ final class EnginePrintersTests: XCTestCase {
     }
 
     func testAPrinterNobodyAnswersForIsShownOffline() throws {
+
+        #if os(Windows)
+
+        throw XCTSkip("printer TLS is not implemented on Windows yet (it would use SChannel)")
+
+        #else
         let e = start()
         e.setPrinter(try printer())
         XCTAssertTrue(eventually { e.printerStatuses.first?.link == .offline(.unreachable) }, "\(e.printerStatuses)")
@@ -104,6 +110,9 @@ final class EnginePrintersTests: XCTestCase {
         XCTAssertNotNil(p["lastFault"]?.string)
         XCTAssertEqual(p["accessCodeFound"]?.bool, true)
         XCTAssertFalse(json.serialized().contains("12345678"), "the API never shows the code")
+
+        #endif
+
     }
 
     func testTheAPIAddsListsAndRemoves() throws {
@@ -184,6 +193,12 @@ final class EnginePrintersTests: XCTestCase {
     }
 
     func testThePrinterPageOnABoardShowsTheEnginesPrinters() throws {
+
+        #if os(Windows)
+
+        throw XCTSkip("printer TLS is not implemented on Windows yet (it would use SChannel)")
+
+        #else
         let e = start()
         let id = e.addVirtualBoard(name: "Desk")
         XCTAssertTrue(eventually { e.board(id)?.status == .live })
@@ -200,5 +215,8 @@ final class EnginePrintersTests: XCTestCase {
         e.removePrinter("x1c")
         XCTAssertTrue(eventually { e.frame(of: id)?.pixels == setup }, "and back")
         XCTAssertNotEqual(offline, setup)
+
+        #endif
+
     }
 }

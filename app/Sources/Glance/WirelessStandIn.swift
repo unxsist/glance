@@ -2,6 +2,9 @@ import Foundation
 import GlanceCore
 import GlanceProtocol
 import GlanceRuntime
+#if os(Windows)
+import WinSDK
+#endif
 
 /// A board on Wi-Fi without the hardware: the firmware model behind the
 /// real wireless code (`WirelessBoard`: UDP discovery, the TCP handshake,
@@ -53,6 +56,20 @@ final class WirelessStandIn {
 extension WirelessStandIn {
     /// A TCP port nothing listens on right now (the kernel's pick).
     static func freePort() -> UInt16? {
+        #if os(Windows)
+        WinSock.start()
+        let s = socket(AF_INET, Int32(SOCK_STREAM), 0)
+        guard s != INVALID_SOCKET else { return nil }
+        defer { closesocket(s) }
+        var addr = sockaddr_in()
+        addr.sin_family = ADDRESS_FAMILY(AF_INET)
+        addr.sin_addr.S_un.S_addr = UInt32(0x7F00_0001).bigEndian
+        var len = Int32(MemoryLayout<sockaddr_in>.size)
+        let ok = withUnsafeMutablePointer(to: &addr) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(s, $0, len) == 0 && getsockname(s, $0, &len) == 0 }
+        }
+        return ok ? UInt16(bigEndian: addr.sin_port) : nil
+        #else
         #if os(Linux)
         let fd = socket(AF_INET, Int32(SOCK_STREAM.rawValue), 0)
         #else
@@ -69,5 +86,6 @@ extension WirelessStandIn {
         var len = socklen_t(MemoryLayout<sockaddr_in>.size)
         guard withUnsafeMutablePointer(to: &addr, { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { getsockname(fd, $0, &len) } }) == 0 else { return nil }
         return UInt16(bigEndian: addr.sin_port)
+        #endif
     }
 }

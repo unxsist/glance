@@ -113,7 +113,7 @@ public final class VirtualBoard: @unchecked Sendable {
     ///   - uid: six bytes like an ESP32 MAC; random if nil.
     ///   - clock: seconds, monotonic. Drives the idle timeout.
     public init(uid: [UInt8]? = nil, touch: TouchKind = .virtual, idleTimeout: Double = 5,
-                clock: @escaping () -> Double = { ProcessInfo.processInfo.systemUptime }) {
+                clock: @escaping () -> Double = { Uptime.seconds }) {
         self.uid = uid ?? [0x02] + (0..<5).map { _ in UInt8.random(in: 0...255) }
         self.touchKind = touch
         self.idleTimeout = idleTimeout

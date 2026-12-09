@@ -1,4 +1,6 @@
+#if canImport(CZlib)
 import CZlib
+#endif
 import XCTest
 import GlanceCore
 @testable import GlanceProtocol
@@ -7,6 +9,16 @@ import GlanceCore
 /// encoder, the Swift twin of the firmware's inflater, how the frame encoder
 /// chooses and splits, and what an older board gets.
 final class Deflate565Tests: XCTestCase {
+    /// Whether zlib is here for a second opinion (Windows has no system zlib).
+    #if canImport(CZlib)
+    static let haveZlib = true
+    #else
+    static let haveZlib = false
+
+    private func zlibInflate(_ data: [UInt8], count: Int) -> [UInt8]? { nil }
+    #endif
+
+    #if canImport(CZlib)
     /// zlib's own inflate, as a second opinion: the bytes of a raw stream of
     /// exactly `count` bytes, or nil.
     private func zlibInflate(_ data: [UInt8], count: Int) -> [UInt8]? {
@@ -27,6 +39,7 @@ final class Deflate565Tests: XCTestCase {
         guard status == Z_STREAM_END, stream.avail_in == 0, Int(stream.total_out) == count else { return nil }
         return Array(out[0..<count])
     }
+    #endif
 
     private func bytes(_ frame: [UInt16], _ rect: Rect, width: Int = Wire.width) -> [UInt8] {
         var out: [UInt8] = []
@@ -60,7 +73,7 @@ final class Deflate565Tests: XCTestCase {
                 let stream = Deflater(level: level).deflate(sample)
                 blockTypes.insert((stream[0] >> 1) & 3)
                 XCTAssertEqual(Inflate.inflate(stream, count: sample.count), sample, "\(sample.count) bytes at level \(level)")
-                XCTAssertEqual(zlibInflate(stream, count: sample.count), sample)
+                if Self.haveZlib { XCTAssertEqual(zlibInflate(stream, count: sample.count), sample) }
                 // Never another size, never a byte less or more.
                 XCTAssertNil(Inflate.inflate(stream, count: sample.count + 1))
                 XCTAssertNil(Inflate.inflate(stream, count: sample.count - 1))
@@ -96,7 +109,7 @@ final class Deflate565Tests: XCTestCase {
         }
         let far = Deflater(windowBits: 15).deflate(data)
         XCTAssertLessThan(far.count, 6000, "the repeats were found")
-        XCTAssertEqual(zlibInflate(far, count: data.count), data)
+        if Self.haveZlib { XCTAssertEqual(zlibInflate(far, count: data.count), data) }
         XCTAssertNil(Inflate.inflate(far, count: data.count))
         // The host's own window never does that.
         XCTAssertEqual(Inflate.inflate(Deflater().deflate(data), count: data.count), data)
@@ -105,7 +118,8 @@ final class Deflate565Tests: XCTestCase {
     /// Damaged streams: whatever the Swift inflater still takes, zlib takes
     /// too, with the same bytes (the firmware's C decoder is held to the
     /// same in scripts/test-protocol.sh).
-    func testDamagedStreamsAgreeWithZlib() {
+    func testDamagedStreamsAgreeWithZlib() throws {
+        try XCTSkipUnless(Self.haveZlib, "needs the system zlib as the second opinion; Windows has none")
         let frame = Pixels.rgb565(Screens.frames(Gallery.all[0], count: 1)[0])
         let rect = Rect(0, 0, 320, 24)
         let plain = bytes(frame, rect)

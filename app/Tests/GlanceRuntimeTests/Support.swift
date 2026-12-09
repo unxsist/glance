@@ -12,6 +12,7 @@ import Darwin
 import Glibc
 #endif
 
+#if !os(Windows)
 /// A pseudo-terminal pair: `SerialPort` opens `slavePath` as if it were a USB
 /// serial device, and the test plays the board on `master`.
 final class PseudoTerminal {
@@ -122,6 +123,7 @@ final class PTYBoard {
         pty.closeMaster()
     }
 }
+#endif
 
 /// Waits for a condition, polling.
 func eventually(timeout: TimeInterval = 10, _ condition: () -> Bool) -> Bool {
@@ -166,3 +168,16 @@ extension Bitmap {
     /// Pixels as the panel would show them (RGB565).
     var rgb565: [UInt16] { Pixels.rgb565(self) }
 }
+
+#if os(Windows)
+/// Changes an access list the way a person would, with icacls.
+func icacls(_ path: String, _ arguments: String...) throws {
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: (ProcessInfo.processInfo.environment["SystemRoot"] ?? "C:\\Windows") + "\\System32\\icacls.exe")
+    process.arguments = [path] + arguments
+    process.standardOutput = FileHandle.nullDevice
+    try process.run()
+    process.waitUntilExit()
+    XCTAssertEqual(process.terminationStatus, 0, "icacls \(arguments)")
+}
+#endif

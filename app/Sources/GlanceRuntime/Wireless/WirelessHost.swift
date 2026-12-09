@@ -6,6 +6,8 @@ import GlanceProtocol
 import Glibc
 #elseif canImport(Darwin)
 import Darwin
+#elseif os(Windows)
+import WinSDK
 #endif
 
 /// The pairing keys this host shares with its boards, one per board id, in
@@ -26,9 +28,13 @@ public final class PairingStore: @unchecked Sendable {
     /// copy into dotfile repositories.
     public static var defaultURL: URL {
         let env = ProcessInfo.processInfo.environment
+        #if os(Windows)
+        return WindowsFolders.state(env).appendingPathComponent("wireless-keys.json")
+        #else
         let base = env["XDG_STATE_HOME"].flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0) }
             ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".local/state")
         return base.appendingPathComponent("glance/wireless-keys.json")
+        #endif
     }
 
     public init(url: URL) {
@@ -96,6 +102,11 @@ public final class PairingStore: @unchecked Sendable {
         // FileManager.createFile creates the file with the umask's mode (0644)
         // and only then applies the attributes, so the key was readable by
         // other users for a moment.
+        #if os(Windows)
+        // The folder is the user's own (see `WindowsFolders`); the file
+        // inherits its access list. Foundation writes beside it and renames.
+        try? data.write(to: url, options: .atomic)
+        #else
         let tmp = dir.appendingPathComponent(".\(url.lastPathComponent).\(getpid()).tmp")
         unlink(tmp.path)
         let fd = open(tmp.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0o600)
@@ -112,6 +123,7 @@ public final class PairingStore: @unchecked Sendable {
         close(fd)
         guard ok else { unlink(tmp.path); return }
         _ = rename(tmp.path, url.path)
+        #endif
     }
 }
 
@@ -177,7 +189,7 @@ public final class WirelessHost: @unchecked Sendable {
         var started: Double
     }
 
-    public init(options: Options = Options(), store: PairingStore, clock: @escaping () -> Double = { ProcessInfo.processInfo.systemUptime }) {
+    public init(options: Options = Options(), store: PairingStore, clock: @escaping () -> Double = { Uptime.seconds }) {
         self.options = options
         self.store = store
         self.clock = clock
@@ -231,20 +243,27 @@ public final class WirelessHost: @unchecked Sendable {
         }) else { return }
         var pending: [Pending] = []
         while lock.withLock({ running }) {
+            #if os(Windows)
+            var polls = ([listener.fd, udp.fd] + pending.map(\.fd)).map { (fd: $0, events: Int16(POLLRDNORM), revents: Int16(0)) }
+            _ = WinSock.poll(&polls, 100)
+            let revents = polls.map(\.revents)
+            #else
             var fds = [pollfd(fd: listener.fd, events: Int16(POLLIN), revents: 0),
                        pollfd(fd: udp.fd, events: Int16(POLLIN), revents: 0)]
             fds += pending.map { pollfd(fd: $0.fd, events: Int16(POLLIN), revents: 0) }
             _ = poll(&fds, nfds_t(fds.count), 100)
+            let revents = fds.map(\.revents)
+            #endif
             let now = clock()
-            if fds[1].revents != 0 {
+            if revents[1] != 0 {
                 while let (bytes, from) = udp.receive() { datagram(bytes, from: from, udp: udp) }
             }
-            if fds[0].revents != 0 {
+            if revents[0] != 0 {
                 while let (fd, peer) = listener.accept() { accepted(fd, peer, now: now, into: &pending) }
             }
             var keep: [Pending] = []
             for (i, p) in pending.enumerated() {
-                let rev = fds.count > i + 2 ? fds[i + 2].revents : 0
+                let rev = revents.count > i + 2 ? revents[i + 2] : 0
                 if rev != 0 {
                     if let done = step(p, now: now) {
                         if done { continue } // handed off or closed
@@ -288,8 +307,14 @@ public final class WirelessHost: @unchecked Sendable {
     /// finished (handed off or closed), false or nil to keep waiting.
     private func step(_ p: Pending, now: Double) -> Bool? {
         var buf = [UInt8](repeating: 0, count: 2048)
+        #if os(Windows)
+        let n = Int(buf.withUnsafeMutableBytes { recv(WinSock.socket(p.fd), $0.baseAddress!.assumingMemoryBound(to: CChar.self), Int32($0.count), 0) })
+        let broken = n < 0 && WinSock.lastError != WSAEWOULDBLOCK
+        #else
         let n = buf.withUnsafeMutableBytes { recv(p.fd, $0.baseAddress, $0.count, 0) }
-        if n == 0 || (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR) {
+        let broken = n < 0 && errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR
+        #endif
+        if n == 0 || broken {
             closeFD(p.fd)
             return true
         }
@@ -297,7 +322,11 @@ public final class WirelessHost: @unchecked Sendable {
         let out = p.channel.push(Array(buf[0..<n]))
         if !out.send.isEmpty {
             // At most 38 bytes into an empty socket buffer: this does not block.
+            #if os(Windows)
+            _ = out.send.withUnsafeBytes { send(WinSock.socket(p.fd), $0.baseAddress!.assumingMemoryBound(to: CChar.self), Int32($0.count), 0) }
+            #else
             _ = out.send.withUnsafeBytes { send(p.fd, $0.baseAddress, $0.count, Int32(Glance_MSG_NOSIGNAL)) }
+            #endif
         }
         if let failure = p.channel.failure {
             let id = p.channel.uid.map { String(format: "%02x", $0) }.joined()
@@ -379,7 +408,11 @@ public final class WirelessHost: @unchecked Sendable {
     }
 }
 
+#if os(Windows)
+@inline(__always) private func Glance_closeSocket(_ fd: Int32) -> Int32 { closesocket(WinSock.socket(fd)) }
+#else
 @inline(__always) private func Glance_closeSocket(_ fd: Int32) -> Int32 { close(fd) }
+#endif
 #if canImport(Glibc)
 private let Glance_MSG_NOSIGNAL = Int32(MSG_NOSIGNAL)
 #else

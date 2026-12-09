@@ -1,6 +1,9 @@
 import Foundation
 import GlanceCore
 import XCTest
+#if os(Windows)
+import WinSDK
+#endif
 
 @testable import GlanceScreens
 
@@ -67,6 +70,63 @@ final class ArtworkSafetyTests: XCTestCase {
     static let tinyJPEG = "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAAQABADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAf/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAABgj/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCdABykX//Z"
 }
 
+#if os(Windows)
+/// Answers every connection with an endless response body (Winsock).
+final class EndlessServer: @unchecked Sendable {
+    let listener: SOCKET
+    let port: UInt16
+    private var running = true
+    /// Bytes to send before closing; nil never stops.
+    let limit: Int?
+
+    init(limit: Int? = nil) throws {
+        self.limit = limit
+        WinSock.start()
+        let s = socket(AF_INET, Int32(SOCK_STREAM), 0)
+        var addr = sockaddr_in()
+        addr.sin_family = ADDRESS_FAMILY(AF_INET)
+        addr.sin_addr.S_un.S_addr = UInt32(0x7F00_0001).bigEndian
+        var len = Int32(MemoryLayout<sockaddr_in>.size)
+        _ = withUnsafeMutablePointer(to: &addr) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(s, $0, len) == 0 && listen(s, 4) == 0 && getsockname(s, $0, &len) == 0 }
+        }
+        listener = s
+        port = UInt16(bigEndian: addr.sin_port)
+    }
+
+    func start() {
+        let listener = self.listener
+        Thread.detachNewThread { [self] in
+            while self.running {
+                let c = accept(listener, nil, nil)
+                guard c != INVALID_SOCKET else { return }
+                Thread.detachNewThread {
+                    var buf = [CChar](repeating: 0, count: 4096)
+                    _ = recv(c, &buf, Int32(buf.count), 0)
+                    func send(_ bytes: [UInt8], _ count: Int) -> Bool {
+                        bytes.withUnsafeBufferPointer { $0.withMemoryRebound(to: CChar.self) { WinSDK.send(c, $0.baseAddress, Int32(count), 0) > 0 } }
+                    }
+                    let head = Array("HTTP/1.1 200 OK\r\nContent-Type: image/jpeg\r\nConnection: close\r\n\r\n".utf8)
+                    _ = send(head, head.count)
+                    let chunk = [UInt8](repeating: 0x41, count: 64 * 1024)
+                    var sent = 0
+                    while sent < (self.limit ?? Int.max) {
+                        let n = min(chunk.count, (self.limit ?? Int.max) - sent)
+                        guard send(chunk, n) else { break }
+                        sent += n
+                    }
+                    closesocket(c)
+                }
+            }
+        }
+    }
+
+    func stop() {
+        running = false
+        closesocket(listener)
+    }
+}
+#else
 /// Answers every connection with an endless response body.
 final class EndlessServer: @unchecked Sendable {
     let fd: Int32
@@ -131,3 +191,4 @@ final class EndlessServer: @unchecked Sendable {
         close(fd)
     }
 }
+#endif

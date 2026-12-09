@@ -1,7 +1,9 @@
 import Foundation
 import GlanceCore
 
-#if canImport(Darwin)
+#if os(Windows)
+import WinSDK
+#elseif canImport(Darwin)
 import Darwin
 #elseif canImport(Glibc)
 import Glibc
@@ -20,24 +22,42 @@ public enum SerialPortError: Error, Equatable, CustomStringConvertible {
 
     public var description: String {
         switch self {
-        case let .open(path, e): return "Cannot open \(path): \(String(cString: strerror(e)))"
+        case let .open(path, e): return "Cannot open \(path): \(SerialPortError.text(e))"
         case let .busy(path): return "\(path) is in use by another program"
-        case let .configure(e, what): return "Cannot configure the port (\(what)): \(String(cString: strerror(e)))"
+        case let .configure(e, what): return "Cannot configure the port (\(what)): \(SerialPortError.text(e))"
         case let .unsupportedBaudRate(rate): return "Baud rate \(rate) is not supported"
-        case let .modemControl(e): return "Cannot set DTR/RTS: \(String(cString: strerror(e)))"
-        case let .disconnected(e): return e == 0 ? "The device was disconnected" : "The device was disconnected (\(String(cString: strerror(e))))"
+        case let .modemControl(e): return "Cannot set DTR/RTS: \(SerialPortError.text(e))"
+        case let .disconnected(e): return e == 0 ? "The device was disconnected" : "The device was disconnected (\(SerialPortError.text(e)))"
         case .closed: return "The port is closed"
         }
+    }
+
+    /// The system's words for an error code: `errno` on POSIX, a Win32
+    /// error code on Windows.
+    static func text(_ e: Int32) -> String {
+        #if os(Windows)
+        return Win32.errorText(DWORD(bitPattern: e))
+        #else
+        return String(cString: strerror(e))
+        #endif
     }
 
     /// True when DTR/RTS cannot be driven at all on this kind of device
     /// (pseudo-terminals, some network serial bridges).
     public var isModemControlUnsupported: Bool {
+        #if os(Windows)
+        if case let .modemControl(e) = self {
+            return e == ERROR_INVALID_FUNCTION || e == ERROR_NOT_SUPPORTED || e == ERROR_INVALID_PARAMETER
+        }
+        #else
         if case let .modemControl(e) = self { return e == ENOTTY || e == EINVAL }
+        #endif
         return false
     }
 }
 
+// Windows: SerialPortWindows.swift.
+#if !os(Windows)
 /// A USB serial port to a board, opened raw 8N1 without flow control.
 ///
 /// All I/O happens on one background thread that polls the descriptor:
@@ -401,6 +421,8 @@ public final class SerialPort: ByteTransport, ESPLink {
     }
 }
 
+#endif
+
 /// The state of the two modem-control lines. `true` means asserted, which
 /// drives the bridge's pin low.
 public struct ModemLines: Equatable, Hashable, Sendable, CustomStringConvertible {
@@ -419,8 +441,10 @@ public struct ModemLines: Equatable, Hashable, Sendable, CustomStringConvertible
     public var description: String { "DTR=\(dtr ? 1 : 0) RTS=\(rts ? 1 : 0)" }
 }
 
+#if !os(Windows)
 // Thin wrappers so the libc names do not clash with methods on this type.
 @inline(__always) func Glance_open(_ path: String, _ flags: Int32) -> Int32 { open(path, flags) }
 @inline(__always) func Glance_close(_ fd: Int32) -> Int32 { close(fd) }
 @inline(__always) func Glance_read(_ fd: Int32, _ buffer: UnsafeMutableRawPointer, _ count: Int) -> Int { read(fd, buffer, count) }
 @inline(__always) func Glance_write(_ fd: Int32, _ buffer: UnsafeRawPointer, _ count: Int) -> Int { write(fd, buffer, count) }
+#endif

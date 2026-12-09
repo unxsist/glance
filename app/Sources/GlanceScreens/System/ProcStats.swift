@@ -183,12 +183,15 @@ public final class LinuxSystemStats: SystemStatsSource {
 }
 
 /// The vitals source for the machine this runs on: Mach and IOKit on macOS,
-/// `/proc` on Linux, animated sample data anywhere else.
+/// `/proc` on Linux, the Win32 counters on Windows, animated sample data
+/// anywhere else.
 public func makePlatformSystemStats() -> SystemStatsSource {
     #if os(macOS)
     return MacSystemStats()
     #elseif os(Linux)
     return LinuxSystemStats()
+    #elseif os(Windows)
+    return WindowsSystemStats()
     #else
     return SampleSystemStats()
     #endif

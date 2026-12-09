@@ -1,5 +1,8 @@
 import Foundation
 import XCTest
+#if os(Windows)
+import GlanceCore
+#endif
 
 @testable import GlanceControl
 
@@ -456,6 +459,9 @@ final class AgentHookTests: XCTestCase {
     }
 
     func unusedPort() -> UInt16? {
+        #if os(Windows)
+        return WinSock.freeLoopbackPort()
+        #else
         #if os(Linux)
         let fd = socket(AF_INET, Int32(SOCK_STREAM.rawValue), 0)
         #else
@@ -472,6 +478,7 @@ final class AgentHookTests: XCTestCase {
             p.withMemoryRebound(to: sockaddr.self, capacity: 1) { socketBind(fd, $0, len) == 0 && getsockname(fd, $0, &len) == 0 }
         }
         return bound ? UInt16(bigEndian: addr.sin_port) : nil
+        #endif
     }
 }
 
@@ -481,6 +488,7 @@ import Glibc
 import Darwin
 #endif
 
+#if !os(Windows)
 /// The C `bind`, which XCTestCase's own `bind` would otherwise shadow.
 private func socketBind(_ fd: Int32, _ addr: UnsafePointer<sockaddr>, _ len: socklen_t) -> Int32 {
     #if canImport(Glibc)
@@ -489,3 +497,4 @@ private func socketBind(_ fd: Int32, _ addr: UnsafePointer<sockaddr>, _ len: soc
     return Darwin.bind(fd, addr, len)
     #endif
 }
+#endif

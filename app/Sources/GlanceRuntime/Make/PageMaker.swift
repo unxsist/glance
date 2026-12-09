@@ -114,9 +114,13 @@ public final class PageMaker: @unchecked Sendable {
     /// config and widget folders.
     public static var defaultStateDirectory: URL {
         let env = ProcessInfo.processInfo.environment
+        #if os(Windows)
+        return WindowsFolders.state(env).appendingPathComponent("make")
+        #else
         let base = env["XDG_STATE_HOME"].flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0) }
             ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".local/state")
         return base.appendingPathComponent("glance/make")
+        #endif
     }
 
     /// `glanced` next to this executable (the daemon itself, the Mac app's
@@ -194,6 +198,9 @@ public final class PageMaker: @unchecked Sendable {
     /// made, the request is empty, or no agent is installed.
     @discardableResult
     public func start(_ request: MakeRequest) throws -> MakeJob {
+        #if os(Windows)
+        throw MakeError(501, WidgetSandbox.windowsRefusal)
+        #endif
         let prompt = request.prompt.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !prompt.isEmpty else { throw MakeError(400, "Describe the page you want.") }
         guard prompt.count <= 2000 else { throw MakeError(400, "Keep the description under 2000 characters.") }

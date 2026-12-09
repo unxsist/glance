@@ -1,4 +1,5 @@
 import Foundation
+import GlanceCore
 #if canImport(Glibc)
 import Glibc
 #elseif canImport(Darwin)
@@ -166,10 +167,16 @@ public struct CockpitConfig: Sendable {
         environment: [String: String] = ProcessInfo.processInfo.environment,
         home: URL = FileManager.default.homeDirectoryForCurrentUser
     ) -> CockpitConfig {
+        #if os(Windows)
+        // `%LOCALAPPDATA%\Glance`; in `home` when the environment has none.
+        if let local = environment["LOCALAPPDATA"], !local.isEmpty { return CockpitConfig(directory: WindowsFolders.config(environment)) }
+        return CockpitConfig(directory: home.appendingPathComponent("AppData/Local/Glance", isDirectory: true))
+        #else
         if let config = environment["XDG_CONFIG_HOME"], !config.isEmpty {
             return CockpitConfig(directory: URL(fileURLWithPath: config).appendingPathComponent("glance"))
         }
         return CockpitConfig(directory: home.appendingPathComponent(".config/glance"))
+        #endif
     }
 
     public var hostsFile: URL { directory.appendingPathComponent("hosts.json") }
@@ -216,6 +223,11 @@ public struct CockpitConfig: Sendable {
     /// 0600, so the passwords are never readable by others, not even for
     /// the moment between writing and a later chmod.
     static func writePrivately(_ data: Data, to file: URL) throws {
+        #if os(Windows)
+        // The folder is in the user's profile, which only the user can read;
+        // an atomic write replaces the file in one step.
+        try data.write(to: file, options: .atomic)
+        #else
         let temp = file.deletingLastPathComponent().appendingPathComponent(".\(file.lastPathComponent).\(getpid()).\(UInt32.random(in: 0...UInt32.max)).tmp")
         let fd = open(temp.path, O_WRONLY | O_CREAT | O_EXCL, 0o600)
         guard fd >= 0 else { throw CocoaError(.fileWriteNoPermission, userInfo: [NSFilePathErrorKey: temp.path]) }
@@ -234,6 +246,7 @@ public struct CockpitConfig: Sendable {
             unlink(temp.path)
             throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: file.path])
         }
+        #endif
     }
 
     /// Accepts `{"<key>": [...]}` or a bare array.

@@ -108,7 +108,11 @@ final class StudioAppTests: XCTestCase {
     func testAFileOthersMayWriteRunsNothingAndCannotBeAllowed() throws {
         let file = dir.appendingPathComponent("deck.json")
         try #"{"pages": [{"name": "Desk", "keys": [{"label": "Fan", "run": "true"}]}]}"#.write(to: file, atomically: true, encoding: .utf8)
+        #if os(Windows)
+        try icacls(file.path, "/grant", "*S-1-1-0:(W)")  // Everyone may write it
+        #else
         _ = chmod(file.path, 0o666)
+        #endif
         XCTAssertNotNil(try state()["deck"]?["problem"]?.string)
         let reply = try command(["op": "deckAllow", "page": 0, "slot": 0])
         XCTAssertEqual(reply["ok"]?.bool, false)

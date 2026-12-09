@@ -10,6 +10,8 @@ import XCTest
 import Darwin
 #elseif canImport(Glibc)
 import Glibc
+#elseif os(Windows)
+import WinSDK
 #endif
 
 /// The web studio's server side: auth, frames, touches and commands, as a
@@ -306,7 +308,12 @@ extension GlanceEngine {
     }
 }
 
-/// A browser's side of the studio socket, on a plain POSIX socket.
+/// Why the test client gave up.
+enum StudioSocketError: Error {
+    case io, refused, badReply, refusedUpgrade, timedOut
+}
+
+/// A browser's side of the studio socket, on a plain socket.
 final class StudioSocket {
     struct Frame {
         var board: String
@@ -322,9 +329,62 @@ final class StudioSocket {
     private var texts: [GlanceControl.JSONValue] = []
     private var seq = 0
 
+    #if os(Windows)
+    init(port: UInt16, origin: String? = nil) throws {
+        WinSock.start()
+        let s = socket(AF_INET, Int32(SOCK_STREAM), 0)
+        guard s != INVALID_SOCKET else { throw StudioSocketError.io }
+        var addr = sockaddr_in()
+        addr.sin_family = ADDRESS_FAMILY(AF_INET)
+        addr.sin_port = port.bigEndian
+        addr.sin_addr.S_un.S_addr = UInt32(0x7F00_0001).bigEndian
+        let ok = withUnsafePointer(to: &addr) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { connect(s, $0, Int32(MemoryLayout<sockaddr_in>.size)) }
+        }
+        guard ok == 0 else { closesocket(s); throw StudioSocketError.refused }
+        func sendAll(_ bytes: UnsafeRawBufferPointer) -> Bool {
+            guard let base = bytes.baseAddress?.assumingMemoryBound(to: CChar.self) else { return true }
+            return WinSDK.send(s, base, Int32(bytes.count), 0) == Int32(bytes.count)
+        }
+        var request = "GET /studio/socket HTTP/1.1\r\nHost: 127.0.0.1:\(port)\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+        request += "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n"
+        if let origin { request += "Origin: \(origin)\r\n" }
+        request += "\r\n"
+        _ = Array(request.utf8).withUnsafeBytes { sendAll($0) }
+        // Read the reply head byte by byte so no frame bytes are swallowed.
+        var head = [UInt8]()
+        var byte: CChar = 0
+        var timeout: DWORD = 5000
+        _ = withUnsafePointer(to: &timeout) {
+            $0.withMemoryRebound(to: CChar.self, capacity: 4) { setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, $0, 4) }
+        }
+        while !head.suffix(4).elementsEqual([13, 10, 13, 10]) {
+            guard recv(s, &byte, 1, 0) == 1 else { closesocket(s); throw StudioSocketError.badReply }
+            head.append(UInt8(bitPattern: byte))
+        }
+        let text = String(decoding: head, as: UTF8.self)
+        guard text.hasPrefix("HTTP/1.1 101"), text.contains("s3pPLMBiTxaQ9kYGzzhZRbK+xOo=") else {
+            closesocket(s)
+            throw StudioSocketError.refusedUpgrade
+        }
+        let closed = Locked(false)
+        ws = WebSocket(transport: WebSocket.Transport(
+            read: { timeout in
+                var p = [WSAPOLLFD(fd: s, events: Int16(POLLRDNORM), revents: 0)]
+                if WSAPoll(&p, 1, Int32(timeout * 1000)) <= 0 { return closed.current ? .closed : .timeout }
+                var buffer = [CChar](repeating: 0, count: 65536)
+                let n = Int(recv(s, &buffer, Int32(buffer.count), 0))
+                return n > 0 ? .data(buffer[0..<n].map { UInt8(bitPattern: $0) }) : .closed
+            },
+            write: { data in data.withUnsafeBytes { sendAll($0) } },
+            close: {
+                if !closed.current { closed.mutate { $0 = true }; shutdown(s, SD_BOTH); closesocket(s) }
+            }), isServer: false)
+    }
+    #else
     init(port: UInt16, origin: String? = nil) throws {
         let fd = socket(AF_INET, Self.streamType, 0)
-        guard fd >= 0 else { throw POSIXError(.EIO) }
+        guard fd >= 0 else { throw StudioSocketError.io }
         var addr = sockaddr_in()
         addr.sin_family = sa_family_t(AF_INET)
         addr.sin_port = port.bigEndian
@@ -332,7 +392,7 @@ final class StudioSocket {
         let ok = withUnsafePointer(to: &addr) {
             $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { connect(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }
         }
-        guard ok == 0 else { close(fd); throw POSIXError(.ECONNREFUSED) }
+        guard ok == 0 else { close(fd); throw StudioSocketError.refused }
         var request = "GET /studio/socket HTTP/1.1\r\nHost: 127.0.0.1:\(port)\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
         request += "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n"
         if let origin { request += "Origin: \(origin)\r\n" }
@@ -344,13 +404,13 @@ final class StudioSocket {
         var tv = timeval(tv_sec: 5, tv_usec: 0)
         setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, socklen_t(MemoryLayout<timeval>.size))
         while !head.suffix(4).elementsEqual([13, 10, 13, 10]) {
-            guard recv(fd, &byte, 1, 0) == 1 else { close(fd); throw POSIXError(.EPROTO) }
+            guard recv(fd, &byte, 1, 0) == 1 else { close(fd); throw StudioSocketError.badReply }
             head.append(byte)
         }
         let text = String(decoding: head, as: UTF8.self)
         guard text.hasPrefix("HTTP/1.1 101"), text.contains("s3pPLMBiTxaQ9kYGzzhZRbK+xOo=") else {
             close(fd)
-            throw POSIXError(.EACCES)
+            throw StudioSocketError.refusedUpgrade
         }
         let closed = Locked(false)
         ws = WebSocket(transport: WebSocket.Transport(
@@ -366,12 +426,13 @@ final class StudioSocket {
                 if !closed.current { closed.mutate { $0 = true }; shutdown(fd, Int32(SHUT_RDWR)); close(fd) }
             }), isServer: false)
     }
+    #endif
 
     deinit { ws.close() }
 
     #if canImport(Darwin)
     static let streamType = SOCK_STREAM
-    #else
+    #elseif !os(Windows)
     static let streamType = Int32(SOCK_STREAM.rawValue)
     #endif
 
@@ -381,10 +442,10 @@ final class StudioSocket {
 
     func authenticate(_ token: String) throws {
         post(["op": "auth", "token": .string(token)])
-        guard let reply = nextJSON(), reply["ok"]?.bool == true else { throw POSIXError(.EACCES) }
+        guard let reply = nextJSON(), reply["ok"]?.bool == true else { throw StudioSocketError.refusedUpgrade }
         let deadline = Date().addingTimeInterval(5)
         while state == nil, Date() < deadline { pump(0.1) }
-        guard state != nil else { throw POSIXError(.ETIMEDOUT) }
+        guard state != nil else { throw StudioSocketError.timedOut }
     }
 
     /// Sends a command and waits for its reply.

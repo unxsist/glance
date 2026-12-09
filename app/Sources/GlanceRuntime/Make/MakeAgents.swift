@@ -1,4 +1,7 @@
 import Foundation
+#if os(Windows)
+import GlanceCore
+#endif
 import GlanceControl
 
 /// The coding agents that can write a page: the user's own Claude Code or

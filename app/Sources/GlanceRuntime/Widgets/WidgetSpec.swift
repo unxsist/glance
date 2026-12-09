@@ -1,4 +1,7 @@
 import Foundation
+#if os(Windows)
+import GlanceScreens
+#endif
 
 /// What a widget script declares about itself in its header comment, e.g.
 /// `// glance: interval=30 title="CI" timeout=20`.
@@ -125,6 +128,9 @@ public struct InterpreterFinder: Sendable {
     }
 
     public static func defaultSearchPath(environment: [String: String]) -> [String] {
+        #if os(Windows)
+        return HostSearchPath.directories(environment: environment)
+        #else
         let home = environment["HOME"] ?? FileManager.default.homeDirectoryForCurrentUser.path
         var dirs = (environment["PATH"] ?? "").split(separator: ":").map(String.init)
         dirs += [
@@ -133,18 +139,27 @@ public struct InterpreterFinder: Sendable {
         ]
         var seen = Set<String>()
         return dirs.filter { !$0.isEmpty && seen.insert($0).inserted }
+        #endif
     }
 
     /// The PATH to give child processes: the search path, so tools such as
     /// `gh` and `git` are found from a GUI app as well.
+    #if os(Windows)
+    public var pathVariable: String { searchPath.joined(separator: ";") }
+    #else
     public var pathVariable: String { searchPath.joined(separator: ":") }
+    #endif
 
     public func find(_ program: String) -> URL? {
+        #if os(Windows)
+        return HostSearchPath.findWindows(program, in: searchPath).map { URL(fileURLWithPath: $0) }
+        #else
         for dir in searchPath {
             let path = (dir as NSString).appendingPathComponent(program)
             if FileManager.default.isExecutableFile(atPath: path) { return URL(fileURLWithPath: path) }
         }
         return nil
+        #endif
     }
 
     public static let javaScriptRuntimes = ["bun", "node", "deno"]

@@ -3,6 +3,13 @@ import XCTest
 
 @testable import GlanceSerial
 
+#if os(Windows)
+final class FlasherTests: XCTestCase {
+    func testNotOnWindows() throws {
+        throw XCTSkip("runs the flasher against a simulated ROM on a pseudo-terminal; Windows has none without a virtual COM driver")
+    }
+}
+#else
 /// The flasher end to end over a real `SerialPort` on a pseudo-terminal, with
 /// `SimulatedROM` playing the chip. This shows the flasher is consistent with
 /// the simulator's reading of the protocol, not that it works on silicon.
@@ -239,6 +246,69 @@ final class FlasherTests: XCTestCase {
         func discardInput() { port.discardInput() }
     }
 
+    /// A board as Windows sees it: the reset lines never get the chip into
+    /// its loader, and until then the Glance firmware, not the ROM, has the
+    /// line. Asked for a full reset while DTR holds GPIO0 low, it restarts
+    /// into the loader.
+    private final class FirmwareFirstLink: ESPLink {
+        let port: SerialPort
+        let request: [UInt8]
+        let reset: () -> Void
+        private let lock = NSLock()
+        private var dtr = false, rts = false, inLoader = false
+        private(set) var heard: [(baud: Int, dtr: Bool, rts: Bool)] = []
+        init(port: SerialPort, request: [UInt8], reset: @escaping () -> Void) {
+            self.port = port
+            self.request = request
+            self.reset = reset
+        }
+
+        var onReceive: ((Data) -> Void)? {
+            get { port.onReceive }
+            set { port.onReceive = newValue }
+        }
+        var onClose: ((Error?) -> Void)? {
+            get { port.onClose }
+            set { port.onClose = newValue }
+        }
+        var baudRate: Int { port.baudRate }
+        func write(_ data: Data) {
+            let (loader, lines) = lock.withLock { (inLoader, (dtr, rts)) }
+            if loader { return port.write(data) }
+            guard Array(data) == request else { return }
+            lock.withLock { heard.append((port.baudRate, lines.0, lines.1)) }
+            if lines.0 && !lines.1 {
+                lock.withLock { inLoader = true }
+                reset()
+            }
+        }
+        func close() { port.close() }
+        func setBaudRate(_ rate: Int) throws { try port.setBaudRate(rate) }
+        func setModemLines(dtr: Bool, rts: Bool) throws { lock.withLock { self.dtr = dtr; self.rts = rts } }
+        func discardInput() { port.discardInput() }
+    }
+
+    func testTheFirmwareIsAskedForTheLoaderWhereResetLinesFail() throws {
+        rom.start()
+        let request: [UInt8] = [0, 0x03, 0x0A, 0x01, 0x42, 0x42, 0]
+        let link = FirmwareFirstLink(port: port, request: request) { [rom] in rom?.reset() }
+        let flasher = ESP32Flasher(link: link, options: options {
+            $0.before = .resetIntoBootloader
+            $0.downloadRequest = request
+        })
+        let logs = Locked([String]())
+        flasher.onLog = { line in logs.mutate { $0.append(line) } }
+        try flasher.flash([Self.threeImages[1]])
+        flasher.finish()
+
+        assertFlashed([Self.threeImages[1]])
+        XCTAssertEqual(link.heard.count, 1, "asked once")
+        XCTAssertEqual(link.heard.first?.baud, 921_600, "at the firmware's base rate")
+        XCTAssertEqual(link.heard.first?.dtr, true, "with GPIO0 held low")
+        XCTAssertEqual(link.heard.first?.rts, false, "and EN left alone")
+        XCTAssertTrue(logs.current.contains("The firmware restarted the chip into its loader"), "\(logs.current)")
+    }
+
     private func resettableFlasher(_ change: (inout ESP32Flasher.Options) -> Void = { _ in }) -> (ESP32Flasher, Locked<[String]>) {
         let link = ResetWiredLink(port: port) { [rom] in rom?.reset() }
         let flasher = ESP32Flasher(link: link, options: options {
@@ -338,3 +408,4 @@ final class FlasherTests: XCTestCase {
         XCTAssertTrue(logs.current.contains { $0.contains("out of the bootloader") }, "\(logs.current)")
     }
 }
+#endif

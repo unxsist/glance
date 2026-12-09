@@ -1,5 +1,7 @@
 import Foundation
 
+// Windows: SocketsWindows.swift.
+#if !os(Windows)
 #if canImport(Glibc)
 import Glibc
 #elseif canImport(Musl)
@@ -16,6 +18,10 @@ enum Sock {
         var code: Int32
         var description: String { "\(call) failed: \(String(cString: strerror(code)))" }
     }
+
+    /// Error codes for failures found without a system call.
+    static let peerGoneCode = EPIPE
+    static let timedOutCode = ETIMEDOUT
 
     #if canImport(Darwin)
     static let streamType = SOCK_STREAM
@@ -177,4 +183,5 @@ private let Glance_listen = Musl.listen
 private let Glance_accept = Musl.accept
 private let Glance_connect = Musl.connect
 private let Glance_close = Musl.close
+#endif
 #endif

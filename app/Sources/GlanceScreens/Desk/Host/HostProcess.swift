@@ -1,6 +1,9 @@
 import Foundation
 
-#if canImport(Glibc)
+#if os(Windows)
+import GlanceCore
+import WinSDK
+#elseif canImport(Glibc)
 import Glibc
 #elseif canImport(Darwin)
 import Darwin
@@ -38,8 +41,15 @@ public struct HostProcess: HostRunner {
         let directory = command.directory.map { ($0 as NSString).expandingTildeInPath }
             ?? FileManager.default.homeDirectoryForCurrentUser.path
         var env = ProcessInfo.processInfo.environment
+        #if os(Windows)
+        // Windows names it `Path`; one entry, whatever its case.
+        for key in env.keys where key.uppercased() == "PATH" { env[key] = nil }
+        #endif
         env["PATH"] = HostSearchPath.variable
         for (k, v) in command.environment { env[k] = v }
+        #if os(Windows)
+        return runWindows(command, path: path, environment: env, directory: directory, timeout: timeout)
+        #else
 
         var spawned: Spawned
         do {
@@ -54,9 +64,66 @@ public struct HostProcess: HostRunner {
         }
         close(spawned.stdin)
         return spawned.collect(timeout: timeout)
+        #endif
     }
+
+    #if os(Windows)
+    /// The Windows run: a job object stands in for the process group.
+    static func runWindows(_ command: HostCommand, path: String, environment: [String: String], directory: String,
+                           timeout: TimeInterval) -> HostResult {
+        let process: WindowsProcess
+        do {
+            // A detached program (an app, a browser) shows its window and
+            // stays out of our job, so it outlives Glance.
+            process = try WindowsProcess(executable: path, arguments: command.arguments, environment: environment,
+                                         directory: directory, pipes: !command.detached, ownJob: !command.detached,
+                                         hideWindow: !command.detached)
+        } catch {
+            return HostResult(status: nil, launchError: "\(error)")
+        }
+        if command.detached {
+            if let code = process.wait(milliseconds: DWORD(HostProcess.detachGrace * 1000)) { return HostResult(status: code) }
+            return HostResult(status: 0)
+        }
+        if let input = command.input { process.write(Array(input.utf8)) }
+        process.closeStdin()
+
+        var out = [UInt8](), err = [UInt8]()
+        func drain() {
+            if let h = process.stdout, let bytes = WindowsProcess.readAvailable(h), out.count < outputLimit {
+                out += bytes.prefix(outputLimit - out.count)
+            }
+            if let h = process.stderr, let bytes = WindowsProcess.readAvailable(h), err.count < outputLimit {
+                err += bytes.prefix(outputLimit - err.count)
+            }
+        }
+        // Read until the program itself has exited, not until end of file:
+        // something it started may hold the pipes open.
+        let deadline = Date().addingTimeInterval(timeout)
+        var timedOut = false
+        while true {
+            drain()
+            if let code = process.wait(milliseconds: 10) {
+                drain()
+                if timedOut { return HostResult(status: nil, output: Spawned.text(out), error: Spawned.text(err), timedOut: true) }
+                return HostResult(status: code, output: Spawned.text(out), error: Spawned.text(err))
+            }
+            if !timedOut, Date() >= deadline {
+                timedOut = true
+                process.terminate()
+            }
+        }
+    }
+    #endif
 }
 
+#if os(Windows)
+private enum Spawned {
+    static func text(_ bytes: [UInt8]) -> String {
+        String(decoding: bytes, as: UTF8.self)
+    }
+}
+#else
 /// One spawned child and our ends of its pipes.
 private struct Spawned {
     let pid: pid_t
@@ -265,3 +332,4 @@ private final class ExitBox: @unchecked Sendable {
         lock.unlock()
     }
 }
+#endif

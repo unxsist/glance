@@ -12,6 +12,8 @@ typealias StudioJSON = GlanceControl.JSONValue
 import Glibc
 #elseif canImport(Darwin)
 import Darwin
+#elseif os(Windows)
+import WinSDK
 #endif
 
 /// The web studio: a browser UI for the engine, served by the control
@@ -834,6 +836,9 @@ extension GlanceEngine {
 enum StudioNetwork {
     /// IPv4 addresses of the up, non-loopback interfaces.
     static func lanAddresses() -> [String] {
+        #if os(Windows)
+        return windowsLANAddresses()
+        #else
         var result: [String] = []
         var list: UnsafeMutablePointer<ifaddrs>?
         guard getifaddrs(&list) == 0, let first = list else { return [] }
@@ -856,5 +861,43 @@ enum StudioNetwork {
             if !result.contains(ip) { result.append(ip) }
         }
         return result
+        #endif
     }
+
+    #if os(Windows)
+    /// The adapters that are up, not loopback and not Hyper-V or WSL
+    /// switches (`vEthernet (...)`), with their IPv4 addresses.
+    static func windowsLANAddresses() -> [String] {
+        var size: ULONG = 16 * 1024
+        var result: [String] = []
+        for _ in 0..<3 {
+            let buffer = UnsafeMutableRawPointer.allocate(byteCount: Int(size), alignment: 8)
+            defer { buffer.deallocate() }
+            let first = buffer.assumingMemoryBound(to: IP_ADAPTER_ADDRESSES_LH.self)
+            let flags = ULONG(GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER)
+            let status = GetAdaptersAddresses(ULONG(AF_INET), flags, nil, first, &size)
+            if status == ERROR_BUFFER_OVERFLOW { continue }
+            guard status == NO_ERROR else { return [] }
+            var adapter: UnsafeMutablePointer<IP_ADAPTER_ADDRESSES_LH>? = first
+            while let a = adapter {
+                adapter = a.pointee.Next
+                let name = a.pointee.FriendlyName.map { String(decodingCString: $0, as: UTF16.self) } ?? ""
+                guard a.pointee.OperStatus == IfOperStatusUp, a.pointee.IfType != IF_TYPE_SOFTWARE_LOOPBACK,
+                      !name.hasPrefix("vEthernet") else { continue }
+                var unicast = a.pointee.FirstUnicastAddress
+                while let u = unicast {
+                    unicast = u.pointee.Next
+                    guard let sa = u.pointee.Address.lpSockaddr, sa.pointee.sa_family == ADDRESS_FAMILY(AF_INET) else { continue }
+                    let ip = sa.withMemoryRebound(to: sockaddr_in.self, capacity: 1) { UInt32(bigEndian: $0.pointee.sin_addr.S_un.S_addr) }
+                    let text = "\(ip >> 24).\(ip >> 16 & 0xFF).\(ip >> 8 & 0xFF).\(ip & 0xFF)"
+                    // 169.254/16: no DHCP answer, nothing can reach it.
+                    if ip >> 16 == 0xA9FE { continue }
+                    if !result.contains(text) { result.append(text) }
+                }
+            }
+            return result
+        }
+        return result
+    }
+    #endif
 }

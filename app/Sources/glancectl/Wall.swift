@@ -1,4 +1,7 @@
 import Foundation
+#if os(Windows)
+import GlanceCore
+#endif
 import GlanceControl
 
 // glancectl wall: several boards as one wall. See docs/wall.md.

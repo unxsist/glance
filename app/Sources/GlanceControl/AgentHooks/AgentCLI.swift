@@ -1,4 +1,5 @@
 import Foundation
+import GlanceCore
 
 #if canImport(Glibc)
 import Glibc
@@ -87,6 +88,15 @@ public enum AgentCLI {
         DispatchQueue.global().asyncAfter(deadline: .now() + longest + 15) { exit(0) }
 
         let runner = HookRunner(adapter: adapter, environment: env, connect: connect)
+        #if os(Windows)
+        // No signals: the console's stop events are the nearest thing.
+        Win32.onConsoleStop { why in
+            let withdrew = runner.abandon()
+            log(env, started: started, kind: kind, event: nil, outcome: "\(why)" + (withdrew ? ", request withdrawn" : ""))
+            exit(0)
+        }
+        let sources: [Any] = []
+        #else
         var sources: [DispatchSourceSignal] = []
         for sig in [SIGTERM, SIGINT, SIGHUP] {
             signal(sig, SIG_IGN)
@@ -99,6 +109,7 @@ public enum AgentCLI {
             source.resume()
             sources.append(source)
         }
+        #endif
         let input = readStdin(limit: 8 << 20)
         let result = runner.run(input: input)
         if !result.stdout.isEmpty {
@@ -117,13 +128,37 @@ public enum AgentCLI {
             let line = "\(ISO8601DateFormatter().string(from: started)) \(kind) \(event ?? "?") \(ms)ms \(outcome)\n"
             // O_APPEND: hooks fire in parallel, and one short write each
             // keeps their lines whole.
+            #if os(Windows)
+            Win32.append(Array(line.utf8), to: path)
+            #else
             let fd = open(path, O_WRONLY | O_APPEND | O_CREAT, 0o644)
             if fd >= 0 {
                 let bytes = Array(line.utf8)
                 _ = bytes.withUnsafeBytes { write(fd, $0.baseAddress, $0.count) }
                 close(fd)
             }
+            #endif
         }
+    }
+
+    /// `/…`; on Windows also `C:\…`, `C:/…` and `\\server\…`.
+    static func isAbsolutePath(_ path: String) -> Bool {
+        #if os(Windows)
+        let c = Array(path.unicodeScalars)
+        if c.count >= 3, c[0].properties.isAlphabetic, c[1] == ":", c[2] == "\\" || c[2] == "/" { return true }
+        return path.hasPrefix("\\\\")
+        #else
+        return path.hasPrefix("/")
+        #endif
+    }
+
+    /// True when a person can answer a prompt on standard input.
+    static var stdinIsTerminal: Bool {
+        #if os(Windows)
+        return Win32.stdinIsConsole
+        #else
+        return isatty(0) != 0
+        #endif
     }
 
     static func readStdin(limit: Int) -> Data {
@@ -155,7 +190,7 @@ public enum AgentCLI {
             args.removeFirst()
             if let extra = args.first { return fail("unknown argument \(extra)") }
             let exe = command ?? currentExecutable()
-            if sub == "install", !exe.hasPrefix("/") { return fail("cannot tell where glancectl is; pass --command /absolute/path/to/glancectl") }
+            if sub == "install", !isAbsolutePath(exe) { return fail("cannot tell where glancectl is; pass --command /absolute/path/to/glancectl") }
             var installer = HookInstaller(agent: agent, executable: exe, target: target(agent, settings: settings, codexHome: codexHome, openCodeConfig: openCodeConfig))
             installer.trust = !noTrust
             let changes: [HookInstaller.Change]
@@ -180,7 +215,7 @@ public enum AgentCLI {
                 return 0
             }
             if !yes {
-                guard isatty(0) != 0 else { return fail("not a terminal: pass --yes to apply, or --dry-run to only look", code: 2) }
+                guard stdinIsTerminal else { return fail("not a terminal: pass --yes to apply, or --dry-run to only look", code: 2) }
                 FileHandle.standardOutput.write(Data("Apply? [y/N] ".utf8))
                 let answer = readLine()?.trimmingCharacters(in: .whitespaces).lowercased() ?? ""
                 guard answer == "y" || answer == "yes" else {

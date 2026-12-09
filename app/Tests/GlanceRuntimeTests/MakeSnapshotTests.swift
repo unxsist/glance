@@ -9,6 +9,9 @@ import XCTest
 /// bound to the hash it showed, and the scripted driver its demo uses.
 extension MakeTests {
     func testScriptedDriverGoesThroughTheRealCheckToReady() throws {
+        #if os(Windows)
+        throw XCTSkip("widgets and making pages are refused on Windows: Glance has no widget sandbox there")
+        #else
         let driver = ScriptedMakeDriver(fileName: "widget.sh", source: Self.good,
                                         manifest: #"{"feasible": true, "name": "answer", "title": "Answer", "summary": "The answer."}"#, pace: 0.01)
         var o = PageMaker.Options(stateDirectory: dir.appendingPathComponent("state"), settingsURL: dir.appendingPathComponent("make.json"),
@@ -42,9 +45,16 @@ extension MakeTests {
         XCTAssertEqual(try m.approve(job.id, by: "test", sha256: trust.sha256), "answer")
         XCTAssertEqual(job.snapshot().installed, "answer")
         XCTAssertTrue(FileManager.default.fileExists(atPath: widgets.appendingPathComponent("answer.sh").path))
+        #endif
     }
 
     func testScriptedDriverStopsWhenCancelled() throws {
+
+        #if os(Windows)
+
+        throw XCTSkip("widgets and making pages are refused on Windows: Glance has no widget sandbox there")
+
+        #else
         let driver = ScriptedMakeDriver(fileName: "widget.sh", source: Self.good, manifest: "{}", pace: 5)
         var o = PageMaker.Options(stateDirectory: dir.appendingPathComponent("state"), settingsURL: dir.appendingPathComponent("make.json"),
                                   glanced: URL(fileURLWithPath: "/bin/true"), driver: driver)
@@ -57,5 +67,8 @@ extension MakeTests {
         Thread.sleep(forTimeInterval: 0.2)
         try m.cancel(job.id)
         XCTAssertEqual(finish(job, timeout: 5), .cancelled)
+
+        #endif
+
     }
 }

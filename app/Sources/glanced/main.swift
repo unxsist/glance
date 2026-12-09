@@ -11,10 +11,18 @@ import GlanceSerial
 import Glibc
 #elseif canImport(Darwin)
 import Darwin
+#elseif os(Windows)
+import WinSDK
 #endif
 
 // glanced: the Glance engine without a UI. Runs boards (real and virtual),
 // the cockpit, widgets and the control API; takes screenshots; flashes boards.
+
+#if os(Windows)
+let defaultFolders = (demo: "%LOCALAPPDATA%\\Glance\\Cache\\demo", config: "%LOCALAPPDATA%\\Glance\\config.json")
+#else
+let defaultFolders = (demo: "~/.cache/glance/demo", config: "~/.config/glance/config.json")
+#endif
 
 let usage = """
     glanced: Glance without the Mac app. Runs the engine (boards, cockpit, widgets,
@@ -31,7 +39,7 @@ let usage = """
         --wall                         the boards as one wall, paced like real links (default 3 boards; docs/wall.md)
         --lan                          reachable from your phone (prints LAN URLs; the token still guards it)
         --port P                       port (default 47474, or a free one if that is taken)
-        --dir DIR                      demo state: config and token (default ~/.cache/glance/demo)
+        --dir DIR                      demo state: config and token (default \(defaultFolders.demo))
         --reset                        start the demo from scratch
         --theme NAME                   neon, amber or matrix
         --widgets DIR                  run the widget scripts in DIR
@@ -48,11 +56,13 @@ let usage = """
         --no-control                   no control API and no studio
         --no-studio                    control API without the studio
         --lan                          control API and studio on all interfaces (saved in the config)
-        --config PATH                  config file (default ~/.config/glance/config.json)
+        --config PATH                  config file (default \(defaultFolders.config))
         --control-config PATH          where to write the API address and token for glancectl
         --widgets DIR                  widget folder (overrides the config)
         --theme NAME                   global theme (neon, amber, matrix), saved
         --no-save                      do not write the config file
+        --stop-on-eof                  stop cleanly when standard input ends (an app that started
+                                       the engine closes it, or goes away)
         --quiet | --verbose            less, or more (every API request)
       glanced studio [--control-config PATH]
                                        print the studio URLs (with the token) of a running engine
@@ -138,7 +148,9 @@ func makeCockpit(_ mode: String, url: String?, password: String?) -> (CockpitSto
 /// before any thread exists (threads inherit the mask). On macOS a dispatch
 /// source needs the default action turned off instead.
 func prepareStopSignals() {
-    #if os(Linux)
+    #if os(Windows)
+    // Console stop events need no preparation (see `runForever`).
+    #elseif os(Linux)
     var stopSignals = sigset_t()
     sigemptyset(&stopSignals)
     sigaddset(&stopSignals, SIGINT)
@@ -178,6 +190,19 @@ func announceStudio(_ engine: GlanceEngine, lanRequested: Bool) {
 
 /// True when nothing listens on `port` at `host` yet.
 func portIsFree(_ port: UInt16, host: String) -> Bool {
+    #if os(Windows)
+    WinSock.start()
+    let s = socket(AF_INET, Int32(SOCK_STREAM), 0)
+    guard s != INVALID_SOCKET else { return true }
+    defer { closesocket(s) }
+    var addr = sockaddr_in()
+    addr.sin_family = ADDRESS_FAMILY(AF_INET)
+    addr.sin_port = port.bigEndian
+    inet_pton(AF_INET, host, &addr.sin_addr)
+    return withUnsafePointer(to: &addr) {
+        $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(s, $0, Int32(MemoryLayout<sockaddr_in>.size)) }
+    } == 0
+    #else
     #if canImport(Darwin)
     let fd = socket(AF_INET, SOCK_STREAM, 0)
     #else
@@ -194,6 +219,7 @@ func portIsFree(_ port: UInt16, host: String) -> Bool {
     return withUnsafePointer(to: &addr) {
         $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }
     } == 0
+    #endif
 }
 
 /// Cards on the first board's agent feed, so the demo has something there.
@@ -209,7 +235,38 @@ func seedAgentFeed(_ engine: GlanceEngine) {
                           "body": "All checks green. 14 files, +620 -212.", "timeout": 3600, "wait": false, "focus": false])
 }
 
+/// `--stop-on-eof`: `runForever` also stops when standard input ends.
+nonisolated(unsafe) var stopsOnEOF = false
+
+func stopWhenInputEnds() { stopsOnEOF = true }
+
 func runForever(_ engine: GlanceEngine, cleanup: @escaping () -> Void) -> Never {
+    if stopsOnEOF {
+        // What the parent writes is ignored; its end (closed, or the parent
+        // gone) stops the engine as Ctrl-C would.
+        nonisolated(unsafe) let stopNow = { engine.stop(); cleanup() }
+        let watcher = Thread {
+            while !FileHandle.standardInput.availableData.isEmpty {}
+            DispatchQueue.main.async {
+                logLine("stopping: standard input ended")
+                stopNow()
+                exit(0)
+            }
+        }
+        watcher.name = "glance.stdin-watch"
+        watcher.start()
+    }
+    #if os(Windows)
+    // Ctrl-C, Ctrl-Break, closing the console, signing out: stop cleanly
+    // before Windows ends the process.
+    nonisolated(unsafe) let stop = { engine.stop(); cleanup() }
+    Win32.onConsoleStop { _ in
+        logLine("stopping")
+        stop()
+        exit(0)
+    }
+    dispatchMain()
+    #else
     var sources: [DispatchSourceSignal] = []
     for sig in [SIGINT, SIGTERM] {
         let s = DispatchSource.makeSignalSource(signal: sig, queue: .main)
@@ -223,6 +280,7 @@ func runForever(_ engine: GlanceEngine, cleanup: @escaping () -> Void) -> Never 
         sources.append(s)
     }
     withExtendedLifetime(sources) { dispatchMain() }
+    #endif
 }
 
 let command = args.isEmpty ? "help" : args.removeFirst()
@@ -257,9 +315,11 @@ case "run":
     let widgets = option("--widgets")
     let theme = option("--theme")
     let noSave = flag("--no-save")
+    let stopOnEOF = flag("--stop-on-eof")
     let quiet = flag("--quiet")
     let verbose = flag("--verbose")
     finishArgs()
+    if stopOnEOF { stopWhenInputEnds() }
 
     var o = GlanceEngine.Options()
     o.configURL = configPath.map(expand)
@@ -354,9 +414,13 @@ case "demo":
     let verbose = flag("--verbose")
     finishArgs()
 
+    #if os(Windows)
+    let dir = dirText.map(expand) ?? WindowsFolders.cache().appendingPathComponent("demo")
+    #else
     let cacheHome = ProcessInfo.processInfo.environment["XDG_CACHE_HOME"].map(expand)
         ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".cache")
     let dir = dirText.map(expand) ?? cacheHome.appendingPathComponent("glance/demo")
+    #endif
     if reset { try? FileManager.default.removeItem(at: dir.appendingPathComponent("config.json")) }
     try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     let host = lan ? "0.0.0.0" : "127.0.0.1"
@@ -410,7 +474,12 @@ case "studio":
     guard let config = ControlConfig.load(from: path) else {
         fail("no running engine found (\(path.path) is missing). Start one with: glanced demo, or glanced run")
     }
-    if let pid = config.pid, kill(pid, 0) != 0 {
+    #if os(Windows)
+    let gone = config.pid.map { !Win32.processExists($0) } ?? false
+    #else
+    let gone = config.pid.map { kill($0, 0) != 0 } ?? false
+    #endif
+    if gone, let pid = config.pid {
         FileHandle.standardError.write(Data("glanced: warning: process \(pid) from \(path.path) is not running\n".utf8))
     }
     var hosts = ["127.0.0.1"]
@@ -607,10 +676,24 @@ case "ports":
     }
 
 case "widget-check":
+    #if os(Windows)
+    fail(WidgetSandbox.windowsRefusal, code: 2)
+    #else
     widgetCheckCommand()
+    #endif
 
 case "sandbox-run":
+    #if os(Windows)
+    fail(WidgetSandbox.windowsRefusal, code: 2)
+    #else
     sandboxRunCommand()
+    #endif
+
+#if os(Windows)
+case "desk-input":
+    // The deck's key presses and opens (see `WindowsDeskPlatform`).
+    exit(WindowsInput.run(args))
+#endif
 
 case "help", "--help", "-h", "help-all":
     print(usage)

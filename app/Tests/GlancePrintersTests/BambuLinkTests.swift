@@ -6,6 +6,13 @@ import XCTest
 
 @testable import GlancePrinters
 
+#if os(Windows)
+final class BambuLinkTests: XCTestCase {
+    func testNotOnWindows() throws {
+        throw XCTSkip("printer TLS is not implemented on Windows yet (it would use SChannel)")
+    }
+}
+#else
 /// The connection to a printer, against the fake broker over real TLS on
 /// this computer: what Glance shows for each thing a printer can do, what
 /// it sends, and what it never sends.
@@ -624,3 +631,4 @@ final class BambuLinkTests: XCTestCase {
         }
     }
 }
+#endif

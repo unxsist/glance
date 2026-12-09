@@ -11,11 +11,16 @@ import IOKit
 ///   listed; `tty.*` nodes wait for carrier on open.
 /// - Linux: walks `/sys/class/tty` and lists ttys whose device sits on USB
 ///   (ttyUSB*, ttyACM*). Built-in UARTs are skipped.
+/// - Windows: asks SetupAPI for the present devices of the Ports class and
+///   reads each one's COM name and the USB device above it
+///   (`SerialDiscoveryWindows.swift`).
 public enum SerialDiscovery {
     /// Lists the serial ports on this machine, likely boards first.
     public static func list() -> [SerialDevice] {
         #if canImport(IOKit)
         return SerialDevice.sortedForDisplay(listIOKit())
+        #elseif os(Windows)
+        return SerialDevice.sortedForDisplay(listSetupAPI())
         #else
         return SerialDevice.sortedForDisplay(listSysfs())
         #endif
@@ -41,9 +46,48 @@ public enum SerialDiscovery {
     }
 
     private static func resolve(_ path: String) -> String? {
+        #if os(Windows)
+        guard FileManager.default.fileExists(atPath: path) else { return nil }
+        return URL(fileURLWithPath: path).resolvingSymlinksInPath().path
+        #else
         guard let real = realpath(path, nil) else { return nil }
         defer { free(real) }
         return String(cString: real)
+        #endif
+    }
+
+    // MARK: Windows device ids
+
+    /// The USB vendor and product id in a Windows hardware or instance id:
+    /// `USB\VID_1A86&PID_7523&REV_0264`, `USB\VID_303A&PID_1001&MI_00\...`,
+    /// `FTDIBUS\VID_0403+PID_6001+A50285BIA\0000`.
+    public static func windowsVendorProduct(_ id: String) -> (vendorID: UInt16, productID: UInt16)? {
+        let upper = id.uppercased()
+        func hex(after key: String) -> UInt16? {
+            guard let range = upper.range(of: key) else { return nil }
+            let digits = upper[range.upperBound...].prefix(4)
+            return digits.count == 4 ? UInt16(digits, radix: 16) : nil
+        }
+        guard let vid = hex(after: "VID_"), let pid = hex(after: "PID_") else { return nil }
+        return (vid, pid)
+    }
+
+    /// The USB serial number in the instance id of a USB device
+    /// (`USB\VID_1A86&PID_55D4\5A7B012345`), or nil when Windows made the
+    /// last part up from the socket because the device has no serial number
+    /// (`USB\VID_1A86&PID_7523\5&1C4A4B3B&0&2`: it holds `&`).
+    public static func windowsSerialNumber(instanceID id: String) -> String? {
+        let parts = id.split(separator: "\\")
+        guard parts.count >= 3, parts[0].uppercased() == "USB", !parts[1].uppercased().contains("&MI_") else { return nil }
+        let last = parts[parts.count - 1]
+        return last.isEmpty || last.contains("&") ? nil : String(last)
+    }
+
+    /// True for the instance id of a whole USB device, not one of its
+    /// interfaces (`&MI_xx`).
+    public static func isUSBDeviceInstance(_ id: String) -> Bool {
+        let parts = id.split(separator: "\\")
+        return parts.count >= 3 && parts[0].uppercased() == "USB" && !parts[1].uppercased().contains("&MI_")
     }
 
     /// Walks up from the tty's device (a USB interface, or a usb-serial port

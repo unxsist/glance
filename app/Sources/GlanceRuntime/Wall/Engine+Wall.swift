@@ -479,7 +479,7 @@ extension GlanceEngine {
             if hold < 0.002 {
                 releasePart(id, part)
             } else {
-                queue.asyncAfter(deadline: .now() + hold) { [weak self] in self?.releasePart(id, part) }
+                queue.preciseAsyncAfter(deadline: .now() + hold) { [weak self] in self?.releasePart(id, part) }
             }
         }
     }

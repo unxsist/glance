@@ -282,10 +282,16 @@ public final class HTTPConnection: @unchecked Sendable {
     /// Waits up to `timeout` seconds for bytes.
     public func read(limit: Int = 65536, timeout: Double) -> ReadResult {
         if closed { return .closed }
+        #if os(Windows)
+        let ready = Sock.waitReadable(fd, timeoutMs: Int32(max(0, min(timeout, 3600)) * 1000))
+        if ready == 0 { return .timeout }
+        if ready < 0 { return .closed }
+        #else
         var p = pollfd(fd: fd, events: Int16(POLLIN), revents: 0)
         let ready = poll(&p, 1, Int32(max(0, min(timeout, 3600)) * 1000))
         if ready == 0 { return .timeout }
         if ready < 0 { return errno == EINTR ? .timeout : .closed }
+        #endif
         guard let bytes = Sock.receive(fd, max: limit) else { return closed ? .closed : .timeout }
         return bytes.isEmpty ? .closed : .data(bytes)
     }
@@ -346,10 +352,10 @@ public struct HTTPClient {
         var head = "\(method) \(path) HTTP/1.1\r\nHost: \(host):\(port)\r\nConnection: close\r\nUser-Agent: glancectl\r\n"
         for (k, v) in headers { head += "\(k): \(v)\r\n" }
         head += "Content-Length: \(body?.count ?? 0)\r\n\r\n"
-        guard Sock.sendAll(fd, Data(head.utf8) + (body ?? Data())) else { throw Sock.Failure(call: "send", code: EPIPE) }
+        guard Sock.sendAll(fd, Data(head.utf8) + (body ?? Data())) else { throw Sock.Failure(call: "send", code: Sock.peerGoneCode) }
         var buffer = [UInt8]()
         while true {
-            guard let chunk = Sock.receive(fd) else { throw Sock.Failure(call: "receive (timed out after \(Int(timeout ?? self.timeout)) s)", code: ETIMEDOUT) }
+            guard let chunk = Sock.receive(fd) else { throw Sock.Failure(call: "receive (timed out after \(Int(timeout ?? self.timeout)) s)", code: Sock.timedOutCode) }
             if chunk.isEmpty { break }
             buffer += chunk
         }

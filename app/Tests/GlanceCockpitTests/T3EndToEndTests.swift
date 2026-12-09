@@ -7,6 +7,13 @@ import FoundationNetworking
 
 @testable import GlanceCockpit
 
+#if os(Windows)
+final class T3EndToEndTests: XCTestCase {
+    func testNotOnWindows() throws {
+        throw XCTSkip("starts throwaway T3 Code servers with a POSIX environment (HOME, /usr/bin); not ported to Windows")
+    }
+}
+#else
 // SOCK_STREAM is an enum on Linux and a plain number on macOS, and inside a
 // test case `bind` means NSObject's Cocoa binding there.
 #if canImport(Darwin)
@@ -239,3 +246,4 @@ final class T3EndToEndTests: XCTestCase {
         XCTAssertTrue(refused.status.servers.first?.detail?.contains("pairing code") == true, refused.status.servers.first?.detail ?? "")
     }
 }
+#endif

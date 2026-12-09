@@ -26,7 +26,7 @@ extension EngineHub: ControlHubLink {
     /// What the link could carry (`BoardSession.capacityFPS`).
     func linkFramesPerSecond(_ board: String) -> Double? {
         // Snapshots are not free; a video client asks every frame.
-        let now = ProcessInfo.processInfo.systemUptime
+        let now = Uptime.seconds
         if let hit = LinkRateCache.shared.get(board, now: now) { return hit }
         guard let engine else { return nil }
         let snapshot = engine.boards.first { $0.id == board }

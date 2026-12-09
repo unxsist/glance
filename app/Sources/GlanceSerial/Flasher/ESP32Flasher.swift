@@ -121,6 +121,15 @@ public final class ESP32Flasher {
         public var blockAttempts = 3
         public var verify = true
         public var timeouts = Timeouts()
+        /// Bytes that ask the firmware on the board for a full chip reset,
+        /// sent at `downloadRequestBaudRate` while DTR holds GPIO0 low, so
+        /// the ROM starts its loader (Glance firmware 0.1.1+: REBOOT mode 1).
+        /// Tried once, before the DTR/RTS sequences. The way in on Windows,
+        /// which cannot switch the two lines together (docs/serial.md,
+        /// "Download mode from Windows"). Nil skips it.
+        public var downloadRequest: [UInt8]?
+        /// The rate the firmware listens at: its base rate after a reset.
+        public var downloadRequestBaudRate = 921_600
 
         public init() {}
     }
@@ -165,6 +174,7 @@ public final class ESP32Flasher {
     private let link: ESPLink
     private let client: ESPROMClient
     private var connected = false
+    private var askedFirmware = false
     /// Only transfer rates below this are tried; lowered each time one fails.
     private var rateCeiling = Int.max
     private var progress = FlashProgress(stage: .connecting, bytesWritten: 0, totalBytes: 0, region: 0, regionCount: 0)
@@ -315,7 +325,12 @@ public final class ESP32Flasher {
         var lastHint: String?
         var synced = false
         var couldReset = options.before == .resetIntoBootloader
-        for attempt in 0..<options.connectAttempts {
+        if options.before == .resetIntoBootloader, failedRate == nil, !askedFirmware, let request = options.downloadRequest {
+            askedFirmware = true
+            synced = try askFirmwareForDownloadMode(request)
+            if synced { log("The firmware restarted the chip into its loader") }
+        }
+        for attempt in 0..<options.connectAttempts where !synced {
             if options.before == .resetIntoBootloader {
                 // esptool alternates a 50 ms and a 550 ms GPIO0 hold.
                 let sequence = attempt % 2 == 0 ? ResetSequence.bootloader() : ResetSequence.bootloaderSlow
@@ -350,6 +365,36 @@ public final class ESP32Flasher {
             }
             throw FlashError.noSync(attempts: options.connectAttempts, hint: lastHint)
         }
+    }
+
+    /// `Options.downloadRequest`: GPIO0 held low with DTR alone (EN stays
+    /// high), the request at the firmware's rate, then a sync at the connect
+    /// rate. True when the ROM answered; anything else leaves the line idle
+    /// for the usual reset sequences.
+    private func askFirmwareForDownloadMode(_ request: [UInt8]) throws -> Bool {
+        do {
+            try link.setModemLines(dtr: false, rts: false)
+            try link.setBaudRate(options.downloadRequestBaudRate)
+            link.discardInput()
+            try link.setModemLines(dtr: true, rts: false)
+            Thread.sleep(forTimeInterval: 0.05)
+            link.write(Data(request))
+            // The full reset, and the ROM sampling GPIO0 on the way up.
+            Thread.sleep(forTimeInterval: 0.3)
+            try link.setModemLines(dtr: false, rts: false)
+            try link.setBaudRate(options.connectBaudRate)
+        } catch let error as SerialPortError where error.isModemControlUnsupported {
+            try? link.setBaudRate(options.connectBaudRate)
+            return false
+        } catch {
+            throw FlashError.serial("\(error)")
+        }
+        for _ in 0..<5 {
+            client.flushInput()
+            if try sync() { return true }
+            Thread.sleep(forTimeInterval: 0.05)
+        }
+        return false
     }
 
     /// Moves the ROM and the link to `rate`, then checks the chip answers

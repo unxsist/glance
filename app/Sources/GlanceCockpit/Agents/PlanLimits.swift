@@ -1,4 +1,5 @@
 import Foundation
+import GlanceCore
 
 /// One window of a subscription plan's limit: Claude Code's 5-hour and
 /// weekly windows, Codex's primary and secondary window.
@@ -172,9 +173,13 @@ public enum PlanLimitsFile {
     /// `$XDG_STATE_HOME/glance/limits.json` (`~/.local/state/glance/`).
     public static var defaultURL: URL {
         let env = ProcessInfo.processInfo.environment
+        #if os(Windows)
+        return WindowsFolders.state(env).appendingPathComponent("limits.json")
+        #else
         let base = env["XDG_STATE_HOME"].flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0) }
             ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".local/state")
         return base.appendingPathComponent("glance/limits.json")
+        #endif
     }
 
     struct Stored: Codable {

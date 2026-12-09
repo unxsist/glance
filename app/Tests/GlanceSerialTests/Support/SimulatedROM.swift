@@ -1,6 +1,7 @@
 import Foundation
 @testable import GlanceSerial
 
+#if !os(Windows)
 /// A stand-in for the ESP32 ROM serial bootloader on the master side of a
 /// pseudo-terminal. It follows Espressif's serial protocol page and esptool's
 /// expectations as read for this project, and is deliberately stricter than a
@@ -379,3 +380,4 @@ final class SimulatedROM {
         }
     }
 }
+#endif

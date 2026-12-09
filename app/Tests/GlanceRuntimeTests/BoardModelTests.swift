@@ -157,6 +157,9 @@ final class BoardModelTests: XCTestCase {
     /// A 2.8" board on a serial port (a pty here): the engine names it, the
     /// studio shows it, and the flashers pick its image.
     func testA28BoardIsNamedAndGetsItsOwnImage() throws {
+        #if os(Windows)
+        throw XCTSkip("plays the board on a pseudo-terminal; Windows has none without a virtual COM driver")
+        #else
         let uid: [UInt8] = [0x24, 0x0a, 0xc4, 0x28, 0x28, 0x28]
         let id = "240ac4282828"
         let pty = try PTYBoard(uid: uid)
@@ -181,6 +184,7 @@ final class BoardModelTests: XCTestCase {
         XCTAssertEqual(FirmwareImages(folder: folder).image(.stable, try XCTUnwrap(board))?.path,
                        folder.appendingPathComponent("2432s028/glance-esp32-2432s028.bin").path)
         pty.unplug()
+        #endif
     }
 }
 

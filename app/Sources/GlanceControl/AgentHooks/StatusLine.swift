@@ -1,4 +1,5 @@
 import Foundation
+import GlanceCore
 
 #if canImport(Glibc)
 import Glibc
@@ -60,9 +61,13 @@ public final class StatusLine {
 
     /// `$XDG_STATE_HOME/glance/statusline` (`~/.local/state/glance/statusline`).
     public static func defaultStateDirectory(_ environment: [String: String]) -> URL {
+        #if os(Windows)
+        return WindowsFolders.state(environment).appendingPathComponent("statusline")
+        #else
         let base = environment["XDG_STATE_HOME"].flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0) }
             ?? URL(fileURLWithPath: environment["HOME"] ?? NSHomeDirectory()).appendingPathComponent(".local/state")
         return base.appendingPathComponent("glance/statusline")
+        #endif
     }
 
     // MARK: Reading Claude Code's JSON
@@ -200,15 +205,23 @@ public final class StatusLine {
 
     // MARK: The user's own status line
 
-    /// Runs `command` through `sh -c` with the same stdin and environment
-    /// and returns its output and exit status untouched.
+    /// Runs `command` through `sh -c` (on Windows, the shell Claude Code
+    /// uses) with the same stdin and environment and returns its output and
+    /// exit status untouched.
     func runChain(_ command: String, input: Data) -> (Data, Int32) {
         // A command that exits without reading its input closes the pipe
         // under our write: that must be an error, not a signal that ends us.
-        signal(SIGPIPE, SIG_IGN)
         let process = Process()
+        #if os(Windows)
+        // The shell Claude Code itself would have run it in.
+        let (shell, arguments) = StatusLine.windowsShell(environment)
+        process.executableURL = URL(fileURLWithPath: shell)
+        process.arguments = arguments + [command]
+        #else
+        signal(SIGPIPE, SIG_IGN)
         process.executableURL = URL(fileURLWithPath: "/bin/sh")
         process.arguments = ["-c", command]
+        #endif
         process.environment = environment
         let stdin = Pipe(), stdout = Pipe()
         process.standardInput = stdin
@@ -227,6 +240,30 @@ public final class StatusLine {
         return (output, process.terminationReason == .exit ? process.terminationStatus : 1)
     }
 
+    #if os(Windows)
+    /// The shell Claude Code runs a status line in on Windows: Git Bash when
+    /// there is one (`CLAUDE_CODE_GIT_BASH_PATH`, else the bash next to the
+    /// `git` on `PATH`, else Git's usual folder), else PowerShell.
+    static func windowsShell(_ environment: [String: String]) -> (String, [String]) {
+        let fm = FileManager.default
+        func value(_ key: String) -> String? {
+            environment.first { $0.key.uppercased() == key }.map(\.value).flatMap { $0.isEmpty ? nil : $0 }
+        }
+        var candidates: [String] = []
+        if let bash = value("CLAUDE_CODE_GIT_BASH_PATH") { candidates.append(bash) }
+        // Git puts `git.exe` in `cmd` (and `bin`); its bash is in `bin`.
+        for dir in (value("PATH") ?? "").split(separator: ";").map(String.init) where fm.fileExists(atPath: dir + "\\git.exe") {
+            candidates.append(URL(fileURLWithPath: dir, isDirectory: true).deletingLastPathComponent().appendingPathComponent("bin/bash.exe").path)
+        }
+        for root in [value("PROGRAMFILES"), value("PROGRAMW6432"), "C:\\Program Files"].compactMap({ $0 }) {
+            candidates.append(root + "\\Git\\bin\\bash.exe")
+        }
+        if let bash = candidates.first(where: { fm.fileExists(atPath: $0) }) { return (bash, ["-c"]) }
+        let system = value("SYSTEMROOT") ?? "C:\\Windows"
+        return (system + "\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", ["-NoProfile", "-NonInteractive", "-Command"])
+    }
+    #endif
+
     /// Stops the chained command: Claude Code cancels a status line that is
     /// still running when the next update comes.
     public func cancel() {
@@ -240,6 +277,13 @@ public final class StatusLine {
         let started = Date()
         let env = ProcessInfo.processInfo.environment
         let line = StatusLine(chain: chain, environment: env, connect: connect)
+        #if os(Windows)
+        Win32.onConsoleStop { _ in
+            line.cancel()
+            exit(0)
+        }
+        let sources: [Any] = []
+        #else
         var sources: [DispatchSourceSignal] = []
         for sig in [SIGTERM, SIGINT, SIGHUP] {
             signal(sig, SIG_IGN)
@@ -251,17 +295,22 @@ public final class StatusLine {
             source.resume()
             sources.append(source)
         }
+        #endif
         let result = line.run(input: AgentCLI.readStdin(limit: 8 << 20))
         FileHandle.standardOutput.write(result.stdout)
         if let path = env["GLANCE_HOOK_LOG"], !path.isEmpty {
             let ms = Int(Date().timeIntervalSince(started) * 1000)
             let text = "\(ISO8601DateFormatter().string(from: started)) claude statusline \(ms)ms \(result.outcome)\n"
+            #if os(Windows)
+            Win32.append(Array(text.utf8), to: path)
+            #else
             let fd = open(path, O_WRONLY | O_APPEND | O_CREAT, 0o644)
             if fd >= 0 {
                 let bytes = Array(text.utf8)
                 _ = bytes.withUnsafeBytes { write(fd, $0.baseAddress, $0.count) }
                 close(fd)
             }
+            #endif
         }
         _ = sources
         return result.status

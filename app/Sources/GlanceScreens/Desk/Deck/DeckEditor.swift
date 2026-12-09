@@ -236,6 +236,17 @@ public struct DeckFileEditor: Equatable {
     public static func write(_ text: String, to url: URL) throws {
         let fm = FileManager.default
         try fm.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        #if os(Windows)
+        // No modes: the file written next to it takes the folder's access
+        // list (the profile's: the user's alone) and keeps it as it moves
+        // into place, also over a file that let others write.
+        let temp = url.deletingLastPathComponent().appendingPathComponent(".\(url.lastPathComponent).glance-\(Win32.currentProcess)")
+        try Data(text.utf8).write(to: temp)
+        if let why = Win32.replaceFile(temp.path, with: url.path) {
+            _ = Win32.removeFile(temp.path)
+            throw DeckParser.ParseError(description: "cannot write \(url.path): \(why)")
+        }
+        #else
         var mode = 0o600
         if let m = (try? fm.attributesOfItem(atPath: url.path))?[.posixPermissions] as? NSNumber { mode = m.intValue & ~0o022 }
         let temp = url.deletingLastPathComponent().appendingPathComponent(".\(url.lastPathComponent).glance-\(getpid())")
@@ -246,6 +257,7 @@ public struct DeckFileEditor: Equatable {
             unlink(temp.path)
             throw DeckParser.ParseError(description: "cannot write \(url.path): \(why)")
         }
+        #endif
     }
 }
 

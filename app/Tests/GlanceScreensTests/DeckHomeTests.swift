@@ -986,7 +986,9 @@ final class DeckHomeStubTests: XCTestCase {
         XCTAssertEqual(doc.pages[1].keys.compactMap { $0?.entity?.id }, ["light.desk_lamp", "scene.movie", "sensor.office_temperature", "light.ceiling"])
         XCTAssertTrue(once.contains("\n        { \"entity\": \"light.desk_lamp\" },\n"), "one line per key: \(once)")
         XCTAssertTrue(try String(contentsOf: deckFile, encoding: .utf8).contains("\"note\": \"mine\""))
+        #if !os(Windows)  // no POSIX modes there
         XCTAssertEqual(mode(deckFile), 0o640, "an existing file keeps its mode")
+        #endif
 
         // A file that is not JSON is left as it is.
         try "{ not json".write(to: deckFile, atomically: true, encoding: .utf8)

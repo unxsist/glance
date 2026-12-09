@@ -96,7 +96,11 @@ final class OpenCodeEndToEndTests: XCTestCase {
     override func tearDown() {
         if let server, server.isRunning {
             server.terminate()
+            #if os(Windows)
+            // terminate() is TerminateProcess there: nothing softer to wait out.
+            #else
             if !eventually(timeout: 5, { !server.isRunning }) { kill(server.processIdentifier, SIGKILL) }
+            #endif
             server.waitUntilExit()
         }
         server = nil

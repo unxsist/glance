@@ -6,6 +6,19 @@ import XCTest
 
 @testable import GlanceRuntime
 
+#if os(Windows)
+final class WirelessEngineTests: XCTestCase {
+    func testNotOnWindows() throws {
+        throw XCTSkip("needs a stand-in board on a pseudo-terminal (its USB cable) and POSIX file modes; Windows has neither")
+    }
+}
+
+final class PairingStoreTests: XCTestCase {
+    func testNotOnWindows() throws {
+        throw XCTSkip("needs a stand-in board on a pseudo-terminal (its USB cable) and POSIX file modes; Windows has neither")
+    }
+}
+#else
 #if canImport(Glibc)
 import Glibc
 private let testSendFlags = Int32(MSG_NOSIGNAL)
@@ -707,3 +720,4 @@ final class RecordingProxy: @unchecked Sendable {
         close(from)
     }
 }
+#endif

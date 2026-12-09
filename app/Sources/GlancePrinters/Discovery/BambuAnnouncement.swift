@@ -73,7 +73,10 @@ public struct BambuAnnouncement: Equatable, Sendable {
 /// Listens for announcements. Passive: it binds the two ports and waits.
 public enum BambuDiscovery {
     public static let ports: [UInt16] = [2021, 1990]
+}
 
+#if !os(Windows)
+extension BambuDiscovery {
     /// Every printer heard within `seconds`, one entry per serial number.
     /// Ports that cannot be bound (another program holds one without
     /// sharing) are skipped; `problems` says which.
@@ -132,3 +135,4 @@ public enum BambuDiscovery {
         return fd
     }
 }
+#endif

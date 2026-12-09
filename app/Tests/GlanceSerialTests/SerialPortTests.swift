@@ -7,6 +7,22 @@ import XCTest
 import Glibc
 #endif
 
+#if os(Windows)
+/// Windows has no pseudo-terminals to stand in for a COM port (that takes a
+/// virtual COM driver such as com0com); what runs here needs no port.
+final class SerialPortTests: XCTestCase {
+    func testPseudoTerminalTestsNeedPOSIX() throws {
+        throw XCTSkip("needs pseudo-terminals standing in for the serial port; Windows has none without a virtual COM driver")
+    }
+
+    func testMissingDeviceFailsToOpen() {
+        XCTAssertThrowsError(try SerialPort(path: "COM250")) { error in
+            guard case .open(_, let e) = error as? SerialPortError else { return XCTFail("\(error)") }
+            XCTAssertEqual(e, 2, "ERROR_FILE_NOT_FOUND")
+        }
+    }
+}
+#else
 /// `SerialPort` against pseudo-terminal pairs: the port opens the slave like
 /// a USB device node, the test plays the board on the master.
 final class SerialPortTests: XCTestCase {
@@ -200,6 +216,7 @@ final class SerialPortTests: XCTestCase {
         }
     }
 }
+#endif
 
 /// Reset sequences, checked step by step on a fake link.
 final class ResetSequenceTests: XCTestCase {

@@ -1,6 +1,10 @@
+#if canImport(CZlib)
 import CZlib
+#endif
 import Foundation
+import GlanceCore
 
+#if canImport(CZlib)
 /// The host's half of the DEFLATE565 pixel encoding (docs/protocol.md,
 /// section 4.2): raw DEFLATE streams (RFC 1951, no zlib header) made by the
 /// system's zlib at level 9 with the 4 KB window the board keeps.
@@ -55,6 +59,36 @@ public final class Deflater {
         bytes.withUnsafeBytes { deflate($0) }
     }
 }
+
+#else
+/// The host's half of the DEFLATE565 pixel encoding (docs/protocol.md,
+/// section 4.2) where the system has no zlib to link (Windows): the same raw
+/// DEFLATE streams with the board's 4 KB window, from GlanceCore's own
+/// encoder. Any conforming stream decodes the same on a board; only the size
+/// differs a little from zlib's.
+public final class Deflater {
+    /// The board's history: no match may reach further back than this.
+    public static let windowBits: Int32 = 12
+
+    private let level: Int
+    private let windowBits: Int
+
+    /// `windowBits` above 12 makes streams a board refuses; tests use it.
+    public init(level: Int32 = 9, windowBits: Int32 = Deflater.windowBits) {
+        self.level = Int(level)
+        self.windowBits = Int(windowBits)
+    }
+
+    /// `bytes` as one complete raw DEFLATE stream.
+    public func deflate(_ bytes: UnsafeRawBufferPointer) -> [UInt8] {
+        RawDeflate.compress(Array(bytes.bindMemory(to: UInt8.self)), level: level, windowBits: windowBits)
+    }
+
+    public func deflate(_ bytes: [UInt8]) -> [UInt8] {
+        RawDeflate.compress(bytes, level: level, windowBits: windowBits)
+    }
+}
+#endif
 
 /// Raw DEFLATE decoding exactly as the board does it: this is
 /// `firmware/lib/glance_proto/src/glance_inflate.c` in Swift, function for

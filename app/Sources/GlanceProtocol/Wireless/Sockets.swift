@@ -1,7 +1,9 @@
 import Foundation
 import GlanceCore
 
-#if canImport(Glibc)
+#if os(Windows)
+import WinSDK
+#elseif canImport(Glibc)
 import Glibc
 private let SOCK_STREAM_ = Int32(SOCK_STREAM.rawValue)
 private let SOCK_DGRAM_ = Int32(SOCK_DGRAM.rawValue)
@@ -24,7 +26,11 @@ public enum SocketError: Error, CustomStringConvertible {
 
     public var description: String {
         switch self {
+        #if os(Windows)
+        case .system(let call, let e): return "\(call): \(WinSock.errorText(e))"
+        #else
         case .system(let call, let e): return "\(call): \(String(cString: strerror(e)))"
+        #endif
         case .badAddress(let a): return "not an IPv4 address: \(a)"
         case .timedOut: return "timed out"
         }
@@ -52,6 +58,7 @@ public struct SocketAddress: Hashable, Sendable, CustomStringConvertible {
     public var host: String { "\(ip >> 24).\((ip >> 16) & 0xFF).\((ip >> 8) & 0xFF).\(ip & 0xFF)" }
     public var description: String { "\(host):\(port)" }
 
+    #if !os(Windows)
     var sockaddr: sockaddr_in {
         var a = sockaddr_in()
         #if canImport(Darwin)
@@ -67,7 +74,11 @@ public struct SocketAddress: Hashable, Sendable, CustomStringConvertible {
         ip = UInt32(bigEndian: a.sin_addr.s_addr)
         port = UInt16(bigEndian: a.sin_port)
     }
+    #endif
 }
+
+// Windows: SocketsWindows.swift.
+#if !os(Windows)
 
 enum Sock {
     static func check(_ result: Int32, _ call: String) throws {
@@ -388,8 +399,12 @@ public final class StreamConnection: @unchecked Sendable {
     }
 }
 
+#endif
+
+#if !os(Windows)
 @inline(__always) private func Glance_pipeWrite(_ fd: Int32, _ b: UnsafeRawPointer, _ n: Int) -> Int { write(fd, b, n) }
 @inline(__always) private func Glance_pipeRead(_ fd: Int32, _ b: UnsafeMutableRawPointer, _ n: Int) -> Int { read(fd, b, n) }
+#endif
 
 /// The host end of an authenticated wireless link, as a `ByteTransport`:
 /// writes are sealed into records, records are opened and their plaintext
@@ -446,7 +461,7 @@ public final class SecureTransport: ByteTransport, @unchecked Sendable {
     /// - Parameters:
     ///   - leftover: plaintext that arrived with the end of the handshake.
     public init(connection: StreamConnection, channel: SecureChannel, leftover: [UInt8] = [], deadAfter: Double = 8,
-                clock: @escaping () -> Double = { ProcessInfo.processInfo.systemUptime }) {
+                clock: @escaping () -> Double = { Uptime.seconds }) {
         self.connection = connection
         self.channel = channel
         self.peer = connection.peer

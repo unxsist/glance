@@ -43,9 +43,13 @@ public final class WidgetHost: @unchecked Sendable {
 
     /// Where widgets may keep small state between runs (`$GLANCE_STATE_DIR`).
     public static var stateDirectory: URL {
+        #if os(Windows)
+        return WindowsFolders.cache().appendingPathComponent("widgets")
+        #else
         let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
             ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".cache")
         return caches.appendingPathComponent("glance/widgets")
+        #endif
     }
 
     /// Called (on the widget queue) after a new frame or a state change.
@@ -192,6 +196,17 @@ public final class WidgetHost: @unchecked Sendable {
         guard !stopped, process == nil else { return }
         timer?.cancel()
         timer = nil
+        #if os(Windows)
+        // Never unsandboxed: the page says why, and a tap asks again.
+        let refusal = WidgetError.reported(WidgetSandbox.windowsRefusal)
+        log?("widget \(name): not started, no sandbox on Windows")
+        locked {
+            _lastError = refusal
+            _state = .failed(message: refusal.description, retry: .distantPast)
+        }
+        notify()
+        return
+        #endif
         let executable = FileManager.default.isExecutableFile(atPath: url.path)
         let command: (URL, [String])
         switch finder.command(for: url, runtime: spec.runtime ?? runtime(), isExecutable: executable) {
@@ -245,7 +260,9 @@ public final class WidgetHost: @unchecked Sendable {
         }
         process = p
         stdinFD = p.stdin
+        #if !os(Windows)
         _ = fcntl(stdinFD, F_SETFL, fcntl(stdinFD, F_GETFL) | O_NONBLOCK)
+        #endif
         if let touch { writeStdin(touch) }
         let outFD = p.stdout, errFD = p.stderr
         startReader(fd: outFD, run: id, isStdout: true)

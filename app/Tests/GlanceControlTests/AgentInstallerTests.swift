@@ -198,6 +198,21 @@ final class AgentInstallerTests: XCTestCase {
         XCTAssertEqual(try OrderedJSON.parse(XCTUnwrap(read(hooks))), try OrderedJSON.parse(Self.codexHooks))
     }
 
+    func testCodexConfigWithWindowsLineEndingsComesBackAsItWas() throws {
+        let home = dir.appendingPathComponent("codex-crlf").path
+        try FileManager.default.createDirectory(atPath: home, withIntermediateDirectories: true)
+        let config = home + "/config.toml", hooks = home + "/hooks.json"
+        let crlf = Self.codexConfig.replacingOccurrences(of: "\n", with: "\r\n")
+        try crlf.write(toFile: config, atomically: true, encoding: .utf8)
+        try Self.codexHooks.write(toFile: hooks, atomically: true, encoding: .utf8)
+        let installer = HookInstaller(agent: .codex, executable: exe, target: home)
+        try run(installer)
+        XCTAssertTrue(try XCTUnwrap(read(config)).hasPrefix(crlf))
+        try run(installer, remove: true)
+        XCTAssertEqual(read(config), crlf, "config.toml exactly as before, \\r\\n and all")
+        XCTAssertTrue(HookInstaller.hasInlineHookState("model = \"x\"\r\n[hooks]\r\nstate = {}\r\n"))
+    }
+
     func testCodexNoTrustAndInlineStateConflict() throws {
         let home = dir.appendingPathComponent("codex").path
         try FileManager.default.createDirectory(atPath: home, withIntermediateDirectories: true)
@@ -304,8 +319,10 @@ final class AgentInstallerTests: XCTestCase {
 
         try HookInstaller.apply(changes)
         XCTAssertTrue(installer.isInstalled())
+        #if !os(Windows)  // no POSIX modes there
         let mode = try XCTUnwrap(FileManager.default.attributesOfItem(atPath: config + "/plugins/glance.js")[.posixPermissions] as? NSNumber)
         XCTAssertEqual(mode.intValue & 0o777, 0o644, "a plugin anyone may read, like the ones next to it")
+        #endif
     }
 
     func testOpenCodeNeverTouchesAGlanceJSItDidNotWrite() throws {
@@ -349,12 +366,28 @@ final class AgentInstallerTests: XCTestCase {
     }
 
     func testOpenCodeConfigFolderFollowsOpenCodesOwnRules() {
+        #if os(Windows)
+        // OpenCode's `~` is the profile folder there.
+        func plain(_ s: String) -> String { s.replacingOccurrences(of: "\\", with: "/") }
+        let home = ["USERPROFILE": "C:\\Users\\dev"]
+        XCTAssertEqual(plain(HookInstaller.defaultTarget(.opencode, environment: home)), "C:/Users/dev/.config/opencode")
+        XCTAssertEqual(plain(HookInstaller.defaultTarget(.opencode, environment: home.merging(["XDG_CONFIG_HOME": "C:\\cfg"]) { $1 })), "C:/cfg/opencode")
+        XCTAssertEqual(plain(HookInstaller.defaultTarget(.opencode, environment: home.merging(["XDG_CONFIG_HOME": "C:\\cfg", "OPENCODE_CONFIG_DIR": "C:\\oc"]) { $1 })), "C:/oc")
+        XCTAssertEqual(plain(HookInstaller.defaultTarget(.opencode, environment: home.merging(["XDG_CONFIG_HOME": "", "OPENCODE_CONFIG_DIR": ""]) { $1 })), "C:/Users/dev/.config/opencode")
+        XCTAssertEqual(plain(HookInstaller(agent: .opencode, executable: exe, environment: home).place), "C:/Users/dev/.config/opencode/plugins/glance.js")
+        // An environment without USERPROFILE (one made by hand) never means
+        // the real profile.
+        XCTAssertEqual(plain(HookInstaller.defaultTarget(.opencode, environment: ["HOME": "C:\\h"])), "C:/h/.config/opencode")
+        XCTAssertEqual(plain(HookInstaller.defaultTarget(.claude, environment: ["HOME": "C:\\h"])), "C:/h/.claude/settings.json")
+        XCTAssertEqual(plain(HookInstaller.defaultTarget(.codex, environment: ["HOME": "C:\\h"])), "C:/h/.codex")
+        #else
         let home = ["HOME": "/home/dev"]
         XCTAssertEqual(HookInstaller.defaultTarget(.opencode, environment: home), "/home/dev/.config/opencode")
         XCTAssertEqual(HookInstaller.defaultTarget(.opencode, environment: home.merging(["XDG_CONFIG_HOME": "/cfg"]) { $1 }), "/cfg/opencode")
         XCTAssertEqual(HookInstaller.defaultTarget(.opencode, environment: home.merging(["XDG_CONFIG_HOME": "/cfg", "OPENCODE_CONFIG_DIR": "/oc"]) { $1 }), "/oc")
         XCTAssertEqual(HookInstaller.defaultTarget(.opencode, environment: home.merging(["XDG_CONFIG_HOME": "", "OPENCODE_CONFIG_DIR": ""]) { $1 }), "/home/dev/.config/opencode")
         XCTAssertEqual(HookInstaller(agent: .opencode, executable: exe, environment: home).place, "/home/dev/.config/opencode/plugins/glance.js")
+        #endif
         XCTAssertEqual(HookInstaller.Agent.opencode.displayName, "OpenCode")
         XCTAssertEqual(HookInstaller.Agent.allCases, [.claude, .codex, .opencode])
     }

@@ -5,6 +5,19 @@ import XCTest
 
 @testable import GlancePrinters
 
+#if os(Windows)
+final class BambuProbeTests: XCTestCase {
+    func testNotOnWindows() throws {
+        throw XCTSkip("printer TLS is not implemented on Windows yet (it would use SChannel)")
+    }
+}
+
+final class GlancectlPrinterTests: XCTestCase {
+    func testNotOnWindows() throws {
+        throw XCTSkip("printer TLS is not implemented on Windows yet (it would use SChannel)")
+    }
+}
+#else
 /// The connection `glancectl printer add` and `test` make by hand, against
 /// the fake broker: every step it can stop at, and what it says then.
 final class BambuProbeTests: XCTestCase {
@@ -342,3 +355,4 @@ final class GlancectlPrinterTests: XCTestCase {
         XCTAssertEqual(impostor.applicationBytes, 0)
     }
 }
+#endif

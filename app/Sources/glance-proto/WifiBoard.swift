@@ -13,6 +13,7 @@ import Darwin
 // (docs/wireless.md, "A stand-in board"). glance-proto crypto: the line
 // oracle firmware/host/crosscheck.py checks against OpenSSL.
 
+#if !os(Windows)
 enum WifiBoardTool {
     static let usage = """
     usage: glance-proto wifi-board [options]
@@ -261,6 +262,7 @@ final class Pty: @unchecked Sendable {
 }
 
 @inline(__always) private func Glibc_write(_ fd: Int32, _ p: UnsafeRawPointer, _ n: Int) -> Int { write(fd, p, n) }
+#endif
 
 /// `glance-proto crypto`: GlanceCrypto behind the line protocol that
 /// `nettest crypto` speaks (firmware/host/nettest.c), for crosscheck.py.

@@ -1,4 +1,7 @@
 import Foundation
+#if os(Windows)
+import GlanceCore
+#endif
 import GlanceControl
 import GlancePrinters
 import GlanceScreens

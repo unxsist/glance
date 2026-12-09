@@ -1,4 +1,5 @@
 import Foundation
+import GlanceCore
 
 #if canImport(Glibc)
 import Glibc
@@ -36,9 +37,13 @@ public final class DeckApprovals: @unchecked Sendable {
 
     public static var defaultFile: URL {
         let env = ProcessInfo.processInfo.environment
+        #if os(Windows)
+        return WindowsFolders.state(env).appendingPathComponent("deck-approved.json")
+        #else
         let base = env["XDG_STATE_HOME"].flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0) }
             ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".local/state")
         return base.appendingPathComponent("glance/deck-approved.json")
+        #endif
     }
 
     public func isApproved(_ key: DeckKey) -> Bool {
@@ -54,7 +59,9 @@ public final class DeckApprovals: @unchecked Sendable {
         try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
         if let data = try? JSONSerialization.data(withJSONObject: ["approved": list], options: [.prettyPrinted, .sortedKeys]) {
             try? data.write(to: file, options: .atomic)
+            #if !os(Windows)
             _ = chmod(file.path, 0o600)
+            #endif
         }
     }
 }
@@ -65,6 +72,13 @@ public final class DeckApprovals: @unchecked Sendable {
 public enum DeckFileTrust {
     /// Why the file must not run commands, or nil when it is fine.
     public static func problem(with file: URL) -> String? {
+        #if os(Windows)
+        // The owner and access list stand in for uid and mode bits; the
+        // folder counts too, since whoever may write it can replace the file.
+        if let why = Win32.othersMayWrite(file.path) { return "deck file is \(why)" }
+        if let why = Win32.othersMayWrite(file.deletingLastPathComponent().path) { return "deck folder is \(why)" }
+        return nil
+        #else
         var info = stat()
         guard stat(file.path, &info) == 0 else { return nil }
         if info.st_uid != getuid() { return "deck file is owned by another user" }
@@ -76,5 +90,6 @@ public enum DeckFileTrust {
             if dir.st_mode & 0o022 != 0 && dir.st_mode & 0o1000 == 0 { return "deck folder is writable by others" }
         }
         return nil
+        #endif
     }
 }

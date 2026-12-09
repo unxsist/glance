@@ -87,8 +87,18 @@ final class PlanLimitsEngineTests: XCTestCase {
             done
             """
         try script.write(to: url, atomically: true, encoding: .utf8)
+        #if os(Windows)
+        // npm installs codex as a .cmd on Windows; this one hands the same
+        // script to Git for Windows' bash, so the pipes are real ones.
+        let bash = (ProcessInfo.processInfo.environment["ProgramFiles"] ?? "C:\\Program Files") + "\\Git\\bin\\bash.exe"
+        guard FileManager.default.fileExists(atPath: bash) else { throw XCTSkip("needs Git for Windows' bash to play codex app-server") }
+        let wrapper = dir.appendingPathComponent(name + ".cmd")
+        try "@\"\(bash)\" \"\(url.path)\" %*\r\n".write(to: wrapper, atomically: true, encoding: .utf8)
+        return wrapper
+        #else
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
         return url
+        #endif
     }
 
     func testAskingAnAppServerOverItsPipes() throws {

@@ -6,6 +6,7 @@ import Darwin
 import Glibc
 #endif
 
+#if !os(Windows)
 /// A pseudo-terminal pair: `SerialPort` opens `slavePath` as if it were a USB
 /// serial device, and the test plays the board on `master`.
 final class PseudoTerminal {
@@ -94,6 +95,7 @@ final class PseudoTerminal {
 
 @inline(__always) func Glibc_write(_ fd: Int32, _ p: UnsafeRawPointer, _ n: Int) -> Int { write(fd, p, n) }
 @inline(__always) func Glibc_read(_ fd: Int32, _ p: UnsafeMutableRawPointer, _ n: Int) -> Int { read(fd, p, n) }
+#endif
 
 /// Waits for a condition with a timeout, polling. For test assertions.
 func eventually(timeout: TimeInterval = 5, _ condition: () -> Bool) -> Bool {

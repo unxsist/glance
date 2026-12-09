@@ -1,4 +1,7 @@
 import Foundation
+#if os(Windows)
+import GlanceCore
+#endif
 
 /// Watches the widget folder: every script in it (not in subfolders) becomes
 /// a `WidgetHost`, started when it appears, restarted when it changes and
@@ -180,19 +183,27 @@ import Darwin
 extension WidgetFiles {
     /// Why widgets in `folder` must not run, or nil.
     public static func trustProblem(folder: URL) -> String? {
+        #if os(Windows)
+        return Win32.othersMayWrite(folder.path).map { "the widget folder is \($0)" }
+        #else
         var info = stat()
         guard stat(folder.path, &info) == 0 else { return nil }
         if info.st_uid != getuid() && info.st_uid != 0 { return "the widget folder is owned by another user" }
         if info.st_mode & 0o022 != 0 && info.st_mode & 0o1000 == 0 { return "the widget folder is writable by others (chmod go-w)" }
         return nil
+        #endif
     }
 
     /// Why this widget file must not run, or nil.
     public static func trustProblem(file: URL) -> String? {
+        #if os(Windows)
+        return Win32.othersMayWrite(file.path).map { "it is \($0)" }
+        #else
         var info = stat()
         guard stat(file.path, &info) == 0 else { return nil }
         if info.st_uid != getuid() { return "it is owned by another user" }
         if info.st_mode & 0o022 != 0 { return "others may write it (chmod go-w)" }
         return nil
+        #endif
     }
 }

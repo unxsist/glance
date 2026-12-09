@@ -1,5 +1,7 @@
 import Foundation
 
+// Windows: SerialPortWindows.swift.
+#if !os(Windows)
 #if canImport(Darwin)
 import Darwin
 #elseif canImport(Glibc)
@@ -164,4 +166,5 @@ struct Termios2 {
     var c_ispeed: UInt32 = 0
     var c_ospeed: UInt32 = 0
 }
+#endif
 #endif

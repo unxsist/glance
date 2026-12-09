@@ -32,8 +32,12 @@ public struct ControlConfig: Equatable, Sendable {
         if let p = ProcessInfo.processInfo.environment["GLANCE_CONTROL_CONFIG"], !p.isEmpty {
             return URL(fileURLWithPath: (p as NSString).expandingTildeInPath)
         }
+        #if os(Windows)
+        return WindowsFolders.config().appendingPathComponent("control.json")
+        #else
         return FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent(".config/glance/control.json")
+        #endif
     }
 
     public static func load(from url: URL = defaultPath) -> ControlConfig? {
@@ -50,6 +54,15 @@ public struct ControlConfig: Equatable, Sendable {
             ("host", .string(host)), ("port", JSONValue(Int(port))), ("token", .string(token)),
             ("pid", pid.map { JSONValue(Int($0)) }), ("url", .string("http://\(host == "0.0.0.0" ? "127.0.0.1" : host):\(port)")),
         ])
+        #if os(Windows)
+        // The profile's AppData is the owner's alone; an atomic write
+        // replaces the file in one step.
+        do {
+            try Data((json.serialized() + "\n").utf8).write(to: url, options: .atomic)
+        } catch {
+            throw ControlError(500, "cannot write \(url.path): \(error.localizedDescription)")
+        }
+        #else
         let temp = dir.appendingPathComponent(".control.json.\(getpid()).tmp")
         let fd = open(temp.path, O_WRONLY | O_CREAT | O_TRUNC, 0o600)
         guard fd >= 0 else { throw ControlError(500, "cannot write \(temp.path): \(String(cString: strerror(errno)))") }
@@ -61,6 +74,7 @@ public struct ControlConfig: Equatable, Sendable {
             unlink(temp.path)
             throw ControlError(500, "cannot write \(url.path)")
         }
+        #endif
     }
 
     /// 32 random bytes as hex.
@@ -70,7 +84,8 @@ public struct ControlConfig: Equatable, Sendable {
     }
 }
 
-#if canImport(Darwin)
+#if os(Windows)
+#elseif canImport(Darwin)
 private let Glibc_write = Darwin.write
 private let Glibc_close = Darwin.close
 #elseif canImport(Glibc)

@@ -540,8 +540,21 @@ public enum T3Pairing {
     /// can do one thing: read threads (`orchestration:read`), within 5 minutes.
     public static func code(command: URL, home: URL, label: String = "Glance", timeout: TimeInterval = 30) throws -> String {
         let process = Process()
+        let arguments = ["auth", "pairing", "create", "--scope", "orchestration:read", "--ttl", "5m", "--label", label, "--json", "--base-dir", home.path]
+        #if os(Windows)
+        if command.pathExtension.lowercased() == "cmd" {
+            // npm's shim is a batch file, which only cmd.exe can run.
+            let line = ([command.path] + arguments).map { "\"" + $0.replacingOccurrences(of: "\"", with: "") + "\"" }.joined(separator: " ")
+            process.executableURL = URL(fileURLWithPath: ProcessInfo.processInfo.environment["ComSpec"] ?? "C:\\Windows\\System32\\cmd.exe")
+            process.arguments = ["/d", "/s", "/c", "\"" + line + "\""]
+        } else {
+            process.executableURL = command
+            process.arguments = arguments
+        }
+        #else
         process.executableURL = command
-        process.arguments = ["auth", "pairing", "create", "--scope", "orchestration:read", "--ttl", "5m", "--label", label, "--json", "--base-dir", home.path]
+        process.arguments = arguments
+        #endif
         let out = Pipe(), err = Pipe()
         process.standardOutput = out
         process.standardError = err

@@ -3,6 +3,13 @@ import XCTest
 
 @testable import GlancePrinters
 
+#if os(Windows)
+final class TLSStreamTests: XCTestCase {
+    func testNotOnWindows() throws {
+        throw XCTSkip("printer TLS is not implemented on Windows yet (it would use SChannel)")
+    }
+}
+#else
 /// The TLS connection by itself: the fingerprint it reports, the pin it
 /// requires, and bytes both ways with deadlines. Against a TLS server on
 /// this computer with a certificate made for the test.
@@ -197,3 +204,4 @@ final class TLSStreamTests: XCTestCase {
             "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
     }
 }
+#endif

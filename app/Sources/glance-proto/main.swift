@@ -141,13 +141,20 @@ case "replay":
     print(board.stats.line)
 
 case "monitor":
+    #if os(Windows)
+    fail("\(command) needs a POSIX serial port or terminal; on Windows, glanced flashes and lists boards and runs virtual ones")
+    #else
     guard let path = arguments.first else { fail("usage: glance-proto monitor PORT [--seconds N] [--screen ID] [--fast]") }
     let seconds = Double(option("--seconds") ?? "0") ?? 0
     let screenID = option("--screen")
     let fast = arguments.contains("--fast")
     Monitor.run(port: path, seconds: seconds, screenID: screenID, fast: fast)
+    #endif
 
 case "virtual":
+    #if os(Windows)
+    fail("\(command) needs a POSIX serial port or terminal; on Windows, glanced flashes and lists boards and runs virtual ones")
+    #else
     var board = BoardModel.esp32_2432S024
     if let name = option("--board") {
         guard let b = BoardModel(name: name) else { fail("unknown board \(name): 2432s024 (2.4\") or 2432s028 (2.8\")") }
@@ -155,9 +162,14 @@ case "virtual":
     }
     guard let path = arguments.first else { fail("usage: glance-proto virtual PORT [--board 2432s024|2432s028]") }
     Monitor.virtualBoard(port: path, board: board)
+    #endif
 
 case "wifi-board":
+    #if os(Windows)
+    fail("\(command) needs a POSIX serial port or terminal; on Windows, glanced flashes and lists boards and runs virtual ones")
+    #else
     WifiBoardTool.run(&arguments)
+    #endif
 
 case "crypto":
     CryptoOracle.run()
@@ -167,10 +179,14 @@ case "crypto-backend":
     print(GlanceCrypto.backend + (GlanceCrypto.unavailableReason.map { " (unavailable: \($0))" } ?? ""))
 
 case "send":
+    #if os(Windows)
+    fail("\(command) needs a POSIX serial port or terminal; on Windows, glanced flashes and lists boards and runs virtual ones")
+    #else
     guard arguments.count >= 2 else { fail("usage: glance-proto send PORT config KEY VALUE | reboot | rotate 0|1 | ...") }
     let path = arguments.removeFirst()
     let packet = parsePacket(arguments)
     Monitor.send(port: path, packet: packet)
+    #endif
 
 default:
     print("""
@@ -804,6 +820,7 @@ struct SplitMix {
     }
 }
 
+#if !os(Windows)
 // MARK: - Talking to a real board
 
 /// A minimal POSIX serial port at 921600 8N1, for bring-up without the app.
@@ -990,6 +1007,8 @@ enum Monitor {
 
 /// Bring-up screen: colour bars with labels (to check colour order and
 /// inversion), a border (to check offsets) and the touches so far.
+#endif
+
 enum TestPattern {
     static func draw(info: BoardInfo?, touches: [Point]) -> Bitmap {
         let context = RenderContext()

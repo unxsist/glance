@@ -115,7 +115,7 @@ public final class WirelessBoard: @unchecked Sendable {
     private var frozen = false
     private let clock: () -> Double
 
-    public init(board: VirtualBoard, options: Options = Options(), clock: @escaping () -> Double = { ProcessInfo.processInfo.systemUptime }) {
+    public init(board: VirtualBoard, options: Options = Options(), clock: @escaping () -> Double = { Uptime.seconds }) {
         self.board = board
         self.options = options
         self.clock = clock

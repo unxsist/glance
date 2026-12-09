@@ -18,7 +18,7 @@ extension AgentCLI {
           statusline remove [--dry-run] [--yes] [--settings FILE]
                                      take it out again and put your own status line back
           statusline status [--settings FILE]
-          statusline [--chain COMMAND]
+          statusline [--chain COMMAND | --chain-base64 BASE64]
                                      the status line itself: Claude Code runs it with JSON on stdin;
                                      prints COMMAND's output unchanged, or one short line of its own
         """
@@ -34,7 +34,7 @@ extension AgentCLI {
             let command = take(&args, option: "--command")
             if let extra = args.first { return fail("unknown argument \(extra)") }
             let exe = command ?? currentExecutable()
-            if sub == "install", !exe.hasPrefix("/") { return fail("cannot tell where glancectl is; pass --command /absolute/path/to/glancectl") }
+            if sub == "install", !isAbsolutePath(exe) { return fail("cannot tell where glancectl is; pass --command /absolute/path/to/glancectl") }
             let installer = StatusLineInstaller(executable: exe, target: settings)
             let change: HookInstaller.Change
             do {
@@ -55,7 +55,7 @@ extension AgentCLI {
                 return 0
             }
             if !yes {
-                guard isatty(0) != 0 else { return fail("not a terminal: pass --yes to apply, or --dry-run to only look", code: 2) }
+                guard AgentCLI.stdinIsTerminal else { return fail("not a terminal: pass --yes to apply, or --dry-run to only look", code: 2) }
                 FileHandle.standardOutput.write(Data("Apply? [y/N] ".utf8))
                 let answer = readLine()?.trimmingCharacters(in: .whitespaces).lowercased() ?? ""
                 guard answer == "y" || answer == "yes" else {
@@ -92,7 +92,9 @@ extension AgentCLI {
             print(statusLineUsage)
             return 0
         default:
+            // `--chain-base64` is how the installer writes it on Windows.
             let chain = take(&args, option: "--chain")
+                ?? take(&args, option: "--chain-base64").flatMap { Data(base64Encoded: $0) }.flatMap { String(data: $0, encoding: .utf8) }
             if let extra = args.first { return fail("unknown argument \(extra)\n\n" + statusLineUsage) }
             return StatusLine.main(chain: chain, connect: connect)
         }

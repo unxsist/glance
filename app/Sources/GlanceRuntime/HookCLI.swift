@@ -20,7 +20,7 @@ public struct HookCLI: Equatable, Sendable {
     public static func detect(_ agent: HookInstaller.Agent, finder: InterpreterFinder = InterpreterFinder()) -> HookCLI {
         guard let url = finder.find(agent.rawValue) else { return HookCLI() }
         let version = MakeProcess.output(url, ["--version"], timeout: 5)?
-            .split(separator: "\n").first.map { String($0).trimmingCharacters(in: .whitespaces) }
+            .split(whereSeparator: \.isNewline).first.map { String($0).trimmingCharacters(in: .whitespaces) }
         return HookCLI(path: url.path, version: version)
     }
 

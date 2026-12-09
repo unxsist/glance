@@ -105,11 +105,21 @@ final class DeckEditorTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: dir) }
         let url = dir.appendingPathComponent("deck.json")
         try DeckFileEditor.write("{}\n", to: url)
+        #if os(Windows)
+        // No modes there: the file takes its folder's access list, also when
+        // it replaces one that let others write.
+        XCTAssertNil(DeckFileTrust.problem(with: url))
+        try icacls(url.path, "/grant", "*S-1-1-0:(W)")
+        XCTAssertEqual(DeckFileTrust.problem(with: url), "deck file is writable by everyone")
+        try DeckFileEditor.write("[]\n", to: url)
+        XCTAssertNil(DeckFileTrust.problem(with: url))
+        #else
         XCTAssertEqual(try perms(url), 0o600)
         XCTAssertNil(DeckFileTrust.problem(with: url))
         try FileManager.default.setAttributes([.posixPermissions: 0o666], ofItemAtPath: url.path)
         try DeckFileEditor.write("[]\n", to: url)
         XCTAssertEqual(try perms(url), 0o644)
+        #endif
         XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), "[]\n")
     }
 

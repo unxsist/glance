@@ -1,4 +1,7 @@
 import Foundation
+#if os(Windows)
+import GlanceCore
+#endif
 
 /// The plugin file Glance puts in OpenCode's `plugins` folder.
 ///
@@ -32,8 +35,14 @@ public enum OpenCodePlugin {
     public static func configDirectory(environment: [String: String]) -> String {
         if let dir = environment["OPENCODE_CONFIG_DIR"], !dir.isEmpty { return (dir as NSString).expandingTildeInPath }
         if let xdg = environment["XDG_CONFIG_HOME"], !xdg.isEmpty { return ((xdg as NSString).expandingTildeInPath as NSString).appendingPathComponent("opencode") }
+        #if os(Windows)
+        // OpenCode keeps `~/.config/opencode` on Windows too, in the profile.
+        let home = WindowsFolders.profile(environment)
+        return home + "\\.config\\opencode"
+        #else
         let home = environment["HOME"] ?? NSHomeDirectory()
         return home + "/.config/opencode"
+        #endif
     }
 
     /// Where the plugin file goes inside a config folder.

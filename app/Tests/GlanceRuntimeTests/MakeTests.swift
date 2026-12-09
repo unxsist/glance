@@ -84,6 +84,12 @@ final class MakeTests: XCTestCase {
     // MARK: Brief
 
     func testBriefFolderHasEverythingTheAgentNeeds() throws {
+
+        #if os(Windows)
+
+        throw XCTSkip("widgets and making pages are refused on Windows: Glance has no widget sandbox there")
+
+        #else
         let job = dir.appendingPathComponent("job")
         var request = MakeBrief.Request(text: "my open pull requests")
         request.history = []
@@ -107,6 +113,9 @@ final class MakeTests: XCTestCase {
         XCTAssertTrue(prompt.contains("my open pull requests"))
         XCTAssertTrue(prompt.contains("./try"))
         XCTAssertTrue(prompt.contains("./preview"))
+
+        #endif
+
     }
 
     func testChangingAPageWritesItsSourceAndHistory() throws {
@@ -133,6 +142,12 @@ final class MakeTests: XCTestCase {
     }
 
     func testEmbeddedBriefMatchesTheDocs() throws {
+
+        #if os(Windows)
+
+        throw XCTSkip("widgets and making pages are refused on Windows: Glance has no widget sandbox there")
+
+        #else
         let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let brief = try String(contentsOf: repo.appendingPathComponent("docs/widget-brief.md"), encoding: .utf8)
         assertSame(MakeEmbedded.brief, brief, "docs/widget-brief.md")
@@ -140,6 +155,9 @@ final class MakeTests: XCTestCase {
         assertSame(MakeEmbedded.helper, helper, "widgets/glance.ts")
         let widgetsDoc = try String(contentsOf: repo.appendingPathComponent("docs/widgets.md"), encoding: .utf8)
         assertSame(MakeEmbedded.widgets, widgetsDoc, "docs/widgets.md")
+
+        #endif
+
     }
 
     // MARK: Command lines
@@ -280,7 +298,13 @@ final class MakeTests: XCTestCase {
         XCTAssertNotNil(report.firstFrame)
     }
 
-    func testCheckCatchesEachWayAWidgetFails() {
+    func testCheckCatchesEachWayAWidgetFails() throws {
+
+        #if os(Windows)
+
+        throw XCTSkip("widgets and making pages are refused on Windows: Glance has no widget sandbox there")
+
+        #else
         let cases: [(String, String)] = [(Self.blank, "blank"), (Self.crash, "crash"), (Self.heavy, "budget"), (Self.silent, "timeout"), (Self.overlapping, "overlap")]
         for (source, code) in cases {
             let name = "w-\(code).sh"
@@ -289,6 +313,9 @@ final class MakeTests: XCTestCase {
             XCTAssertFalse(report.passed, code)
             XCTAssertTrue(report.errors.contains { $0.code == code }, "\(code): \(report.problems.map(\.code))")
         }
+
+        #endif
+
     }
 
     /// With bubblewrap here, a checked widget in a folder under /tmp still
@@ -371,6 +398,12 @@ final class MakeTests: XCTestCase {
     }
 
     func testAGoodPageIsReadyAfterOneAttempt() throws {
+
+        #if os(Windows)
+
+        throw XCTSkip("widgets and making pages are refused on Windows: Glance has no widget sandbox there")
+
+        #else
         let agent = FakeAgent([writes(Self.good)])
         let m = try maker(agent)
         let job = try m.start(MakeRequest(prompt: "the answer"))
@@ -387,18 +420,36 @@ final class MakeTests: XCTestCase {
         XCTAssertNil(agent.requests[0].resume)
         XCTAssertNotNil(m.picture(job.id, theme: "amber", draft: false), "the checked render is kept")
         XCTAssertNil(m.active)
+
+        #endif
+
     }
 
     func testMissingFileIsFedBackAndTheNextAttemptResumes() throws {
+
+        #if os(Windows)
+
+        throw XCTSkip("widgets and making pages are refused on Windows: Glance has no widget sandbox there")
+
+        #else
         let agent = FakeAgent([{ _, _, _ in var o = MakeAgentOutcome(); o.session = "s-1"; return o }, writes(Self.good)])
         let job = try maker(agent).start(MakeRequest(prompt: "the answer"))
         XCTAssertEqual(finish(job), .ready)
         XCTAssertEqual(agent.requests.count, 2)
         XCTAssertEqual(agent.requests[1].resume, "s-1", "the agent keeps its context")
         XCTAssertTrue(agent.requests[1].prompt.contains("no widget.ts"))
+
+        #endif
+
     }
 
     func testCheckFailuresAreFedBackUntilFixed() throws {
+
+        #if os(Windows)
+
+        throw XCTSkip("widgets and making pages are refused on Windows: Glance has no widget sandbox there")
+
+        #else
         let agent = FakeAgent([writes(Self.blank), writes(Self.crash), writes(Self.good)])
         let job = try maker(agent).start(MakeRequest(prompt: "the answer"))
         XCTAssertEqual(finish(job), .ready)
@@ -406,9 +457,18 @@ final class MakeTests: XCTestCase {
         XCTAssertTrue(agent.requests[1].prompt.contains("empty"), agent.requests[1].prompt)
         XCTAssertTrue(agent.requests[2].prompt.contains("TypeError"), agent.requests[2].prompt)
         XCTAssertEqual(job.read { $0.reports.count }, 3)
+
+        #endif
+
     }
 
     func testEachFailureEndsInAPlainMessageAfterTheLastAttempt() throws {
+
+        #if os(Windows)
+
+        throw XCTSkip("widgets and making pages are refused on Windows: Glance has no widget sandbox there")
+
+        #else
         for (source, words) in [(Self.crash, "TypeError"), (Self.blank, "empty"), (Self.heavy, "45 KB")] {
             let agent = FakeAgent([writes(source)])
             let job = try maker(agent, attempts: 2).start(MakeRequest(prompt: "the answer"))
@@ -419,9 +479,18 @@ final class MakeTests: XCTestCase {
             XCTAssertTrue(message.contains(words), message)
             try? FileManager.default.removeItem(at: dir.appendingPathComponent("state"))
         }
+
+        #endif
+
     }
 
     func testAnAgentThatNeverFinishesIsStoppedAtTheTimeLimit() throws {
+
+        #if os(Windows)
+
+        throw XCTSkip("widgets and making pages are refused on Windows: Glance has no widget sandbox there")
+
+        #else
         let stopped = Locked(false)
         let agent = FakeAgent([{ _, _, shouldStop in
             while !shouldStop() { Thread.sleep(forTimeInterval: 0.05) }
@@ -433,9 +502,18 @@ final class MakeTests: XCTestCase {
         XCTAssertTrue(stopped.current)
         XCTAssertTrue(job.read { $0.message ?? "" }.contains("took longer"), job.read { $0.message ?? "" })
         XCTAssertEqual(agent.requests.count, 1, "no further attempts after the time is up")
+
+        #endif
+
     }
 
     func testCancellingStopsTheAgent() throws {
+
+        #if os(Windows)
+
+        throw XCTSkip("widgets and making pages are refused on Windows: Glance has no widget sandbox there")
+
+        #else
         let running = Locked(false)
         let agent = FakeAgent([{ _, _, shouldStop in
             running.mutate { $0 = true }
@@ -451,9 +529,18 @@ final class MakeTests: XCTestCase {
         XCTAssertThrowsError(try m.approve(job.id, by: "test"))
         try m.discard(job.id)
         XCTAssertNil(m.job(job.id))
+
+        #endif
+
     }
 
     func testAnInfeasiblePageIsDeclinedWithTheAgentsReason() throws {
+
+        #if os(Windows)
+
+        throw XCTSkip("widgets and making pages are refused on Windows: Glance has no widget sandbox there")
+
+        #else
         let agent = FakeAgent([{ request, _, _ in
             try? Data(#"{"feasible": false, "reason": "Your bank has no API this machine can reach without your credentials."}"#.utf8)
                 .write(to: request.directory.appendingPathComponent("manifest.json"))
@@ -463,9 +550,18 @@ final class MakeTests: XCTestCase {
         XCTAssertEqual(finish(job), .declined)
         XCTAssertEqual(job.read { $0.message }, "Your bank has no API this machine can reach without your credentials.")
         XCTAssertEqual(agent.requests.count, 1)
+
+        #endif
+
     }
 
     func testFatalAgentErrorsDoNotRetry() throws {
+
+        #if os(Windows)
+
+        throw XCTSkip("widgets and making pages are refused on Windows: Glance has no widget sandbox there")
+
+        #else
         let agent = FakeAgent([{ _, _, _ in
             var o = MakeAgentOutcome()
             o.isError = true
@@ -476,20 +572,38 @@ final class MakeTests: XCTestCase {
         XCTAssertEqual(finish(job), .failed)
         XCTAssertEqual(agent.requests.count, 1)
         XCTAssertTrue(job.read { $0.message ?? "" }.contains("not signed in"))
+
+        #endif
+
     }
 
     func testStartingNeedsAnAgentAndAPrompt() throws {
+
+        #if os(Windows)
+
+        throw XCTSkip("widgets and making pages are refused on Windows: Glance has no widget sandbox there")
+
+        #else
         let m = try maker(FakeAgent([writes(Self.good)]))
         XCTAssertThrowsError(try m.start(MakeRequest(prompt: "  ")))
         XCTAssertThrowsError(try m.start(MakeRequest(prompt: "x", agent: .codex))) { error in
             XCTAssertTrue("\(error)".contains("not installed"))
         }
         XCTAssertEqual(try m.chooseAgent(nil), .claude)
+
+        #endif
+
     }
 
     // MARK: Approval and storage
 
     func testApprovingInstallsAnOrdinaryWidgetWithItsHistory() throws {
+
+        #if os(Windows)
+
+        throw XCTSkip("widgets and making pages are refused on Windows: Glance has no widget sandbox there")
+
+        #else
         let m = try maker(FakeAgent([writes(Self.good)]))
         let installed = Locked<[String]>([])
         m.host.widgetInstalled = { name in installed.mutate { $0.append(name) } }
@@ -515,9 +629,18 @@ final class MakeTests: XCTestCase {
         XCTAssertEqual(m.madeWidgets().map(\.name), ["answer"])
         XCTAssertEqual(job.read { $0.status }, .installed)
         XCTAssertThrowsError(try m.approve(job.id, by: "again"), "approval happens once")
+
+        #endif
+
     }
 
     func testChangingAMadePageKeepsItsNameAndAddsToItsHistory() throws {
+
+        #if os(Windows)
+
+        throw XCTSkip("widgets and making pages are refused on Windows: Glance has no widget sandbox there")
+
+        #else
         let bigger = Self.good.replacingOccurrences(of: "\"font\":\"label\"", with: "\"font\":\"title\"")
         let agent = FakeAgent([writes(Self.good), writes(bigger)])
         let m = try maker(agent)
@@ -536,9 +659,18 @@ final class MakeTests: XCTestCase {
         XCTAssertTrue(made.source.contains("# made: \"the answer\"\n# changed: \"bigger text\""))
         XCTAssertEqual(made.source.components(separatedBy: "# made: ").count, 2, "provenance is replaced, not stacked")
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: widgets.path).filter { $0.hasSuffix(".sh") }, ["answer.sh"])
+
+        #endif
+
     }
 
     func testRiskyCodeNeedsExplicitAcceptance() throws {
+
+        #if os(Windows)
+
+        throw XCTSkip("widgets and making pages are refused on Windows: Glance has no widget sandbox there")
+
+        #else
         let risky = Self.good + "\nrm -rf \"$HOME/.cache/thing\"\n"
         let m = try maker(FakeAgent([writes(risky)]))
         let job = try m.start(MakeRequest(prompt: "the answer"))
@@ -548,6 +680,9 @@ final class MakeTests: XCTestCase {
             XCTAssertEqual((error as? MakeError)?.status, 428)
         }
         XCTAssertNoThrow(try m.approve(job.id, by: "tester", acceptRisks: true))
+
+        #endif
+
     }
 
     func testTrustSummarySaysWhatTheCodeDoes() {
@@ -586,6 +721,12 @@ final class MakeTests: XCTestCase {
     }
 
     func testHTTPAPIFromStartToInstall() throws {
+
+        #if os(Windows)
+
+        throw XCTSkip("widgets and making pages are refused on Windows: Glance has no widget sandbox there")
+
+        #else
         let m = try maker(FakeAgent([writes(Self.good)]))
         XCTAssertEqual(request("GET", "/v1/make", authorized: false, maker: m).status, 401)
         XCTAssertEqual(request("GET", "/v1/other", maker: m).status, 599, "other paths go to the next handler")
@@ -626,6 +767,9 @@ final class MakeTests: XCTestCase {
         XCTAssertEqual(list["widgets"]?.array?.first?["name"]?.string, "answer")
         XCTAssertEqual(request("GET", "/v1/make/widgets/answer/picture", maker: m).status, 200)
         XCTAssertEqual(request("GET", "/v1/make/widgets/..%2Fx/picture", maker: m).status, 404)
+
+        #endif
+
     }
 
     func testSettingsChangeOnlyFromThisMachine() throws {
@@ -640,6 +784,12 @@ final class MakeTests: XCTestCase {
     // MARK: Board page
 
     func testBoardPageShowsProgressAndInstallsAfterConfirming() throws {
+
+        #if os(Windows)
+
+        throw XCTSkip("widgets and making pages are refused on Windows: Glance has no widget sandbox there")
+
+        #else
         let m = try maker(FakeAgent([writes(Self.good)]))
         let job = try m.start(MakeRequest(prompt: "the answer", boards: ["b1"]))
         XCTAssertEqual(m.pageIDs(board: "b1"), [MakeScreen.pageID(job.id)])
@@ -658,6 +808,9 @@ final class MakeTests: XCTestCase {
         XCTAssertEqual(job.read { $0.status }, .installed)
         XCTAssertEqual(job.read { $0.approvedBy }, "board b1")
         XCTAssertEqual(m.pageIDs(board: "b1"), [], "the being-made page goes once installed")
+
+        #endif
+
     }
 
     // MARK: Fixtures

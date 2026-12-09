@@ -1,4 +1,7 @@
 import Foundation
+#if os(Windows)
+import GlanceCore
+#endif
 import GlanceControl
 
 /// The `overhead` section of the configuration file, for `glancectl
@@ -10,8 +13,12 @@ public enum OverheadFiles {
     public static var configURL: URL {
         let env = ProcessInfo.processInfo.environment
         if let p = env["GLANCE_CONFIG"], !p.isEmpty { return URL(fileURLWithPath: (p as NSString).expandingTildeInPath) }
+        #if os(Windows)
+        return WindowsFolders.config(env).appendingPathComponent("config.json")
+        #else
         if let x = env["XDG_CONFIG_HOME"], !x.isEmpty { return URL(fileURLWithPath: x).appendingPathComponent("glance/config.json") }
         return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".config/glance/config.json")
+        #endif
     }
 
     private static func document(at url: URL) throws -> [String: JSONValue] {

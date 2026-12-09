@@ -105,7 +105,13 @@ final class StatusLineTests: XCTestCase {
 
     /// A status line whose reports land in `sent` instead of an engine.
     func line(chain: String? = nil, sent: Sent, clock: @escaping () -> Date = { Date() }) -> StatusLine {
-        let line = StatusLine(chain: chain, environment: ["PATH": "/usr/bin:/bin"], connect: { ControlClient(host: "127.0.0.1", port: 9, token: "x", timeout: 1) })
+        #if os(Windows)
+        // Git Bash finds cat and the rest through the real PATH.
+        let environment = ProcessInfo.processInfo.environment
+        #else
+        let environment = ["PATH": "/usr/bin:/bin"]
+        #endif
+        let line = StatusLine(chain: chain, environment: environment, connect: { ControlClient(host: "127.0.0.1", port: 9, token: "x", timeout: 1) })
         line.stateDirectory = dir.appendingPathComponent("state")
         line.now = clock
         line.send = { _, report, _ in
@@ -239,6 +245,21 @@ final class StatusLineTests: XCTestCase {
         XCTAssertFalse(try apply(installer, remove: true), "remove twice: nothing to do")
     }
 
+    #if os(Windows)
+    func testInstallIntoAMissingFile() throws {
+        // Git Bash and PowerShell both run it: a path without quotes and
+        // with forward slashes; one with a space and no 8.3 name is refused.
+        let path = file("fresh/settings.json")
+        let installer = StatusLineInstaller(executable: "C:\\Glance\\glancectl.exe", target: path)
+        XCTAssertFalse(try installer.plan(remove: true).changed)
+        XCTAssertTrue(try apply(installer))
+        XCTAssertEqual(try OrderedJSON.parse(XCTUnwrap(read(path)))["statusLine"]?["command"]?.string, "C:/Glance/glancectl.exe statusline")
+        XCTAssertEqual(try installer.state(), .ours)
+        XCTAssertTrue(try apply(installer, remove: true))
+        XCTAssertEqual(try OrderedJSON.parse(XCTUnwrap(read(path))), .object([]))
+        XCTAssertThrowsError(try StatusLineInstaller(executable: "C:\\No Such Folder\\glancectl.exe", target: path).plan())
+    }
+    #else
     func testInstallIntoAMissingFile() throws {
         let path = file("fresh/settings.json")
         let installer = StatusLineInstaller(executable: "/opt/my tools/glancectl", target: path)
@@ -249,6 +270,7 @@ final class StatusLineTests: XCTestCase {
         XCTAssertTrue(try apply(installer, remove: true))
         XCTAssertEqual(try OrderedJSON.parse(XCTUnwrap(read(path))), .object([]))
     }
+    #endif
 
     // A file as a person keeps it: their own indentation, their own status line.
     static let withTheirs = """
@@ -285,8 +307,12 @@ final class StatusLineTests: XCTestCase {
         XCTAssertEqual(after.components(separatedBy: "\n").count, Self.withTheirs.components(separatedBy: "\n").count, "only the command line changed")
         // What the shell would run is our command with theirs as one argument.
         let command = try XCTUnwrap(json["statusLine"]?["command"]?.string)
+        #if os(Windows)
+        XCTAssertEqual(StatusLineInstaller.words(command), [exe, "statusline", "--chain-base64", Data(theirs.utf8).base64EncodedString()])
+        #else
         XCTAssertEqual(StatusLineInstaller.words(command), [exe, "statusline", "--chain", theirs])
         XCTAssertEqual((try FileManager.default.attributesOfItem(atPath: path)[.posixPermissions] as? NSNumber)?.intValue, 0o600)
+        #endif
         XCTAssertEqual(read(path + ".glance-backup"), Self.withTheirs)
 
         // Twice changes nothing; a moved glancectl replaces ours and keeps theirs.
@@ -310,15 +336,30 @@ final class StatusLineTests: XCTestCase {
         let theirs = #"echo "it's $HOME" | sed 's/a/b/' # 100% & more"#
         let command = StatusLineInstaller(executable: fake.path, target: file("unused.json")).command(chain: theirs)
         let process = Process()
+        #if os(Windows)
+        // Through Git Bash, as Claude Code runs it there; the chain travels
+        // as base64, which no shell changes.
+        let bash = (ProcessInfo.processInfo.environment["ProgramFiles"] ?? "C:\\Program Files") + "\\Git\\bin\\bash.exe"
+        guard FileManager.default.fileExists(atPath: bash) else { throw XCTSkip("needs Git for Windows' bash") }
+        process.executableURL = URL(fileURLWithPath: bash)
+        #else
         process.executableURL = URL(fileURLWithPath: "/bin/sh")
+        #endif
         process.arguments = ["-c", command]
         let pipe = Pipe()
         process.standardOutput = pipe
         try process.run()
         let output = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
         process.waitUntilExit()
+        #if os(Windows)
+        let encoded = Data(theirs.utf8).base64EncodedString()
+        XCTAssertEqual(output, "statusline\n--chain-base64\n\(encoded)\n")
+        XCTAssertEqual(StatusLineInstaller.words(command), [fake.path, "statusline", "--chain-base64", encoded])
+        XCTAssertEqual(try StatusLineInstaller.state(of: .object([("statusLine", .object([("type", .string("command")), ("command", .string(command))]))]), path: "x"), .chained(theirs))
+        #else
         XCTAssertEqual(output, "statusline\n--chain\n\(theirs)\n")
         XCTAssertEqual(StatusLineInstaller.words(command), [fake.path, "statusline", "--chain", theirs])
+        #endif
     }
 
     func testFilesItCannotUnderstandAreRefused() throws {

@@ -158,12 +158,17 @@ public struct GlanceConfig: Equatable, Sendable {
         return configDirectory.appendingPathComponent("config.json")
     }
 
-    /// `$XDG_CONFIG_HOME/glance`, else `~/.config/glance`.
+    /// `$XDG_CONFIG_HOME/glance`, else `~/.config/glance`; on Windows
+    /// `%LOCALAPPDATA%\\Glance`.
     public static var configDirectory: URL {
+        #if os(Windows)
+        return WindowsFolders.config()
+        #else
         if let x = ProcessInfo.processInfo.environment["XDG_CONFIG_HOME"], !x.isEmpty {
             return URL(fileURLWithPath: x).appendingPathComponent("glance")
         }
         return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".config/glance")
+        #endif
     }
 
     public static var defaultWidgetFolder: URL { configDirectory.appendingPathComponent("widgets") }

@@ -1,6 +1,6 @@
 # Runtime
 
-`GlanceRuntime` is the headless core of Glance. It ties the pieces together: boards on serial ports and virtual boards, one deck of pages per board, the OpenCode cockpit, the control API for agents (`glancectl`, MCP), the [web studio](web-studio.md), [widgets](widgets.md), backlight and the configuration file. The Mac app is a UI on top of it; `glanced` runs it without a UI, on macOS and Linux.
+`GlanceRuntime` is the headless core of Glance. It ties the pieces together: boards on serial ports and virtual boards, one deck of pages per board, the OpenCode cockpit, the control API for agents (`glancectl`, MCP), the [web studio](web-studio.md), [widgets](widgets.md), backlight and the configuration file. The Mac app is a UI on top of it; `glanced` runs it without a UI, on macOS, Linux and Windows.
 
 ```
  serial ports ──PortWatcher──► BoardSession ─┐
@@ -82,7 +82,7 @@ With `attentionLED` on for a board, its LED is dim amber while something waits f
 
 ## Configuration
 
-One JSON file, by default `~/.config/glance/config.json` (`$GLANCE_CONFIG`, or `$XDG_CONFIG_HOME/glance/config.json`). The engine writes it atomically whenever a setting changes, with sorted keys and two-space indents so it stays easy to edit by hand. Edit it while nothing runs, or the next change overwrites your edit.
+One JSON file, by default `~/.config/glance/config.json` (`$GLANCE_CONFIG`, or `$XDG_CONFIG_HOME/glance/config.json`); on Windows `%LOCALAPPDATA%\Glance\config.json`. The engine writes it atomically whenever a setting changes, with sorted keys and two-space indents so it stays easy to edit by hand. Edit it while nothing runs, or the next change overwrites your edit.
 
 ```json
 {
@@ -141,6 +141,12 @@ One JSON file, by default `~/.config/glance/config.json` (`$GLANCE_CONFIG`, or `
 | `link.slide` | Let boards with firmware 0.5+ scroll a sideways page change on the panel itself: some 40 positions in a quarter of a second at 2 Mbaud instead of the three or four whole screens the line carries (protocol.md, section 5.1). `false` keeps the slide the host renders. Written only when not the default. Applies on the next connection. | `true` |
 | `lightSensor` | Raw readings (0-4095) in the dark and in bright light, and the lowest auto-dim factor. | 1500, 50, 0.15 |
 
+### On Windows
+
+Glance keeps everything in `%LOCALAPPDATA%\Glance`, which only your account can read: `config.json`, `control.json` (the control API's address and token) and `hosts.json` at the top, what it remembers between runs (plan limits, deck approvals, Wi-Fi board keys, status line stamps) in `State\`, and what it can rebuild in `Cache\` (the demo, widget scratch space). `$GLANCE_CONFIG` and `--config` still name another file. Boards are on COM ports (`glanced ports` lists them), and the agent hooks go where each agent reads them on Windows too: `%USERPROFILE%\.claude`, `%USERPROFILE%\.codex` and `%USERPROFILE%\.config\opencode`. T3 Code is found in `%USERPROFILE%\.t3`.
+
+Widgets and making pages run code that Glance has not written, so they run only inside a sandbox (bubblewrap on Linux, the Seatbelt on macOS). Windows has none that Glance uses yet, so there they are off and say so; the pages that come with Glance all work.
+
 Reading is tolerant: a missing file or missing keys give defaults, values of the wrong type are ignored, and unknown keys (top level and per board) are kept and written back. A file that is not JSON at all is left alone at start (the engine runs on defaults and logs it); on the first save it is moved to `config.json.bad` first, so nothing is lost.
 
 ## glanced
@@ -149,7 +155,8 @@ Reading is tolerant: a missing file or missing keys give defaults, values of the
 glanced demo [--boards N] [--lan] [--port P] [--dir DIR] [--reset] [--theme NAME] [--widgets DIR] [--quiet|--verbose]
 glanced run [--virtual N] [--cockpit live|sample|none] [--opencode URL --password P] [--animate]
             [--no-serial] [--port P] [--no-control] [--no-studio] [--lan] [--config PATH]
-            [--control-config PATH] [--widgets DIR] [--theme NAME] [--no-save] [--quiet|--verbose]
+            [--control-config PATH] [--widgets DIR] [--theme NAME] [--no-save] [--stop-on-eof]
+            [--quiet|--verbose]
 glanced studio [--control-config PATH]                    # print the studio link of a running engine
 glanced shot [--board B] [--out FILE] [--scale N]          # from a running engine, via the control API
 glanced shot --standalone [--pages all|deck|ID,ID] [--out DIR] [--scale N] [--cockpit sample|none]
@@ -160,9 +167,9 @@ glanced pages | glanced ports
 
 Build it with `swift build -c release --product glanced`: a debug build renders slowly enough to make the studio stutter (it says so when it starts).
 
-`demo` is the quickest look: two virtual boards, the animated sample cockpit, a few cards on the agent feed (one a question that waits) and the [web studio](web-studio.md), whose link it prints. It keeps its own config and token in `~/.cache/glance/demo` (`--dir`; `--reset` starts over), never opens serial ports and never reads your OpenCode or config. It takes port 47474, or the first free one from 47475 when something already runs there.
+`demo` is the quickest look: two virtual boards, the animated sample cockpit, a few cards on the agent feed (one a question that waits) and the [web studio](web-studio.md), whose link it prints. It keeps its own config and token in `~/.cache/glance/demo` (on Windows `%LOCALAPPDATA%\Glance\Cache\demo`; `--dir`; `--reset` starts over), never opens serial ports and never reads your OpenCode or config. It takes port 47474, or the first free one from 47475 when something already runs there.
 
-`run` logs board, cockpit and widget events, prints the studio link, and stops cleanly on Ctrl-C or SIGTERM. `--virtual N` makes sure at least N virtual boards exist (they are saved, so the next run has them anyway). The control API writes its address and token to `~/.config/glance/control.json`, where `glancectl` and `glanced studio` find them, so with `glanced run` going every `glancectl` command works against its boards:
+`run` logs board, cockpit and widget events, prints the studio link, and stops cleanly on Ctrl-C or SIGTERM (on Windows: Ctrl-C, Ctrl-Break, or its console closing). With `--stop-on-eof` it also stops when its standard input ends: an app that starts it keeps a pipe open and closes it to stop the engine, which also happens when the app itself dies. `--virtual N` makes sure at least N virtual boards exist (they are saved, so the next run has them anyway). The control API writes its address and token to `~/.config/glance/control.json` (on Windows `%LOCALAPPDATA%\Glance\control.json`), where `glancectl` and `glanced studio` find them, so with `glanced run` going every `glancectl` command works against its boards:
 
 ```sh
 glanced run --virtual 2 --cockpit sample --animate &
@@ -175,4 +182,4 @@ glancectl screenshot --out board.png
 
 ## Flashing
 
-`glanced flash /dev/ttyUSB0` writes Glance for the board on that port: it asks the firmware there which board it is (`INFO`), takes that board's stable image and writes it at offset 0 (bootloader, partitions and app in one merged image). `--board 2432s024` (the 2.4" ESP32-2432S024) or `--board 2432s028` (the 2.8" ESP32-2432S028) says it instead, for a board that runs something else. Images come from `--firmware DIR`, `$GLANCE_FIRMWARE`, the app's bundled `Firmware/` folder or the checkout's `docs/flash/`, laid out as `docs/flash/` is (the 2.8" image in a `2432s028/` folder). That is the firmware, 0.5.1 for both boards. `--channel NAME` is for images that hold more than one channel; asked for one that is not there, it says what there is. `glanced flash /dev/ttyUSB0 IMAGE` writes any image you name. When an engine is running, use its `flash(port:image:...)` instead of a second process: it closes that board's session, shows `flashing(progress)` in the board's status, and reconnects when the job ends. `FlashJob.cancel()` stops between packets; the board then stays in its bootloader until flashed again or reset.
+`glanced flash /dev/ttyUSB0` (`glanced flash COM3` on Windows) writes Glance for the board on that port: it asks the firmware there which board it is (`INFO`), takes that board's stable image and writes it at offset 0 (bootloader, partitions and app in one merged image). `--board 2432s024` (the 2.4" ESP32-2432S024) or `--board 2432s028` (the 2.8" ESP32-2432S028) says it instead, for a board that runs something else. Images come from `--firmware DIR`, `$GLANCE_FIRMWARE`, the app's bundled `Firmware/` folder or the checkout's `docs/flash/`, laid out as `docs/flash/` is (the 2.8" image in a `2432s028/` folder). That is the firmware, 0.5.1 for both boards. `--channel NAME` is for images that hold more than one channel; asked for one that is not there, it says what there is. `glanced flash /dev/ttyUSB0 IMAGE` writes any image you name. When an engine is running, use its `flash(port:image:...)` instead of a second process: it closes that board's session, shows `flashing(progress)` in the board's status, and reconnects when the job ends. `FlashJob.cancel()` stops between packets; the board then stays in its bootloader until flashed again or reset.

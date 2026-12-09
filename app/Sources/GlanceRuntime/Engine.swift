@@ -122,7 +122,7 @@ public final class GlanceEngine: @unchecked Sendable {
     let queue = DispatchQueue(label: "glance.engine")
     private let queueKey = DispatchSpecificKey<UInt8>()
     private let ownsCockpit: Bool
-    private let startUptime = ProcessInfo.processInfo.systemUptime
+    private let startUptime = Uptime.seconds
     private var hub: EngineHub!
     private var studio: Studio?
     let wallState = WallState()
@@ -234,7 +234,7 @@ public final class GlanceEngine: @unchecked Sendable {
     }
 
     /// Seconds on the clock the decks render with.
-    public var time: Double { options.clock?() ?? (ProcessInfo.processInfo.systemUptime - startUptime) }
+    public var time: Double { options.clock?() ?? (Uptime.seconds - startUptime) }
     var now: Date { options.date?() ?? Date() }
 
     // MARK: - Lifecycle
@@ -242,7 +242,11 @@ public final class GlanceEngine: @unchecked Sendable {
     /// Starts everything: cockpit (if owned), widgets, virtual boards from
     /// the config, the control server and the serial watcher.
     public func start() {
+        #if os(Windows)
+        Win32.fineTimers()
+        #else
         signal(SIGPIPE, SIG_IGN)
+        #endif
         sync {
             guard !running else { return }
             running = true

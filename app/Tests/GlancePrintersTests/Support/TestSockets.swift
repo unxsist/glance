@@ -1,5 +1,31 @@
 import Foundation
 
+#if os(Windows)
+import GlanceCore
+import WinSDK
+
+/// Windows: only what the tests that run there use.
+enum TestSockets {
+    /// Sends one UDP datagram to a port of this computer.
+    static func sendDatagram(_ datagram: [UInt8], toLoopbackPort port: UInt16) {
+        WinSock.start()
+        let s = socket(AF_INET, Int32(SOCK_DGRAM), 0)
+        guard s != INVALID_SOCKET else { return }
+        defer { closesocket(s) }
+        var address = sockaddr_in()
+        address.sin_family = ADDRESS_FAMILY(AF_INET)
+        address.sin_port = port.bigEndian
+        address.sin_addr.S_un.S_addr = UInt32(0x7F00_0001).bigEndian
+        _ = withUnsafePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { to in
+                datagram.withUnsafeBufferPointer {
+                    $0.withMemoryRebound(to: CChar.self) { sendto(s, $0.baseAddress, Int32($0.count), 0, to, Int32(MemoryLayout<sockaddr_in>.size)) }
+                }
+            }
+        }
+    }
+}
+#else
 #if canImport(Glibc)
 import Glibc
 private let streamSocket = Int32(SOCK_STREAM.rawValue)
@@ -92,3 +118,4 @@ enum TestSockets {
         }
     }
 }
+#endif

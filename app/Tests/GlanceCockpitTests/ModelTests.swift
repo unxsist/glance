@@ -181,6 +181,13 @@ final class ConfigTests: XCTestCase {
     }
 
     func testStandardLocationHonoursXDG() {
+        #if os(Windows)
+        // Windows: `%LOCALAPPDATA%\Glance`, in the given home without it.
+        func plain(_ s: String) -> String { s.replacingOccurrences(of: "\\", with: "/") }
+        XCTAssertEqual(plain(CockpitConfig.standard(environment: ["LOCALAPPDATA": "C:\\x"], home: URL(fileURLWithPath: "C:\\h")).directory.path), "C:/x/Glance")
+        XCTAssertEqual(plain(CockpitConfig.standard(environment: ["XDG_CONFIG_HOME": "C:\\y"], home: URL(fileURLWithPath: "C:\\h")).directory.path), "C:/h/AppData/Local/Glance")
+        return
+        #endif
         XCTAssertEqual(CockpitConfig.standard(environment: ["XDG_CONFIG_HOME": "/x"], home: URL(fileURLWithPath: "/h")).directory.path, "/x/glance")
         XCTAssertEqual(CockpitConfig.standard(environment: [:], home: URL(fileURLWithPath: "/h")).directory.path, "/h/.config/glance")
     }

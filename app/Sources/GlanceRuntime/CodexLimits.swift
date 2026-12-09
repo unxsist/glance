@@ -1,6 +1,9 @@
 import Foundation
 import GlanceCockpit
 import GlanceControl
+#if os(Windows)
+import GlanceCore
+#endif
 
 #if canImport(Glibc)
 import Glibc
@@ -89,6 +92,34 @@ public enum CodexLimits {
             close(process.stdout)
             close(process.stderr)
         }
+        #if os(Windows)
+        let text = requests(version: version).joined(separator: "\n") + "\n"
+        let sent = Array(text.utf8).withUnsafeBytes { write(process.stdin, $0.baseAddress, $0.count) }
+        guard sent == text.utf8.count else { return .failure(.failed("could not write to codex app-server")) }
+        // Windows pipes cannot be polled: look every 20 ms. What it logs is
+        // not ours to keep; drain it so it never blocks.
+        let out = pipeHandle(process.stdout), err = pipeHandle(process.stderr)
+        let deadline = Date().addingTimeInterval(timeout)
+        var pending = [UInt8]()
+        while true {
+            guard deadline.timeIntervalSinceNow > 0 else { return .failure(.timedOut) }
+            if let err { _ = WindowsProcess.readAvailable(err) }
+            guard let out, let bytes = WindowsProcess.readAvailable(out) else {
+                return .failure(.failed("codex app-server ended without an answer"))
+            }
+            if bytes.isEmpty {
+                usleep(20_000)
+                continue
+            }
+            pending += bytes
+            guard pending.count < 4 << 20 else { return .failure(.failed("codex app-server sent too much")) }
+            while let newline = pending.firstIndex(of: 0x0A) {
+                let line = String(decoding: pending[..<newline], as: UTF8.self)
+                pending.removeSubrange(...newline)
+                if let answer = answer(line) { return answer }
+            }
+        }
+        #else
         // What it logs is not ours to keep; drain it so it never blocks.
         let stderr = process.stderr
         _ = fcntl(stderr, F_SETFL, fcntl(stderr, F_GETFL) | O_NONBLOCK)
@@ -121,14 +152,17 @@ public enum CodexLimits {
                 if let answer = answer(line) { return answer }
             }
         }
+        #endif
     }
 }
 
+#if !os(Windows)
 /// The system's `read`, which `CodexLimits.read` hides inside the enum.
 @inline(__always)
 private func readBytes(_ fd: Int32, _ buffer: UnsafeMutableRawPointer, _ count: Int) -> Int {
     read(fd, buffer, count)
 }
+#endif
 
 /// Keeps Codex's limits in the cockpit: one reading when the engine starts
 /// and one every five minutes while the cockpit knows a Codex session.
