@@ -199,16 +199,29 @@ public final class WindowsProcess: @unchecked Sendable {
 
         var flags = DWORD(CREATE_SUSPENDED | CREATE_UNICODE_ENVIRONMENT | EXTENDED_STARTUPINFO_PRESENT)
         if hideWindow { flags |= DWORD(CREATE_NO_WINDOW) }
-        if !ownJob { flags |= DWORD(CREATE_BREAKAWAY_FROM_JOB) | DWORD(CREATE_NEW_PROCESS_GROUP) }
+        if !ownJob { flags |= DWORD(CREATE_NEW_PROCESS_GROUP) }
         var environmentBlock = WindowsCommandLine.environmentBlock(environment)
-        var commandLine = Array(line.utf16) + [0]
         var info = PROCESS_INFORMATION()
-        let created = Win32.withWide(application) { app in
-            Win32.withWide(directory) { dir in
-                environmentBlock.withUnsafeMutableBytes { env in
-                    CreateProcessW(app, &commandLine, nil, nil, true, flags, env.baseAddress, dir, &startup.StartupInfo, &info)
+        func create(_ flags: DWORD) -> Bool {
+            var commandLine = Array(line.utf16) + [0]
+            return Win32.withWide(application) { app in
+                Win32.withWide(directory) { dir in
+                    environmentBlock.withUnsafeMutableBytes { env in
+                        CreateProcessW(app, &commandLine, nil, nil, true, flags, env.baseAddress, dir, &startup.StartupInfo, &info)
+                    }
                 }
             }
+        }
+        var created: Bool
+        if ownJob {
+            created = create(flags)
+        } else {
+            // Out of the job Glance itself may run in (a terminal's, a
+            // service manager's, a CI runner's), so the program outlives
+            // Glance. A job that forbids breaking away refuses with "access
+            // denied"; the program then starts inside it, as any child would.
+            created = create(flags | DWORD(CREATE_BREAKAWAY_FROM_JOB))
+            if !created, GetLastError() == DWORD(ERROR_ACCESS_DENIED) { created = create(flags) }
         }
         // The child's ends are the child's now.
         for h in childEnds { if let h { CloseHandle(h) } }
