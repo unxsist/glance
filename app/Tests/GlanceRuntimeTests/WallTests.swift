@@ -386,6 +386,49 @@ final class WallEngineTests: XCTestCase {
         for id in ids { XCTAssertEqual(single.board(id)?.page, "clock") }
     }
 
+    func testARequestWaitsForABoardToFreeUp() throws {
+        try skipOnTheMacRunner()
+        let store = CockpitStore()
+        let (e, ids) = wall(2, cockpit: store)
+        e.updateWall { $0.pinned = [ids[1]] }
+        XCTAssertTrue(eventually { self.role(e, ids[1]) == "pinned" })
+        // The user is at the one board that is not pinned: no board is free.
+        e.tap(ids[0], at: Point(5, 120))
+        XCTAssertTrue(eventually { e.sync { (e.wallState.members[ids[0]]?.lastTouch ?? -.infinity) > -.infinity } })
+        try askPermission(e, session: "s5")
+        XCTAssertTrue(eventually { e.sync { e.cockpitAttention } == 1 })
+        XCTAssertTrue(eventually { e.sync { e.wallState.lastAttention } == 1 })
+        XCTAssertEqual(role(e, ids[0]), "own")
+        // A board frees up while the request waits: it shows there.
+        e.updateWall { $0.pinned = [] }
+        XCTAssertTrue(eventually { self.role(e, ids[1]) == "prompt" }, "roles \(String(describing: e.wall?.boards.map(\.role)))")
+    }
+
+    func testALentBoardKeepsItsJobThroughAResync() throws {
+        try skipOnTheMacRunner()
+        let store = CockpitStore()
+        let (e, ids) = wall(2, cockpit: store)
+        try askPermission(e, session: "s6")
+        XCTAssertTrue(eventually { self.role(e, ids[1]) == "prompt" }, "roles \(String(describing: e.wall?.boards.map(\.role)))")
+        // The line to that board carries nothing for a moment, as after a
+        // lost frame: the session starts over.
+        let transport = try XCTUnwrap(e.sync { e.controllers[ids[1]]?.link?.transport as? VirtualBoardTransport })
+        e.sync {
+            e.controllers[ids[1]]?.link?.session.timing.silenceTimeout = 0.2
+            transport.faults.maxWorkingBaud = 0
+        }
+        XCTAssertTrue(eventually { e.board(ids[1])?.status == .connecting })
+        Thread.sleep(forTimeInterval: 0.3)
+        e.sync {
+            transport.faults.maxWorkingBaud = nil
+            e.controllers[ids[1]]?.link?.session.timing.silenceTimeout = 5
+        }
+        // Back, it still shows the request.
+        XCTAssertTrue(eventually { e.board(ids[1])?.status == .live })
+        XCTAssertEqual(role(e, ids[1]), "prompt")
+        XCTAssertTrue(e.sync { e.controllers[ids[1]].flatMap { e.cockpitScreen($0) }?.isAnswering ?? false })
+    }
+
     func testArrangingByTapping() throws {
         let (e, ids) = wall(3)
         e.setWall(nil)

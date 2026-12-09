@@ -148,7 +148,10 @@ extension GlanceEngine {
         config.wall = new
         wallState.settings = new
         // Only requests that arrive from now on take a board.
-        if old == nil { wallState.lastAttention = cockpitAttention }
+        if old == nil {
+            wallState.lastAttention = cockpitAttention
+            wallState.requestWaiting = false
+        }
         if new == nil {
             wallState.geometry = nil
             wallState.members = [:]

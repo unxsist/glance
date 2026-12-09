@@ -25,6 +25,8 @@ final class WallState {
     var identifyUntil = -Double.infinity
     var alert: Alert?
     var lastAttention = 0
+    /// A request arrived while no board was free: the next board to free up shows it.
+    var requestWaiting = false
     /// The wall page to come back to when enough boards are back.
     var resumePage: String?
     /// The wall deck is sliding between pages until then.

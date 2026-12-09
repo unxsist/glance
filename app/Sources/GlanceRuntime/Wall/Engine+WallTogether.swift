@@ -77,14 +77,14 @@ extension GlanceEngine {
     func wallBorrows(_ t: Double) {
         for (id, m) in wallState.members {
             guard let kind = m.borrow, let c = controllers[id] else { continue }
-            guard c.status == .live else { giveBack(c, at: t, restore: false); continue }
+            guard isAttached(c) else { giveBack(c, at: t, restore: false); continue }
             let page = c.deck.current?.id
             switch kind {
             case .companion(let origin):
-                let originLive = controllers[origin]?.status == .live
+                let originThere = controllers[origin].map(isAttached) ?? false
                 if page != "cockpit" {
                     giveBack(c, at: t, restore: false)
-                } else if cockpitScreen(c)?.isShowingOverview == true || !originLive {
+                } else if cockpitScreen(c)?.isShowingOverview == true || !originThere {
                     giveBack(c, at: t)
                 }
             case .prompt:
@@ -109,28 +109,45 @@ extension GlanceEngine {
 
     // MARK: - A request takes a free board; the wall lights up
 
+    /// Still there: live, or resyncing after a missed reply (a busy
+    /// computer, a hiccup on the line). A board lent out keeps its job
+    /// through a resync; only one that is unplugged or being flashed gives
+    /// it up.
+    func isAttached(_ c: BoardController) -> Bool {
+        c.status == .live || c.status == .connecting
+    }
+
     /// When a new permission request or question arrives: show it on a
     /// free board near where the user last was, and run the alert across
-    /// the wall.
+    /// the wall. With no board free just then (all in use, or the one to
+    /// take it resyncing), the request takes the next board that frees up
+    /// while it waits.
     func wallAttention(_ t: Double) {
         let now = cockpitAttention
-        defer { wallState.lastAttention = now }
-        guard now > wallState.lastAttention, let s = wallState.settings, let g = wallState.geometry else { return }
+        let arrived = now > wallState.lastAttention
+        wallState.lastAttention = now
+        if arrived { wallState.requestWaiting = true }
+        if now == 0 { wallState.requestWaiting = false }
+        guard wallState.requestWaiting, let s = wallState.settings, let g = wallState.geometry else { return }
         var origin: String?
         // One board at a time shows requests; it shows the next one after.
         let showing = wallState.members.first { $0.value.borrow == .prompt }?.key
-        if showing == nil, s.prompts, let id = freeBoardForPrompt(t, g), let c = controllers[id], let cockpit = cockpitScreen(c) {
+        if let showing {
+            origin = showing
+            wallState.requestWaiting = false
+        } else if !s.prompts {
+            wallState.requestWaiting = false
+        } else if let id = freeBoardForPrompt(t, g), let c = controllers[id], let cockpit = cockpitScreen(c) {
             lend(c, as: .prompt, at: t)
             c.deck.show("cockpit", at: t)
             cockpit.showNewestAttention()
             c.deck.invalidate()
             origin = id
+            wallState.requestWaiting = false
             log("wall: request shown on \(c.name)")
             emit(.boards)
-        } else if let showing {
-            origin = showing
         }
-        if s.alert, wallParticipants().count >= 1 {
+        if arrived, s.alert, wallParticipants().count >= 1 {
             let x = origin.flatMap { g.screens[$0]?.midX } ?? g.width / 2
             wallState.alert = WallState.Alert(start: t, originX: x)
         }
