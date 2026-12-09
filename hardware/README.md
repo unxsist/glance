@@ -166,6 +166,10 @@ Studio projects are ready to slice:
 | Case | Project |
 |---|---|
 | Pod, 2.4" | [`cases/pod/bambu/pod-2.4in-x1c.3mf`](cases/pod/bambu/pod-2.4in-x1c.3mf) |
+| Link, 2.4" | [`cases/link/bambu/link-2.4in-x1c.3mf`](cases/link/bambu/link-2.4in-x1c.3mf) |
+| Terminal, 2.4" | [`cases/terminal/bambu/terminal-2.4in-x1c.3mf`](cases/terminal/bambu/terminal-2.4in-x1c.3mf) |
+| Console, 2.4" | [`cases/console/bambu/console-2.4in-x1c.3mf`](cases/console/bambu/console-2.4in-x1c.3mf) |
+| Radio, 2.4" | [`cases/radio/bambu/radio-2.4in-x1c.3mf`](cases/radio/bambu/radio-2.4in-x1c.3mf) |
 
 - Every multi-colour part is one object with a part per colour, each part on
   its filament, exactly where the STLs put it.
@@ -176,8 +180,9 @@ Studio projects are ready to slice:
   what is on it.
 - Process: 0.20mm Standard @BBL X1C with 3 walls and 15 % infill, on the
   textured PEI plate. Light bars and light pipes print at 100 % infill.
-- Filaments: Bambu PLA Basic, and Bambu PETG Translucent for the clear parts,
-  in the colours nearest to the case's palette:
+- Filaments: Bambu PLA Basic, Bambu PLA Wood for the Console's cheeks, and
+  Bambu PETG Translucent for the clear parts, in the colours nearest to the
+  case's palette:
 
 | Palette | Filament |
 |---|---|
@@ -185,11 +190,17 @@ Studio projects are ready to slice:
 | white | Bambu PLA Basic, Jade White |
 | cyan | Bambu PLA Basic, Turquoise |
 | amber | Bambu PLA Basic, Sunflower Yellow |
+| red | Bambu PLA Basic, Red |
+| green | Bambu PLA Basic, Bambu Green |
+| teal | Bambu PLA Basic, Turquoise |
+| ivory, cream | Bambu PLA Basic, Beige |
+| brown | Bambu PLA Basic, Cocoa Brown |
+| wood | Bambu PLA Wood, Clay Brown |
 | clear | Bambu PETG Translucent, Clear |
 
 Bambu Studio matches the project's filaments to the AMS slots when you send a
-plate; load the four PLA colours of a case, and swap one slot (or use the
-external spool) for the clear PETG plate.
+plate; load the PLA colours of a case (four at most), and swap one slot (or
+use the external spool) for the clear PETG plate.
 
 [`cases/bambu.py`](cases/bambu.py) makes the projects from the print STLs
 with Bambu Studio's own command line and the system presets that come with

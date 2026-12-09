@@ -55,6 +55,13 @@ FILAMENT = {
     "white": ("Bambu PLA Basic @BBL X1C", "Jade White", "#FFFFFF"),
     "cyan": ("Bambu PLA Basic @BBL X1C", "Turquoise", "#00B1B7"),
     "amber": ("Bambu PLA Basic @BBL X1C", "Sunflower Yellow", "#FEC600"),
+    "red": ("Bambu PLA Basic @BBL X1C", "Red", "#C12E1F"),
+    "green": ("Bambu PLA Basic @BBL X1C", "Bambu Green", "#00AE42"),
+    "teal": ("Bambu PLA Basic @BBL X1C", "Turquoise", "#00B1B7"),
+    "ivory": ("Bambu PLA Basic @BBL X1C", "Beige", "#F7E6DE"),
+    "cream": ("Bambu PLA Basic @BBL X1C", "Beige", "#F7E6DE"),
+    "brown": ("Bambu PLA Basic @BBL X1C", "Cocoa Brown", "#6F5034"),
+    "wood": ("Bambu PLA Wood @BBL X1C", "Clay Brown", "#995F11"),       # the console's cheeks: wood-filled PLA
     "clear": ("Bambu PETG Translucent @BBL X1C", "Clear", "#00000000"),
 }
 
@@ -63,8 +70,18 @@ BED_SIZE = 256.0
 EDGE = 12.0                                         # free border round the bed
 FRONT = 32.0                                        # keep clear of the front-left corner the X1C excludes (18 x 28)
 GAP = 8.0                                           # between objects
-TOWER = (200.0, 200.0)                              # prime tower corner on multi-colour plates (about 39 x 38 mm with its brim)
-TOWER_KEEP = (188.0, 188.0)                         # no object right of x and behind y of this
+TOWER_BOX = (-5.0, -5.0, 40.0, 40.0)                # room the prime tower takes round its corner (it is about 39 x 38 mm with its brim)
+TOWER_GAP = 3.0                                     # between that room and the objects
+TOWER_HOME = (200.0, 200.0)                         # its corner when the back-right of the plate is free
+TOWER_MAX = (BED_SIZE - EDGE - TOWER_BOX[2], BED_SIZE - EDGE - TOWER_BOX[3])
+
+# Warnings Bambu Studio gives for a part's own shape, lying the way its
+# README says. Each is expected on every plate that holds the part; any other
+# warning, or one of these that stops appearing, fails the check.
+KNOWN = {
+    "link-foot": "floating regions",                # the key rail's lower flank starts 2 mm above the plate
+    "console-body": "floating cantilever",          # the step inside the foot of the back wall
+}
 
 
 @dataclass
@@ -99,6 +116,49 @@ def plates(case: str, size: str) -> list[Plate]:
                 Item("pod-cover", "Cover, left pod"), Item("pod-cover", "Cover, right pod"), Item("dock-2", "Wide dock"),
                 Item("name-deck", "Name plate DECK"), Item("name-agents", "Name plate AGENTS")]),
             Plate("Fit test (black)", [Item("fit-test", "Fit test")]),
+        ]
+    if case == "link":
+        # A row of three: two joints of two keys, and a foot in each bottom
+        # socket of the first and the last link.
+        frames = [Item("link-frame", f"Frame {n}") for n in (1, 2, 3)]
+        covers = [Item("link-cover", f"Cover {n}") for n in (1, 2, 3)]
+        keys = [Item("link-key", f"Key {n}") for n in (1, 2, 3, 4)]
+        feet = [Item("link-foot", f"Foot {n}") for n in (1, 2, 3, 4)]
+        if size == "2.8in":                                         # too big for one plate with the prime tower
+            row = [Plate("Row of three - frames (3 colours) and covers", frames + covers),
+                   Plate("Row of three - keys and feet (black)", keys + feet)]
+        else:
+            row = [Plate("Row of three - frames (3 colours), covers, keys, feet", frames + covers + keys + feet)]
+        return row + [
+            Plate(f"{pipe}s (clear PETG) - one per link", [Item("link-lightbar", f"{pipe} {n}", SOLID) for n in (1, 2, 3)]),
+            Plate("Tighter and looser keys (black) - instead of the keys if needed",
+                  [Item("link-key-tight", f"Key, tighter {n}") for n in (1, 2, 3, 4)]
+                  + [Item("link-key-loose", f"Key, looser {n}") for n in (1, 2, 3, 4)]),
+            Plate("Fit test (black)", [Item("fit-test", "Fit test")]),
+        ]
+    if case == "terminal":
+        # The head's body is ivory: brown parts beside it would change
+        # filament on every layer.
+        return [
+            Plate("Head (3 colours)", [Item("terminal-head", "Head")]),
+            Plate("Cover, back and foot (brown)", [
+                Item("terminal-cover", "Cover"), Item("terminal-back", "Back"), Item("terminal-foot", "Foot")]),
+            Plate(f"{pipe} (clear PETG)", [Item("terminal-lightbar", pipe, SOLID)]),
+            Plate("Fit test (ivory)", [Item("fit-test", "Fit test")]),
+        ]
+    if case == "console":
+        return [
+            Plate("Body (3 colours) and cover", [Item("console-body", "Body"), Item("console-cover", "Cover")]),
+            Plate("Cheeks (PLA Wood)", [Item("console-cheek-left", "Cheek, left"), Item("console-cheek-right", "Cheek, right")]),
+            Plate(f"{pipe} (clear PETG)", [Item("console-lightbar", pipe, SOLID)]),
+            Plate("Fit test (black)", [Item("fit-test", "Fit test")]),
+        ]
+    if case == "radio":
+        return [
+            Plate("Body (3 colours), back and cover", [
+                Item("radio-body", "Body"), Item("radio-back", "Back"), Item("radio-cover", "Cover")]),
+            Plate(f"{pipe} (clear PETG)", [Item("radio-lightbar", pipe, SOLID)]),
+            Plate("Fit test (teal)", [Item("fit-test", "Fit test")]),
         ]
     raise KeyError(case)
 
@@ -197,36 +257,46 @@ def part_box(folder: Path, part: str) -> tuple[list, list]:
     return ([min(b[0][k] for b in boxes) for k in range(3)], [max(b[1][k] for b in boxes) for k in range(3)])
 
 
-def layout(sizes: list[tuple[float, float]], tower: bool) -> list[tuple[float, float]]:
-    """Front-left corners for footprints (w, d): rows from the front, the
-    deepest first, then the whole block centred on the bed. A multi-colour
-    plate keeps the back-right corner free for the prime tower."""
+def layout(sizes: list[tuple[float, float]], tower: bool) -> tuple[list[tuple[float, float]], tuple | None]:
+    """Front-left corners for footprints (w, d), and the prime tower's corner
+    on a multi-colour plate. Rows from the front, the deepest part first; the
+    block centred on the bed if it can be, and the tower in the free spot
+    nearest the back-right corner."""
     order = sorted(range(len(sizes)), key=lambda i: (-sizes[i][1], -sizes[i][0], i))
     x0, y0, x1, y1 = EDGE, FRONT, BED_SIZE - EDGE, BED_SIZE - EDGE
-
-    def pack():
-        spots, x, y, row = {}, x0, y0, 0.0
-        for i in order:
-            w, d = sizes[i]
-            if x + w > x1 and x > x0:
-                x, y, row = x0, y + row + GAP, 0.0
-            spots[i] = (x, y)
-            x, row = x + w + GAP, max(row, d)
-        return spots
-
-    spots = pack()
+    spots, x, y, row = {}, x0, y0, 0.0
+    for i in order:
+        w, d = sizes[i]
+        if x + w > x1 and x > x0:
+            x, y, row = x0, y + row + GAP, 0.0
+        spots[i] = (x, y)
+        x, row = x + w + GAP, max(row, d)
     right = max(spots[i][0] + sizes[i][0] for i in spots)
     back = max(spots[i][1] + sizes[i][1] for i in spots)
-    if back > y1:
+    if back > y1 or right > x1:
         raise ValueError("the parts do not fit on one plate")
 
-    def clash(s):
-        return tower and any(s[i][0] + sizes[i][0] > TOWER_KEEP[0] and s[i][1] + sizes[i][1] > TOWER_KEEP[1] for i in s)
+    def free_tower(s):
+        boxes = [(s[i][0] - TOWER_GAP, s[i][1] - TOWER_GAP, s[i][0] + sizes[i][0] + TOWER_GAP,
+                  s[i][1] + sizes[i][1] + TOWER_GAP) for i in s]
+
+        def free(tx, ty):
+            t = (tx + TOWER_BOX[0], ty + TOWER_BOX[1], tx + TOWER_BOX[2], ty + TOWER_BOX[3])
+            return not any(t[0] < b[2] and b[0] < t[2] and t[1] < b[3] and b[1] < t[3] for b in boxes)
+
+        if free(*TOWER_HOME):
+            return TOWER_HOME
+        # Otherwise the free spot nearest the back-right corner, on a 1 mm grid.
+        spots = [(float(tx), float(ty)) for tx in range(int(TOWER_MAX[0]), int(x0 - TOWER_BOX[0]) - 1, -1)
+                 for ty in range(int(TOWER_MAX[1]), int(y0 - TOWER_BOX[1]) - 1, -1)]
+        spots.sort(key=lambda t: (TOWER_MAX[0] - t[0] + TOWER_MAX[1] - t[1], -t[1]))
+        return next((t for t in spots if free(*t)), None)
 
     for dx, dy in (((x1 - right) / 2, (y1 - back) / 2), (0.0, (y1 - back) / 2), (0.0, 0.0)):
         moved = {i: (spots[i][0] + dx, spots[i][1] + dy) for i in spots}
-        if not clash(moved):
-            return [moved[i] for i in range(len(sizes))]
+        spot = free_tower(moved) if tower else None
+        if spot or not tower:
+            return [moved[i] for i in range(len(sizes))], spot
     raise ValueError("the parts leave no room for the prime tower")
 
 
@@ -251,7 +321,7 @@ def assemble_list(plan: list[Plate], folder: Path, colours: list[str]) -> tuple[
     for plate in plan:
         boxes = [part_box(folder, it.part) for it in plate.items]
         multi = len({c for it in plate.items for c in colour_files(folder, it.part)}) > 1
-        spots = layout([(b[1][0] - b[0][0], b[1][1] - b[0][1]) for b in boxes], multi)
+        spots, tower = layout([(b[1][0] - b[0][0], b[1][1] - b[0][1]) for b in boxes], multi)
         objects, params = [], []
         for item, box, (x, y) in zip(plate.items, boxes, spots):
             index += 1
@@ -263,7 +333,7 @@ def assemble_list(plan: list[Plate], folder: Path, colours: list[str]) -> tuple[
                 params.append({"assemble_index": index, "print_params": item.settings})
         plates_out.append({"plate_name": plate.name, "need_arrange": False, "objects": objects,
                            "plate_params": {"curr_bed_type": BED}, "assembled_params": params})
-        towers.append(TOWER)
+        towers.append(tower or TOWER_HOME)                         # (unused on a one-filament plate)
     return {"plates": plates_out}, towers
 
 
@@ -324,7 +394,13 @@ def finish(raw: Path, out: Path, case: str, size: str, plan: list[Plate], folder
     items = [it for plate in plan for it in plate.items]
     count = iter(range(10 ** 6))
     cfg = ET.fromstring(files["Metadata/model_settings.config"])
-    for obj in cfg.findall("object"):
+    # Bambu Studio writes the objects in no fixed order: sort them by id.
+    objects = sorted(cfg.findall("object"), key=lambda o: int(o.get("id")))
+    for obj in objects:
+        cfg.remove(obj)
+    for k, obj in enumerate(objects):
+        cfg.insert(k, obj)
+    for obj in objects:
         meta = {m.get("key"): m for m in obj.findall("metadata") if m.get("key")}
         n = int(meta["name"].get("value").split("_")[-1])
         item = items[n - 1]
@@ -529,9 +605,14 @@ def check(path: Path, exe: Path, work: Path, plan: list[Plate], folder: Path, co
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
-    rc = run_studio(exe, ["--slice", "0", "--outputdir", str(out), "--export-3mf", "sliced.3mf", str(path)],
+    rc = run_studio(exe, ["--debug", "2", "--slice", "0", "--outputdir", str(out), "--export-3mf", "sliced.3mf", str(path)],
                     work / "home", work / "slice.log")
     result = json.loads((out / "result.json").read_text()) if (out / "result.json").exists() else {}
+    # result.json keeps only a plate's last warning; the log has them all.
+    warnings = {}
+    for m in re.finditer(r"plate (\d+): found (?:NON_CRITICAL )?slicing warnings: (.*?)(?:, no_check=\d)?$",
+                         (work / "slice.log").read_text(errors="replace"), re.M):
+        warnings.setdefault(int(m.group(1)), set()).add(m.group(2).strip())
     if rc != 0 or result.get("return_code", -1) != 0:
         raise RuntimeError(f"slicing failed ({rc}): {result.get('error_string')}, see {work / 'slice.log'}")
     with zipfile.ZipFile(out / "sliced.3mf") as z:
@@ -570,10 +651,13 @@ def check(path: Path, exe: Path, work: Path, plan: list[Plate], folder: Path, co
                 ra, rb = rects[a], rects[b]
                 if ra[1] < rb[3] and rb[1] < ra[3] and ra[2] < rb[4] and rb[2] < ra[4]:
                     problems.append(f"{ra[0]} and {rb[0]} overlap")
-        if s.get("warning_message"):
-            problems.append(f"slicer warning: {s['warning_message']}")
+        found = warnings.get(i, set()) | ({s["warning_message"]} if s.get("warning_message") else set())
+        expected = {f"It seems object {it.name} has {KNOWN[it.part]}. Please re-orient the object or enable support generation."
+                    for it in plate.items if it.part in KNOWN}
+        problems += [f"slicer warning: {w}" for w in sorted(found - expected)]
+        problems += [f"expected warning gone, take it out of KNOWN: {w}" for w in sorted(expected - found)]
         results.append(PlateResult(i, plate.name, float(meta["prediction"]), grams, model,
-                                   int(s.get("filament_change_times", 0)), s.get("warning_message", ""), problems))
+                                   int(s.get("filament_change_times", 0)), "; ".join(sorted(found & expected)), problems))
     if len(results) != len(plan):
         raise RuntimeError(f"{len(plan)} plates in the project, {len(results)} sliced")
     return results
@@ -591,6 +675,7 @@ def report(results: list[PlateResult], colours: list[str]) -> str:
         purge = max(0.0, sum(r.grams.values()) - sum(r.model_grams.values()))
         lines.append(f"  plate {r.index} {r.name}: {hms(r.seconds)}, {sum(r.grams.values()):.1f} g ({used}); "
                      f"{r.changes} filament changes, {purge:.1f} g flush and tower")
+        lines += [f"    known warning: {r.warning}"] if r.warning else []
         lines += [f"    PROBLEM {p}" for p in r.problems]
     total_s = sum(r.seconds for r in results)
     total_g = sum(sum(r.grams.values()) for r in results)

@@ -91,6 +91,13 @@ link across a wall.
 
 ## Printing (Bambu Studio or OrcaSlicer)
 
+- **Bambu Studio project for the X1C with AMS:**
+  [`bambu/link-2.4in-x1c.3mf`](bambu/link-2.4in-x1c.3mf) (2.4"). Four
+  plates: a row of three (frames in three colours, covers, keys and feet), the
+  light bars in clear PETG, tighter and looser keys, and the `fit-test` part.
+  Load Bambu PLA Basic in Black, Jade White and Turquoise; the light bars
+  want Bambu PETG Translucent Clear. Textured PEI plate. See
+  [Bambu Studio projects](../../README.md#bambu-studio-projects).
 - Import the three `link-frame.*.stl` together, answer *Yes* to "load these
   files as a single object with multiple parts", and give each part its
   filament. The colours are in the first three layers only.
