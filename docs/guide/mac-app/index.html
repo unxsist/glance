@@ -44,7 +44,7 @@
     </aside>
     <article class="prose">
 <header class="doc-head"><p class="eyebrow"><i class="ic s16 i-monitor"></i>Running Glance</p><h1>The Mac app</h1></header><p><code>Glance.app</code> is a menu bar app with a studio window, built on the same engine as <code>glanced</code> (<code>GlanceEngine</code>). The engine starts with the app and runs until you quit. It finds boards on USB, drives their pages, serves the control API that <code>glancectl</code> and the MCP server use, and runs your widgets. The app adds a window onto all of that.</p>
-<p>It needs an Apple Silicon Mac running macOS 26 or later.</p>
+<p>It needs an Apple Silicon Mac running macOS 26 or later. The <a href="../../">desktop app</a> does the same on macOS, Linux and Windows: every tab below, the screen mirror and the self-test, with a tray icon for the menu bar panel and the same engine inside.</p>
 <p><img src="../../img/mac/studio-boards.png" alt="The studio, Boards tab" loading="lazy" decoding="async" width="1360" height="712"></p>
 <h2 id="install">Install <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#install">#</a></h2>
 <div class="pre"><span class="lang">sh</span><pre><code>curl -fsSL https://raw.githubusercontent.com/unxsist/glance/main/install.sh | bash

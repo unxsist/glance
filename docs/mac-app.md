@@ -2,7 +2,7 @@
 
 `Glance.app` is a menu bar app with a studio window, built on the same engine as `glanced` (`GlanceEngine`). The engine starts with the app and runs until you quit. It finds boards on USB, drives their pages, serves the control API that `glancectl` and the MCP server use, and runs your widgets. The app adds a window onto all of that.
 
-It needs an Apple Silicon Mac running macOS 26 or later.
+It needs an Apple Silicon Mac running macOS 26 or later. The [desktop app](../README.md#the-desktop-app) does the same on macOS, Linux and Windows: every tab below, the screen mirror and the self-test, with a tray icon for the menu bar panel and the same engine inside.
 
 ![The studio, Boards tab](img/mac/studio-boards.png)
 

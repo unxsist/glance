@@ -1,18 +1,19 @@
 # Glance desktop
 
 One app for macOS, Linux and Windows, built with [Tauri 2](https://tauri.app). It is the window and the
-tray icon; the engine (`glanced`, in `app/`) stays what it is and does the work. This folder is the
-foundation: the engine client, the engine as a side process, Boards, Agents, Deck, Flash, Settings
-and the tray. The Mac app in
-`app/Sources/Glance` still ships; the table at the end says what has moved.
+tray icon; the engine (`glanced`, in `app/`) stays what it is and does the work. It does everything the
+Mac app in `app/Sources/Glance` does: boards with their pages, looks and Wi-Fi, a picture or video
+dropped on a board, agents with their hooks and other machines, the deck, making a page, widgets, the
+wall, flashing, agent access, the screen mirror and the self-test, and a tray icon. The table at the
+end maps the one onto the other.
 
 ```
 desktop/
   src/engine/     the typed client for the engine's Studio API (no UI, no Tauri)
-  src/app/        what the views read: the session, live screens, routes, words
-  src/views/      Boards, first run, Agents, Deck, Flash, Settings, connect states, the tray popover
+  src/app/        what the views read: the session, live screens, routes, words, the screen mirror
+  src/views/      Boards, first run, Agents, Deck, Pages, Wall, Flash, Settings, connect states, the tray popover
   src/theme/      the look ("Instrument"): tokens, fonts, painted parts, motion
-  src-tauri/      the Rust side: the engine process, the socket pipe, the tray
+  src-tauri/      the Rust side: the engine process, the socket pipe, the tray, folders, open at login, screen capture
   scripts/        the engine test, the pixel check, screenshots, the recorder, the side-binary step
   tests/          unit tests for the client; frames/ holds the mock-ups' frames for the pixel check
 ```
@@ -29,7 +30,9 @@ GLANCE_ENGINE=http://127.0.0.1:47474 npm run dev
 # open http://127.0.0.1:1420/#token=<the token from control.json>
 ```
 
-Without an engine, `http://127.0.0.1:1420/?sample=boards` shows the built-in sample engine.
+Without an engine, `http://127.0.0.1:1420/?sample=boards` shows the built-in sample engine. It has more
+states: `wall` (three boards hung as one), `make` (a page waiting to be installed), `refuse` (an engine
+that turns widgets and made pages down, with its reason), `deck`, `flash`, `quiet` and `empty`.
 
 **macOS and Linux, the app.** Needs Rust (rustup) and Swift 6.
 
@@ -41,6 +44,9 @@ npm run tauri dev      # or: npm run tauri build
 Linux also needs the WebKitGTK and tray packages. Debian and Ubuntu:
 `libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf build-essential pkg-config`.
 Arch: `webkit2gtk-4.1 libayatana-appindicator librsvg xdotool`.
+Sharing a screen with the screen mirror goes through the desktop portal: `xdg-desktop-portal` with your
+desktop's backend, PipeWire, and GStreamer's PipeWire element (`gstreamer1.0-pipewire` on Debian and
+Ubuntu, `gst-plugin-pipewire` on Arch).
 
 The app finds a running engine through `~/.config/glance/control.json` and uses it. When none runs it
 starts the bundled `glanced` and stops that one, and only that one, when you quit (from the tray, or
@@ -68,6 +74,7 @@ it holds a pipe from the app and stops cleanly when the pipe closes (`--stop-on-
 | `GLANCE_ENGINE_BIN` | the app | Another `glanced` than the bundled one. |
 | `GLANCE_ENGINE_ARGS` | the app | Extra arguments for the engine it starts, for example `--virtual 2 --no-serial`. |
 | `GLANCE_FIRMWARE` | the engine | The firmware Flash offers (laid out as `docs/flash`). The app sets it to its bundled `Firmware` folder. |
+| `GLANCE_WIDGETS` | the engine | The example widgets that Pages, Widgets, Install examples copies. The app sets it to its bundled `Widgets` folder. |
 | `GLANCE_SWIFT_BUILD_PATH` | `npm run sidecar` | Where `swift build` puts its output (default `app/.build`). |
 | `GLANCED`, `CHROME` | `npm run test:engine` | The engine binary and the browser to test with. |
 
@@ -86,15 +93,28 @@ it holds a pipe from the app and stops cleanly when the pipe closes (`--stop-on-
   canvas per board, acknowledges each and asks for a whole picture when one goes missing.
 - **The engine as a side process** (`src-tauri/src/engine.rs`). Bundled through Tauri's `externalBin`
   in `tauri.macos.conf.json`, `tauri.linux.conf.json` and `tauri.windows.conf.json`, with the engine's
-  `Assets` and the firmware images (`docs/flash`, as `Firmware`) as resources; the app points the
-  engine at both. On Linux and Windows `npm run sidecar` links the Swift runtime into the two programs
+  `Assets`, the firmware images (`docs/flash`, as `Firmware`) and the example widgets (as `Widgets`)
+  as resources; the app points the engine at them, and Settings can restart the engine it started.
+  On Linux and Windows `npm run sidecar` links the Swift runtime into the two programs
   (`--static-swift-stdlib`), so they need no Swift libraries beside them. On Windows that runtime uses
   Microsoft's C++ runtime, so `msvcp140.dll` and `vcruntime140.dll` from Visual Studio's
   redistributable files go beside them in the installer.
 - **The tray** (`src-tauri/src/tray.rs`). A menu everywhere: what needs you, each board with its
   pages, Open Glance, Quit. On macOS and Windows a left click opens the popover (`tray.html`), a small
-  window of its own that takes the height of what it shows; Linux trays only do menus. Closing the
-  window keeps the app in the tray.
+  window of its own that takes the height of what it shows: what needs you, a page being made or
+  waiting to be installed, machines that are not reached, and every board with its quick pages. Linux
+  trays only do menus. Closing the window keeps the app in the tray.
+- **Files, folders and open at login** (`src-tauri/src/system.rs`). Show in the file manager, a folder
+  picker for the media and widget folders, and open at login: an autostart entry on Linux, a launch
+  agent on macOS, the Run key on Windows. Started at login, the app waits in the tray.
+- **The screen mirror** (`src/app/mirror.ts`). The engine's `screen-mirror` page shows what the app
+  sends it: the app captures, fits the picture into 320 by 240 and sends it over the socket, at the
+  chosen rate while a board shows the page and once a second otherwise. On Linux and Windows the web
+  view captures, and the system asks what to share, the whole screen or one window: on Linux through
+  the desktop portal and PipeWire (`src-tauri/src/system.rs` lets the web view ask for a screen and
+  nothing else), on Windows through WebView2. The web view on macOS cannot capture the screen, so there
+  the Rust side takes the main display through CoreGraphics (`src-tauri/src/capture.rs`), after the
+  Screen Recording permission.
 - **UI library: Preact with signals.** About 4 kB, typed JSX with nothing but the bundler's own
   transform, and the model everybody knows from React, so the views stay close to the mock-up markup.
   No CSS framework: the look is two style sheets taken from the mock-ups.
@@ -125,7 +145,7 @@ frames are 1x). What is left after the exact pass:
 
 | View | Mean | Visibly off | Without screens | What it is |
 | --- | --- | --- | --- | --- |
-| Boards | 0.05% | 0.10% | 0.00% | The three board screens: a live canvas here, a scaled `<img>` in the mock-up. |
+| Boards | 0.09% | 0.10% | 0.00% | The three board screens: a live canvas here, a scaled `<img>` in the mock-up. |
 | First run | 0.00% | 0.00% | 0.00% | Nothing. |
 | Agents | 0.00% | 0.00% | 0.00% | Nothing above 8 of 255 in a channel. |
 | Deck | 0.02% | 0.01% | 0.00% | The board screen. |
@@ -162,14 +182,18 @@ npm run test:engine    # the built front end against a real glanced, in headless
 ```
 
 `test:engine` starts `glanced` with two virtual boards and the sample agents on a throwaway config
-(its `HOME`, on Windows also `LOCALAPPDATA` and `APPDATA`, and config paths point into a temporary
+(its `HOME`, the agents' settings folders, on Windows also `LOCALAPPDATA` and `APPDATA`, and config paths point into a temporary
 folder, no serial port is opened), then checks
 that Boards lists them with live pictures, that a page pick, upside-down and a drag reach the engine,
 that Allow answers a waiting permission, that a label typed in the Deck editor lands in `deck.json`,
 that Settings changes the colours and the night, that Flash names the engine's firmware and refuses a
-port that is not there, and that the app says so when the engine goes away. On Linux, Foundation takes
-the home folder from the user database, not from `HOME`: an engine under test needs its
-`--control-config` (and `--config`) passed, or it writes `control.json` into the real home.
+port that is not there, that Wi-Fi shows this computer, that two boards become a wall and its test
+card goes up, that Pages lists the widget runtimes and installs the examples, that a hook's change
+shows as a diff (the test never applies it), that Agent access shows the token and sends a test card,
+that a shared screen reaches a board, that the self-test reports, and that the app says so when the
+engine goes away. On Linux, Foundation takes the home folder from the user database, not from
+`HOME`: an engine under test needs its `--control-config` (and `--config`) passed, or it writes
+`control.json` into the real home.
 
 CI builds the app on Linux (`.deb`), macOS (`.app`) and Windows (`.msi` and a setup `.exe`), runs all
 of the above and checks that the bundle carries `glanced`, `glancectl` and the firmware: the
@@ -177,31 +201,27 @@ of the above and checks that the bundle carries `glanced`, `glancectl` and the f
 On macOS the pixel check only reports (Chrome draws text with CoreText there); both jobs keep the
 pictures as an artifact.
 
-## What has moved from the Mac app
+## The Mac app, here
 
-| Mac app | Here | Status |
+| Mac app | Here | What it does |
 | --- | --- | --- |
-| Boards: live mirrors, touch | Boards | Done: list, live picture, click and drag to touch, page picker, brightness, upside-down. Details (name, line, firmware, remove a virtual board) folded away. |
-| Boards: drop a picture or video on a board | | Not yet. |
-| Boards: auto-dim, night dim, identify | Boards, folded; Settings | Night dim per board in Settings. Auto-dim and identify: not yet. |
-| First run | Boards, when empty | Done: plug one in, a board that needs firmware, or open a virtual one. |
-| Agents: what waits on you | Agents | Done, and new: allow and deny from the app (the Mac app only showed them). Questions go to a board. |
-| Agents: sessions | Agents | Running and finished sessions, by machine. Reply, stop and start an agent: not yet. |
-| Agents: hooks ("Reporting to Glance"), other machines | Agents | Done: which agents report, Install for one that does not, and the machines with their sessions. Pairing: not yet. |
-| Menu bar item | Tray | Done as a menu (all three systems) and a popover (macOS, Windows): boards, pages, what needs you, open, quit. |
-| Wall | Wall | Not yet. |
-| Wi-Fi | Boards | Not yet. Wi-Fi boards show as such; setting one up is `glancectl wifi setup`, or the Mac app. |
-| Make a page | Pages | Not yet. |
-| Widgets | Pages | Not yet. |
-| Deck | Deck | Done: pages of keys, edit a key (label, colour, action, icon, a check that lights it), swap by dragging, add a page, Allow a new key from `deck.json`. |
-| Flash | Flash | Done: a board on USB, the firmware it gets (a choice only when the engine has more than one channel), a confirm step, progress and the flasher's log. |
-| Agent access (control API, MCP, glancectl) | Settings | Open to the network, with the addresses. The token itself and MCP: not yet. |
-| Settings: look, open at login, folders, control server, log | Settings | Colours for every board and the night (times, brightness, which boards). Open at login, folders, log: not yet. |
-| Screen mirror | | Not yet; needs screen capture on each system. |
-| Self-test, automation (`--studio-shot`) | `scripts/shots.mjs`, `test:engine` | Replaced for the views that exist. |
-
-Places that are not built (Pages, Wall) are hidden from the rail, except in sample mode, where they
-show a "not yet" page so the rail matches the mock-ups.
+| Boards: live mirrors, touch, pages, Boot | Boards | Every board with its live picture; click and drag to touch, the page picker, brightness, upside-down. Its details: rename, its own colours, follow the light, its pages (add, remove, reorder, reset), the BOOT button of a virtual board, remove a virtual board. |
+| Boards: drop a picture or video | Boards | Drop one on a board, or choose one: Colour or Holo, and Stop for a video. |
+| + Virtual board | Boards, Add a board | Open a virtual one. |
+| First run | Boards, when empty | Plug one in, a board that needs firmware, or open a virtual one. |
+| Wall | Wall | The wall as the boards draw it, spacing with the test card, Arrange by tapping or Use this order, Identify, the wall page, pinned boards, what happens when an agent needs you; without a wall, make one from the boards you pick. |
+| Wi-Fi | Boards, Wi-Fi | Set a board up over USB, the boards on Wi-Fi with their signal, network, address and pairing, Forget network, Unpair, and this computer's listener. |
+| Agents: sessions, what waits on you | Agents | Running and finished sessions by machine, and Allow, Always allow and Deny from the app. Questions go to a board, or open in OpenCode. |
+| Agents: hooks, other machines | Agents | Which agents report; Install, Update and Remove show the exact change as a diff first and keep a backup. Pair another machine with its address and code. |
+| Make a page | Pages, Make | Describe it, with the agent, the board and the cost limit; its steps and drafts while it works; the page in all three themes, what its code does and the code itself; Install, Discard, Change. |
+| Widgets | Pages, Widgets | Each widget with its state and last error, show it on a board, Reveal, the folder, the runtimes found, Install examples. An engine that does not run widgets says why. |
+| Deck | Deck | Pages of keys, edit a key (label, colour, action, icon, a check that lights it), swap by dragging, add a page, Allow a new key from `deck.json`. |
+| Flash | Flash | A board on USB, the firmware it gets, a confirm step, progress and the flasher's log. |
+| Agent access | Settings, Agent access | The control API's address and token, `glancectl` and `glanced` linked into a folder on the PATH, MCP set-ups for OpenCode, Claude Code and Codex, Send a test card. |
+| Settings | Settings, General | Colours for every board, the night, open at login, the media and widget folders, the network and port, the engine's log, restart the engine. |
+| Screen mirror | Settings, Screen mirror | Share a screen or a window, Holo or Colour, the rate, and which boards show it. |
+| Self-test | Settings, Self-test | The engine's checks, line by line: the system, config, assets, firmware, tools, serial ports, boards, Wi-Fi, the control API, agents and widgets, with Copy the report. |
+| Menu bar item | Tray | A menu on all three systems and a popover on macOS and Windows: what needs you, a page being made, machines not reached, boards and their pages, open, quit. |
 
 ## The engine on Windows
 
@@ -231,7 +251,7 @@ with small platform files where Windows works differently:
 - **Wi-Fi boards** need Windows 11 or Windows Server 2022: the link's ChaCha20-Poly1305 comes from
   CNG, which has it from those versions on.
 - **`glancectl mcp`** speaks MCP over stdio as elsewhere, with binary stdin and stdout.
-- **Not on Windows yet:** printers, now playing, widgets and making a page. Widgets and making pages
-  run code Glance did not write, so they run only in a sandbox (bubblewrap on Linux, the Seatbelt on
-  macOS), and Windows has none that Glance uses; there both are off and say why. Every page that
-  comes with Glance works.
+- **Printers, now playing, widgets and making a page** work as on the other systems: printers through
+  Windows' own TLS, now playing from the media controls. Code Glance did not write runs in Glance's
+  own Windows sandbox, `glanced confine`: your account lowered to low integrity, in a job object
+  ([how it compares](../docs/make.md#the-sandbox-on-each-system)).
