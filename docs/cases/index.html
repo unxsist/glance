@@ -250,7 +250,7 @@ uv run --with build123d==0.14.0 python hardware/cases/build.py
 uv run --with build123d==0.14.0 python hardware/cases/build.py --board 2432s028
 
 <span class="c"># the same, plus the checks</span>
-uv run --with build123d==0.14.0 --with trimesh --with rtree python hardware/cases/build.py --check
+uv run --with build123d==0.14.0 --with trimesh --with rtree --with shapely --with networkx python hardware/cases/build.py --check
 </code></pre></div>
 <p>The checks, for every case and both boards:</p>
 <div class="tbl"><table>
@@ -268,6 +268,10 @@ uv run --with build123d==0.14.0 --with trimesh --with rtree python hardware/case
 <tr>
 <td>Every part lies on the bed and fits 256 × 256 mm</td>
 <td>Bounding box of the part as it prints.</td>
+</tr>
+<tr>
+<td>Nothing starts in mid-air</td>
+<td>Every part as it prints, sliced in the middle of every 0.2 mm layer the way Bambu Studio and OrcaSlicer look for floating regions: what is at least a line (0.42 mm) wide must touch what is kept of the layer below.</td>
 </tr>
 <tr>
 <td>No wall thinner than 1.2 mm</td>
@@ -306,8 +310,8 @@ uv run --with build123d==0.14.0 --with trimesh --with rtree python hardware/case
 <td>0.8 mm moves that must collide; a 10.5 mm plug.</td>
 </tr>
 <tr>
-<td>Terminal: the foot is keyed under the head. Console: the cheeks come off downwards only, and their rails stay inside the body</td>
-<td>The same.</td>
+<td>Terminal: the foot is keyed under the head. Console: the cheeks come off downwards only, their rails stay inside the body, and the front and back walls keep their thickness down to the desk</td>
+<td>The same; nothing of the body in the 6 mm inside the walls' faces.</td>
 </tr>
 <tr>
 <td>Radio: room for the speaker, the cell and a straight plug in each socket</td>
@@ -443,7 +447,8 @@ use the external spool) for the clear PETG plate.</p>
 <p><a href="https://github.com/unxsist/glance/blob/main/hardware/cases/bambu.py"><code>cases/bambu.py</code></a> makes the projects from the print STLs
 with Bambu Studio's own command line and the system presets that come with
 it, then opens each project again, slices every plate and prints its time
-and filament:</p>
+and filament. A warning from the slicer on any plate (a floating region, a
+cantilever, anything) fails the run:</p>
 <div class="pre"><span class="lang">sh</span><pre><code>python3 hardware/cases/bambu.py --studio /path/to/bambu-studio<span class="c">              # every case, both sizes</span>
 python3 hardware/cases/bambu.py pod --board 2432s024 --studio /path/to/...<span class="c">  # one</span>
 python3 hardware/cases/bambu.py --check --studio /path/to/...<span class="c">               # slice the projects as they are</span>
