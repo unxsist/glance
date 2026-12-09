@@ -331,6 +331,22 @@ Studio projects are ready to slice:</p>
 <td>Pod, 2.4&quot;</td>
 <td><a href="https://github.com/unxsist/glance/blob/main/hardware/cases/pod/bambu/pod-2.4in-x1c.3mf"><code>cases/pod/bambu/pod-2.4in-x1c.3mf</code></a></td>
 </tr>
+<tr>
+<td>Link, 2.4&quot;</td>
+<td><a href="https://github.com/unxsist/glance/blob/main/hardware/cases/link/bambu/link-2.4in-x1c.3mf"><code>cases/link/bambu/link-2.4in-x1c.3mf</code></a></td>
+</tr>
+<tr>
+<td>Terminal, 2.4&quot;</td>
+<td><a href="https://github.com/unxsist/glance/blob/main/hardware/cases/terminal/bambu/terminal-2.4in-x1c.3mf"><code>cases/terminal/bambu/terminal-2.4in-x1c.3mf</code></a></td>
+</tr>
+<tr>
+<td>Console, 2.4&quot;</td>
+<td><a href="https://github.com/unxsist/glance/blob/main/hardware/cases/console/bambu/console-2.4in-x1c.3mf"><code>cases/console/bambu/console-2.4in-x1c.3mf</code></a></td>
+</tr>
+<tr>
+<td>Radio, 2.4&quot;</td>
+<td><a href="https://github.com/unxsist/glance/blob/main/hardware/cases/radio/bambu/radio-2.4in-x1c.3mf"><code>cases/radio/bambu/radio-2.4in-x1c.3mf</code></a></td>
+</tr>
 </tbody>
 </table></div>
 <ul>
@@ -343,8 +359,9 @@ colours change in the first layers only). Every plate has a name that says
 what is on it.</li>
 <li>Process: 0.20mm Standard @BBL X1C with 3 walls and 15 % infill, on the
 textured PEI plate. Light bars and light pipes print at 100 % infill.</li>
-<li>Filaments: Bambu PLA Basic, and Bambu PETG Translucent for the clear parts,
-in the colours nearest to the case's palette:</li>
+<li>Filaments: Bambu PLA Basic, Bambu PLA Wood for the Console's cheeks, and
+Bambu PETG Translucent for the clear parts, in the colours nearest to the
+case's palette:</li>
 </ul>
 <div class="tbl"><table>
 <thead>
@@ -371,14 +388,38 @@ in the colours nearest to the case's palette:</li>
 <td>Bambu PLA Basic, Sunflower Yellow</td>
 </tr>
 <tr>
+<td>red</td>
+<td>Bambu PLA Basic, Red</td>
+</tr>
+<tr>
+<td>green</td>
+<td>Bambu PLA Basic, Bambu Green</td>
+</tr>
+<tr>
+<td>teal</td>
+<td>Bambu PLA Basic, Turquoise</td>
+</tr>
+<tr>
+<td>ivory, cream</td>
+<td>Bambu PLA Basic, Beige</td>
+</tr>
+<tr>
+<td>brown</td>
+<td>Bambu PLA Basic, Cocoa Brown</td>
+</tr>
+<tr>
+<td>wood</td>
+<td>Bambu PLA Wood, Clay Brown</td>
+</tr>
+<tr>
 <td>clear</td>
 <td>Bambu PETG Translucent, Clear</td>
 </tr>
 </tbody>
 </table></div>
 <p>Bambu Studio matches the project's filaments to the AMS slots when you send a
-plate; load the four PLA colours of a case, and swap one slot (or use the
-external spool) for the clear PETG plate.</p>
+plate; load the PLA colours of a case (four at most), and swap one slot (or
+use the external spool) for the clear PETG plate.</p>
 <p><a href="https://github.com/unxsist/glance/blob/main/hardware/cases/bambu.py"><code>cases/bambu.py</code></a> makes the projects from the print STLs
 with Bambu Studio's own command line and the system presets that come with
 it, then opens each project again, slices every plate and prints its time
