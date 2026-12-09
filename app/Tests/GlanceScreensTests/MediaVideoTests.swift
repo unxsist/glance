@@ -74,6 +74,23 @@ final class MediaVideoTests: XCTestCase {
         XCTAssertGreaterThan(exact, 3 * lossy)
     }
 
+    /// The PATH is searched the way each system spells it.
+    func testFFmpegIsFoundOnThePath() throws {
+        #if os(Windows)
+        let name = "ffmpeg.exe", env = ["Path": "C:\\nowhere;" + dir.path]
+        #else
+        let name = "ffmpeg", env = ["PATH": "/nowhere:" + dir.path]
+        #endif
+        let file = dir.appendingPathComponent(name)
+        try Data().write(to: file)
+        #if !os(Windows)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: file.path)
+        #endif
+        let found = try XCTUnwrap(VideoReader.ffmpegPath(environment: env))
+        XCTAssertTrue(found.hasSuffix(name), found)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: found))
+    }
+
     private func makeClip(seconds: Int = 2) throws -> URL? {
         guard let ffmpeg = VideoReader.ffmpegPath() else { return nil }
         let url = dir.appendingPathComponent("clip.mp4")

@@ -39,12 +39,20 @@ public final class VideoReader {
     private var frameIndex = 0
     private var finished = false
 
-    /// `$GLANCE_FFMPEG`, else `ffmpeg` on the PATH or in the usual Homebrew places.
-    public static func ffmpegPath() -> String? {
-        let env = ProcessInfo.processInfo.environment
+    /// `$GLANCE_FFMPEG`, else `ffmpeg` on the PATH or in the usual Homebrew
+    /// places; on Windows `ffmpeg.exe` on the PATH or where winget links it.
+    public static func ffmpegPath(environment env: [String: String] = ProcessInfo.processInfo.environment) -> String? {
+        #if os(Windows)
+        if let p = env["GLANCE_FFMPEG"], FileManager.default.fileExists(atPath: p) { return p }
+        let path = env.first { $0.key.uppercased() == "PATH" }?.value ?? ""
+        var dirs = path.split(separator: ";").map(String.init)
+        if let local = env["LOCALAPPDATA"], !local.isEmpty { dirs.append(local + "\\Microsoft\\WinGet\\Links") }
+        return dirs.map { ($0.hasSuffix("\\") ? $0 : $0 + "\\") + "ffmpeg.exe" }.first { FileManager.default.fileExists(atPath: $0) }
+        #else
         if let p = env["GLANCE_FFMPEG"], FileManager.default.isExecutableFile(atPath: p) { return p }
         let dirs = (env["PATH"] ?? "").split(separator: ":").map(String.init) + ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"]
         return dirs.map { $0 + "/ffmpeg" }.first { FileManager.default.isExecutableFile(atPath: $0) }
+        #endif
     }
 
     /// Size, frame rate and length of the first video stream, read from
