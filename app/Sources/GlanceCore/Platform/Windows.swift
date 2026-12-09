@@ -208,6 +208,84 @@ public enum Win32 {
         return EqualSid(user.User.Sid, sid)
     }
 
+    /// Creates `path` (it must not exist) holding `data`, with an access
+    /// list of its own from the first moment: this user, SYSTEM and
+    /// Administrators, nothing inherited. The Windows form of
+    /// `open(path, O_CREAT | O_EXCL, 0o600)`. Nil on success, else the
+    /// error text.
+    public static func createPrivateFile(_ path: String, _ data: Data) -> String? {
+        guard let descriptor = privateDescriptor() else { return "no access list for this user" }
+        defer { LocalFree(descriptor) }
+        var attributes = SECURITY_ATTRIBUTES(nLength: DWORD(MemoryLayout<SECURITY_ATTRIBUTES>.size),
+                                             lpSecurityDescriptor: descriptor, bInheritHandle: false)
+        let handle = withWide(path) {
+            CreateFileW($0, DWORD(GENERIC_WRITE), 0, &attributes, DWORD(CREATE_NEW), DWORD(FILE_ATTRIBUTE_NORMAL), nil)
+        }
+        guard let handle, handle != invalidHandle else { return lastErrorText() }
+        defer { CloseHandle(handle) }
+        let ok = data.withUnsafeBytes { raw -> Bool in
+            var offset = 0
+            while offset < raw.count {
+                var written: DWORD = 0
+                let chunk = DWORD(min(raw.count - offset, 1 << 20))
+                guard WriteFile(handle, raw.baseAddress! + offset, chunk, &written, nil), written > 0 else { return false }
+                offset += Int(written)
+            }
+            return FlushFileBuffers(handle)
+        }
+        return ok ? nil : lastErrorText()
+    }
+
+    /// Gives an existing `path` the access list `createPrivateFile` gives,
+    /// replacing what it had or inherited. Nil on success, else the error text.
+    public static func makePrivate(_ path: String) -> String? {
+        guard let descriptor = privateDescriptor() else { return "no access list for this user" }
+        defer { LocalFree(descriptor) }
+        var present: WindowsBool = false
+        var defaulted: WindowsBool = false
+        var dacl: PACL?
+        guard GetSecurityDescriptorDacl(descriptor, &present, &dacl, &defaulted), present.boolValue, let dacl else {
+            return lastErrorText()
+        }
+        var name = Array(path.utf16) + [0]
+        // DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION:
+        // the list given, and nothing inherited from the folder.
+        let status = name.withUnsafeMutableBufferPointer {
+            SetNamedSecurityInfoW($0.baseAddress, SE_FILE_OBJECT, SECURITY_INFORMATION(DACL_SECURITY_INFORMATION) | 0x8000_0000,
+                                  nil, nil, dacl, nil)
+        }
+        return status == ERROR_SUCCESS ? nil : errorText(status)
+    }
+
+    /// This user, SYSTEM and Administrators with full access, protected
+    /// from inheritance. Free with LocalFree.
+    private static func privateDescriptor() -> PSECURITY_DESCRIPTOR? {
+        guard let user = currentUserSID() else { return nil }
+        var descriptor: PSECURITY_DESCRIPTOR?
+        let made = withWide("D:P(A;;FA;;;\(user))(A;;FA;;;SY)(A;;FA;;;BA)") {
+            ConvertStringSecurityDescriptorToSecurityDescriptorW($0, DWORD(SDDL_REVISION_1), &descriptor, nil)
+        }
+        return made ? descriptor : nil
+    }
+
+    /// This user's SID as text (S-1-5-21-...).
+    private static func currentUserSID() -> String? {
+        var token: HANDLE?
+        guard OpenProcessToken(GetCurrentProcess(), DWORD(TOKEN_QUERY), &token), let token else { return nil }
+        defer { CloseHandle(token) }
+        var size: DWORD = 0
+        _ = GetTokenInformation(token, TokenUser, nil, 0, &size)
+        guard size > 0 else { return nil }
+        let buffer = UnsafeMutableRawPointer.allocate(byteCount: Int(size), alignment: 8)
+        defer { buffer.deallocate() }
+        guard GetTokenInformation(token, TokenUser, buffer, size, &size) else { return nil }
+        let user = buffer.assumingMemoryBound(to: TOKEN_USER.self).pointee
+        var text: LPWSTR?
+        guard ConvertSidToStringSidW(user.User.Sid, &text), let text else { return nil }
+        defer { LocalFree(text) }
+        return string(text)
+    }
+
     /// True when standard input is a console a person can type into.
     public static var stdinIsConsole: Bool {
         guard let input = GetStdHandle(STD_INPUT_HANDLE), input != invalidHandle else { return false }

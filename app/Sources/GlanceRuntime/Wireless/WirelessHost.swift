@@ -67,9 +67,13 @@ public final class PairingStore: @unchecked Sendable {
     }
 
     private func load() {
-        #if !os(Windows)
         // A keys file others can read (copied around, restored from a
         // backup) is made private again before it is used.
+        #if os(Windows)
+        if FileManager.default.fileExists(atPath: url.path), Win32.othersMayRead(url.path) != nil {
+            _ = Win32.makePrivate(url.path)
+        }
+        #else
         var st = stat()
         if lstat(url.path, &st) == 0, (st.st_mode & S_IFMT) == S_IFREG, st.st_mode & 0o077 != 0 {
             _ = chmod(url.path, 0o600)
@@ -103,9 +107,16 @@ public final class PairingStore: @unchecked Sendable {
         // and only then applies the attributes, so the key was readable by
         // other users for a moment.
         #if os(Windows)
-        // The folder is the user's own (see `WindowsFolders`); the file
-        // inherits its access list. Foundation writes beside it and renames.
-        try? data.write(to: url, options: .atomic)
+        // The same on Windows: the temporary file has its private access
+        // list from the moment it exists (whatever the folder allows), and
+        // keeps it when it is moved over the old one.
+        let tmp = dir.appendingPathComponent(".\(url.lastPathComponent).\(Win32.currentProcess).tmp")
+        _ = Win32.removeFile(tmp.path)
+        guard Win32.createPrivateFile(tmp.path, data) == nil else {
+            _ = Win32.removeFile(tmp.path)
+            return
+        }
+        if Win32.replaceFile(tmp.path, with: url.path) != nil { _ = Win32.removeFile(tmp.path) }
         #else
         let tmp = dir.appendingPathComponent(".\(url.lastPathComponent).\(getpid()).tmp")
         unlink(tmp.path)

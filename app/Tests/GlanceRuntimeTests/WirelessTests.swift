@@ -9,13 +9,49 @@ import XCTest
 #if os(Windows)
 final class WirelessEngineTests: XCTestCase {
     func testNotOnWindows() throws {
-        throw XCTSkip("needs a stand-in board on a pseudo-terminal (its USB cable) and POSIX file modes; Windows has neither")
+        throw XCTSkip("needs a stand-in board on a pseudo-terminal (its USB cable), which Windows has not got")
     }
 }
 
 final class PairingStoreTests: XCTestCase {
-    func testNotOnWindows() throws {
-        throw XCTSkip("needs a stand-in board on a pseudo-terminal (its USB cable) and POSIX file modes; Windows has neither")
+    /// The keys file is never readable by other users, not even for a moment
+    /// while it is being written, in a folder whose files everyone may read.
+    func testTheKeysFileIsNeverReadableByOthersWhileWritten() throws {
+        let dir = temporaryDirectory("glance-keys")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        try icacls(dir.path, "/grant", "*S-1-1-0:(OI)(CI)R")
+        let store = PairingStore(url: dir.appendingPathComponent("wireless-keys.json"))
+        let watching = Locked(true)
+        let exposed = Locked<[String]>([])
+        let watcher = Thread {
+            while watching.current {
+                for name in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] {
+                    if let why = Win32.othersMayRead(dir.appendingPathComponent(name).path) {
+                        exposed.mutate { $0.append("\(name) \(why)") }
+                    }
+                }
+            }
+        }
+        watcher.start()
+        for i in 0..<150 { _ = store.newKey(for: String(format: "02770000%04x", i), ssid: "ExampleNet") }
+        watching.mutate { $0 = false }
+        Thread.sleep(forTimeInterval: 0.05)
+        XCTAssertEqual(exposed.current.prefix(3), [], "seen readable by others")
+        XCTAssertNil(Win32.othersMayRead(store.url.path))
+        XCTAssertEqual(PairingStore(url: store.url).boardIDs.count, 150)
+    }
+
+    /// A keys file that others can read (copied, restored from a backup) is
+    /// made private again when it is loaded.
+    func testAKeysFileOthersCanReadIsMadePrivateAgain() throws {
+        let dir = temporaryDirectory("glance-keys")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appendingPathComponent("wireless-keys.json")
+        _ = PairingStore(url: url).newKey(for: "027700000001", ssid: "ExampleNet")
+        try icacls(url.path, "/grant", "*S-1-1-0:(R)")
+        XCTAssertEqual(Win32.othersMayRead(url.path), "readable by everyone")
+        XCTAssertEqual(PairingStore(url: url).boardIDs, ["027700000001"])
+        XCTAssertNil(Win32.othersMayRead(url.path))
     }
 }
 #else

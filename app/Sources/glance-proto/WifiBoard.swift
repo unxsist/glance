@@ -13,7 +13,6 @@ import Darwin
 // (docs/wireless.md, "A stand-in board"). glance-proto crypto: the line
 // oracle firmware/host/crosscheck.py checks against OpenSSL.
 
-#if !os(Windows)
 enum WifiBoardTool {
     static let usage = """
     usage: glance-proto wifi-board [options]
@@ -50,7 +49,9 @@ enum WifiBoardTool {
             return true
         }
         if flag("--help") || flag("-h") { print(usage); exit(0) }
+        #if !os(Windows)
         signal(SIGPIPE, SIG_IGN)
+        #endif
         let uidText = opt("--uid")
         let statePath = opt("--state")
         let ptyLink = opt("--pty")
@@ -88,6 +89,12 @@ enum WifiBoardTool {
         wb.onLog = say
 
         // The USB cable: a pseudo-terminal.
+        #if os(Windows)
+        if ptyLink != nil {
+            FileHandle.standardError.write(Data("--pty needs a pseudo-terminal, which Windows has not got; give the board its key with --state\n".utf8))
+            exit(2)
+        }
+        #else
         var cable: Pty?
         if let ptyLink {
             do {
@@ -101,6 +108,7 @@ enum WifiBoardTool {
                 exit(1)
             }
         }
+        #endif
 
         // Counters for throughput: bytes from the host and frames shown.
         let meter = Meter()
@@ -138,6 +146,14 @@ enum WifiBoardTool {
             }
         }
 
+        #if os(Windows)
+        Win32.onConsoleStop { _ in
+            report(wb, meter, say)
+            wb.stop()
+            exit(0)
+        }
+        withExtendedLifetime(sources) { dispatchMain() }
+        #else
         signal(SIGUSR1, SIG_IGN)
         signal(SIGUSR2, SIG_IGN)
         let usr1 = DispatchSource.makeSignalSource(signal: SIGUSR1, queue: .main)
@@ -171,6 +187,7 @@ enum WifiBoardTool {
             sources.append(s)
         }
         withExtendedLifetime((sources, cable)) { dispatchMain() }
+        #endif
     }
 
     final class Meter: @unchecked Sendable {
@@ -197,6 +214,7 @@ enum WifiBoardTool {
     }
 }
 
+#if !os(Windows)
 /// A pseudo-terminal: the master end is ours, the slave is what a host opens
 /// as the board's serial port. The slave stays open here too, so the master
 /// keeps working while no host has it open, and in raw mode.

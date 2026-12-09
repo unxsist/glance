@@ -165,11 +165,7 @@ case "virtual":
     #endif
 
 case "wifi-board":
-    #if os(Windows)
-    fail("\(command) needs a POSIX serial port or terminal; on Windows, glanced flashes and lists boards and runs virtual ones")
-    #else
     WifiBoardTool.run(&arguments)
-    #endif
 
 case "crypto":
     CryptoOracle.run()
