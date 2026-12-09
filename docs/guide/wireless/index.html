@@ -39,7 +39,7 @@
     <aside class="doc-side">
     <details class="side" open>
       <summary><span class="lbl">Documents</span><span class="here">Boards on Wi-Fi</span></summary>
-      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="../mac-app/">The Mac app</a></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="./" aria-current="page">Boards on Wi-Fi</a><ol><li><a href="#setting-a-board-up">Setting a board up</a></li><li><a href="#how-it-works">How it works</a></li><li><a href="#threat-model">Threat model</a></li><li><a href="#host-settings">Host settings</a></li><li><a href="#api">API</a></li><li><a href="#testing-without-a-board">Testing without a board</a></li><li><a href="#measurements">Measurements</a></li><li><a href="#firmware-cost">Firmware cost</a></li><li><a href="#troubleshooting">Troubleshooting</a></li><li><a href="#checklist-a-board-on-wi-fi-step-by-step">Checklist: a board on Wi-Fi, step by step</a></li></ol></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="../t3/">T3 Code</a></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="../mac-app/">The Mac app</a></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="./" aria-current="page">Boards on Wi-Fi</a><ol><li><a href="#setting-a-board-up">Setting a board up</a></li><li><a href="#how-it-works">How it works</a></li><li><a href="#threat-model">Threat model</a></li><li><a href="#cryptography">Cryptography</a></li><li><a href="#host-settings">Host settings</a></li><li><a href="#api">API</a></li><li><a href="#testing-without-a-board">Testing without a board</a></li><li><a href="#measurements">Measurements</a></li><li><a href="#firmware-cost">Firmware cost</a></li><li><a href="#troubleshooting">Troubleshooting</a></li><li><a href="#checklist-a-board-on-wi-fi-step-by-step">Checklist: a board on Wi-Fi, step by step</a></li></ol></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="../t3/">T3 Code</a></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
     </details>
     </aside>
     <article class="prose">
@@ -54,6 +54,7 @@ authenticated, encrypted TCP connection that the board opens to the host.</p>
 <li><a href="#setting-a-board-up">Setting a board up</a></li>
 <li><a href="#how-it-works">How it works</a>: who dials, discovery, the handshake, records</li>
 <li><a href="#threat-model">Threat model</a>: what an attacker on your network can and cannot do</li>
+<li><a href="#cryptography">Cryptography</a>: the libraries on each side, and how each property is met</li>
 <li><a href="#host-settings">Host settings</a> and <a href="#api">API</a></li>
 <li><a href="#testing-without-a-board">Testing without a board</a> and <a href="#measurements">measurements</a></li>
 <li><a href="#firmware-cost">Firmware cost</a></li>
@@ -160,6 +161,11 @@ is paired.</p>
 <td>the host does not hold this board's key; retries every 30 s</td>
 </tr>
 <tr>
+<td><code>UPDATE NEEDED</code></td>
+<td>UPDATE NEEDED</td>
+<td>the board and the host speak different versions of the link (see <a href="#versions">Versions</a>); retries every 30 s</td>
+</tr>
+<tr>
 <td><code>STANDBY (USB)</code></td>
 <td>STANDBY (USB)</td>
 <td>a host talks over USB; Wi-Fi waits</td>
@@ -195,7 +201,7 @@ second in all.</li>
 </thead>
 <tbody>
 <tr>
-<td><code>&quot;GLNC&quot;</code>, version 1, type 1</td>
+<td><code>&quot;GLNC&quot;</code>, discovery version 1, type 1</td>
 <td>6</td>
 </tr>
 <tr>
@@ -221,7 +227,7 @@ second in all.</li>
 </thead>
 <tbody>
 <tr>
-<td><code>&quot;GLNC&quot;</code>, version 1, type 2</td>
+<td><code>&quot;GLNC&quot;</code>, discovery version 1, type 2</td>
 <td>6</td>
 </tr>
 <tr>
@@ -238,6 +244,9 @@ second in all.</li>
 </tr>
 </tbody>
 </table></div>
+<p>Discovery stays version 1 whatever the version of the link, so a board and
+a host of different versions still find each other and the handshake can
+tell them which one to update.</p>
 <p>A link that ends in the handshake or within 5 s of opening (a host that
 hangs up at once) makes the next round wait 1 s, doubling to 30 s; a link
 that lasted resets it.</p>
@@ -257,7 +266,7 @@ that lasted resets it.</p>
 </tr>
 <tr>
 <td>HELLO2, host, 38 bytes</td>
-<td><code>&quot;GLNK&quot;</code>, version 1, status (0 ok, 1 unknown board, 2 refused), 16-byte host nonce <code>nh</code>, tag <code>tH</code></td>
+<td><code>&quot;GLNK&quot;</code>, version 1, status (0 ok, 1 unknown board, 2 refused, 3 other version), 16-byte host nonce <code>nh</code>, tag <code>tH</code></td>
 </tr>
 <tr>
 <td>FINISH, board, 16 bytes</td>
@@ -276,15 +285,30 @@ encrypted to an impostor; the board proves it second (<code>tB</code>), so a hos
 never accepts a board without the key. Both nonces are fresh, so every
 connection has its own keys and a recorded connection cannot be played
 again. Tags are compared in constant time.</p>
+<h3 id="versions">Versions <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#versions">#</a></h3>
+<p>The first six bytes of HELLO1 and HELLO2 (magic, version, flags or status)
+keep their place in every version of the link, and each side reads them
+before anything else. A host that meets a board of another version answers
+with a 38-byte HELLO2 that carries its own version and status 3, then
+closes. The board shows UPDATE NEEDED (<code>lastError</code> 7) and tries again every
+30 s; the host logs which side to update: <em>update the board's firmware over
+USB</em> or <em>update Glance on this computer</em>.</p>
+<p>There is no fallback: a host never speaks an older version to a board, and
+there is no unencrypted mode, so nobody on the network can talk either side
+into a weaker link. The link described here is version 1. Its bytes are the
+same as in every release since firmware 0.3.0 (a recorded transcript in the
+tests pins them), so boards and hosts of those releases work together.</p>
 <h3 id="records">Records <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#records">#</a></h3>
 <div class="pre"><pre><code>length:u16 LE (1..4096) || ChaCha20-Poly1305(key for this direction, nonce, aad = length)(data) || tag:16
 nonce = 4 zero bytes || sequence:u64 LE   (0, 1, 2 ... per direction)
 </code></pre></div>
 <p>The data is the ordinary COBS packet stream. A record that fails its tag
 (damaged, injected, replayed, out of order, from another connection) closes
-the connection; the board reconnects. The receiver checks the tag before
-decrypting. The host seals each write as one record; the board sends records
-of at most 512 bytes (its packets are small).</p>
+the connection; the board reconnects. No byte of such a record is used: on
+the computer the library checks the tag before it returns any plaintext; on
+the board Mbed TLS decrypts in place, checks the tag in constant time and
+wipes the buffer when it fails. The host seals each write as one record; the
+board sends records of at most 512 bytes (its packets are small).</p>
 <h3 id="usb-wins">USB wins <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#usb-wins">#</a></h3>
 <p>A board answers one host at a time. While a host sends valid packets over
 USB (within the last 5 s, and not after <code>BYE</code>) the board closes its Wi-Fi
@@ -338,7 +362,8 @@ brought nothing for 10 s (the host's heartbeat is 1 s).</p>
 </table></div>
 <p><code>state</code> numbers the board states in the order of the table above (0 off ...
 8 standby). <code>lastError</code>: 0 none, 1 malformed handshake, 2 unknown board, 3
-refused, 4 authentication failed, 5 bad record. INFO flag bit 5 says the
+refused, 4 authentication failed, 5 bad record, 6 the board's crypto library
+failed, 7 the host speaks another version (UPDATE NEEDED). INFO flag bit 5 says the
 firmware has Wi-Fi, bit 6 that it is set up. <code>SPEED</code> arriving over Wi-Fi is
 answered &quot;not offered&quot;.</p>
 <h2 id="threat-model">Threat model <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#threat-model">#</a></h2>
@@ -413,32 +438,123 @@ like a USB board's: whoever holds a paired board, or its key, can tap
 APPROVE on an agent permission prompt that board shows, from anywhere on
 the network. Anyone holding a board can also re-pair it over USB:
 possession is ownership. If a board is lost: <code>glancectl wifi unpair</code>
-(it can no longer connect), and change the Wi-Fi password.</li>
+(it can no longer connect, and a link it has open is closed at once), and
+change the Wi-Fi password.</li>
+<li><strong>Forgetting does not scrub the board's flash.</strong> <code>glancectl wifi forget</code>
+and the board's HOLD TO FORGET delete the network and the key, but flash
+storage marks entries deleted rather than overwriting them at once:
+someone who later reads the chip may still find them. Before giving a
+board away, unpair it on the host and change the Wi-Fi password, or erase
+its flash completely when you flash it.</li>
 <li><strong>The host's key file</strong> is readable by any process running as you, like
-the control API token next to it. It is written to a temporary file
-created with mode 0600 by <code>open(2)</code> and renamed into place, so it is never
-readable by other users, not even while it is written.</li>
+the control API token next to it. On macOS and Linux it is written to a
+temporary file created with mode 0600 by <code>open(2)</code> and renamed into place,
+so it is never readable by other users, not even while it is written; a
+keys file found readable by others (copied, restored from a backup) is
+made private again when Glance loads it. On Windows it lives in your
+profile folder, which other standard users cannot read.</li>
 <li><strong>The control API</strong>: with <code>--lan</code>, a token holder elsewhere can forget or
 unpair boards, but not set one up (setup needs the request to come from
 the same machine, since it carries the Wi-Fi password).</li>
 </ul>
-<p>On the cryptography: the primitives are standard (HMAC-SHA256, HKDF,
-ChaCha20-Poly1305 per RFC 8439), but the implementations are this project's
-own, in C for the board and in Swift for the host (no TLS library is
-available to a Foundation-only Swift package on Linux, and TLS would cost
-the board some 40 KB of heap per connection plus certificates). Both are
-tested against the RFC vectors, against Python's <code>hashlib</code>/<code>hmac</code> and
-OpenSSL on random inputs, and against a Poly1305 written with Python's
-integers on the edge cases where limb carries go wrong; the board's
-wireless state machine and its DRAW and JPEG decoders are fuzzed under
-ASan/UBSan, by mutation and with libFuzzer (<code>firmware/host/fuzz_*.c</code>).
-These are Glance's own implementations, checked against the RFC test
-vectors and OpenSSL; they have not had an independent security review.
-ChaCha20-Poly1305 was chosen over AES-GCM because it is
-constant-time in plain C without table lookups and needs no hardware: the
-ESP32's AES unit would still leave GHASH in software, and the Swift side
-has no AES on Linux. Its cost on the board is small next to JPEG decoding
-(see <a href="#firmware-cost">Firmware cost</a>).</p>
+<h2 id="cryptography">Cryptography <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#cryptography">#</a></h2>
+<p>Glance implements none of the cryptography itself. Each side calls a
+widely used library:</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Where</th>
+<th>Library</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Board (ESP32)</td>
+<td><strong>Mbed TLS</strong> 2.28, as shipped with ESP-IDF 4.4 (Arduino core 2.0.17)</td>
+<td>HMAC-SHA256 runs on the chip's SHA-256 accelerator. The prebuilt library leaves out ChaCha20, Poly1305, ChaCha20-Poly1305 and HKDF, so the firmware compiles those four modules from Mbed TLS 2.28.7's own source, unchanged and checksummed (<code>firmware/lib/mbedtls_chachapoly_hkdf</code>).</td>
+</tr>
+<tr>
+<td>macOS</td>
+<td><strong>CryptoKit</strong></td>
+<td></td>
+</tr>
+<tr>
+<td>Linux</td>
+<td><strong>OpenSSL</strong>'s libcrypto (1.1.1 or 3.x)</td>
+<td>the library that also carries the printer page's TLS</td>
+</tr>
+<tr>
+<td>Windows</td>
+<td><strong>CNG</strong> (bcrypt.dll)</td>
+<td>ChaCha20-Poly1305 arrived in CNG with build 20142: Wi-Fi boards need Windows 11 or Windows Server 2022</td>
+</tr>
+</tbody>
+</table></div>
+<p>Random numbers come from the board's hardware generator (a true random
+source while the radio is on, as it is when the board makes its handshake
+nonce) and from the computer's system generator (arc4random, getrandom or
+BCryptGenRandom).</p>
+<p>Glance's own code builds the messages above, counts records and compares
+tags with the library's constant-time comparison. The calls are in
+<code>firmware/lib/glance_net/src/gn_crypto.c</code> on the board and
+<code>app/Sources/GlanceProtocol/Wireless/WirelessCrypto.swift</code> on the computer.
+Before it listens for boards or pairs one, the computer checks its library
+against known answers (RFC 4231, RFC 5869 and RFC 8439 vectors). If the
+library lacks an algorithm (Windows 10) or gives a wrong answer, Glance does
+not offer Wi-Fi and says why in <code>glancectl wifi</code> and the Wireless tab.</p>
+<p>Both sides are tested against the RFC vectors, against Python's <code>hmac</code> and
+OpenSSL on random inputs (<code>firmware/host/crosscheck.py</code>), and against a
+recorded transcript of a whole connection, which pins every byte on the
+wire. The board's wireless state machine and its DRAW and JPEG decoders are
+fuzzed under ASan/UBSan, by mutation and with libFuzzer
+(<code>firmware/host/fuzz_*.c</code>).</p>
+<p>Why not TLS: a pairing key shared over the cable needs no certificates, and
+TLS would cost the board some 40 KB of heap per connection. Why
+ChaCha20-Poly1305 rather than AES-GCM: it is fast and constant-time in
+software on the ESP32, whose AES unit would still leave GCM's GHASH in
+software.</p>
+<p>How the design meets each property:</p>
+<ul>
+<li><strong>Nonces never repeat under a key.</strong> Every connection derives fresh keys
+from 16-byte random nonces of both sides, and each direction has its own
+key. Record nonces count from 0 in each direction with a 64-bit counter.
+A reconnect restarts the counters, but under new keys, so no key and
+nonce pair is ever used twice.</li>
+<li><strong>Replay and reordering.</strong> The sequence number is not sent; the receiver
+expects the next one, so a repeated, dropped, reordered or spliced record
+fails its tag and closes the link. A replayed handshake derives other
+keys (the host's nonce is new) and its records fail.</li>
+<li><strong>Key separation.</strong> The handshake key <code>kc</code> only makes the two handshake
+tags, which carry different labels (&quot;host&quot;, &quot;board&quot;). Each direction's
+records have their own key. The pairing key itself is used only as HKDF
+input and for two HMACs with their own labels (&quot;glance key id&quot;,
+&quot;glance offer&quot;). The derivation's info binds the link version and the
+board id.</li>
+<li><strong>The pairing key.</strong> 32 bytes from the computer's system generator, made
+fresh for every setup, one per board, and sent only over the USB cable
+(<code>NET_JOIN</code> is refused over Wi-Fi). It is stored in the host's key file
+(see the threat model above) and in the board's flash, which is not
+encrypted.</li>
+<li><strong>No downgrade.</strong> There is no unencrypted mode, no choice of cipher and no
+fallback to an older version (<a href="#versions">Versions</a>). A status other than
+0 in HELLO2 ends the connection; it never leads to a weaker one.</li>
+<li><strong>Constant time.</strong> Tags are compared with the libraries'
+constant-time comparisons (<code>mbedtls_ct_memcmp</code>, <code>timingsafe_bcmp</code>,
+<code>CRYPTO_memcmp</code>; CNG has none, so on Windows a loop that ORs the XOR of
+every byte, without branches on the data). Record tags are checked inside
+the AEAD calls.</li>
+<li><strong>One compromised board.</strong> Its key opens only its own link: keys are per
+board, and the host binds each link to the id proven in the handshake.
+It cannot read, pose as or disturb another board beyond the denial of
+service anyone on the network has. <code>glancectl wifi unpair</code> revokes it on
+the host at once.</li>
+<li><strong>An active attacker during the handshake.</strong> The host proves the key
+first, the board second, and the keys depend on both nonces, so a
+man in the middle can relay the connection but neither read nor change
+it. What they can do without the key (answer &quot;unknown board&quot;, copy an
+offer from another address) is listed under denial of service above.</li>
+</ul>
 <h2 id="host-settings">Host settings <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#host-settings">#</a></h2>
 <p>In the config file (<code>~/.config/glance/config.json</code>, or <code>--config</code>):</p>
 <div class="pre"><span class="lang">json</span><pre><code>&quot;wireless&quot;: {&quot;enabled&quot;: &quot;auto&quot;, &quot;port&quot;: 47478, &quot;bind&quot;: &quot;0.0.0.0&quot;, &quot;deadAfter&quot;: 8}
@@ -455,7 +571,8 @@ closed (1 to 120).</li>
 </ul>
 <p>Pairing keys live in <code>$XDG_STATE_HOME/glance/wireless-keys.json</code>
 (<code>~/.local/state/glance/</code> by default), or next to the config file when
-<code>--config</code> is given, or at <code>$GLANCE_WIRELESS_KEYS</code>. Mode 0600.</p>
+<code>--config</code> is given, or at <code>$GLANCE_WIRELESS_KEYS</code>. Mode 0600; Glance makes
+the file private again if it finds it readable by others.</p>
 <p>If the port is taken, the host logs it, <code>glancectl wifi</code> shows the error,
 and it tries again every 5 s.</p>
 <h2 id="api">API <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#api">#</a></h2>
@@ -470,8 +587,8 @@ engine.refreshWireless(boardID)           // asks the board for a fresh NET_STAT
 </code></pre></div>
 <p>Completions run on the engine queue; <code>setUpWireless</code> and <code>forgetWireless</code>
 wait up to 4 s for the board's confirmation. Errors: <code>noSuchBoard</code>,
-<code>notConnected</code>, <code>notOnUSB</code>, <code>firmwareTooOld(version)</code>, <code>invalid(reason)</code>,
-<code>timedOut</code>. Snapshots of boards on Wi-Fi have <code>kind == .wireless(address:)</code>.</p>
+<code>notConnected</code>, <code>notOnUSB</code>, <code>firmwareTooOld(version)</code>, <code>invalid(reason)</code>
+(also when this computer's crypto library cannot run the link), <code>noAnswer</code>. Snapshots of boards on Wi-Fi have <code>kind == .wireless(address:)</code>.</p>
 <p>HTTP (the control API, bearer token as for every other endpoint):</p>
 <div class="pre"><pre><code>GET  /v1/wireless                 {&quot;host&quot;: {...}, &quot;boards&quot;: [{id, name, link, firmwareSupportsWireless, pairedHere, keyMatches, status}]}
 POST /v1/wireless/setup           {&quot;board&quot;, &quot;ssid&quot;, &quot;password&quot;, &quot;hints&quot;?}   from this machine only
@@ -503,14 +620,17 @@ kill -USR2 %1<span class="c">            # pull the cable: the stand-in moves to
 bound to the wildcard address).</p>
 <p><code>scripts/test-wireless.sh</code> runs it all: the C under ASan/UBSan (RFC vectors,
 handshake and record attacks, fuzzing, and libFuzzer for <code>FUZZ_SECONDS</code>
-when clang has it), both crypto implementations against
+when clang has it), the crypto calls of both sides against Python and
 OpenSSL, and <code>netboard</code> against a real <code>glanced</code> (pairing, the move to
 Wi-Fi, taps, a host restart, a stalled board while another keeps going,
 back to USB and off again, forgetting). The Swift tests
 (<code>GlanceProtocolTests/WirelessTests.swift</code>,
 <code>GlanceRuntimeTests/WirelessTests.swift</code>) add impostors, wrong keys,
 replayed and reordered records through a recording proxy, a host that moved
-address, and garbage on both listening sockets.</p>
+address, garbage on both listening sockets, and boards of another link
+version. The firmware's C builds against the system's Mbed TLS on the
+desktop, so it makes the same library calls as on the board: install
+<code>libmbedtls-dev</code> (Debian, Ubuntu) or <code>mbedtls</code> (Arch) first.</p>
 <h2 id="measurements">Measurements <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#measurements">#</a></h2>
 <p><code>netboard</code> on Wi-Fi to a release <code>glanced</code>, both on one Linux machine over
 its own network interface (so the network is not the limit), cockpit sample
@@ -595,6 +715,9 @@ decode and panel times every 100 JPEG draws (<code>jpeg: 100 draws ...</code>).<
 </tr>
 </tbody>
 </table></div>
+<p>Taking the cryptography from Mbed TLS added about 500 bytes of flash and
+no static RAM: 880,857 B for the 2.4-inch board and 869,553 B for the
+2.8-inch, with 119,572 B and 119,564 B of static RAM.</p>
 <p>Most of the growth is the ESP-IDF Wi-Fi and lwIP stacks; Glance's own part
 is about 20 KB of code (16 KB of it <code>lib/glance_net</code> and <code>net.cpp</code>) and 11 KB of RAM (the link state with its 4 KB record
 buffer and 2 KB send buffer, and a second packet framer). The partition
@@ -604,9 +727,10 @@ their tasks take roughly 50 to 60 KB once the radio is up, none of it on a
 board that was never set up. The larger static footprint leaves roughly
 200 KB of heap at boot, so about 140 to 150 KB should stay free with Wi-Fi
 up; the DIAGNOSTICS page and INFO's <code>freeHeap</code> show the real figure.</p>
-<p>The crypto runs at about 300 MB/s on a desktop x86 core (<code>-Os</code>); allowing
-for the ESP32's 240 MHz 32-bit core, about 4 to 6 MB/s, so a 7.5 KB video
-frame costs under 2 ms to decrypt.</p>
+<p>ChaCha20-Poly1305 runs in Mbed TLS's portable C (the ESP32 has no unit
+for it), at an estimated 3 to 6 MB/s on the 240 MHz core: a 7.5 KB video
+frame costs one to three milliseconds, small next to decoding it. HMAC and HKDF,
+used only in the handshake, run on the SHA-256 accelerator.</p>
 <h2 id="troubleshooting">Troubleshooting <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#troubleshooting">#</a></h2>
 <p><code>glancectl wifi</code> and the board's NETWORK page show the state and the last
 error. The host logs every connection, failed handshake and refusal.</p>
@@ -635,6 +759,11 @@ error. The host logs every connection, failed handshake and refusal.</p>
 <td><code>glancectl wifi setup</code> again over USB</td>
 </tr>
 <tr>
+<td>UPDATE NEEDED</td>
+<td>the board's firmware and Glance on the host speak different versions of the link</td>
+<td>the host's log says which side; usually: flash the current firmware over USB</td>
+</tr>
+<tr>
 <td>ONLINE, but drops often</td>
 <td>weak signal (worse than about -75 dBm); a busy 2.4 GHz channel; a weak power supply (the radio draws bursts of 300 mA+)</td>
 <td>move it closer; another supply; watch <code>drops</code> on the NETWORK page</td>
@@ -654,6 +783,9 @@ another host is looking for its host here. Harmless.</li>
 the board once, but it was set up with another host (or again) since.</li>
 <li><code>cannot listen on ...: Address already in use</code>: another Glance (app and
 <code>glanced</code> at once?) has the port. It retries every 5 s.</li>
+<li><code>speaks Wi-Fi link version N, this Glance M</code>: a board of another version
+dialled in. The line ends with what to update.</li>
+<li><code>not listening for boards: Wi-Fi boards need Windows 11 or Windows Server 2022 ...</code>: this Windows has no ChaCha20-Poly1305 in CNG.</li>
 </ul>
 <h2 id="checklist-a-board-on-wi-fi-step-by-step">Checklist: a board on Wi-Fi, step by step <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#checklist-a-board-on-wi-fi-step-by-step">#</a></h2>
 <p>In order, most likely failure first:</p>

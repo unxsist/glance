@@ -12,6 +12,7 @@ authenticated, encrypted TCP connection that the board opens to the host.
 - [Setting a board up](#setting-a-board-up)
 - [How it works](#how-it-works): who dials, discovery, the handshake, records
 - [Threat model](#threat-model): what an attacker on your network can and cannot do
+- [Cryptography](#cryptography): the libraries on each side, and how each property is met
 - [Host settings](#host-settings) and [API](#api)
 - [Testing without a board](#testing-without-a-board) and [measurements](#measurements)
 - [Firmware cost](#firmware-cost)
@@ -94,6 +95,7 @@ is paired.
 | `CHECKING PAIRING` | PAIRING CHECK | the handshake; 5 s timeout |
 | `ONLINE` | ONLINE | carrying the packet stream |
 | `HOST REJECTED BOARD` | HOST REJECTED BOARD | the host does not hold this board's key; retries every 30 s |
+| `UPDATE NEEDED` | UPDATE NEEDED | the board and the host speak different versions of the link (see [Versions](#versions)); retries every 30 s |
 | `STANDBY (USB)` | STANDBY (USB) | a host talks over USB; Wi-Fi waits |
 
 The state machine is `firmware/lib/glance_net/src/gn_net.c`: plain C with
@@ -120,17 +122,21 @@ The board does not need to know where the host is; addresses change.
 
 | Query (board to host, UDP) | Bytes |
 |---|---|
-| `"GLNC"`, version 1, type 1 | 6 |
+| `"GLNC"`, discovery version 1, type 1 | 6 |
 | board id (the ESP32's MAC) | 6 |
 | nonce (fresh every third query) | 8 |
 | key id: HMAC(key, "glance key id"), first 4 bytes | 4 |
 
 | Offer (host to board, UDP) | Bytes |
 |---|---|
-| `"GLNC"`, version 1, type 2 | 6 |
+| `"GLNC"`, discovery version 1, type 2 | 6 |
 | board id, nonce (echoed) | 6 + 8 |
 | TCP port, u16 little-endian | 2 |
 | HMAC(key, "glance offer" \|\| the 22 bytes above), first 16 | 16 |
+
+Discovery stays version 1 whatever the version of the link, so a board and
+a host of different versions still find each other and the handshake can
+tell them which one to update.
 
 A link that ends in the handshake or within 5 s of opening (a host that
 hangs up at once) makes the next round wait 1 s, doubling to 30 s; a link
@@ -143,7 +149,7 @@ Three messages on the new TCP connection, then records:
 | Message | Contents |
 |---|---|
 | HELLO1, board, 32 bytes | `"GLNK"`, version 1, flags 0, board id, key id, 16-byte board nonce `nb` |
-| HELLO2, host, 38 bytes | `"GLNK"`, version 1, status (0 ok, 1 unknown board, 2 refused), 16-byte host nonce `nh`, tag `tH` |
+| HELLO2, host, 38 bytes | `"GLNK"`, version 1, status (0 ok, 1 unknown board, 2 refused, 3 other version), 16-byte host nonce `nh`, tag `tH` |
 | FINISH, board, 16 bytes | tag `tB` |
 
 ```
@@ -160,6 +166,22 @@ never accepts a board without the key. Both nonces are fresh, so every
 connection has its own keys and a recorded connection cannot be played
 again. Tags are compared in constant time.
 
+### Versions
+
+The first six bytes of HELLO1 and HELLO2 (magic, version, flags or status)
+keep their place in every version of the link, and each side reads them
+before anything else. A host that meets a board of another version answers
+with a 38-byte HELLO2 that carries its own version and status 3, then
+closes. The board shows UPDATE NEEDED (`lastError` 7) and tries again every
+30 s; the host logs which side to update: *update the board's firmware over
+USB* or *update Glance on this computer*.
+
+There is no fallback: a host never speaks an older version to a board, and
+there is no unencrypted mode, so nobody on the network can talk either side
+into a weaker link. The link described here is version 1. Its bytes are the
+same as in every release since firmware 0.3.0 (a recorded transcript in the
+tests pins them), so boards and hosts of those releases work together.
+
 ### Records
 
 ```
@@ -169,9 +191,11 @@ nonce = 4 zero bytes || sequence:u64 LE   (0, 1, 2 ... per direction)
 
 The data is the ordinary COBS packet stream. A record that fails its tag
 (damaged, injected, replayed, out of order, from another connection) closes
-the connection; the board reconnects. The receiver checks the tag before
-decrypting. The host seals each write as one record; the board sends records
-of at most 512 bytes (its packets are small).
+the connection; the board reconnects. No byte of such a record is used: on
+the computer the library checks the tag before it returns any plaintext; on
+the board Mbed TLS decrypts in place, checks the tag in constant time and
+wipes the buffer when it fails. The host seals each write as one record; the
+board sends records of at most 512 bytes (its packets are small).
 
 ### USB wins
 
@@ -209,7 +233,8 @@ New in firmware 0.3.0 (the tables in [protocol.md](protocol.md) list them too):
 
 `state` numbers the board states in the order of the table above (0 off ...
 8 standby). `lastError`: 0 none, 1 malformed handshake, 2 unknown board, 3
-refused, 4 authentication failed, 5 bad record. INFO flag bit 5 says the
+refused, 4 authentication failed, 5 bad record, 6 the board's crypto library
+failed, 7 the host speaks another version (UPDATE NEEDED). INFO flag bit 5 says the
 firmware has Wi-Fi, bit 6 that it is set up. `SPEED` arriving over Wi-Fi is
 answered "not offered".
 
@@ -285,32 +310,104 @@ Outside the network attacker:
   APPROVE on an agent permission prompt that board shows, from anywhere on
   the network. Anyone holding a board can also re-pair it over USB:
   possession is ownership. If a board is lost: `glancectl wifi unpair`
-  (it can no longer connect), and change the Wi-Fi password.
+  (it can no longer connect, and a link it has open is closed at once), and
+  change the Wi-Fi password.
+- **Forgetting does not scrub the board's flash.** `glancectl wifi forget`
+  and the board's HOLD TO FORGET delete the network and the key, but flash
+  storage marks entries deleted rather than overwriting them at once:
+  someone who later reads the chip may still find them. Before giving a
+  board away, unpair it on the host and change the Wi-Fi password, or erase
+  its flash completely when you flash it.
 - **The host's key file** is readable by any process running as you, like
-  the control API token next to it. It is written to a temporary file
-  created with mode 0600 by `open(2)` and renamed into place, so it is never
-  readable by other users, not even while it is written.
+  the control API token next to it. On macOS and Linux it is written to a
+  temporary file created with mode 0600 by `open(2)` and renamed into place,
+  so it is never readable by other users, not even while it is written; a
+  keys file found readable by others (copied, restored from a backup) is
+  made private again when Glance loads it. On Windows it lives in your
+  profile folder, which other standard users cannot read.
 - **The control API**: with `--lan`, a token holder elsewhere can forget or
   unpair boards, but not set one up (setup needs the request to come from
   the same machine, since it carries the Wi-Fi password).
 
-On the cryptography: the primitives are standard (HMAC-SHA256, HKDF,
-ChaCha20-Poly1305 per RFC 8439), but the implementations are this project's
-own, in C for the board and in Swift for the host (no TLS library is
-available to a Foundation-only Swift package on Linux, and TLS would cost
-the board some 40 KB of heap per connection plus certificates). Both are
-tested against the RFC vectors, against Python's `hashlib`/`hmac` and
-OpenSSL on random inputs, and against a Poly1305 written with Python's
-integers on the edge cases where limb carries go wrong; the board's
-wireless state machine and its DRAW and JPEG decoders are fuzzed under
-ASan/UBSan, by mutation and with libFuzzer (`firmware/host/fuzz_*.c`).
-These are Glance's own implementations, checked against the RFC test
-vectors and OpenSSL; they have not had an independent security review.
-ChaCha20-Poly1305 was chosen over AES-GCM because it is
-constant-time in plain C without table lookups and needs no hardware: the
-ESP32's AES unit would still leave GHASH in software, and the Swift side
-has no AES on Linux. Its cost on the board is small next to JPEG decoding
-(see [Firmware cost](#firmware-cost)).
+## Cryptography
+
+Glance implements none of the cryptography itself. Each side calls a
+widely used library:
+
+| Where | Library | Notes |
+|---|---|---|
+| Board (ESP32) | **Mbed TLS** 2.28, as shipped with ESP-IDF 4.4 (Arduino core 2.0.17) | HMAC-SHA256 runs on the chip's SHA-256 accelerator. The prebuilt library leaves out ChaCha20, Poly1305, ChaCha20-Poly1305 and HKDF, so the firmware compiles those four modules from Mbed TLS 2.28.7's own source, unchanged and checksummed (`firmware/lib/mbedtls_chachapoly_hkdf`). |
+| macOS | **CryptoKit** | |
+| Linux | **OpenSSL**'s libcrypto (1.1.1 or 3.x) | the library that also carries the printer page's TLS |
+| Windows | **CNG** (bcrypt.dll) | ChaCha20-Poly1305 arrived in CNG with build 20142: Wi-Fi boards need Windows 11 or Windows Server 2022 |
+
+Random numbers come from the board's hardware generator (a true random
+source while the radio is on, as it is when the board makes its handshake
+nonce) and from the computer's system generator (arc4random, getrandom or
+BCryptGenRandom).
+
+Glance's own code builds the messages above, counts records and compares
+tags with the library's constant-time comparison. The calls are in
+`firmware/lib/glance_net/src/gn_crypto.c` on the board and
+`app/Sources/GlanceProtocol/Wireless/WirelessCrypto.swift` on the computer.
+Before it listens for boards or pairs one, the computer checks its library
+against known answers (RFC 4231, RFC 5869 and RFC 8439 vectors). If the
+library lacks an algorithm (Windows 10) or gives a wrong answer, Glance does
+not offer Wi-Fi and says why in `glancectl wifi` and the Wireless tab.
+
+Both sides are tested against the RFC vectors, against Python's `hmac` and
+OpenSSL on random inputs (`firmware/host/crosscheck.py`), and against a
+recorded transcript of a whole connection, which pins every byte on the
+wire. The board's wireless state machine and its DRAW and JPEG decoders are
+fuzzed under ASan/UBSan, by mutation and with libFuzzer
+(`firmware/host/fuzz_*.c`).
+
+Why not TLS: a pairing key shared over the cable needs no certificates, and
+TLS would cost the board some 40 KB of heap per connection. Why
+ChaCha20-Poly1305 rather than AES-GCM: it is fast and constant-time in
+software on the ESP32, whose AES unit would still leave GCM's GHASH in
+software.
+
+How the design meets each property:
+
+- **Nonces never repeat under a key.** Every connection derives fresh keys
+  from 16-byte random nonces of both sides, and each direction has its own
+  key. Record nonces count from 0 in each direction with a 64-bit counter.
+  A reconnect restarts the counters, but under new keys, so no key and
+  nonce pair is ever used twice.
+- **Replay and reordering.** The sequence number is not sent; the receiver
+  expects the next one, so a repeated, dropped, reordered or spliced record
+  fails its tag and closes the link. A replayed handshake derives other
+  keys (the host's nonce is new) and its records fail.
+- **Key separation.** The handshake key `kc` only makes the two handshake
+  tags, which carry different labels ("host", "board"). Each direction's
+  records have their own key. The pairing key itself is used only as HKDF
+  input and for two HMACs with their own labels ("glance key id",
+  "glance offer"). The derivation's info binds the link version and the
+  board id.
+- **The pairing key.** 32 bytes from the computer's system generator, made
+  fresh for every setup, one per board, and sent only over the USB cable
+  (`NET_JOIN` is refused over Wi-Fi). It is stored in the host's key file
+  (see the threat model above) and in the board's flash, which is not
+  encrypted.
+- **No downgrade.** There is no unencrypted mode, no choice of cipher and no
+  fallback to an older version ([Versions](#versions)). A status other than
+  0 in HELLO2 ends the connection; it never leads to a weaker one.
+- **Constant time.** Tags are compared with the libraries'
+  constant-time comparisons (`mbedtls_ct_memcmp`, `timingsafe_bcmp`,
+  `CRYPTO_memcmp`; CNG has none, so on Windows a loop that ORs the XOR of
+  every byte, without branches on the data). Record tags are checked inside
+  the AEAD calls.
+- **One compromised board.** Its key opens only its own link: keys are per
+  board, and the host binds each link to the id proven in the handshake.
+  It cannot read, pose as or disturb another board beyond the denial of
+  service anyone on the network has. `glancectl wifi unpair` revokes it on
+  the host at once.
+- **An active attacker during the handshake.** The host proves the key
+  first, the board second, and the keys depend on both nonces, so a
+  man in the middle can relay the connection but neither read nor change
+  it. What they can do without the key (answer "unknown board", copy an
+  offer from another address) is listed under denial of service above.
 
 ## Host settings
 
@@ -331,7 +428,8 @@ In the config file (`~/.config/glance/config.json`, or `--config`):
 
 Pairing keys live in `$XDG_STATE_HOME/glance/wireless-keys.json`
 (`~/.local/state/glance/` by default), or next to the config file when
-`--config` is given, or at `$GLANCE_WIRELESS_KEYS`. Mode 0600.
+`--config` is given, or at `$GLANCE_WIRELESS_KEYS`. Mode 0600; Glance makes
+the file private again if it finds it readable by others.
 
 If the port is taken, the host logs it, `glancectl wifi` shows the error,
 and it tries again every 5 s.
@@ -352,8 +450,8 @@ engine.refreshWireless(boardID)           // asks the board for a fresh NET_STAT
 
 Completions run on the engine queue; `setUpWireless` and `forgetWireless`
 wait up to 4 s for the board's confirmation. Errors: `noSuchBoard`,
-`notConnected`, `notOnUSB`, `firmwareTooOld(version)`, `invalid(reason)`,
-`timedOut`. Snapshots of boards on Wi-Fi have `kind == .wireless(address:)`.
+`notConnected`, `notOnUSB`, `firmwareTooOld(version)`, `invalid(reason)`
+(also when this computer's crypto library cannot run the link), `noAnswer`. Snapshots of boards on Wi-Fi have `kind == .wireless(address:)`.
 
 HTTP (the control API, bearer token as for every other endpoint):
 
@@ -394,14 +492,17 @@ bound to the wildcard address).
 
 `scripts/test-wireless.sh` runs it all: the C under ASan/UBSan (RFC vectors,
 handshake and record attacks, fuzzing, and libFuzzer for `FUZZ_SECONDS`
-when clang has it), both crypto implementations against
+when clang has it), the crypto calls of both sides against Python and
 OpenSSL, and `netboard` against a real `glanced` (pairing, the move to
 Wi-Fi, taps, a host restart, a stalled board while another keeps going,
 back to USB and off again, forgetting). The Swift tests
 (`GlanceProtocolTests/WirelessTests.swift`,
 `GlanceRuntimeTests/WirelessTests.swift`) add impostors, wrong keys,
 replayed and reordered records through a recording proxy, a host that moved
-address, and garbage on both listening sockets.
+address, garbage on both listening sockets, and boards of another link
+version. The firmware's C builds against the system's Mbed TLS on the
+desktop, so it makes the same library calls as on the board: install
+`libmbedtls-dev` (Debian, Ubuntu) or `mbedtls` (Arch) first.
 
 ## Measurements
 
@@ -440,6 +541,10 @@ Measured with `pio run` (esp32dev, Arduino 2.0.17, `-Os`):
 | Flash (app) | 410,713 B | 875,869 B | 44.5% of the 1,966,080 B `min_spiffs` app slot |
 | Static RAM (.data + .bss) | 75,680 B | 108,492 B | |
 
+Taking the cryptography from Mbed TLS added about 500 bytes of flash and
+no static RAM: 880,857 B for the 2.4-inch board and 869,553 B for the
+2.8-inch, with 119,572 B and 119,564 B of static RAM.
+
 Most of the growth is the ESP-IDF Wi-Fi and lwIP stacks; Glance's own part
 is about 20 KB of code (16 KB of it `lib/glance_net` and `net.cpp`) and 11 KB of RAM (the link state with its 4 KB record
 buffer and 2 KB send buffer, and a second packet framer). The partition
@@ -451,9 +556,10 @@ board that was never set up. The larger static footprint leaves roughly
 200 KB of heap at boot, so about 140 to 150 KB should stay free with Wi-Fi
 up; the DIAGNOSTICS page and INFO's `freeHeap` show the real figure.
 
-The crypto runs at about 300 MB/s on a desktop x86 core (`-Os`); allowing
-for the ESP32's 240 MHz 32-bit core, about 4 to 6 MB/s, so a 7.5 KB video
-frame costs under 2 ms to decrypt.
+ChaCha20-Poly1305 runs in Mbed TLS's portable C (the ESP32 has no unit
+for it), at an estimated 3 to 6 MB/s on the 240 MHz core: a 7.5 KB video
+frame costs one to three milliseconds, small next to decoding it. HMAC and HKDF,
+used only in the handshake, run on the SHA-256 accelerator.
 
 ## Troubleshooting
 
@@ -465,6 +571,7 @@ error. The host logs every connection, failed handshake and refusal.
 | NO NETWORK | wrong name or password; a 5 GHz-only network; WPA3-only on some routers; enterprise or captive-portal Wi-Fi | check on the NETWORK page that the name is right; set it up again; use a 2.4 GHz WPA2 network |
 | LOOKING FOR HOST, forever | the host is not running or not listening (`glancectl wifi`: `host: not listening`); a firewall drops UDP or TCP 47478; the access point isolates clients (guest networks often do); broadcasts are filtered (some mesh and enterprise access points) | start the host; allow the port (macOS: allow incoming connections for Glance, and Local Network access in System Settings > Privacy & Security); use a network without isolation; set up again with `--hint` set to the host's address |
 | HOST REJECTED BOARD | the host does not have this board's key: set up with another host, keys file deleted, `unpair`ed | `glancectl wifi setup` again over USB |
+| UPDATE NEEDED | the board's firmware and Glance on the host speak different versions of the link | the host's log says which side; usually: flash the current firmware over USB |
 | ONLINE, but drops often | weak signal (worse than about -75 dBm); a busy 2.4 GHz channel; a weak power supply (the radio draws bursts of 300 mA+) | move it closer; another supply; watch `drops` on the NETWORK page |
 | STANDBY (USB) on a charger | the charger is a computer whose Glance talks over USB | expected: USB wins |
 
@@ -476,6 +583,10 @@ On the host:
   the board once, but it was set up with another host (or again) since.
 - `cannot listen on ...: Address already in use`: another Glance (app and
   `glanced` at once?) has the port. It retries every 5 s.
+- `speaks Wi-Fi link version N, this Glance M`: a board of another version
+  dialled in. The line ends with what to update.
+- `not listening for boards: Wi-Fi boards need Windows 11 or Windows Server
+  2022 ...`: this Windows has no ChaCha20-Poly1305 in CNG.
 
 ## Checklist: a board on Wi-Fi, step by step
 
