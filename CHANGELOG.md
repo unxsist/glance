@@ -13,6 +13,7 @@ Everything here is new since 0.5.0 and has run in tests and the simulator only: 
 - **Overhead page (`overhead`).** The aircraft in the sky around you, with callsign, route, altitude, speed, heading, distance and bearing. Off until you set a location (`glancectl overhead set LAT LON`); the location is rounded to about 10 km before it goes to adsb.fi, every 10 s while the page shows, and nothing else about you is sent. See [docs/overhead.md](docs/overhead.md).
 - **Home Assistant keys in the deck.** `{ "entity": "light.desk_lamp" }` shows an entity's state and switches it. `glancectl home connect / entities / add` sets it up; the token lives in its own file, and every new key asks once on the board before it sends anything. Not yet tried against a real Home Assistant. See [docs/deck.md](docs/deck.md#home-assistant).
 - The deck editor writes `deck.json` with one key per line, and a key's name shrinks a step before it is cut off.
+- **Fixed: a request that went to the terminal instead of the board.** An agent's request that arrived in the moment a board was finding its place on the line again after a lost frame was shown only in the agent's terminal; such a board now still counts for five seconds. A page that is slow to draw is no longer taken for a lost frame, which since 0.5.0 could set off exactly that on a busy computer.
 
 ## 0.5.0
 
