@@ -122,6 +122,10 @@ Each board has its own firmware image: the two wire the backlight and the touch 
 
 An Apple Silicon Mac on macOS 26 or later can run the menu bar app: it finds boards on USB, mirrors every board in a studio window where clicking is touch, flashes boards, and links `glancectl` and `glanced` onto your PATH. Install it with the one line in [docs/mac-app.md](docs/mac-app.md#install). It is built, tested and screenshotted on a macOS runner in CI, and one person uses it on a Mac with a real board.
 
+### The desktop app (preview)
+
+`desktop/` is one app for macOS, Linux and Windows (Tauri): your boards with live pictures, what your agents need, the deck, flashing a board and the settings for every board, plus a tray icon. On macOS and Linux it carries the engine; on Windows it connects to Glance on another computer. [desktop/README.md](desktop/README.md)
+
 ### Headless, on Linux or macOS
 
 `glanced run` is the same engine without a window: boards on USB (and on Wi-Fi once paired), your local OpenCode server, hooks from Claude Code, Codex and OpenCode, widgets, and the browser studio. On Linux a board shows up as `/dev/ttyUSB0`; your user needs to be in the `dialout` or `uucp` group. Settings live in `~/.config/glance/config.json`. [docs/runtime.md](docs/runtime.md)
