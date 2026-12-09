@@ -201,14 +201,14 @@ Written out by hand with the deck's general `http` action and `http` state, the 
 - The state words in the table are those of Home Assistant's documentation; an integration that reports something else is shown as it reports it.
 - `https://` instances with a certificate your computer does not trust (a self-signed one): the request is refused and the key says `NO REPLY`. A certificate your computer trusts, or `http://` on your own network, works.
 - Alarms: many need a code to disarm, and some to arm. Without `data.code` such a call fails and the banner says so.
-- The Mac app's deck editor keeps entity keys and the `homeAssistant` object through an edit, but it shows such a key's action as text and does not edit it.
+- The deck editors of the [desktop app](desktop-app.md) and the Mac app keep entity keys and the `homeAssistant` object through an edit, but they show such a key's action as text and do not edit it.
 - With the computer asleep the keys are dead: the engine that asks Home Assistant runs on your computer, not on the board.
 
 ## Trust
 
 ![Approving a new key](img/screens/deck-approve.png)
 
-A deck file can run anything as you, and boards will later be reachable over the network. So:
+A deck file can run anything as you, and boards and the studio can be reached over the network. So:
 
 - **Keys from the file that run code ask once, on the board.** That means `run`, `http`, `entity`, `app`, `keys`, `text`, `open` of anything but an `http(s)` URL, a `steps` list containing one of those, and `run` or `http` state. The first tap shows a sheet with everything the key does (the command, directory, timeout, URL, headers, state command, hold action). Long commands page; Allow works only after the last page has been shown. Allow and Cancel swap sides so that the button under your finger is never Allow.
 - **The approval is the whole key.** Its label, action, hold action and state source together are its fingerprint. Change any of them (a different command, a new header) and the key asks again. Its icon, colour and position do not count.
@@ -285,7 +285,7 @@ Everything that touches the host goes through `DeskPlatform` (`app/Sources/Glanc
 - **Linux** (`LinuxDeskPlatform`): `xdg-open` (or `gio open`); desktop entries via `gtk-launch`; `xdg-terminal-exec`, `$TERMINAL` or a known terminal; `wtype` on Wayland or `xdotool` on X11 for keys and text; `wpctl` (PipeWire) or `pactl` (PulseAudio) for volume. A missing tool is reported on the key (`needs wtype`).
 - **macOS** (`MacDeskPlatform`): `open`, `open -a`; `osascript` with System Events for keys and text (text is passed as an argument, never spliced into the script), and AppleScript `set volume` for volume. Keys and text need the Accessibility permission for Glance; macOS asks the first time.
 - **Windows** (`WindowsDeskPlatform`): the engine's own `desk-input` presses keys and types text with `SendInput` and opens files, links and apps with `ShellExecute`, so nothing needs installing and nothing passes through a shell. The same helper reads the volume and mutes the microphone through Core Audio, sets the brightness through WMI (a laptop's panel) or DDC/CI (monitors), and answers the live-value probes itself; `open` expands `%VARIABLES%`. `terminal` is Windows Terminal when it is installed, else `cmd.exe`. Commands from `run` run in `cmd.exe`, in a job object, so stopping one stops everything it started. A deck file or folder that others may write is locked, read from its access list.
-- Commands run through `HostProcess` (`posix_spawn`, own process group, output capped at 64 KB, the whole group killed on timeout; apps are started detached so they outlive Glance).
+- On macOS and Linux commands run through `HostProcess` (`posix_spawn`, own process group, output capped at 64 KB, the whole group killed on timeout; apps are started detached so they outlive Glance).
 
 ## Costs
 

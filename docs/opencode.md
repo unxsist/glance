@@ -4,7 +4,7 @@
 
 Written against OpenCode 2.4.5 (`opencode serve`).
 
-An OpenCode that this engine cannot follow over its server (on another machine without pairing, or not registered in `service.json`) can report through a plugin instead, the way Claude Code and Codex do through hooks: see [agents.md](agents.md#opencode-through-its-plugin-checked-with-245). A session that arrives both ways shows once, as the server copy described here.
+An OpenCode that this engine cannot follow over its server (on another machine without pairing, or not registered in `service.json`) can report through a plugin instead, the way Claude Code and Codex do through hooks: see [agents.md](agents.md#opencode-through-its-plugin-245). A session that arrives both ways shows once, as the server copy described here.
 
 ## Layers
 
@@ -80,7 +80,7 @@ Four hosts (Studio and Buildbox live, Laptop unreachable, Pi with an expired tok
 
 ## Configuration files
 
-All live in `~/.config/glance/` (or `$XDG_CONFIG_HOME/glance/`). Missing files mean defaults; a file may also be a bare JSON array instead of the wrapping object.
+All live in `~/.config/glance/` (or `$XDG_CONFIG_HOME/glance/`; on Windows `%LOCALAPPDATA%\Glance\`). Missing files mean defaults; a file may also be a bare JSON array instead of the wrapping object.
 
 ### hosts.json
 
@@ -89,7 +89,7 @@ Remote OpenCode servers. The local server is found through its registration file
 ```json
 {
   "hosts": [
-    { "id": "beast", "name": "Beast", "url": "http://192.168.1.20:49374", "password": "1799261011.N6Mm...", "expiresAt": "2027-01-06T19:03:45Z" },
+    { "id": "desk", "name": "Desk", "url": "http://192.0.2.20:49374", "password": "1799261011.N6Mm...", "expiresAt": "2027-01-06T19:03:45Z" },
     { "id": "studio", "url": "http://studio.local:49374", "password": "server password", "enabled": false }
   ]
 }
@@ -106,7 +106,7 @@ The file holds secrets; Glance writes it with mode 0600.
 
 1. On the remote machine, expose its server on the LAN: `opencode service set hostname 0.0.0.0`.
 2. There, get a pairing code (valid 5 minutes, single use): `glance-watch pair-code`, or `POST /api/pair` with its password.
-3. Here: `glance-watch pair http://<remote>:49374 <code> --id beast --name Beast`. This calls `GET /auth/connect/<code>` (no password needed), gets a token valid for 30 days and stores it in `hosts.json`. In code: `HostPairing.pair(url:code:id:name:)`.
+3. Here: `glance-watch pair http://<remote>:49374 <code> --id desk --name Desk`, or enter the address and the code in the [desktop app](desktop-app.md) under **Agents**, **Pair another machine**. This calls `GET /auth/connect/<code>` (no password needed), gets a token valid for 30 days and stores it in `hosts.json`. In code: `HostPairing.pair(url:code:id:name:)`.
 
 ### presets.json
 
@@ -115,7 +115,7 @@ One-touch agent launches.
 ```json
 {
   "presets": [
-    { "name": "Fix CI", "host": "beast", "directory": "/srv/app", "agent": "build",
+    { "name": "Fix CI", "host": "desk", "directory": "/srv/app", "agent": "build",
       "model": "anthropic/claude-sonnet-5.5", "prompt": "CI is red on main. Find out why and fix it." },
     { "name": "Plan", "directory": "/Users/me/code/glance", "agent": "plan" }
   ]

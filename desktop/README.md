@@ -5,7 +5,7 @@ tray icon; the engine (`glanced`, in `app/`) stays what it is and does the work.
 Mac app in `app/Sources/Glance` does: boards with their pages, looks and Wi-Fi, a picture or video
 dropped on a board, agents with their hooks and other machines, the deck, making a page, widgets, the
 wall, flashing, agent access, the screen mirror and the self-test, and a tray icon. The table at the
-end maps the one onto the other.
+end maps the one onto the other. How to install and use it: [docs/desktop-app.md](../docs/desktop-app.md).
 
 ```
 desktop/
@@ -256,6 +256,6 @@ with small platform files where Windows works differently:
   CNG, which has it from those versions on.
 - **`glancectl mcp`** speaks MCP over stdio as elsewhere, with binary stdin and stdout.
 - **Printers, now playing, widgets and making a page** work as on the other systems: printers through
-  Windows' own TLS, now playing from the media controls. Code Glance did not write runs in Glance's
-  own Windows sandbox, `glanced confine`: your account lowered to low integrity, in a job object
-  ([how it compares](../docs/make.md#the-sandbox-on-each-system)).
+  Windows' own TLS, now playing from the media controls. While a page is being made, its code runs
+  in Glance's own Windows sandbox, `glanced confine`: your account lowered to low integrity, in a job
+  object ([how it compares](../docs/make.md#the-sandbox-on-each-system)).

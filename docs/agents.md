@@ -2,7 +2,7 @@
 
 The cockpit follows OpenCode through its server (see [opencode.md](opencode.md)). It reads T3 Code's threads from T3 itself, with nothing to install (see [t3.md](t3.md)). Claude Code and Codex have no such server. Instead they run **hooks**: small commands they start at each step of their work. `glancectl hook claude|codex` is that command. It reports each step to the running engine, and for permission requests it can wait for a tap on the board. Any other agent or script can do the same through `glancectl agent` or the HTTP API.
 
-OpenCode can report this way too, through a small **plugin** that runs `glancectl hook opencode`. That covers a plain `opencode` in a terminal wherever it runs, also where the cockpit has no way to its server (see [OpenCode](#opencode-through-its-plugin-checked-with-245)).
+OpenCode can report this way too, through a small **plugin** that runs `glancectl hook opencode`. That covers a plain `opencode` in a terminal wherever it runs, also where the cockpit has no way to its server (see [OpenCode](#opencode-through-its-plugin-245)).
 
 Hook sessions share the store with OpenCode sessions, so they show up on every page that reads the cockpit: overview, detail, radar, burn, pulse, clock and the attention marker. When agents are mixed, a small plate under each portrait names the agent (`CLAUDE`, `CODEX`, `OPENCODE`). With only OpenCode sessions the plate is hidden and the pages look as before.
 
@@ -27,7 +27,7 @@ Hook sessions share the store with OpenCode sessions, so they show up on every p
 
 For Claude Code and Codex the rows with "no" are protocol limits, not missing work. A hook can report and can answer a permission request while it runs. It cannot type into the agent, interrupt it, start a session or bring its terminal forward. For the OpenCode plugin they are a choice: OpenCode's plugin interface could send a prompt or stop a run, but a report only travels from the agent to Glance, and Glance has no way to send a command back to a reporter. Sessions the cockpit follows over OpenCode's server have all of it. The board therefore shows only what a session supports. For a hook session the detail page has **Back** and, when something waits, **Answer**. When nothing can be done from the board, the bar says **Watch only**. When the agent waits for an answer that the board cannot give, the bar says **In terminal**, and the row says `waiting: approve in terminal`.
 
-### Claude Code (checked with 2.1.337)
+### Claude Code (2.1.337)
 
 Claude Code shows its permission dialog in the terminal and runs the `PermissionRequest` hook at the same time. Whichever answers first wins:
 
@@ -41,15 +41,15 @@ The board offers the request for up to 10 minutes, as long as the dialog is like
 
 `claude -p` and other headless runs that nobody watches are left alone. Claude Code settles their permissions itself.
 
-### Codex (checked with 0.174.0)
+### Codex (0.174.0)
 
 Codex runs the `PermissionRequest` hook **before** it shows its own approval prompt. The prompt appears only if the hook makes no decision. So the board gets a short window: 20 seconds, with a countdown on the prompt. While the window is open, Codex shows *Waiting for Glance: tap the board, or answer here in 20 s*. If nobody taps in time, the hook steps aside and Codex asks in the terminal as usual. The row then says `waiting: approve in terminal`.
 
 Codex hooks can only allow or deny. There is no "always", and questions cannot be answered from a hook. A hook allow also works in `codex exec`, which otherwise rejects every approval.
 
-### OpenCode through its plugin (checked with 2.4.5)
+### OpenCode through its plugin (2.4.5)
 
-**You normally do not need this.** Glance finds OpenCode 2 by itself through its background service ([opencode.md](opencode.md)), and that path does everything below and more (reply, stop, launch). The plugin is a fallback for a server Glance cannot reach, it has no row in the Mac app's Agent hooks panel, and it is installed from the command line only: `glancectl hooks install opencode`. When both see a session, the server's copy is shown.
+**You normally do not need this.** Glance finds OpenCode 2 by itself through its background service ([opencode.md](opencode.md)), and that path does everything below and more (reply, stop, launch). The plugin is a fallback for a server Glance cannot reach. The apps do not offer it (their agent lists show OpenCode as reporting by itself), so it is installed from the command line only: `glancectl hooks install opencode`. When both see a session, the server's copy is shown.
 
 OpenCode has no command hooks. It loads every `.js` file in the `plugins` folder of its configuration, and a plugin there can listen to everything the server does. Glance's plugin is one such file, `glance.js`. It runs inside the OpenCode server: the background service that a plain `opencode` uses, a `--standalone` one, or `opencode serve`. For each event worth showing it starts `glancectl hook opencode` with the event on stdin. All decisions about what to show are in glancectl; the plugin only passes events on.
 
@@ -62,7 +62,7 @@ The board offers a request for up to 10 minutes. **Always** appears when OpenCod
 
 Spend comes from OpenCode's own count: dollars and tokens, as running totals for the session. The title is the one OpenCode gives the session.
 
-**With the server path at the same time.** On the Mac, the cockpit usually follows the local OpenCode server already (see [opencode.md](opencode.md)), and then the same session would arrive twice. The server copy can do more (reply, stop, open), so it wins: when a report comes in for a session that a connected OpenCode server already shows, the engine answers `elsewhere` and drops its own copy. Every session shows once. The plugin is what makes sessions appear that the server path does not reach: OpenCode on another machine reporting to this engine (`GLANCE_HOST`, `GLANCE_TOKEN`), a server that is not registered in `service.json`, or an engine that runs with `--cockpit none`.
+**With the server path at the same time.** Where OpenCode runs its background service, the cockpit usually follows that local server already (see [opencode.md](opencode.md)), and then the same session would arrive twice. The server copy can do more (reply, stop, open), so it wins: when a report comes in for a session that a connected OpenCode server already shows, the engine answers `elsewhere` and drops its own copy. Every session shows once. The plugin is what makes sessions appear that the server path does not reach: OpenCode on another machine reporting to this engine (`GLANCE_HOST`, `GLANCE_TOKEN`), a server that is not registered in `service.json`, or an engine that runs with `--cockpit none`.
 
 Limits:
 - No reply, quick replies, stop, launch or open on the Mac for a session that only the plugin reports (see the table above).
@@ -181,7 +181,7 @@ glancectl statusline remove
 What to know:
 - The limits arrive with a session's first answer, not before, and never for an API key.
 - Claude Code may cancel a status-line command when a newer update comes; glancectl then stops without a trace. The report to the engine takes at most a second and never holds up your own status line, which runs at the same time.
-- The same numbers are sent at most once every five seconds for a session; changed numbers go at once. The stamps for this live in `~/.local/state/glance/statusline/` (`$XDG_STATE_HOME`): one small file per session holding the numbers last sent, cleared after three days.
+- The same numbers are sent at most once every five seconds for a session; changed numbers go at once. The stamps for this live in `~/.local/state/glance/statusline/` (`$XDG_STATE_HOME`; on Windows `%LOCALAPPDATA%\Glance\State\statusline\`): one small file per session holding the numbers last sent, cleared after three days.
 - With several sessions open, the highest number for a window wins: they are all the same account, and the session that asked last knows best.
 - `GLANCE_HOOK_DISABLE=1` and `GLANCE_HOOK_LOG=FILE` work as for the hooks. When Glance is not set up or not running, only your own status line runs.
 - The status line also passes on the session's context-window percentage and cost. It never makes a row in the cockpit by itself: that takes the hooks.
@@ -194,7 +194,7 @@ To never start `codex` for this, set `"limits": { "codex": false }` in the [conf
 
 ### Keeping and ageing
 
-The last numbers are kept in `~/.local/state/glance/limits.json` (`$XDG_STATE_HOME`), so the page has something to show right after a restart, marked with their age. A window whose reset time has passed shows as reset. `GET /v1/agents/limits` returns what the page shows.
+The last numbers are kept in `~/.local/state/glance/limits.json` (`$XDG_STATE_HOME`; on Windows `%LOCALAPPDATA%\Glance\State\limits.json`), so the page has something to show right after a restart, marked with their age. A window whose reset time has passed shows as reset. `GET /v1/agents/limits` returns what the page shows.
 
 ## The generic interface
 
@@ -283,7 +283,7 @@ The fields:
 
 ## Overhead
 
-Measured on the Linux dev box (8 vCPU), with a release build of glancectl and the engine running. The figures are per hook call, wall clock, including process start:
+On Linux (8 vCPU), with a release build of glancectl and the engine running. The figures are per hook call, wall clock, including process start:
 
 | Case | Median | p90 |
 |---|---|---|
@@ -295,7 +295,7 @@ Measured on the Linux dev box (8 vCPU), with a release build of glancectl and th
 | `GLANCE_HOOK_DISABLE=1` | 4.3 ms | 4.8 ms |
 | 200 hooks at the same moment | 48 ms | 90 ms (max) |
 
-Almost all of it is process start. These hooks run in the background, so the agent does not wait for them. Codex adds its own login shell around each hook. A `PermissionRequest` with no board, or with the engine down, returns in 1–2 ms after start. In the real runs, the hook log showed 1–3 ms of work per report.
+Almost all of it is process start. These hooks run in the background, so the agent does not wait for them. Codex adds its own login shell around each hook. A `PermissionRequest` with no board, or with the engine down, returns in 1–2 ms after start. The work of a report itself is 1–3 ms (`GLANCE_HOOK_LOG` shows it per call).
 
 ## Troubleshooting
 

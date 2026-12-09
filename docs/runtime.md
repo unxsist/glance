@@ -1,6 +1,6 @@
 # Runtime
 
-`GlanceRuntime` is the headless core of Glance. It ties the pieces together: boards on serial ports and virtual boards, one deck of pages per board, the OpenCode cockpit, the control API for agents (`glancectl`, MCP), the [web studio](web-studio.md), [widgets](widgets.md), backlight and the configuration file. The Mac app is a UI on top of it; `glanced` runs it without a UI, on macOS, Linux and Windows.
+`GlanceRuntime` is the headless core of Glance. It ties the pieces together: boards on serial ports and virtual boards, one deck of pages per board, the OpenCode cockpit, the control API for agents (`glancectl`, MCP), the [web studio](web-studio.md), [widgets](widgets.md), backlight and the configuration file. `glanced` runs it without a window, on macOS, Linux and Windows. The [desktop app](desktop-app.md) starts that same `glanced` and is a window onto it; the [Mac menu bar app](mac-app.md) runs the engine inside itself.
 
 ```
  serial ports ──PortWatcher──► BoardSession ─┐
@@ -68,17 +68,17 @@ Each board has a `Deck`: the configured catalog pages (`ScreenCatalog`), then th
 
 - **autoDim**: the board's light sensor, smoothed, mapped through `lightSensor` from raw reading to 0 (dark) ... 1 (bright), then to `minimum` ... 1.
 - **nightDim**: `night.level` between `night.start` and `night.end` (local time; the window may wrap midnight).
-- **awayDim**: `night.level` while the computer's screen is locked or its session is idle; with `"away": { "locked": "off" }` a locked screen turns the backlight off instead. A board on which something waits for you is not dimmed for this: it stays lit until the request is answered. The engine asks the host every five seconds, and only while a board has the switch on. On Linux it runs `loginctl show-session <id> -p LockedHint -p IdleHint` (its own session, or the user's display session when it runs as a service); whether those hints are set is up to the desktop's lock and idle programs, and when logind says nothing the board is left alone. On macOS it reads `ioreg` (the console's lock state, and ten minutes without input as idle).
+- **awayDim**: `night.level` while the computer's screen is locked or its session is idle; with `"away": { "locked": "off" }` a locked screen turns the backlight off instead. A board on which something waits for you is not dimmed for this: it stays lit until the request is answered. The engine asks the host every five seconds, and only while a board has the switch on. On Linux it runs `loginctl show-session <id> -p LockedHint -p IdleHint` (its own session, or the user's display session when it runs as a service); whether those hints are set is up to the desktop's lock and idle programs, and when logind says nothing the board is left alone. On macOS it reads `ioreg` (the console's lock state, and ten minutes without input as idle). On Windows it asks Windows itself: whether the session is locked, and ten minutes without input as idle.
 
 The level is sent only when it moves by more than a few steps, so the screen does not flicker.
 
 ### Chime
 
-With `"chime": { "needsYou": true, "done": true }` the computer plays a short sound when an agent starts waiting for you (a request, a question, a wait in its own terminal) and when a run finishes well. Both are off unless turned on. Nothing sounds during the `night` hours, and at most one sound plays in ten seconds, so five agents finishing together are one chime; needing you wins over being done. The sound comes from the computer, not the board: `pw-play`, `paplay` or `aplay` on Linux (the first that is installed), `afplay` on macOS, at the system's volume. The two sounds are in `app/Assets/sounds/` and are made from sine tones by `scripts/build-sounds.py`.
+With `"chime": { "needsYou": true, "done": true }` the computer plays a short sound when an agent starts waiting for you (a request, a question, a wait in its own terminal) and when a run finishes well. Both are off unless turned on. Nothing sounds during the `night` hours, and at most one sound plays in ten seconds, so five agents finishing together are one chime; needing you wins over being done. The sound comes from the computer, not the board: `pw-play`, `paplay` or `aplay` on Linux (the first that is installed), `afplay` on macOS, Windows' own player on Windows, at the system's volume. The two sounds are in `app/Assets/sounds/` and are made from sine tones by `scripts/build-sounds.py`.
 
 ### The LED as a "needs you" light
 
-With `attentionLED` on for a board, its LED is dim amber while something waits for you (the same count as the marker), red for ten seconds after a run failed, and off otherwise. It is off unless you turn it on: the LED is bare and bright, and not everyone wants a light on the desk. The engine turns it off when it stops. A board whose computer goes to sleep or loses power keeps the LED as it was, until firmware turns it off by itself when the host goes quiet. The levels (`AttentionLED` in `BoardController.swift`) were chosen on paper and have not been judged in a room or through a case.
+With `attentionLED` on for a board, its LED is dim amber while something waits for you (the same count as the marker), red for ten seconds after a run failed, and off otherwise. It is off unless you turn it on: the LED is bare and bright, and not everyone wants a light on the desk. The engine turns it off when it stops. A board whose computer goes to sleep or loses power keeps the LED as it was, until firmware turns it off by itself when the host goes quiet. The levels are `AttentionLED` in `BoardController.swift`.
 
 ## Configuration
 
@@ -137,7 +137,7 @@ One JSON file, by default `~/.config/glance/config.json` (`$GLANCE_CONFIG`, or `
 | `overhead` | Where you are and how the overhead page shows the sky: `latitude`, `longitude`, `rangeNm`, `units`, `ground`, `source`, `routes` ([overhead.md](overhead.md)). Written by `glancectl overhead`. Without a location the page is off and asks no service anything. | absent |
 | `link.jpeg` | Send photos and video as JPEG to boards that decode it (firmware 0.2+); flat UI is always exact. Written only when not the default. Applies on the next connection. | `true` |
 | `link.deflate` | Send exact pixels as DEFLATE565 to boards that decode it (firmware 0.4+), wherever that is smaller than RLE565: about a third of the bytes for a full screen (protocol.md, section 4.2). `false` keeps every board on RLE565. Written only when not the default. Applies on the next connection. | `true` |
-| `link.fasterLine` | Try 2 Mbaud, then 1.5 Mbaud after the handshake, falling back to the base rate by itself (serial.md, "A faster line"). On by default since 0.3.3; a rate that never carried anything on a port is not tried there again while the program runs. `false` keeps every board at its base rate. |
+| `link.fasterLine` | Try 2 Mbaud, then 1.5 Mbaud after the handshake, falling back to the base rate by itself (serial.md, "A faster line"). On by default since 0.3.3; a rate that never carried anything on a port is not tried there again while the program runs. `false` keeps every board at its base rate. | `true` |
 | `link.slide` | Let boards with firmware 0.5+ scroll a sideways page change on the panel itself: some 40 positions in a quarter of a second at 2 Mbaud instead of the three or four whole screens the line carries (protocol.md, section 5.1). `false` keeps the slide the host renders. Written only when not the default. Applies on the next connection. | `true` |
 | `lightSensor` | Raw readings (0-4095) in the dark and in bright light, and the lowest auto-dim factor. | 1500, 50, 0.15 |
 
@@ -154,16 +154,19 @@ Reading is tolerant: a missing file or missing keys give defaults, values of the
 ## glanced
 
 ```
-glanced demo [--boards N] [--lan] [--port P] [--dir DIR] [--reset] [--theme NAME] [--widgets DIR] [--quiet|--verbose]
-glanced run [--virtual N] [--cockpit live|sample|none] [--opencode URL --password P] [--animate]
-            [--no-serial] [--port P] [--no-control] [--no-studio] [--lan] [--config PATH]
+glanced demo [--boards N] [--wall] [--lan] [--port P] [--dir DIR] [--reset] [--theme NAME] [--widgets DIR]
+             [--quiet|--verbose]
+glanced run [--virtual N] [--cockpit live|sample|none] [--opencode URL --password P] [--t3 on|off] [--animate]
+            [--no-serial] [--board PATH] [--port P] [--no-control] [--no-studio] [--lan] [--config PATH]
             [--control-config PATH] [--widgets DIR] [--theme NAME] [--no-save] [--stop-on-eof]
             [--quiet|--verbose]
 glanced studio [--control-config PATH]                    # print the studio link of a running engine
-glanced shot [--board B] [--out FILE] [--scale N]          # from a running engine, via the control API
+glanced shot [--board B] [--out FILE] [--scale N] [--host H:P] [--token T]   # from a running engine
 glanced shot --standalone [--pages all|deck|ID,ID] [--out DIR] [--scale N] [--cockpit sample|none]
              [--widgets DIR] [--wait S] [--theme NAME]     # one throwaway virtual board, a PNG per page
-glanced flash PORT IMAGE [--offset 0x0] [--compress] [--baud N]
+glanced flash PORT [--board 2432s024|2432s028] [--firmware DIR] [--channel NAME]   # Glance for that board
+glanced flash PORT IMAGE [--offset 0x0] [--compress] [--baud N]                     # any image
+glanced widget-check FILE [--out DIR] [--scale N] [--themes neon,amber,matrix] [--json] [--no-touch]
 glanced pages | glanced ports
 ```
 

@@ -20,6 +20,8 @@ Tap **−** and **+** until the diagonal lines run straight across the bezels. T
 
 `glancectl wall identify` shows every board's name and place, big, for a few seconds.
 
+The [desktop app](desktop-app.md)'s **Wall** view does all of this with buttons: **Arrange by tapping** or **Use this order**, **Identify**, the spacing slider with the **Test card**, the wall pages, and which boards are turned or pinned.
+
 Without touching the boards:
 
 ```sh
@@ -149,7 +151,7 @@ glance-sim wall cost all                     # per-board link cost, in step
 
 The studio's state carries the same `wall` object; the studio lays boards out in their rows and columns, turned-over boards turned.
 
-In Swift (`GlanceRuntime`, for the Mac app): `engine.wall: WallSnapshot?`, `engine.wallPages`, `setWall(_:)`, `updateWall { $0.spacingX = 1 }`, `showWallPage(_:)`, `arrangeWall(boards:columns:)`, `cancelArranging()`, `identifyBoards(seconds:)`, `wallPicture(scale:bezels:fromBoards:)`, `showWallVideoFrame(_:)`, `wallVideoStatus()`, `stopWallVideo()`. Observe `.boards` for changes.
+In Swift (`GlanceRuntime`, for the apps): `engine.wall: WallSnapshot?`, `engine.wallPages`, `setWall(_:)`, `updateWall { $0.spacingX = 1 }`, `showWallPage(_:)`, `arrangeWall(boards:columns:)`, `cancelArranging()`, `identifyBoards(seconds:)`, `wallPicture(scale:bezels:fromBoards:)`, `showWallVideoFrame(_:)`, `wallVideoStatus()`, `stopWallVideo()`. Observe `.boards` for changes.
 
 ## Code
 

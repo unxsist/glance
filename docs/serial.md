@@ -1,6 +1,6 @@
 # Serial ports and flashing
 
-`GlanceSerial` is how the Mac app reaches the boards: it opens and configures
+`GlanceSerial` is how the engine reaches the boards: it opens and configures
 USB serial ports, finds boards and notices them coming and going, and flashes
 the ESP32 without esptool. Code: `app/Sources/GlanceSerial/`. Tests:
 `app/Tests/GlanceSerialTests/`.
@@ -26,7 +26,7 @@ the same panel bus, and both come with either panel controller, so nothing
 tells them apart without driving a pin of the other board's touch
 controller. The 2.4" image sends the `INFO` it always has; the 2.8" image
 adds its board to it ([protocol.md](protocol.md#device-to-host)), which is how the
-Mac app and `glanced flash` pick the image for a board that runs Glance.
+apps and `glanced flash` pick the image for a board that runs Glance.
 
 The 2.8" pins come from the vendor's schematic (ESP32-2432S028 V0.1) and
 agree with the ESP32-Cheap-Yellow-Display community repository, LovyanGFX's
@@ -43,7 +43,7 @@ BOOT step on the splash, or with `CONFIG` key 3; red and blue swapped is key 4
 
 - USB (USB-C on the 2.4", micro-USB on the 2.8") to a WCH **CH340** bridge (USB `1a86:7523`). macOS names it
   `/dev/cu.usbserial-<location>` with Apple's driver, `/dev/cu.wchusbserial<location>`
-  with WCH's; Linux names it `/dev/ttyUSB<n>`.
+  with WCH's; Linux names it `/dev/ttyUSB<n>`; Windows gives it a COM port (`COM3`).
 - **921600 baud, 8N1, no flow control** for the Glance protocol
   ([protocol.md](protocol.md)), optionally faster after the handshake (see
   "A faster line"), and 460800, 230400 or 115200 on a port that cannot do
@@ -74,6 +74,11 @@ BOOT step on the splash, or with `CONFIG` key 3; red and blue swapped is key 4
 - The port stays open until `close()` or an unplug; dropping the last
   reference does not close it (the I/O thread holds one).
 
+On Windows `SerialPort` is the same type over `CreateFile` (`\\.\COM3`, which
+every port from COM10 on needs), with overlapped `ReadFile` and `WriteFile` on
+one background thread and `SetCommState` for the line. Windows opens a COM
+port for one program at a time, so it is always exclusive.
+
 ### Baud rates
 
 Any rate, standard or not (115200, 921600, 2000000, 250000 all work):
@@ -85,6 +90,8 @@ Any rate, standard or not (115200, 921600, 2000000, 250000 all work):
 - **Linux:** `termios2` with `BOTHER` (`TCGETS2`/`TCSETS2`) for every rate, so
   nothing depends on which `Bxxx` constants or which glibc `speed_t` encoding
   the system has.
+- **Windows:** the rate goes into the port's `DCB` through `SetCommState`; a
+  rate the driver cannot do is refused there.
 
 `setBaudRate` can be called on an open port (the flasher does). `driverBaudRate()`
 reads back what the driver reports.
@@ -101,8 +108,9 @@ matters most on a Mac whose driver cannot do 921600 and sits at 460800.
 - **glanced / the app:** `"link": { "fasterLine": false }` in the config
   (runtime.md) turns it off. The log shows `asking the board for
   2000000 baud`, then `line now at 2000000 baud` or why it fell back, and
-  the app's board details show a "Line" row (rate, fallbacks, KB sent as
-  JPEG; `LinkStatistics.lineRate` and friends for other tools).
+  a board's details in the apps show the line rate (the Mac app's "Line" row
+  also the fallbacks and the KB sent as JPEG; `LinkStatistics.lineRate` and
+  friends for other tools).
 - **On its own:** `glance-proto monitor PORT --fast` (prints the line rate in
   its `STATS` lines).
 - **A board on another machine:** `firmware/tools/bridge.py` follows the rate
@@ -241,6 +249,10 @@ boards are told apart by which socket they are in).
   directory with `idVendor`. Only USB ttys are listed. The location is the
   sysfs bus path (`1-3.4`). The roots are parameters, which is how the tests
   run it against a fixture tree.
+- **Windows:** SetupAPI. Lists the present devices of the Ports class, takes
+  each COM port's `PortName` from its registry key, and finds the USB device
+  behind it (the port itself, or its nearest USB ancestor) for the vendor and
+  product id.
 
 `PortWatcher` rescans once a second and reports `PortChanges` (added,
 removed) on its queue; the initial scan reports everything present as added.

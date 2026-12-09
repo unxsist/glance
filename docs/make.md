@@ -14,7 +14,9 @@ Pages it has made (more under [Results](#results)):
 
 ## Making one
 
-**In the studio** (`glanced`, or the Mac app's studio): open **Make a page** in the right-hand column, describe the page, press **MAKE IT**. The selected board shows the "being made" page while the agent works; the panel shows the same steps, the agent's latest draft and what it is doing. When it is ready you see it in all three themes, what the code does, and the code itself; **INSTALL** puts it on the board, **DISCARD** throws it away. Under **MADE PAGES**, **CHANGE** asks for a change to a page made earlier.
+**In the [desktop app](desktop-app.md):** open **Pages**, **Make a page**, describe the page, choose the agent and the board, and press **Make it**. While it works you see its steps and its latest draft; when it is ready, the page in all three themes, what the code does and the code itself, with **Install** and **Discard**. **Change** on a made page asks for a change. The [Mac menu bar app](mac-app.md) has the same in its **Make a page** tab.
+
+**In the browser studio** (`glanced`): open **Make a page** in the right-hand column, describe the page, press **MAKE IT**. The selected board shows the "being made" page while the agent works; the panel shows the same steps, the agent's latest draft and what it is doing. When it is ready you see it in all three themes, what the code does, and the code itself; **INSTALL** puts it on the board, **DISCARD** throws it away. Under **MADE PAGES**, **CHANGE** asks for a change to a page made earlier.
 
 **From a terminal:**
 
@@ -147,7 +149,7 @@ Job folders are kept until a job is discarded, and finished jobs are forgotten a
 
 ## API
 
-For the Mac app and other clients; all under the control API with the bearer token.
+For the apps and other clients; all under the control API with the bearer token.
 
 | Method and path | Body or query | Reply |
 |---|---|---|
@@ -167,7 +169,7 @@ In Swift, `engine.maker` (`PageMaker`) offers the same: `start(MakeRequest)`, `c
 
 ## Results
 
-Real runs while building this, December 2026, with Claude Code 2.1.339 on `claude-haiku` and Codex 0.174.0 on `gpt-6-luna` (both the cheap end). Every page that came back ready passed Glance's check on the first attempt. Codex reports tokens, not dollars.
+Requests and what came of them, with Claude Code 2.1.339 on `claude-haiku` and Codex 0.174.0 on `gpt-6-luna` (both the cheap end). Codex reports tokens, not dollars.
 
 | Request | Agent | Time | Cost | Outcome |
 |---|---|---|---|---|
@@ -189,6 +191,5 @@ Real runs while building this, December 2026, with Claude Code 2.1.339 on `claud
 | Next trains from Amsterdam Centraal | Claude | 160 s | $0.037 | ready, real data from a keyless API |
 | Hacker News top 5 (studio) | Codex | 79 s | | ready, good |
 | ... then comments, and amber over 500 points | Codex | 110 s | | ready, good |
-| Hacker News top 5 (before a sandbox fix) | Codex | 3 attempts | | declined: Glance's own bug, fixed since |
 
-18 of 19 runs gave the right outcome (16 working pages, 2 honest refusals); the one miss was a bug in Glance's check, not the agent. Typical time is one to three minutes; Claude on haiku cost one to four cents a page.
+A page typically takes one to three minutes; Claude on haiku costs one to four cents a page. A request that cannot be done honestly (a bank balance with no API) comes back declined, with the reason.

@@ -104,7 +104,7 @@ The running engine never trusts on first use: a printer in the configuration wit
 
 ### The access code is a secret
 
-It is written to its own file, `printers/<name>.code` next to Glance's configuration (so `~/.config/glance/printers/x1c.code`), readable by you only (mode 0600). The configuration holds a pointer to it, `${file:~/.config/glance/printers/x1c.code}`, never the code. The engine's API refuses a request that carries the code itself, so it cannot end up in the configuration or a log, and the API never gives it back.
+It is written to its own file, `printers/<name>.code` next to Glance's configuration (so `~/.config/glance/printers/x1c.code`; on Windows in `%LOCALAPPDATA%\Glance\printers\`), readable by you only (mode 0600). The configuration holds a pointer to it, `${file:~/.config/glance/printers/x1c.code}`, never the code. The engine's API refuses a request that carries the code itself, so it cannot end up in the configuration or a log, and the API never gives it back.
 
 ## When the page stays empty
 
@@ -177,7 +177,7 @@ On all three, the connection is limited to TLS 1.2 (what the printers speak), se
 ]
 ```
 
-`port` is 8883 unless you say otherwise. `accessCode` may also be `${env:NAME}`. `kind` is `bambu`; no other make is known yet.
+`port` is 8883 unless you say otherwise. `accessCode` may also be `${env:NAME}`. `kind` is `bambu`, the only make Glance knows.
 
 | Request | |
 |---|---|

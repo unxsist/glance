@@ -28,7 +28,7 @@ Horizontal swipes always belong to the deck, so everything below happens inside 
 Portrait, title, agent and model, status with the run clock, and the working directory; the current activity with its tool icon; the last lines of output in a terminal (with a blinking cursor while it runs); a throughput sparkline, cost and tokens.
 
 - **REPLY** opens quick replies. When the session (or one of its subagents) needs you, this button becomes **ANSWER** and opens the request.
-- **ON MAC** opens `opencode://session/<id>` on the Mac. It is hidden when the engine gives no `openURL`.
+- **ON MAC** opens `opencode://session/<id>` on the Mac. It is there when the [Mac menu bar app](mac-app.md) runs the engine, which gives it an `openURL`; with `glanced` and the desktop app the engine has none, and the button is hidden.
 - **STOP** is only enabled while it runs, and asks first. The confirm button sits on the opposite side of the sheet, so a double tap cannot stop a run.
 - **SUBAGENTS** (top right, when there are any) opens the child session, or a list when there are several. A child shows **PARENT** there instead.
 

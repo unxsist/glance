@@ -22,7 +22,9 @@ authenticated, encrypted TCP connection that the board opens to the host.
 ## Setting a board up
 
 The board must be on USB, running firmware 0.3.0 or later, and seen by the
-host (the Mac app, or `glanced`). Then:
+host (the desktop app, the Mac menu bar app, or `glanced`). In the
+[desktop app](desktop-app.md) it is **Boards**, **Wi-Fi**: pick the board, type
+the network name and password, and press **Send to board**. From a terminal:
 
 ```sh
 glancectl wifi setup --ssid ExampleNet            # asks for the password
@@ -240,8 +242,8 @@ answered "not offered".
 
 ## Threat model
 
-The setting: a home or office network where the host (a Mac or Linux
-machine) and the boards share a Wi-Fi network with other devices.
+The setting: a home or office network where the host (a Mac, Linux or
+Windows computer) and the boards share a Wi-Fi network with other devices.
 
 **Assume an attacker on the same network** (a guest, a compromised device,
 anyone with the Wi-Fi password, which on WPA2-personal is enough to read
@@ -323,8 +325,10 @@ Outside the network attacker:
   temporary file created with mode 0600 by `open(2)` and renamed into place,
   so it is never readable by other users, not even while it is written; a
   keys file found readable by others (copied, restored from a backup) is
-  made private again when Glance loads it. On Windows it lives in your
-  profile folder, which other standard users cannot read.
+  made private again when Glance loads it. On Windows it lives in
+  `%LOCALAPPDATA%\Glance\State\` with an access list of its own (your
+  account, SYSTEM and Administrators), and a copied file that others could
+  read is made private again in the same way.
 - **The control API**: with `--lan`, a token holder elsewhere can forget or
   unpair boards, but not set one up (setup needs the request to come from
   the same machine, since it carries the Wi-Fi password).
@@ -353,7 +357,7 @@ tags with the library's constant-time comparison. The calls are in
 Before it listens for boards or pairs one, the computer checks its library
 against known answers (RFC 4231, RFC 5869 and RFC 8439 vectors). If the
 library lacks an algorithm (Windows 10) or gives a wrong answer, Glance does
-not offer Wi-Fi and says why in `glancectl wifi` and the Wireless tab.
+not offer Wi-Fi and says why in `glancectl wifi` and in the apps' Wi-Fi views.
 
 Both sides are tested against the RFC vectors, against Python's `hmac` and
 OpenSSL on random inputs (`firmware/host/crosscheck.py`), and against a
@@ -427,7 +431,8 @@ In the config file (`~/.config/glance/config.json`, or `--config`):
   closed (1 to 120).
 
 Pairing keys live in `$XDG_STATE_HOME/glance/wireless-keys.json`
-(`~/.local/state/glance/` by default), or next to the config file when
+(`~/.local/state/glance/` by default; on Windows
+`%LOCALAPPDATA%\Glance\State\wireless-keys.json`), or next to the config file when
 `--config` is given, or at `$GLANCE_WIRELESS_KEYS`. Mode 0600; Glance makes
 the file private again if it finds it readable by others.
 
@@ -436,7 +441,7 @@ and it tries again every 5 s.
 
 ## API
 
-Engine (`GlanceEngine`, for the Mac app and the studio):
+Engine (`GlanceEngine`, for the apps and the studio):
 
 ```swift
 engine.wirelessHostStatus                 // WirelessHostStatus: running, port, bind, error, pairedBoards, stats
@@ -569,7 +574,7 @@ error. The host logs every connection, failed handshake and refusal.
 | Board shows | Likely cause | What to do |
 |---|---|---|
 | NO NETWORK | wrong name or password; a 5 GHz-only network; WPA3-only on some routers; enterprise or captive-portal Wi-Fi | check on the NETWORK page that the name is right; set it up again; use a 2.4 GHz WPA2 network |
-| LOOKING FOR HOST, forever | the host is not running or not listening (`glancectl wifi`: `host: not listening`); a firewall drops UDP or TCP 47478; the access point isolates clients (guest networks often do); broadcasts are filtered (some mesh and enterprise access points) | start the host; allow the port (macOS: allow incoming connections for Glance, and Local Network access in System Settings > Privacy & Security); use a network without isolation; set up again with `--hint` set to the host's address |
+| LOOKING FOR HOST, forever | the host is not running or not listening (`glancectl wifi`: `host: not listening`); a firewall drops UDP or TCP 47478; the access point isolates clients (guest networks often do); broadcasts are filtered (some mesh and enterprise access points) | start the host; allow the port (macOS: allow incoming connections for Glance, and Local Network access in System Settings > Privacy & Security; Windows: allow Glance on private networks when Windows asks); use a network without isolation; set up again with `--hint` set to the host's address |
 | HOST REJECTED BOARD | the host does not have this board's key: set up with another host, keys file deleted, `unpair`ed | `glancectl wifi setup` again over USB |
 | UPDATE NEEDED | the board's firmware and Glance on the host speak different versions of the link | the host's log says which side; usually: flash the current firmware over USB |
 | ONLINE, but drops often | weak signal (worse than about -75 dBm); a busy 2.4 GHz channel; a weak power supply (the radio draws bursts of 300 mA+) | move it closer; another supply; watch `drops` on the NETWORK page |
@@ -606,7 +611,8 @@ In order, most likely failure first:
 4. **Unplug, power from a charger.** LOOKING FOR HOST, then ONLINE within a
    few seconds; `glancectl wifi` shows `link wifi, ONLINE`. If it stays
    LOOKING FOR HOST: on macOS allow the firewall prompt and Local Network
-   access for Glance; check for client isolation.
+   access for Glance, on Windows allow it on private networks; check for
+   client isolation.
 5. **Frames and touch.** The cockpit appears; taps work; the studio shows
    the link rate. Play a video (`glancectl play`) and read the board's
    `jpeg: 100 draws` LOG lines for decode and panel time.

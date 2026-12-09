@@ -1,6 +1,6 @@
 # Web studio
 
-The studio is a web page served by the engine itself. It shows every board live inside its painted bezel, takes your mouse, finger or keyboard as touches on those boards, and exposes the engine: boards, pages, themes, brightness, the agents that need you, widgets and serial ports. It needs no CDN, no build step and no internet: everything is inside the `glanced` binary (or the Mac app), so it works on a LAN with nothing else running.
+The studio is a web page served by the engine itself. It shows every board live inside its painted bezel, takes your mouse, finger or keyboard as touches on those boards, and exposes the engine: boards, pages, themes, brightness, the agents that need you, widgets and serial ports. It needs no CDN, no build step and no internet: everything is inside the `glanced` binary (which the desktop app carries) or the Mac app, so it works on a LAN with nothing else running.
 
 ![The studio on a desktop](img/web/desktop.png)
 
@@ -26,7 +26,7 @@ Each prints a box with the link:
   └───────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **`glanced demo`** never touches your config, your OpenCode or your serial ports. It keeps its own config and token in `~/.cache/glance/demo` (`--dir`, `--reset` to start over), makes two virtual boards (`--boards N`) named Desk and Side, runs the sample cockpit with animation, and puts a few cards on the agent feed, including a question that waits for an answer. It uses port 47474 or, when that is taken (a real `glanced run`, the Mac app), the first free port from 47475.
+- **`glanced demo`** never touches your config, your OpenCode or your serial ports. It keeps its own config and token in `~/.cache/glance/demo` (`--dir`, `--reset` to start over), makes two virtual boards (`--boards N`) named Desk and Side, runs the sample cockpit with animation, and puts a few cards on the agent feed, including a question that waits for an answer. It uses port 47474 or, when that is taken (a real `glanced run`, one of the apps), the first free port from 47475.
 - **`glanced run`** is the engine with the studio on (`--no-studio` turns it off, `--no-control` turns off the API and the studio).
 - **`--lan`** on either also listens on the network and prints a `phone` link per LAN address (Docker and VM bridges are left out).
 
@@ -42,6 +42,7 @@ The link form is `http://HOST:PORT/studio/#token=TOKEN`. `/` and `/studio` redir
 - **Header:** totals, the global theme, the link LED with frames per second and bytes per second, and a lock button that forgets the token on this browser.
 - **Add a virtual board** with the dashed tile after the last board.
 - **Widgets** with their state and last error, and **Link**: serial ports, which look like boards, and the API address.
+- **Make a page** in the right-hand column ([make.md](make.md)), and a picture or video dropped on a board shows on its canvas page.
 - **Phone:** one column, boards as wide as the screen, panels below.
 
 | A permission request, answered by pressing ALLOW on the screen | Amber theme, a third board and the setup panel | On a phone |
@@ -72,9 +73,11 @@ Opened without the token, the page asks for it:
 - **Keep-alive.** The page pings once a second (a few bytes); the server closes a socket it has not heard from for 45 s. The page reconnects by itself with back-off (up to 16 s), and shows a lost-connection veil meanwhile.
 - `GET /v1/studio/state` and `POST /v1/studio/command` give the same state and commands over HTTP with the bearer token (handy for scripts and tests).
 
-Commands (`op`): `touch` (`phase` down/move/up, `x`, `y`), `tap`, `swipe` (`direction`), `button` (`long`), `page`, `attention`, `session` (`host`, `session`), `rename`, `pages`, `resetPages`, `theme` (null for the global one), `globalTheme`, `brightness` (`value` 0...1), `flipped`, `autoDim`, `nightDim`, `attentionLED`, `awayDim` (`value` true/false), `addBoard` (`name`), `removeBoard` (virtual boards only), `permission` (`host`, `request`, `decision` once/always/reject). All but the last three take `board`.
+Commands (`op`): `touch` (`phase` down/move/up, `x`, `y`), `tap`, `swipe` (`direction`), `button` (`long`), `page`, `attention`, `session` (`host`, `session`), `rename`, `pages`, `resetPages`, `theme` (null for the global one), `globalTheme`, `brightness` (`value` 0...1), `flipped`, `autoDim`, `nightDim`, `attentionLED`, `awayDim` (`on` true/false), `addBoard` (`name`), `removeBoard` (virtual boards only), `permission` (`host`, `request`, `decision` once/always/reject). All but `globalTheme`, `addBoard` and `permission` take `board`.
 
-Each board in the state says how it is attached (`transport`: usb, wifi or virtual; `kind` keeps its two older values). Each session in the state's `cockpit.list` carries its agent (`kind`, `kindName`), the other computer it runs on (`machine`, null for this one) and its `waiting` requests. A waiting permission has what a client needs to answer it without a board: `id` (what `permission` takes as `request`), `host`, `session`, `action`, `shown` (the request with every hidden character as `?`), `whole` (false when it hides characters) and `answers`, the decisions `permission` accepts for it. A request that hides characters can only be rejected this way, as in the Mac app.
+The [desktop app](desktop-app.md) talks to the engine over this same socket and adds commands of its own, each listed where it is handled: `api` (one control API call, so its web view needs no network access of its own), `hookPlan` and `hookApply`, `picture`, `mirror` and `mirrorFrame`, `widgetsInfo`, `widgetExamples` and `widgetsRescan`, `folders`, `defaultPages`, `pair`, `doctor`, `toolsInfo` and `toolsLink` (`StudioDesktop.swift`), and `deckKey`, `deckClear`, `deckSwap`, `deckAddPage`, `deckAllow`, `flash`, `flashCancel`, `night` and `control` (`StudioApp.swift`).
+
+Each board in the state says how it is attached (`transport`: usb, wifi or virtual; `kind` keeps its two older values). Each session in the state's `cockpit.list` carries its agent (`kind`, `kindName`), the other computer it runs on (`machine`, null for this one) and its `waiting` requests. A waiting permission has what a client needs to answer it without a board: `id` (what `permission` takes as `request`), `host`, `session`, `action`, `shown` (the request with every hidden character as `?`), `whole` (false when it hides characters) and `answers`, the decisions `permission` accepts for it. A request that hides characters can only be rejected this way, as in the apps.
 
 ## Security
 
@@ -88,7 +91,7 @@ Details and the risks that remain:
 - **XSS.** Session titles, card text and widget errors come from agents and scripts, so the page shows engine data with `textContent` only, never as markup. The Content-Security-Policy (`default-src 'none'; script-src 'self'; style-src 'self'; connect-src` this host; `frame-ancestors 'none'`; `base-uri`, `form-action 'none'`) blocks inline script, other origins and framing (also `X-Frame-Options: DENY`). Responses also carry `Referrer-Policy: no-referrer`, `nosniff` and same-origin opener and resource policies.
 - **Plain HTTP.** On `--lan` the token and the frames cross the network unencrypted, like the control API. Use it on a network you trust, or put a TLS proxy in front (the page uses `wss://` when loaded over `https://`).
 - **Public art is bounded.** The art URLs need no token, so any web page can request them with `<img>`. Only known themes, tones (`accent`, `warn`, ... or `none`) and ramps (`neon`, `glyph`) are rendered and cached; anything else is a 404, so made-up query strings cannot grow the engine's memory. (Before 0.3 each made-up tone was cached for good.)
-- **No connection limit.** The server runs one thread per connection and drops idle ones after 15 s. 6,000 idle connections from this machine did not stop it answering, but on `--lan` anyone on the network can slow it down this way.
+- **No connection limit.** The server runs one thread per connection and drops idle ones after 15 s. On `--lan` anyone on the network can slow it down by holding many connections open.
 - **What the token gives.** Anyone with the full link can see your boards and agent sessions, answer agents' permission requests, press deck keys (which run commands as you) and change settings. A touch through the studio or `POST /v1/boards/{id}/touch` is the same as a finger on the board. On `--lan` the token crosses the network in clear text with every request, so anyone who can read your Wi-Fi traffic can do all of this. The lock button forgets it on that browser; to revoke it everywhere, stop the engine, delete `control.json` (a new token is made at the next start) and start it again.
 
 ## Embedded files

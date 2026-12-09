@@ -106,6 +106,8 @@ tool_timeout_sec = 3600                       # glance_ask waits for the user
 
 Or run `codex mcp add glance -- glancectl mcp`.
 
+The [desktop app](desktop-app.md) shows these set-ups ready to copy under **Settings**, **Agent access**, links `glancectl` into a folder on your PATH, and sends a test card.
+
 ### Tools
 
 | Tool | What it does |
@@ -121,7 +123,7 @@ Or run `codex mcp add glance -- glancectl mcp`.
 | `glance_page` | Switch a board to `feed`, `canvas` or any page id. |
 | `glance_dismiss` | Remove a card by id. |
 
-Tool failures (a bad board name, an unreadable file, an unreachable Mac) come back as results with `isError: true` and a sentence the model can act on.
+Tool failures (a bad board name, an unreadable file, an engine out of reach) come back as results with `isError: true` and a sentence the model can act on.
 
 ## CLI
 
@@ -130,7 +132,7 @@ glancectl [--host HOST[:PORT]] [--token TOKEN] [--board BOARD] <command>
 
 boards                                list boards, pages and waiting questions
 notify TITLE [BODY] [--tone T] [--source S] [--icon NAME] [--id ID] [--focus]
-progress ID [VALUE] [--title T] [--detail D] [--indeterminate] [--done] [--remove]
+progress ID [VALUE] [--title T] [--detail D] [--tone T] [--indeterminate] [--done] [--remove]
 metric TITLE 12,15,11 [--unit ms] [--chart bars] [--id ID] [--append]
 ask PROMPT [OPTION ...] [--detail D] [--timeout S] [--no-focus] [--json]
 draw [FILE|-] [--no-focus]
@@ -275,9 +277,9 @@ The full examples behind the gallery images are `ControlGallery.sampleDrawing`, 
 
 `Bitmap(png:)` is a pure-Swift decoder (inflate included). It reads greyscale, greyscale+alpha, RGB, RGBA and palette PNGs at 1, 2, 4, 8 and 16 bits per sample, with `tRNS` transparency. Interlaced PNGs are refused with a clear error; re-save the image without interlacing. Images above 4096x4096 are refused before any decoding. Larger images are scaled down to fit the screen when they arrive, and the scaling averages pixels.
 
-## For the Mac app: `ControlHub`
+## Embedding the server: `ControlHub`
 
-The control layer reaches the app only through this protocol (`app/Sources/GlanceControl/ControlHub.swift`):
+The control layer reaches the rest of the program only through this protocol (`app/Sources/GlanceControl/ControlHub.swift`):
 
 ```swift
 public protocol ControlHub: AnyObject {
@@ -290,4 +292,4 @@ public protocol ControlHub: AnyObject {
 }
 ```
 
-To embed the server, make `ControlCenter(hub: yourHub)` and start `ControlServer(center:options:)`. Everything is called from server threads. `withDeck` and `currentFrame` must hop to whatever thread owns the decks, for example with `DispatchQueue.main.sync`. `pendingQuestionsChanged` is always called asynchronously, never from inside `withDeck`. The agent pages are installed into a deck the first time an agent uses that board. The app can also place them itself, using `center.screens(for: boardID).screens`. `InMemoryHub` is the reference implementation and also drives `serve --sim`.
+To embed the server, make `ControlCenter(hub: yourHub)` and start `ControlServer(center:options:)`. Everything is called from server threads. `withDeck` and `currentFrame` must hop to whatever thread owns the decks, for example with `DispatchQueue.main.sync`. `pendingQuestionsChanged` is always called asynchronously, never from inside `withDeck`. The agent pages are installed into a deck the first time an agent uses that board. The app can also place them itself, using `center.screens(for: boardID).screens`. The engine (`GlanceEngine`) implements it over its real and virtual boards; `InMemoryHub` is the small reference implementation and also drives `serve --sim`.
