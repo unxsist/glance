@@ -31,8 +31,9 @@ HOOKS = {
     "console": "A control-desk wedge",
     "radio": "A portable-radio block",
 }
-BOARD = "ESP32-2432S024"
-BOARD_LINE = f'For the 2.4" {BOARD} touch board'          # the exact board, on every cover
+BOARD = "ESP32-2432S024"                                    # the board in the 2.4" pictures
+BOARD_28 = "ESP32-2432S028"
+BOARD_LINE = f'For the 2.4" {BOARD} and 2.8" {BOARD_28} boards'   # the exact boards, on every cover
 # KIT_STILLS=preview composes the low-resolution previews into .work/preview-out, to check layouts.
 SRC = os.environ.get("KIT_STILLS", "stills")
 ROOT = kit.OUT if SRC == "stills" else kit.WORK / "preview-out"
@@ -145,8 +146,9 @@ def title_layer(size, case, hook=None, big=1.0):
     fh, fb, fm = font("head", 84 * u), font("body", 40 * u), font("mono", 28 * u)
     x = w * 0.045
     y = h - w * 0.045 - (84 + 14 + 40 + 20 + 28) * u
+    reach = max(760 * u, ImageDraw.Draw(Image.new("L", (1, 1))).textlength(BOARD_LINE, font=font("body", 30 * u)) + 40 * u)
     patch = Image.new("L", (w, h), 0)
-    ImageDraw.Draw(patch).rectangle((-w, y - 10 * u, x + 760 * u, h + w), fill=150)
+    ImageDraw.Draw(patch).rectangle((-w, y - 10 * u, x + reach, h + w), fill=150)
     patch = patch.filter(ImageFilter.GaussianBlur(w * 0.035))
     cloud = Image.new("RGBA", (w, h), (4, 7, 10, 0))
     cloud.putalpha(patch)
@@ -157,7 +159,7 @@ def title_layer(size, case, hook=None, big=1.0):
         tracked(d, (x - 4 * u, y + 44 * u), TITLES[case].upper(), fh, (*TEXT, 255), tracking=8 * u)
         d.text((x, y + 150 * u), hook or HOOKS[case], font=fb, fill=(*TEXT, 235))
         d.text((x, y + 204 * u), BOARD_LINE, font=font("body", 30 * u), fill=(200, 212, 222, 245))
-    return shadowed(cloud, paint, blur=int(18 * u), strength=0.8), (x, y - 10 * u, x + 760 * u, h - w * 0.006)
+    return shadowed(cloud, paint, blur=int(18 * u), strength=0.8), (x, y - 10 * u, x + reach, h - w * 0.006)
 
 
 def title_block(img, case, hook=None, where="bl", big=1.0):
@@ -386,6 +388,8 @@ def case(name):
             for f in d.glob("*.jpg"):
                 if site == "makerworld" and f.name[:2] in OWNER_SLOTS:
                     continue                                  # the owner's photos and photo cover stay
+                if SIZE_TAG in f.name:
+                    continue                                  # the 2.8" pictures: size_extras writes them
                 f.unlink()
     src = kit.WORK / "pulled" / "out" / name / SRC
     for f in sorted(src.glob("*.png")):
@@ -479,7 +483,60 @@ def case(name):
         strip_mp4(f, video / f.name)
     write_state(name)
     sheet(name)
+    if (kit.WORK / "pulled" / "out" / f"{name}{SIZE_TAG[:-1]}" / SRC).exists():
+        size_extras(name, f"{name}{SIZE_TAG[:-1]}")
     print(f"{name}: composed")
+
+
+# ---- The 2.8" version: a few pictures beside the case's own set ------------------------
+
+SIZE_TAG = "-2.8in-"
+SIZE_TEXT = {
+    # What the case's README says about its 2.8" version.
+    "pod": {
+        "hero": ("The 2.8\" Pod", "Its own print files, for the ESP32-2432S028 board"),
+        "back": ("The 2.8\" Pod, back", "The board's LED is on its back: a light pipe carries it through the cover", [
+            ("part:pod-lightbar", "LIGHT PIPE", "Clear, through the cover: the LED glows on the back", None),
+            ("side-usb", "USB", "One opening in the side: micro-USB or USB-C, whichever the board has", None),
+            ("buttons", "BOOT / RST", "One opening over both buttons", None)]),
+        "front": ("The 2.8\" Pod, front", None),
+    },
+}
+
+
+def size_extras(name, variant):
+    """`kit 2.8in <case>`: compose the 2.8" stills into makerworld/<case>/ after the
+    case's own pictures, as NN-2.8in-<shot>.jpg. Masters go to masters/<variant>/."""
+    text = SIZE_TEXT.get(name)
+    if not text:
+        print(f"{name}: no 2.8\" picture texts in SIZE_TEXT")
+        return
+    folder = ROOT / "makerworld" / name
+    for f in folder.glob(f"*{SIZE_TAG}*.jpg"):
+        f.unlink()
+    taken = [int(f.name[:2]) for f in folder.glob("[0-9][0-9]-*.jpg")]
+    n = max(taken + [4]) + 1
+    src = kit.WORK / "pulled" / "out" / variant / SRC
+    for f in sorted(src.glob("*.png")):
+        save(Image.open(f), ROOT / "masters" / variant / f.name)
+    for key in kit.SIZE_SHOTS:
+        img = load(variant, key)
+        if img is None:
+            continue
+        if key == "back":
+            title, sub, spec = text["back"]
+            an = anchors(variant, "back")
+            items = [((an[k][0], an[k][1]), h_, b_, s_) for k, h_, b_, s_ in spec if k in an]
+            img = heading(callouts(grade(img), items), title, sub)
+        elif key == "front":
+            title, sub = text["front"]
+            img = heading(img, title, sub or size_line(variant))
+        else:
+            title, sub = text[key]
+            img = heading(grade(img), title, sub)
+        save(render_tag(img), folder / f"{n:02d}{SIZE_TAG}{key}.jpg")
+        n += 1
+    print(f"{name}: 2.8\" pictures composed into {folder}")
 
 
 # ---- MakerWorld: the cover is a photo of the print ------------------------------------

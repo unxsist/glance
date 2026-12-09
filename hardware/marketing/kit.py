@@ -86,6 +86,9 @@ class Case:
         self.scene = json.loads((self.dir / "scene.json").read_text())
         self.kit = json.loads((self.dir / "kit.json").read_text())
         self.title = self.kit["title"]
+        self.base = self.scene.get("case_name", name)        # "pod" for "pod-2.8in": its CONFIG, texts and titles
+        folder = self.scene.get("folder", "")
+        self.print_dir = CASES_DIR / self.base / "print" / folder if folder else CASES_DIR / self.base / "print"
         self._pts = {}
 
     def points(self, part, colour):
@@ -479,7 +482,7 @@ def world_point(lay, case_point, board=0):
 
 def case_shots(case: Case):
     """Every still of one case."""
-    cfg = CONFIG[case.name]
+    cfg = CONFIG[case.base]
     mood = cfg["mood"]
     scr = cfg["screens"]
     hero = case.layout("hero")
@@ -571,6 +574,70 @@ def case_shots(case: Case):
     return shots
 
 
+SIZE_SHOTS = ("hero", "back", "front")              # what a listing shows of a case's other size
+
+
+def size_shots(case: Case):
+    """The few stills a listing shows of a case's 2.8" version (`kit 2.8in <case>`):
+    in its stand, from behind with the LED lit, and straight on. The same mood,
+    lamps (no generated backdrop) and cameras as the case's own set."""
+    cfg = CONFIG[case.base]
+    mood, scr = cfg["mood"], cfg["screens"]
+    hero = case.layout("hero")
+    lo, hi = case.bounds(hero)
+    seat = case.kit["seat"]
+    focus = world_point(hero, (seat["screen_x"], 0, 0))
+    height = float(hi[2] - lo[2])
+    n_boards = len(hero["boards"])
+    shots = []
+
+    def S(*a, **k):
+        shots.append(shot(case, *a, cfg=cfg, **k))
+
+    def pages(key):
+        return [f"wall-{i}" for i in range(n_boards)] if scr[key] == "wall" else scr[key]
+
+    # In its stand, low from the right as on the cover, with plain lamps behind.
+    S("hero", hero, camera(lo, hi, 30, 10, lens=85, fit=0.70, fstop=5.6, focus=focus, lift=0.12 * height), mood,
+      pages("cover"), samples=400, backdrop="lamps")
+    front_view = "front" if "front" in case.scene["views"] else "hero"
+    fl = case.layout(front_view)
+    flo, fhi = case.bounds(fl)
+    if front_view != "hero" and flo[2] > 0.05:
+        fl = case.layout(front_view, offset=T([0, 0, -flo[2]]))
+        flo, fhi = case.bounds(fl)
+    front_el = max(3.0, float(case.scene["views"][front_view].get("camera", {}).get("elevation", 3)))
+    S("front", fl, camera(flo, fhi, 0, front_el, lens=120, fit=0.72, fstop=11), "bench", pages("front"), backdrop=None)
+    # From behind in the case's own mood, so the LED that lights the clear part reads.
+    back_focus = world_point(fl, (0, 0, seat["z_cover_out"]))
+    S("back", fl, camera(flo, fhi, cfg.get("back_az", 208), 16, lens=85, fit=0.70, fstop=8, focus=back_focus), mood,
+      pages("back"), backdrop="lamps", anchors=back_anchors(case, fl), extra={"exposure": 1.1})
+    return shots
+
+
+def cmd_size(case_name, board="2432s028", preview=None, only=None, force=False):
+    """`kit 2.8in <case>`: export the case for the 2.8" board, render SIZE_SHOTS on the
+    render PC, pull them, and compose them into the case's MakerWorld folder."""
+    run(["uv", "run", "--quiet", "--with", "build123d==0.14.0", "python", str(HERE / "export_case.py"), case_name,
+         str(WORK / "scenes"), "--board", board], env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"), stderr=subprocess.DEVNULL)
+    variant = f"{case_name}-2.8in"
+    _DIGESTS.clear()
+    stage_plates()
+    shutil.copytree(HERE / "blender", STAGE / "blender", dirs_exist_ok=True)
+    case = Case(variant)
+    dst = STAGE / "cases" / variant
+    dst.mkdir(parents=True, exist_ok=True)
+    for f in case.dir.glob("*.stl"):
+        shutil.copy(f, dst / f.name)
+    write_job(f"{variant}.stills.json", size_shots(case))
+    cmd_push()
+    cmd_render(f"{variant}.stills", preview, only, force)
+    cmd_pull(f"out/{variant}/preview" if preview else f"out/{variant}/stills", WORK / "pulled")
+    if not preview:
+        import compose
+        compose.size_extras(case_name, variant)
+
+
 def seat_bounds(case, lay):
     """The layout's bounding box in the first board's seat frame (X right, Y up, Z to the viewer)."""
     inv = np.linalg.inv(np.asarray(lay["boards"][0]["at"]))
@@ -597,7 +664,7 @@ def back_anchors(case, lay):
         bx = (s["buttons"][0][0] + s["buttons"][-1][0]) / 2
         pts["buttons"] = world_point(lay, (bx, s["buttons"][0][1], s["z_cover_out"]))
         pts["back-buttons"] = world_point(lay, (bx, s["buttons"][0][1], lo[2]))
-    cb = CONFIG[case.name].get("cable_back")
+    cb = CONFIG[case.base].get("cable_back")
     if cb:                                                    # the cable's way out, on the back's skin
         pts["cable"] = world_point(lay, (cb[0], cb[1], lo[2]))
     for o in lay["objects"]:
@@ -627,7 +694,7 @@ def plate_parts(case):
     for name, info in kit["parts"].items():
         if not info["assembled"]:
             continue
-        files = sorted((CASES_DIR / case.name / "print").glob(f"{name}.*.stl"))
+        files = sorted(case.print_dir.glob(f"{name}.*.stl"))
         if not files:
             continue
         want += [(name, info["size"])] * info["count"]
@@ -653,19 +720,19 @@ def plate_parts(case):
 
 
 def print_points(case, name):
-    pts = [stl_points(f) for f in sorted((CASES_DIR / case.name / "print").glob(f"{name}.*.stl"))]
+    pts = [stl_points(f) for f in sorted(case.print_dir.glob(f"{name}.*.stl"))]
     return np.concatenate(pts)
 
 
 def plate_shot(case):
-    cfg = CONFIG[case.name]
+    cfg = CONFIG[case.base]
     placed, left = plate_parts(case)
     objs = []
     for name, cx, cy in placed:
         p = print_points(case, name)
         c = (p.min(0) + p.max(0)) / 2
         m = T([cx - PLATE / 2 - c[0], cy - PLATE / 2 - c[1], 0.0])     # tall parts at the back, small ones in front
-        for f in sorted((CASES_DIR / case.name / "print").glob(f"{name}.*.stl")):
+        for f in sorted(case.print_dir.glob(f"{name}.*.stl")):
             colour = f.name.split(".")[-2]
             d = {"stl": f"cases/{case.name}/print/{f.name}", "colour": colour, "at": m.tolist(), "axis": [0, 0, 1]}
             if colour == "clear":
@@ -690,7 +757,7 @@ def plate_shot(case):
 
 def desk_shot(case, hero, lo, hi, pages, painted=True):
     """The case beside a keyboard: 19.05 mm keys give the scale."""
-    cfg = CONFIG[case.name]
+    cfg = CONFIG[case.base]
     seat = case.kit["seat"]
     focus = world_point(hero, (seat["screen_x"], 0, 0))
     w = float(hi[0] - lo[0])
@@ -749,7 +816,7 @@ def cable_points(lay, seat, back=None):
 def feature_shots(case, hero, standing, pages, back_page):
     """The text is put on by compose.py; here only the camera and the
     points the hairlines lead to."""
-    cfg = CONFIG[case.name]
+    cfg = CONFIG[case.base]
     seat = case.kit["seat"]
     out = []
     # 1. The light bar and the printed graphics, close.
@@ -898,12 +965,12 @@ def stages(case):
     for b in r["backs"]:
         st[b] = 0.0
         word = b.split("-", 1)[-1]
-        text = CONFIG[case.name].get("step_text", {}).get(word, f"Press the {word} on until it clicks. No screws.")
+        text = CONFIG[case.base].get("step_text", {}).get(word, f"Press the {word} on until it clicks. No screws.")
         out.append(("A", word.capitalize(), text, dict(st)))
     if r["rest"]:
-        title, text = CONFIG[case.name].get("stand", ("Stand", "Add the rest and stand it up."))
+        title, text = CONFIG[case.base].get("stand", ("Stand", "Add the rest and stand it up."))
         out.append(("B", title, text, {"rest": 1.0}))
-    title, text = CONFIG[case.name].get("power", ("Plug in", "USB-C in, and the board shows its first page."))
+    title, text = CONFIG[case.base].get("power", ("Plug in", "USB-C in, and the board shows its first page."))
     out.append(("B", title, text, {"rest": 0.0, "lit": True}))
     return out
 
@@ -957,7 +1024,7 @@ def stand_layout(case, f):
 
 
 def step_shots(case):
-    cfg = CONFIG[case.name]
+    cfg = CONFIG[case.base]
     out = []
     sts = stages(case)
     a_all = table_layout(case, sts[0][3])
@@ -994,7 +1061,7 @@ TURN_FRAMES = 144
 
 
 def motion_shots(case):
-    cfg = CONFIG[case.name]
+    cfg = CONFIG[case.base]
     hero = case.layout("hero")
     lo, hi = case.bounds(hero)
     c = (lo + hi) / 2
@@ -1256,7 +1323,7 @@ def cmd_jobs(cases, motion=True):
         for f in case.dir.glob("*.stl"):
             shutil.copy(f, dst / f.name)
         (dst / "print").mkdir(exist_ok=True)
-        for f in (CASES_DIR / c / "print").glob("*.stl"):
+        for f in case.print_dir.glob("*.stl"):
             shutil.copy(f, dst / "print" / f.name)
         stills = case_shots(case)
         write_job(f"{c}.stills.json", stills)
@@ -1312,7 +1379,7 @@ def ready(case):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("step", choices=["all", "export", "screens", "jobs", "push", "render", "motion", "encode", "pull", "compose", "family", "copy",
-                                     "sheet", "check", "cover"])
+                                     "sheet", "check", "cover", "2.8in"])
     ap.add_argument("cases", nargs="*")
     ap.add_argument("--preview", type=float)
     ap.add_argument("--only")
@@ -1327,6 +1394,10 @@ def main():
         if len(a.cases) != 2:
             ap.error("cover takes a case and a photo: kit cover pod photo.jpg")
         compose.photo_cover(a.cases[0], Path(a.cases[1]), tall=a.tall, zoom=a.zoom, shift=tuple(float(v) for v in a.shift.split(",")))
+        return
+    if a.step == "2.8in":                                     # kit 2.8in pod: the 2.8" pictures beside the case's own set
+        for c in a.cases or ["pod"]:
+            cmd_size(c, preview=a.preview, only=a.only, force=a.force)
         return
     cases = a.cases or [c for c in FAMILY if ready(c)]
     if a.step in ("all", "export"):

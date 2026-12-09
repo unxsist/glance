@@ -396,7 +396,8 @@ def build_board(spec, b):
         mat_ = {"usb-c": steel, "microsd": steel, "esp32-module": shell, "boot-rst": dark, "between": dark}.get(name, white)
         obs.append(box(name, x0, x1, y0, y1, zb - hgt, zb, mat_))
     led = b.get("led", [33.2, 12.6])
-    obs.append(box("led", led[0] - 0.8, led[0] + 0.8, led[1] - 0.8, led[1] + 0.8, zf, zf + 1.0, white))
+    if b.get("led_front", True):                    # on the 2.8" board the LED is on the back, among the `back` parts
+        obs.append(box("led", led[0] - 0.8, led[0] + 0.8, led[1] - 0.8, led[1] + 0.8, zf, zf + 1.0, white))
     return obs, strength
 
 

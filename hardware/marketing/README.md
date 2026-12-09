@@ -46,6 +46,7 @@ Each step also runs alone:
 | `copy` | `listings.py`: the listing texts per site, as Markdown and as HTML to paste. | here |
 | `sheet` | The overall contact sheet. | here |
 | `check` | `check.py`: no metadata in pictures and clips, no personal data in any file. | here |
+| `2.8in <case>` | The case's 2.8" version: exports it (`export_case.py --board 2432s028`), renders `SIZE_SHOTS` (in its stand, the back with the LED lit, the front) on the render PC, and composes them into `makerworld/<case>/` after the 2.4" pictures as `NN-2.8in-<shot>.jpg`, with the texts in `SIZE_TEXT` (`compose.py`). Not part of `all`. | both |
 | `cover <case> <photo>` | A MakerWorld cover from a real photo: crops it to 4:3 (`--tall`: 3:4), lays the title over it, writes `makerworld/<case>/01-cover.jpg` without metadata. `--zoom` and `--shift` move the crop. Not part of `all`. | here |
 
 Useful while working on a look:
@@ -101,8 +102,8 @@ picture show".
   agree with the three real photos every listing needs. The kit therefore delivers the frame for that photo
   (`cover-template/`), `kit cover` to put the title on it, and a shot list whose cover shot is written from the same
   camera as the guide (`shot_list_covers` in `compose.py`).
-- **The exact board is on every cover and in every title and first line** (`BOARD_LINE` in `compose.py`, asserted in
-  `listings.py`): the cases fit the 2.4" ESP32-2432S024 only.
+- **The exact boards are on every cover and in every title and first line** (`BOARD_LINE` in `compose.py`, asserted in
+  `listings.py`): every case comes for the 2.4" ESP32-2432S024 and the 2.8" ESP32-2432S028, each size with its own files.
 - **No third-party character, logo or brand name in any picture.**
 - **Every delivered picture and clip says it is a render**, bottom right.
 - **The cable follows the case.** It leaves where the case's README says it does: through the side opening, or, for a
