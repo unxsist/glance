@@ -1,0 +1,30 @@
+# Text is checked out with LF line ends on every system, Windows included:
+# tests compare committed text byte for byte (docs/deck, docs/flash), and the
+# engine reads the repository's text files as they are committed.
+* text=auto eol=lf
+
+# cmd.exe misreads labels and gotos in batch files without CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary whatever their first bytes look like: never converted, never diffed as text.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.icns binary
+*.qoi binary
+*.ttf binary
+*.otf binary
+*.woff2 binary
+*.wav binary
+*.mp4 binary
+*.webm binary
+*.bin binary
+*.stl binary
+*.3mf binary
+*.glb binary
+*.pdf binary
+*.zip binary

@@ -94,7 +94,8 @@ final class BoardModelTests: XCTestCase {
         // The published images are the firmware the source builds: rebuild them after a version bump.
         let ini = try String(contentsOf: checkout.appendingPathComponent("firmware/platformio.ini"), encoding: .utf8)
         let source = ["MAJOR", "MINOR", "PATCH"].map { part in
-            ini.split(separator: "\n").first { $0.contains("-DGLANCE_FW_\(part)=") }
+            // Lines split by newline Character: a checkout with "\r\n" ends has no lone "\n".
+            ini.split(whereSeparator: \.isNewline).first { $0.contains("-DGLANCE_FW_\(part)=") }
                 .map { String($0.split(separator: "=").last ?? "").trimmingCharacters(in: .whitespaces) } ?? "?"
         }.joined(separator: ".")
         XCTAssertEqual(images.version(.stable, .esp32_2432S024), source, "docs/flash holds the firmware platformio.ini builds")
