@@ -27,6 +27,7 @@ Costs below are from `glance-sim cost` (a full repaint, Neon; the other themes a
 | Plan limits | `limits` | tap: percent used or percent left (remembered) | 37 KB | 0.7 KB/s at 1 fps |
 | Pet | `pet` | tap while an agent waits: its request, with Allow and Deny; tap at other times: a salute and the counts; hold: its card | 36 KB (39 KB while it needs you) | idle 1.4 KB/s, working 4.5, three agents 14, waving 13, at 8 fps; asleep 1.9 at 2 fps |
 | Printer | `printer` | tap the header or a chip: the next printer (held for five minutes) | 39 KB (22 KB when a printer cannot be heard) | only when the numbers change |
+| Overhead | `overhead` | tap an aircraft: read it out; tap elsewhere: the next one outwards; hold: range 10, 25, 50 NM | 36 KB (42 KB with forty aircraft) | 6 KB/s at 4 fps (11 with forty aircraft, 4 with an empty sky) |
 
 ## Clock
 
@@ -158,6 +159,20 @@ A Bambu Lab 3D printer at a glance: percent and layer on the ring, time left in 
 Glance connects to the printer itself over your network (MQTT over TLS, no cloud, no helper program) and only reads: it never sends a command that changes the printer. Setup is `glancectl printer add`, then `glancectl printer show`; how it works, what it trusts and what has not been tried on a real printer are in [printer.md](printer.md). The page is not on a board by default.
 
 Why: a print takes hours and the printer is in another room; the board on your desk says when to go and get it.
+
+## Overhead
+
+![The sky over a harbour](img/screens/overhead.gif)
+
+The aircraft in the sky around you on a scope with you in the middle, each drawn where it is and pointing where it flies. The readout is the nearest one, or the one you tap: callsign, type, where it comes from and goes to when that is known, altitude, speed, heading, distance, and where to look (`LOOK NE, 11° UP`). Hold for a range of 10, 25 or 50 nautical miles. An emergency code turns its aircraft red and is read out first; an empty sky says so and names the last aircraft seen.
+
+![An emergency code](img/screens/overhead-emergency.png) ![A quiet sky](img/screens/overhead-empty.png)
+
+The page is off until you set a location (`glancectl overhead set LAT LON`, then `glancectl overhead show`), because the location goes to a public service: [adsb.fi](https://adsb.fi) is asked every ten seconds while the page is on a board, with the location rounded to one decimal of a degree (a cell of about 11 by 7 km) and nothing else about you. Everything that is sent, to whom, how often, how to turn parts of it off, and what has not been verified is in [overhead.md](overhead.md). The page is not on a board by default.
+
+![Before a location is set](img/screens/overhead-setup.png) ![Old data](img/screens/overhead-stale.png)
+
+Why: an aircraft passes over, you wonder what it is and where it is going, and the answer is on the desk before it is out of sight.
 
 ## Deck and Now playing
 
