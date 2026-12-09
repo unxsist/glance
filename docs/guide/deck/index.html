@@ -50,7 +50,7 @@
 <p>Page id: <code>deck</code>. It is in the default page set, right after the cockpit pages.</p>
 </li>
 <li>
-<p>Configuration: <code>~/.config/glance/deck.json</code> (or <code>$XDG_CONFIG_HOME/glance/deck.json</code>; on Windows <code>%LOCALAPPDATA%\Glance\deck.json</code>). Without the file the board shows a built-in deck for the platform (see <a href="../../deck/deck-linux.json">deck-linux.json</a> and <a href="../../deck/deck-macos.json">deck-macos.json</a>; copy one to start your own).</p>
+<p>Configuration: <code>~/.config/glance/deck.json</code> (or <code>$XDG_CONFIG_HOME/glance/deck.json</code>; on Windows <code>%LOCALAPPDATA%\Glance\deck.json</code>). Without the file the board shows a built-in deck for the platform (see <a href="../../deck/deck-linux.json">deck-linux.json</a>, <a href="../../deck/deck-macos.json">deck-macos.json</a> and <a href="../../deck/deck-windows.json">deck-windows.json</a>; copy one to start your own).</p>
 </li>
 <li>
 <p>The file is checked every two seconds and reloaded when it changes. A file that is not valid JSON keeps the last good deck on screen, and the header shows a warning badge. Tap the header to read the problems. A single bad key is drawn as a red broken key with its reason. The rest of the deck still works.</p>
@@ -164,7 +164,7 @@
 </tr>
 <tr>
 <td><code>media</code></td>
-<td><code>play-pause</code>, <code>play</code>, <code>pause</code>, <code>next</code>, <code>previous</code>, <code>stop</code> go to the player on the Now playing page (MPRIS on Linux; Music or Spotify on macOS); with no player, the desktop's media key. <code>volume-up</code>, <code>volume-down</code>, <code>mute</code>, <code>mic-mute</code> change the system mixer (<code>wpctl</code>, else <code>pactl</code>; AppleScript on macOS, where mic mute sets the input volume to 0 and back). On Windows they are the system's media and volume keys, and <code>mic-mute</code> has none.</td>
+<td><code>play-pause</code>, <code>play</code>, <code>pause</code>, <code>next</code>, <code>previous</code>, <code>stop</code> go to the player on the Now playing page (MPRIS on Linux; Music or Spotify on macOS; the media controls on Windows); with no player, the desktop's media key. <code>volume-up</code>, <code>volume-down</code>, <code>mute</code>, <code>mic-mute</code> change the system mixer (<code>wpctl</code>, else <code>pactl</code>; AppleScript on macOS, where mic mute sets the input volume to 0 and back; on Windows the keyboard's volume keys, and Core Audio for the microphone). <code>brightness-up</code> and <code>brightness-down</code> change the display's brightness by 10% (<code>brightnessctl</code> on Linux, the brightness keys on macOS; on Windows a laptop's own panel, or a monitor with DDC/CI turned on).</td>
 <td></td>
 </tr>
 <tr>
@@ -204,14 +204,14 @@
            &quot;field&quot;: &quot;state&quot;, &quot;on&quot;: &quot;^on$&quot; }
 </code></pre></div>
 <ul>
-<li>A string is a built-in probe (<code>muted</code>, <code>mic-muted</code>, <code>volume</code>, <code>playing</code>) or else a shell command.</li>
+<li>A string is a built-in probe (<code>muted</code>, <code>mic-muted</code>, <code>volume</code>, <code>playing</code>, <code>load</code>, <code>disk-free</code>, <code>uptime</code>, <code>ip</code>) or else a shell command.</li>
 <li>An object has one source: <code>run</code> (with <code>cwd</code>), <code>http</code> (a URL or an object like the action's, with <code>headers</code>) or <code>probe</code>.</li>
 <li><strong>Lit</strong>: without <code>on</code>, lit means the command exited 0 (or the reply was 2xx). With <code>on</code>, a case-insensitive regular expression, lit means the output (or the <code>field</code>) contains a match and the command succeeded.</li>
 <li><code>field</code>: a dotted path into JSON output (<code>state</code>, <code>attributes.brightness</code>, <code>items.0.name</code>); its value becomes the output.</li>
 <li><code>show: true</code> puts the first line of the output (or the field) on the key, large, with the label below it.</li>
 <li>A script can drive the whole key by printing a JSON object with any of <code>lit</code>, <code>value</code>, <code>label</code>, <code>icon</code>, <code>tone</code>: <code>{&quot;lit&quot;: true, &quot;value&quot;: &quot;PASS&quot;, &quot;tone&quot;: &quot;ok&quot;}</code>.</li>
 <li><code>interval</code> in seconds, default 10 (probes: 5); <code>timeout</code> default 5. State is polled only while the page is visible, and every key's state is read again right after any key is pressed (so a toggle shows its new state at once).</li>
-<li>The probes: <code>muted</code> (output muted; with <code>show</code>, the volume or <code>MUTED</code>), <code>mic-muted</code>, <code>volume</code> (lit unless muted, shows the level), <code>playing</code> (something plays on the Now playing page; costs nothing extra).</li>
+<li>The probes: <code>muted</code> (output muted; with <code>show</code>, the volume or <code>MUTED</code>), <code>mic-muted</code>, <code>volume</code> (lit unless muted, shows the level), <code>playing</code> (something plays on the Now playing page; costs nothing extra). Four show a live value with <code>show</code>: <code>load</code> (the one-minute load average; on Windows, which has none, how busy the processors are), <code>disk-free</code> (free space on <code>/</code> or the Windows drive, <code>112G</code>), <code>uptime</code> (<code>3d 4h</code>) and <code>ip</code> (the IPv4 address this computer reaches the internet from).</li>
 </ul>
 <h2 id="home-assistant">Home Assistant <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#home-assistant">#</a></h2>
 <p><img src="../../img/screens/deck-home.png" alt="A home on the deck" loading="lazy" decoding="async" width="640" height="480"> <img src="../../img/screens/deck-home-kinds.png" alt="Every other kind of entity" loading="lazy" decoding="async" width="640" height="480"></p>
@@ -467,21 +467,21 @@ glancectl home add light.desk_lamp scene.movie sensor.office_temperature
 <tbody>
 <tr>
 <td>Desk</td>
-<td>Prev, Play (lit while playing), Next, Playing (the page), Vol -, Vol +, Mute (shows the volume), Mic (lit when muted), Terminal, Browser, Agents (cockpit), Lock (hold; <code>loginctl lock-session</code> on Linux, ctrl+cmd+Q on macOS)</td>
+<td>Prev, Play (lit while playing), Next, Playing (the page), Vol -, Vol +, Mute (shows the volume), Mic (lit when muted), Terminal, Browser, Agents (cockpit), Lock (hold; <code>loginctl lock-session</code> on Linux, ctrl+cmd+Q on macOS, <code>LockWorkStation</code> on Windows)</td>
 </tr>
 <tr>
 <td>System</td>
-<td>Load, Free /, Uptime, IP (live values), Clock, Focus, Vitals, Launch (pages), Files / Finder (your home), then Bright + and Bright - (<code>brightnessctl</code>) on Linux, Sleep (hold) and Shot (cmd+shift+4) on macOS, and Deck (opens the config folder)</td>
+<td>Load, Free /, Uptime, IP (live values), Clock, Focus, Vitals, Launch (pages), Files / Finder (your home), then Bright + and Bright - on Linux (<code>brightnessctl</code>) and Windows, Sleep (hold) and Shot (cmd+shift+4) on macOS, and Deck (opens the config folder). On Windows the first key is CPU (how busy the processors are) and the second Free C:.</td>
 </tr>
 </tbody>
 </table></div>
-<p>Copied into <code>deck.json</code>, the System page's live values are code-running state and ask for approval once each.</p>
+<p>Copied into <code>deck.json</code>, the System page's live values on Linux and macOS are commands, so they ask for approval once each; on Windows they are built-in probes and need none.</p>
 <h2 id="platforms">Platforms <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#platforms">#</a></h2>
 <p>Everything that touches the host goes through <code>DeskPlatform</code> (<code>app/Sources/GlanceScreens/Desk/Host/</code>):</p>
 <ul>
 <li><strong>Linux</strong> (<code>LinuxDeskPlatform</code>): <code>xdg-open</code> (or <code>gio open</code>); desktop entries via <code>gtk-launch</code>; <code>xdg-terminal-exec</code>, <code>$TERMINAL</code> or a known terminal; <code>wtype</code> on Wayland or <code>xdotool</code> on X11 for keys and text; <code>wpctl</code> (PipeWire) or <code>pactl</code> (PulseAudio) for volume. A missing tool is reported on the key (<code>needs wtype</code>).</li>
 <li><strong>macOS</strong> (<code>MacDeskPlatform</code>): <code>open</code>, <code>open -a</code>; <code>osascript</code> with System Events for keys and text (text is passed as an argument, never spliced into the script), and AppleScript <code>set volume</code> for volume. Keys and text need the Accessibility permission for Glance; macOS asks the first time.</li>
-<li><strong>Windows</strong> (<code>WindowsDeskPlatform</code>): the engine's own <code>desk-input</code> presses keys and types text with <code>SendInput</code> and opens files, links and apps with <code>ShellExecute</code>, so nothing needs installing and nothing passes through a shell. <code>terminal</code> is Windows Terminal when it is installed, else <code>cmd.exe</code>. Commands from <code>run</code> run in <code>cmd.exe</code>, in a job object, so stopping one stops everything it started. A deck file or folder that others may write is locked, read from its access list.</li>
+<li><strong>Windows</strong> (<code>WindowsDeskPlatform</code>): the engine's own <code>desk-input</code> presses keys and types text with <code>SendInput</code> and opens files, links and apps with <code>ShellExecute</code>, so nothing needs installing and nothing passes through a shell. The same helper reads the volume and mutes the microphone through Core Audio, sets the brightness through WMI (a laptop's panel) or DDC/CI (monitors), and answers the live-value probes itself; <code>open</code> expands <code>%VARIABLES%</code>. <code>terminal</code> is Windows Terminal when it is installed, else <code>cmd.exe</code>. Commands from <code>run</code> run in <code>cmd.exe</code>, in a job object, so stopping one stops everything it started. A deck file or folder that others may write is locked, read from its access list.</li>
 <li>Commands run through <code>HostProcess</code> (<code>posix_spawn</code>, own process group, output capped at 64 KB, the whole group killed on timeout; apps are started detached so they outlive Glance).</li>
 </ul>
 <h2 id="costs">Costs <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#costs">#</a></h2>

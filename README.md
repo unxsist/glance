@@ -114,8 +114,6 @@ One app for macOS, Linux and Windows: your boards with their live pictures, what
 | **Linux** | `Glance_<version>_amd64.deb` | `sudo apt install ./Glance_<version>_amd64.deb`; your user needs to be in the `dialout` or `uucp` group. |
 | **Windows** | `Glance_<version>_x64_en-US.msi` or `Glance_<version>_x64-setup.exe` | Run it. Wi-Fi boards need Windows 11 or Windows Server 2022. |
 
-On Windows, printers, now playing, widgets and making a page are not there yet; everything else is.
-
 On an Apple Silicon Mac with macOS 26 or later there is also the menu bar app, installed with [one line](https://unxsist.github.io/glance/guide/mac-app/#install). On any of the three systems, `glanced run` is the same engine without a window. &nbsp;[Runtime →](https://unxsist.github.io/glance/guide/runtime/)
 
 ## Five cases, both boards
@@ -165,7 +163,7 @@ Open the studio link it prints: three virtual boards as a wall, sample agents, a
 
 **On Linux** a board shows up as `/dev/ttyUSB0`; your user needs to be in the `dialout` or `uucp` group. Settings live in `~/.config/glance/config.json`. [Runtime](https://unxsist.github.io/glance/guide/runtime/), [Serial and flashing](https://unxsist.github.io/glance/guide/serial/)
 
-**On Windows** a board shows up as a COM port (`glanced ports` lists them), and Glance keeps its settings in `%LOCALAPPDATA%\Glance`, readable by your account only. Agents, the deck, the wall, Wi-Fi boards, Home Assistant and `glancectl mcp` are all there; printers, now playing, widgets and making a page are not on Windows yet. [Runtime on Windows](https://unxsist.github.io/glance/guide/runtime/#on-windows)
+**On Windows** a board shows up as a COM port (`glanced ports` lists them), and Glance keeps its settings in `%LOCALAPPDATA%\Glance`, readable by your account only. Agents, the deck, the wall, Wi-Fi boards, Home Assistant, printers, now playing, widgets, making a page and `glancectl mcp` are all there. [Runtime on Windows](https://unxsist.github.io/glance/guide/runtime/#on-windows)
 
 **On Wi-Fi.** Set a board up once over USB; after that it runs from any USB charger on the same network and finds its host by itself. The board dials the host, both prove they hold a key that only ever travelled over the cable, and every byte after that is encrypted and authenticated. Encryption and authentication use Mbed TLS on the board and CryptoKit, OpenSSL or Windows CNG on the computer. USB needs none of it. [Wireless](https://unxsist.github.io/glance/guide/wireless/)
 

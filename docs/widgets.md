@@ -1,10 +1,10 @@
 # Widgets
 
-A widget is a page you write yourself, as a script. Every file in the widget folder becomes a page called `widget:<name>` on every board, and is reloaded when you save it. Widgets can be written in TypeScript, JavaScript, Python, shell, or anything executable, by you or by an agent. Widgets run on macOS and Linux; they are not on Windows yet.
+A widget is a page you write yourself, as a script. Every file in the widget folder becomes a page called `widget:<name>` on every board, and is reloaded when you save it. Widgets can be written in TypeScript, JavaScript, Python, shell, or anything executable, by you or by an agent. Widgets run on macOS, Linux and Windows.
 
 Rather not write it yourself? [Describe the page](make.md) and your coding agent writes it, Glance checks it, and you install it. The [widget brief](widget-brief.md) is the short version of this page that the agent works from.
 
-The folder is `~/.config/glance/widgets/` unless `widgetFolder` in the [config](runtime.md#configuration) says otherwise (`glanced run --widgets DIR` overrides both). Examples ship in [`widgets/examples/`](../widgets/examples):
+The folder is `~/.config/glance/widgets/` (on Windows `%LOCALAPPDATA%\Glance\widgets\`) unless `widgetFolder` in the [config](runtime.md#configuration) says otherwise (`glanced run --widgets DIR` overrides both). Examples ship in [`widgets/examples/`](../widgets/examples):
 
 | | |
 |---|---|
@@ -59,15 +59,15 @@ An optional comment in the first 30 lines, in any comment style (`//`, `#`, `--`
 | File | Command |
 |---|---|
 | `.ts`, `.mts`, `.js`, `.mjs` | `bun run`, `deno run --allow-all`, or `node` (with `--experimental-strip-types` for TypeScript: Node 22.6 or later). The first one installed wins, in the order bun, node, deno; `widgetRuntime` in the config or `runtime=` in the header picks one. |
-| `.py` | `python3 -u` |
-| `.sh` | `sh` |
-| anything else that is executable | run directly (use a shebang) |
+| `.py` | `python3 -u` (on Windows `python3` or `python`) |
+| `.sh` | `sh` (on Windows the `sh` of Git for Windows) |
+| anything else that is executable | run directly (use a shebang; on Windows a program, `.exe`) |
 
-A widget runs as you, with your rights and unconfined. So, as ssh does with its config, Glance does not run a widget file that another user owns or that others may write, and runs nothing from a widget folder that another user owns or that others may write without the sticky bit (`chmod go-w` fixes either; the log says which file was refused). Note that support files in the folder (`_lib.ts`, `glance.ts`) are not checked one by one: keep the folder your own.
+A widget runs as you, with your rights and unconfined. So, as ssh does with its config, Glance does not run a widget file that another user owns or that others may write, and runs nothing from a widget folder that another user owns or that others may write without the sticky bit (`chmod go-w` fixes either; on Windows the access list must not let other users write; the log says which file was refused). Note that support files in the folder (`_lib.ts`, `glance.ts`) are not checked one by one: keep the folder your own.
 
 Not pages: files starting with `.` or `_`, `glance.ts`, `*.d.ts`, `README*`, data files (`.json`, `.md`, ...) and anything in subfolders. Put shared code in `_lib.ts` or a subfolder; a change to a non-page file in the folder restarts every widget.
 
-Scripts run with the widget folder as working directory. Glance searches the usual install locations (`~/.bun/bin`, `~/.deno/bin`, mise shims, Homebrew, `/usr/local/bin`) as well as `PATH`, and gives the script that search path as its `PATH`, so tools like `gh` and `git` are found even when the Mac app was started from the Dock.
+Scripts run with the widget folder as working directory. Glance searches the usual install locations (`~/.bun/bin`, `~/.deno/bin`, mise shims, Homebrew, `/usr/local/bin`) as well as `PATH`, and gives the script that search path as its `PATH`, so tools like `gh` and `git` are found even when the Mac app was started from the Dock. On Windows the search path is `PATH` plus `~\.local\bin` and `~\.bun\bin`.
 
 ### Environment
 

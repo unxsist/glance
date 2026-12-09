@@ -43,7 +43,7 @@
     </details>
     </aside>
     <article class="prose">
-<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-sparkle"></i>Pages</p><h1>The printer page</h1></header><p>A Bambu Lab 3D printer at a glance: how far the job is, when it will be done, the temperatures and the filament. The page id is <code>printer</code>. Glance reads the printer's status over your own network and sends it nothing that changes it. The page is on macOS and Linux; it is not on Windows yet.</p>
+<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-sparkle"></i>Pages</p><h1>The printer page</h1></header><p>A Bambu Lab 3D printer at a glance: how far the job is, when it will be done, the temperatures and the filament. The page id is <code>printer</code>. Glance reads the printer's status over your own network and sends it nothing that changes it. The page works on macOS, Linux and Windows.</p>
 <p><img src="../../img/screens/printer.png" alt="Printing" loading="lazy" decoding="async" width="640" height="480"> <img src="../../img/screens/printer-prepare.png" alt="Heating up" loading="lazy" decoding="async" width="640" height="480"></p>
 <h2 id="what-it-shows">What it shows <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#what-it-shows">#</a></h2>
 <ul>
@@ -215,11 +215,11 @@ Check the access code on the printer's screen (8 characters; it changes when you
 </tr>
 <tr>
 <td><strong>Windows</strong></td>
-<td>Not yet: printers are not on Windows yet.</td>
+<td>Windows' own TLS (SChannel, through SSPI). Part of the system.</td>
 </tr>
 </tbody>
 </table></div>
-<p>On both, the connection is limited to TLS 1.2 (what the printers speak), sends the serial number as the server name, and does the fingerprint check described above in place of the authority check.</p>
+<p>On all three, the connection is limited to TLS 1.2 (what the printers speak), sends the serial number as the server name, and does the fingerprint check described above in place of the authority check.</p>
 <h2 id="configuration-and-api">Configuration and API <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#configuration-and-api">#</a></h2>
 <p><code>glancectl printer add</code> writes this for you. In <code>config.json</code>:</p>
 <div class="pre"><span class="lang">json</span><pre><code>&quot;printers&quot;: [

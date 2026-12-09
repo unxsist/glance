@@ -43,9 +43,9 @@
     </details>
     </aside>
     <article class="prose">
-<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-sparkle"></i>Pages</p><h1>Widgets</h1></header><p>A widget is a page you write yourself, as a script. Every file in the widget folder becomes a page called <code>widget:&lt;name&gt;</code> on every board, and is reloaded when you save it. Widgets can be written in TypeScript, JavaScript, Python, shell, or anything executable, by you or by an agent. Widgets run on macOS and Linux; they are not on Windows yet.</p>
+<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-sparkle"></i>Pages</p><h1>Widgets</h1></header><p>A widget is a page you write yourself, as a script. Every file in the widget folder becomes a page called <code>widget:&lt;name&gt;</code> on every board, and is reloaded when you save it. Widgets can be written in TypeScript, JavaScript, Python, shell, or anything executable, by you or by an agent. Widgets run on macOS, Linux and Windows.</p>
 <p>Rather not write it yourself? <a href="../make/">Describe the page</a> and your coding agent writes it, Glance checks it, and you install it. The <a href="../widget-brief/">widget brief</a> is the short version of this page that the agent works from.</p>
-<p>The folder is <code>~/.config/glance/widgets/</code> unless <code>widgetFolder</code> in the <a href="../runtime/#configuration">config</a> says otherwise (<code>glanced run --widgets DIR</code> overrides both). Examples ship in <a href="https://github.com/unxsist/glance/tree/main/widgets/examples"><code>widgets/examples/</code></a>:</p>
+<p>The folder is <code>~/.config/glance/widgets/</code> (on Windows <code>%LOCALAPPDATA%\Glance\widgets\</code>) unless <code>widgetFolder</code> in the <a href="../runtime/#configuration">config</a> says otherwise (<code>glanced run --widgets DIR</code> overrides both). Examples ship in <a href="https://github.com/unxsist/glance/tree/main/widgets/examples"><code>widgets/examples/</code></a>:</p>
 <div class="tbl"><table>
 <thead>
 <tr>
@@ -158,21 +158,21 @@ echo &quot;[{\&quot;op\&quot;:\&quot;header\&quot;,\&quot;title\&quot;:\&quot;UP
 </tr>
 <tr>
 <td><code>.py</code></td>
-<td><code>python3 -u</code></td>
+<td><code>python3 -u</code> (on Windows <code>python3</code> or <code>python</code>)</td>
 </tr>
 <tr>
 <td><code>.sh</code></td>
-<td><code>sh</code></td>
+<td><code>sh</code> (on Windows the <code>sh</code> of Git for Windows)</td>
 </tr>
 <tr>
 <td>anything else that is executable</td>
-<td>run directly (use a shebang)</td>
+<td>run directly (use a shebang; on Windows a program, <code>.exe</code>)</td>
 </tr>
 </tbody>
 </table></div>
-<p>A widget runs as you, with your rights and unconfined. So, as ssh does with its config, Glance does not run a widget file that another user owns or that others may write, and runs nothing from a widget folder that another user owns or that others may write without the sticky bit (<code>chmod go-w</code> fixes either; the log says which file was refused). Note that support files in the folder (<code>_lib.ts</code>, <code>glance.ts</code>) are not checked one by one: keep the folder your own.</p>
+<p>A widget runs as you, with your rights and unconfined. So, as ssh does with its config, Glance does not run a widget file that another user owns or that others may write, and runs nothing from a widget folder that another user owns or that others may write without the sticky bit (<code>chmod go-w</code> fixes either; on Windows the access list must not let other users write; the log says which file was refused). Note that support files in the folder (<code>_lib.ts</code>, <code>glance.ts</code>) are not checked one by one: keep the folder your own.</p>
 <p>Not pages: files starting with <code>.</code> or <code>_</code>, <code>glance.ts</code>, <code>*.d.ts</code>, <code>README*</code>, data files (<code>.json</code>, <code>.md</code>, ...) and anything in subfolders. Put shared code in <code>_lib.ts</code> or a subfolder; a change to a non-page file in the folder restarts every widget.</p>
-<p>Scripts run with the widget folder as working directory. Glance searches the usual install locations (<code>~/.bun/bin</code>, <code>~/.deno/bin</code>, mise shims, Homebrew, <code>/usr/local/bin</code>) as well as <code>PATH</code>, and gives the script that search path as its <code>PATH</code>, so tools like <code>gh</code> and <code>git</code> are found even when the Mac app was started from the Dock.</p>
+<p>Scripts run with the widget folder as working directory. Glance searches the usual install locations (<code>~/.bun/bin</code>, <code>~/.deno/bin</code>, mise shims, Homebrew, <code>/usr/local/bin</code>) as well as <code>PATH</code>, and gives the script that search path as its <code>PATH</code>, so tools like <code>gh</code> and <code>git</code> are found even when the Mac app was started from the Dock. On Windows the search path is <code>PATH</code> plus <code>~\.local\bin</code> and <code>~\.bun\bin</code>.</p>
 <h3 id="environment">Environment <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#environment">#</a></h3>
 <div class="tbl"><table>
 <thead>

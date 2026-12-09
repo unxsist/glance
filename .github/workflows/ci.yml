@@ -181,9 +181,10 @@ jobs:
           gh release create "$TAG" Glance.app.tar.gz --repo "$GITHUB_REPOSITORY" \
             --title "Glance $TAG" --generate-notes
 
-  # The engine on Windows: everything builds, and the tests run. Tests that
-  # need something Windows lacks (a pseudo-terminal, POSIX modes, the widget
-  # sandbox, printer TLS) skip and say why.
+  # The engine on Windows: everything builds, and the tests run, the Windows
+  # sandbox (glanced confine) and printer TLS (SChannel) included. Tests
+  # that need something Windows lacks (a pseudo-terminal, POSIX modes,
+  # bubblewrap) skip and say why.
   windows:
     name: Windows · build, test
     runs-on: windows-2025

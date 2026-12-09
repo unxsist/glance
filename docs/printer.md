@@ -1,6 +1,6 @@
 # The printer page
 
-A Bambu Lab 3D printer at a glance: how far the job is, when it will be done, the temperatures and the filament. The page id is `printer`. Glance reads the printer's status over your own network and sends it nothing that changes it. The page is on macOS and Linux; it is not on Windows yet.
+A Bambu Lab 3D printer at a glance: how far the job is, when it will be done, the temperatures and the filament. The page id is `printer`. Glance reads the printer's status over your own network and sends it nothing that changes it. The page works on macOS, Linux and Windows.
 
 ![Printing](img/screens/printer.png) ![Heating up](img/screens/printer-prepare.png)
 
@@ -156,9 +156,9 @@ The MQTT client is Glance's own (about 400 lines: connect, subscribe, publish, p
 |---|---|
 | **macOS** | Apple's Network framework. Part of the system. |
 | **Linux** | OpenSSL 3 (`libssl`, `libcrypto`), loaded from the system. Every desktop distribution has it installed. Building from source needs its headers: `libssl-dev` on Debian and Ubuntu, `openssl-devel` on Fedora, `openssl` on Arch. |
-| **Windows** | Not yet: printers are not on Windows yet. |
+| **Windows** | Windows' own TLS (SChannel, through SSPI). Part of the system. |
 
-On both, the connection is limited to TLS 1.2 (what the printers speak), sends the serial number as the server name, and does the fingerprint check described above in place of the authority check.
+On all three, the connection is limited to TLS 1.2 (what the printers speak), sends the serial number as the server name, and does the fingerprint check described above in place of the authority check.
 
 ## Configuration and API
 

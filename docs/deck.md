@@ -5,7 +5,7 @@ A page of big painted keys, like a stream deck: tap a key to run a command, open
 ![The built-in deck](img/screens/deck.png) ![A developer's own deck](img/screens/deck-custom.png)
 
 - Page id: `deck`. It is in the default page set, right after the cockpit pages.
-- Configuration: `~/.config/glance/deck.json` (or `$XDG_CONFIG_HOME/glance/deck.json`; on Windows `%LOCALAPPDATA%\Glance\deck.json`). Without the file the board shows a built-in deck for the platform (see [deck-linux.json](deck/deck-linux.json) and [deck-macos.json](deck/deck-macos.json); copy one to start your own).
+- Configuration: `~/.config/glance/deck.json` (or `$XDG_CONFIG_HOME/glance/deck.json`; on Windows `%LOCALAPPDATA%\Glance\deck.json`). Without the file the board shows a built-in deck for the platform (see [deck-linux.json](deck/deck-linux.json), [deck-macos.json](deck/deck-macos.json) and [deck-windows.json](deck/deck-windows.json); copy one to start your own).
 - The file is checked every two seconds and reloaded when it changes. A file that is not valid JSON keeps the last good deck on screen, and the header shows a warning badge. Tap the header to read the problems. A single bad key is drawn as a red broken key with its reason. The rest of the deck still works.
 - Touch: tap a key to fire it. Long-press runs the key's `hold` action, or fires keys marked `"confirm": "hold"`. Swipe up or down for the next or previous deck page.
 ![A failed key and its banner](img/screens/deck-failed.png)
@@ -57,7 +57,7 @@ A page of big painted keys, like a stream deck: tap a key to run a command, open
 | `app` | Starts an app. `terminal` and `browser` mean your default ones. Other names are desktop entries (`firefox`, `org.gnome.Nautilus`) or programs on Linux, app names (`Spotify`, `Visual Studio Code`) on macOS, and programs on the path or names Windows knows (`notepad`, `chrome`) on Windows. | |
 | `keys` | Presses a key chord in the focused window: `ctrl+shift+m`, `cmd+space`, `super+l`, `f5`, `ctrl++`. Modifiers: `ctrl`, `shift`, `alt` (`option`), `cmd` (`super`, `win`, `meta`). Keys: letters, digits, `enter`, `esc`, `tab`, `space`, `backspace`, `delete`, arrows (`up`), `home`, `end`, `pageup`, `f1` to `f12`, or an X keysym such as `XF86AudioMute`. | |
 | `text` | Types text into the focused window. | |
-| `media` | `play-pause`, `play`, `pause`, `next`, `previous`, `stop` go to the player on the Now playing page (MPRIS on Linux; Music or Spotify on macOS); with no player, the desktop's media key. `volume-up`, `volume-down`, `mute`, `mic-mute` change the system mixer (`wpctl`, else `pactl`; AppleScript on macOS, where mic mute sets the input volume to 0 and back). On Windows they are the system's media and volume keys, and `mic-mute` has none. | |
+| `media` | `play-pause`, `play`, `pause`, `next`, `previous`, `stop` go to the player on the Now playing page (MPRIS on Linux; Music or Spotify on macOS; the media controls on Windows); with no player, the desktop's media key. `volume-up`, `volume-down`, `mute`, `mic-mute` change the system mixer (`wpctl`, else `pactl`; AppleScript on macOS, where mic mute sets the input volume to 0 and back; on Windows the keyboard's volume keys, and Core Audio for the microphone). `brightness-up` and `brightness-down` change the display's brightness by 10% (`brightnessctl` on Linux, the brightness keys on macOS; on Windows a laptop's own panel, or a monitor with DDC/CI turned on). | |
 | `http` | Sends a request. A string is the URL; an object has `url`, `method`, `headers`, `body`. Success is a 2xx reply. A JSON `body` is sent as JSON. Without a body it is a GET, with one a POST. | `method`, `headers`, `body`, `timeout` (default 10) |
 | `page` | Shows another Glance page (`playing`, `clock`, `focus`, `cockpit`, `launch`, a widget id). | `board`: show it on another board instead, by name or id (`"board": "left"`). |
 | `deck` | Shows another page of this deck, by name or number (`"deck": 2`). | |
@@ -77,14 +77,14 @@ A page of big painted keys, like a stream deck: tap a key to run a command, open
            "field": "state", "on": "^on$" }
 ```
 
-- A string is a built-in probe (`muted`, `mic-muted`, `volume`, `playing`) or else a shell command.
+- A string is a built-in probe (`muted`, `mic-muted`, `volume`, `playing`, `load`, `disk-free`, `uptime`, `ip`) or else a shell command.
 - An object has one source: `run` (with `cwd`), `http` (a URL or an object like the action's, with `headers`) or `probe`.
 - **Lit**: without `on`, lit means the command exited 0 (or the reply was 2xx). With `on`, a case-insensitive regular expression, lit means the output (or the `field`) contains a match and the command succeeded.
 - `field`: a dotted path into JSON output (`state`, `attributes.brightness`, `items.0.name`); its value becomes the output.
 - `show: true` puts the first line of the output (or the field) on the key, large, with the label below it.
 - A script can drive the whole key by printing a JSON object with any of `lit`, `value`, `label`, `icon`, `tone`: `{"lit": true, "value": "PASS", "tone": "ok"}`.
 - `interval` in seconds, default 10 (probes: 5); `timeout` default 5. State is polled only while the page is visible, and every key's state is read again right after any key is pressed (so a toggle shows its new state at once).
-- The probes: `muted` (output muted; with `show`, the volume or `MUTED`), `mic-muted`, `volume` (lit unless muted, shows the level), `playing` (something plays on the Now playing page; costs nothing extra).
+- The probes: `muted` (output muted; with `show`, the volume or `MUTED`), `mic-muted`, `volume` (lit unless muted, shows the level), `playing` (something plays on the Now playing page; costs nothing extra). Four show a live value with `show`: `load` (the one-minute load average; on Windows, which has none, how busy the processors are), `disk-free` (free space on `/` or the Windows drive, `112G`), `uptime` (`3d 4h`) and `ip` (the IPv4 address this computer reaches the internet from).
 
 ## Home Assistant
 
@@ -273,10 +273,10 @@ More:
 
 | Page | Keys |
 |---|---|
-| Desk | Prev, Play (lit while playing), Next, Playing (the page), Vol -, Vol +, Mute (shows the volume), Mic (lit when muted), Terminal, Browser, Agents (cockpit), Lock (hold; `loginctl lock-session` on Linux, ctrl+cmd+Q on macOS) |
-| System | Load, Free /, Uptime, IP (live values), Clock, Focus, Vitals, Launch (pages), Files / Finder (your home), then Bright + and Bright - (`brightnessctl`) on Linux, Sleep (hold) and Shot (cmd+shift+4) on macOS, and Deck (opens the config folder) |
+| Desk | Prev, Play (lit while playing), Next, Playing (the page), Vol -, Vol +, Mute (shows the volume), Mic (lit when muted), Terminal, Browser, Agents (cockpit), Lock (hold; `loginctl lock-session` on Linux, ctrl+cmd+Q on macOS, `LockWorkStation` on Windows) |
+| System | Load, Free /, Uptime, IP (live values), Clock, Focus, Vitals, Launch (pages), Files / Finder (your home), then Bright + and Bright - on Linux (`brightnessctl`) and Windows, Sleep (hold) and Shot (cmd+shift+4) on macOS, and Deck (opens the config folder). On Windows the first key is CPU (how busy the processors are) and the second Free C:. |
 
-Copied into `deck.json`, the System page's live values are code-running state and ask for approval once each.
+Copied into `deck.json`, the System page's live values on Linux and macOS are commands, so they ask for approval once each; on Windows they are built-in probes and need none.
 
 ## Platforms
 
@@ -284,7 +284,7 @@ Everything that touches the host goes through `DeskPlatform` (`app/Sources/Glanc
 
 - **Linux** (`LinuxDeskPlatform`): `xdg-open` (or `gio open`); desktop entries via `gtk-launch`; `xdg-terminal-exec`, `$TERMINAL` or a known terminal; `wtype` on Wayland or `xdotool` on X11 for keys and text; `wpctl` (PipeWire) or `pactl` (PulseAudio) for volume. A missing tool is reported on the key (`needs wtype`).
 - **macOS** (`MacDeskPlatform`): `open`, `open -a`; `osascript` with System Events for keys and text (text is passed as an argument, never spliced into the script), and AppleScript `set volume` for volume. Keys and text need the Accessibility permission for Glance; macOS asks the first time.
-- **Windows** (`WindowsDeskPlatform`): the engine's own `desk-input` presses keys and types text with `SendInput` and opens files, links and apps with `ShellExecute`, so nothing needs installing and nothing passes through a shell. `terminal` is Windows Terminal when it is installed, else `cmd.exe`. Commands from `run` run in `cmd.exe`, in a job object, so stopping one stops everything it started. A deck file or folder that others may write is locked, read from its access list.
+- **Windows** (`WindowsDeskPlatform`): the engine's own `desk-input` presses keys and types text with `SendInput` and opens files, links and apps with `ShellExecute`, so nothing needs installing and nothing passes through a shell. The same helper reads the volume and mutes the microphone through Core Audio, sets the brightness through WMI (a laptop's panel) or DDC/CI (monitors), and answers the live-value probes itself; `open` expands `%VARIABLES%`. `terminal` is Windows Terminal when it is installed, else `cmd.exe`. Commands from `run` run in `cmd.exe`, in a job object, so stopping one stops everything it started. A deck file or folder that others may write is locked, read from its access list.
 - Commands run through `HostProcess` (`posix_spawn`, own process group, output capped at 64 KB, the whole group killed on timeout; apps are started detached so they outlive Glance).
 
 ## Costs

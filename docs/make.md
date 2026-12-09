@@ -1,6 +1,6 @@
 # Make a page by describing it
 
-Say what you want on the board in a sentence ("my open pull requests and whether their checks pass", "weather here for the next six hours", "a pomodoro timer, tap to start"). Glance has **your own coding agent** (Claude Code or Codex, already signed in on this computer) write it as an ordinary [widget](widgets.md), checks that it really runs and draws something sensible, shows it to you, and puts it on the board once you say so. You can then change it in words ("bigger text", "amber tone", "also show the branch name") or throw it away. Making a page is on macOS and Linux; it is not on Windows yet.
+Say what you want on the board in a sentence ("my open pull requests and whether their checks pass", "weather here for the next six hours", "a pomodoro timer, tap to start"). Glance has **your own coding agent** (Claude Code or Codex, already signed in on this computer) write it as an ordinary [widget](widgets.md), checks that it really runs and draws something sensible, shows it to you, and puts it on the board once you say so. You can then change it in words ("bigger text", "amber tone", "also show the branch name") or throw it away. It works the same on macOS, Linux and Windows.
 
 | Being made, on the board | Ready, on the board | In the studio |
 |---|---|---|
@@ -34,7 +34,7 @@ glancectl make approve JOB       # install one that is ready
 
 ## What happens
 
-1. Glance makes a job folder (`~/.local/state/glance/make/jobs/<id>/`) holding the [brief](widget-brief.md) with the request and facts about this computer (operating system, time zone, which tools are installed and signed in, such as `gh`), the widget docs, the draw command reference, the TypeScript helper, the example widgets, and two commands: `./try` and `./preview`.
+1. Glance makes a job folder (`~/.local/state/glance/make/jobs/<id>/`; on Windows `%LOCALAPPDATA%\Glance\State\make\jobs\<id>\`) holding the [brief](widget-brief.md) with the request and facts about this computer (operating system, time zone, which tools are installed and signed in, such as `gh`), the widget docs, the draw command reference, the TypeScript helper, the example widgets, and two commands: `./try` and `./preview`.
 2. It starts your agent in that folder, headless, with the brief. The agent finds where the data comes from (`./try gh pr list ...` runs the real command and shows the real output), writes `widget.ts` (or `.py`, `.sh`) and a `manifest.json` (name, title, what it shows, where the data comes from, or `"feasible": false` with a reason), and runs `./preview`, which runs the widget exactly as a board does, saves a picture in each theme and lists problems. The brief tells it to open the pictures and fix what it sees: overlaps, clipped text, an empty page, an error.
 3. Glance then **checks the widget itself**, in a copy, without trusting the agent's word (see [The check](#the-check)). If the check fails, the problems go back to the agent in the same session ("attempt 2 of 3: the page is empty...") and it tries again. After the last attempt, or when the time is up, the job fails with the reason.
 4. When it passes, the page is **ready**: you see it, what it does, and the code. Nothing has run as a page yet.
@@ -46,12 +46,13 @@ Progress is real: each step lights when the agent actually does it (reads the br
 
 Making a page runs two kinds of code you did not write: the agent itself, and the widget it writes. Glance keeps them apart.
 
-**Nothing generated runs as a page until a person installs it.** While a job runs, the draft runs only inside `./preview` and Glance's check, both in a sandbox that can read and use the network but can write only to the job folder (bubblewrap on Linux, `sandbox-exec` on macOS; `glancectl make agents` says which). Inside that sandbox:
+**Nothing generated runs as a page until a person installs it.** While a job runs, the draft runs only inside `./preview` and Glance's check, both in a sandbox that can read and use the network but can write only to the job folder (bubblewrap on Linux, `sandbox-exec` on macOS, `glanced confine` on Windows; `glancectl make agents` says which, and [the table below](#the-sandbox-on-each-system) compares them). Inside that sandbox:
 
 - Glance's own config folder and the control config are hidden (the control token, wireless keys and deck approvals), so a draft cannot call the control API to approve itself.
 - On Linux it gets its own process namespace: nothing it starts outlives the run. It also cannot see `/run/user/<uid>` (the session D-Bus, through which `systemd-run --user` would run anything outside the sandbox, and the ssh and gpg agents) or the Docker and Podman sockets.
 - `./try` and `./preview` are read-only, so a command run through `./try` cannot rewrite `./try` into something the agent may then run outside the sandbox.
 - On macOS the profile also denies reading the hidden paths and running `launchctl`, `open` and `osascript`. Other programs can still ask launchd to start something outside the sandbox.
+- On Windows the draft runs at low integrity, inside a job object, on a desktop of its own. Windows refuses its writes to anything of yours, it cannot read or change your other programs or reach their windows or the clipboard, and everything it starts ends with the run.
 
 Because the desktop keyring is reached over D-Bus, tools that keep their sign-in there (for example `gh` when its token is in the keyring rather than in `hosts.yml`) cannot sign in under `./try` or during the check on Linux. The installed page is not affected.
 
@@ -71,12 +72,36 @@ Installing is the approval. It is bound to the exact text you were shown (the ch
 **How the agent is confined.** It runs as you with your normal sign-in, from the job folder:
 
 - **Claude Code** runs with `--restricted` (writes confined to the job folder; your own settings, hooks and MCP servers are not loaded), the tools Read, Write, Edit, Glob, Grep and Bash, with Bash allowed only for `./try ...` and `./preview` (`--permission-mode dontAsk` refuses everything else instead of asking), `--strict-mcp-config`, `--max-turns 60` and `--max-budget-usd` from the settings. Because `--restricted` skips your settings, Glance reads the `model` from your `~/.claude/settings.json` and passes it on, so it still uses your default model.
-- **Codex** runs `codex exec` with its own workspace-write sandbox (writes only in the job folder, network allowed so it can look at APIs) and `approval_policy="never"`, so it never stops to ask. Your Codex config otherwise applies (model, provider).
+- **Codex** runs `codex exec` with its own workspace-write sandbox (writes only in the job folder, network allowed so it can look at APIs) and `approval_policy="never"`, so it never stops to ask. Your Codex config otherwise applies (model, provider). On Windows that is Codex's own Windows sandbox, and `./try` and `./preview` run their commands inside it rather than in a second one.
 - `./try` runs each command in the same write-nothing sandbox as the check (Glance's secrets hidden, nothing left running), with a 30-second limit and the output cut to 120 lines. It is for looking: a command that would change something fails.
-- Claude Code may not edit `./try` or `./preview` (`--disallowedTools "Edit(./try),Edit(./preview)"`): its Bash permission names those two files, so rewriting them would let it run anything.
+- Claude Code may not edit `./try` or `./preview` (`--disallowedTools "Edit(./try),Edit(./preview)"`, on Windows also `try.cmd` and `preview.cmd`): its Bash permission names those two files, so rewriting them would let it run anything.
 - The cockpit hooks stand aside for these runs (`GLANCE_HOOK_DISABLE=1`), so a page being made does not show up as an agent session asking for permission.
 
 **Paid runs** start only when you press MAKE IT, run `glancectl make`, or tap TRY AGAIN on the board, and every run can be cancelled (the studio's CANCEL, Ctrl-C, holding the board page). Claude Code reports what a run cost and Glance shows it; Codex reports tokens, which Glance shows instead. The limits are in `make.json`: attempts, minutes, and for Claude Code a dollar budget.
+
+### The sandbox on each system
+
+The same rules everywhere, built from what each system offers:
+
+| | Linux | macOS | Windows |
+|---|---|---|---|
+| Built on | bubblewrap | `sandbox-exec` (Seatbelt) | `glanced confine`: your own account lowered to low integrity and stripped of its privileges, in a job object |
+| Reads | everything you can read, except what is hidden | the same | the same |
+| Writes | the job folder and a private `/tmp` | the job folder and the system's temporary folders | the job folder, a private temp folder, and the places Windows keeps for low-integrity programs (`AppData\LocalLow`, the registry's `AppDataLow`) |
+| Hidden | Glance's config folder, the control config, `/run/user/<uid>`, the Docker and Podman sockets | Glance's config folder and the control config | `%LOCALAPPDATA%\Glance` (apart from the job folder inside it) and the control config |
+| Network | yes | yes | yes |
+| `./try` and `./preview` | mounted read-only | writing them is denied | kept at normal integrity, and the job folder refuses deleting them; a `try.exe` or `try.bat` a command leaves beside them is removed when it ends |
+| What it starts | ends with the run (its own process namespace) | can outlive the run through launchd | ends with the run (the job object closes with it, and with the program that started it) |
+| Your other programs | out of sight (its own process namespace) | visible, as to any program of yours | listed, but it cannot read or change them; it has a desktop of its own, so no keystrokes into your windows and no clipboard |
+| Limits | Glance's time limits | Glance's time limits | Glance's time limits, plus 2 GB of memory, 64 processes and half the processor |
+| Refused | nothing | `launchctl`, `open`, `osascript` | Git Bash's own programs (`sh`, `ls`, `grep`, `sed`) |
+
+On Windows:
+
+- The sandbox rests on marks Windows keeps on files and folders (integrity labels). Glance marks its own folder as unreadable from low integrity and the job folder as writable, and the marks stay after the run. Your own programs run at the normal (medium) level, so the marks change nothing for them. Setting them needs no administrator rights.
+- Git Bash's own programs cannot run inside: they keep shared state open to every program of yours, which a low-integrity copy could create first. The brief tells the agent, and widgets made on Windows are TypeScript, JavaScript or Python. Windows programs (PowerShell, cmd, `curl.exe`, `node`, `gh`, `git`) run as usual.
+- Claude Code runs `./try` through Git Bash, which runs the `try` script; PowerShell and cmd run `try.cmd`. Both put the command in the same sandbox.
+- It is not an AppContainer: a program inside can still ask the few Windows services that serve low-integrity programs to act for it.
 
 ## The check
 
