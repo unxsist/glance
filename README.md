@@ -92,7 +92,7 @@ glancectl make "a slowly rotating wireframe cube with the time underneath"
 
 ### Try it without a board
 
-You need a [Swift 6 toolchain](https://www.swift.org/install/) on Linux or macOS, and on Linux zlib's headers (`zlib1g-dev` on Debian and Ubuntu, `zlib-devel` on Fedora; macOS has them). Then:
+You need a [Swift 6 toolchain](https://www.swift.org/install/) on Linux or macOS, and on Linux the headers of zlib and OpenSSL (`zlib1g-dev libssl-dev` on Debian and Ubuntu, `zlib-devel openssl-devel` on Fedora; macOS needs neither). Then:
 
 ```sh
 git clone https://github.com/unxsist/glance && cd glance/app
@@ -134,6 +134,7 @@ What has run on real hardware, and what has not:
 - **Firmware 0.4.0** adds DEFLATE565 frames. It runs on the real board from the Mac app at 2 Mbaud, with pages changing clearly faster than on 0.3.2, and is the stable image since 2026-12-08. How long the board takes to unpack a frame has not been measured yet. Its JPEG, Wi-Fi and video paths have still not been used on the board.
 - **Firmware 0.5.0** (preview channel) lets the panel scroll page changes and draws DEFLATE565 in one pass. It passes the conformance tests and fuzzing on the desktop and **has not run on a real board yet**; which way the panel scrolls is the open question, and there is a switch for it.
 - **The wall** has only run on virtual boards.
+- **The printer page** has only talked to a stand-in printer in tests; no real printer yet, and its macOS side has only run in CI. **The pet and the plan limits page** have run in the simulator and tests only.
 - **The Wi-Fi cryptography** is implemented in this project (C on the board, Swift on the host), tested against the RFC vectors and OpenSSL, and **not audited**. [Threat model](docs/wireless.md#threat-model).
 - **Run for real on Linux:** the engine, virtual boards, the browser studio, the agent hooks against the real Claude Code and Codex CLIs and the real OpenCode (with a stub model), the deck, and making pages with both CLIs.
 - **The Mac app** is built, tested and screenshotted in macOS CI, and one person uses it on a Mac with the real board: finding the board, flashing, the agents page, and Now Playing with Spotify. Nothing else in it has been confirmed on a Mac.
@@ -168,7 +169,8 @@ Every page is drawn on the computer into a 320x240 bitmap by pure-Swift code wit
 | [Make a page](docs/make.md) | Describing a page; how the agent is confined; the check; approving |
 | [Widgets](docs/widgets.md) | Any script as a page: the contract, touches, the TypeScript helper |
 | [Deck](docs/deck.md) | The key deck, `deck.json`, live state, what needs approval |
-| [Desk pages](docs/screens.md) | Clocks, burn, vitals, radar, pulse, rain, life, focus, media, now playing |
+| [Desk pages](docs/screens.md) | Clocks, burn, vitals, radar, pulse, pet, plan limits, rain, life, focus, media, now playing |
+| [Printer](docs/printer.md) | A Bambu Lab printer's job, temperatures and filament; setup, what Glance trusts, what is not verified |
 | [The wall](docs/wall.md) | Several boards as one: arranging, pages and video across boards, keeping in step |
 | [Wireless](docs/wireless.md) | Boards on Wi-Fi: setup, discovery, the handshake, threat model, troubleshooting |
 | [Runtime](docs/runtime.md) | The engine, `glanced`, virtual boards, the configuration file |

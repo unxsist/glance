@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+Everything here is new since 0.5.0 and has run in tests and the simulator only: none of it has been on a real board, and the printer page has not talked to a real printer.
+
+- **A pet that is the face of your agents (`pet`).** A small armoured character on its own page: it works while agents run, sleeps at night and when all is quiet, jumps and salutes when a run ends well, and reels when one fails. When an agent waits for you it turns amber and stares; after thirty seconds it knocks on the glass, after two minutes it waves. One tap opens the request with Allow and Deny. A line under it says what the agents do, three counters show how many need you, run and are done today, and a long press shows its card: a name from your computer, a level that grows with the tokens your agents write. Not on a board by default: add `pet` to the board's pages.
+- **A page for your 3D printer (`printer`).** A Bambu Lab printer at a glance: percent and layer, time left and the clock time it is done, nozzle, bed and chamber temperatures, and every filament slot in its own colour. A pause says why, a failure shows the printer's own code, and several printers share the page. Glance connects to the printer itself over your network (MQTT over TLS, built in: no cloud, no account, no helper program) and only reads; it never sends a command that changes the printer. `glancectl printer add` finds the printer, asks for its access code, remembers its certificate and refuses anything else at that address afterwards; `glancectl printer show` puts the page on a board. The access code lives in its own file, readable by you only. **Not yet tried on a real printer**, and the macOS side has only run in CI. Building on Linux now also needs OpenSSL's headers (`libssl-dev`). Details: [docs/printer.md](docs/printer.md).
+- **Plan limits page (`limits`).** Claude Code and Codex plan limits as rings, with the time to each reset and a pace tick; tap for percent left. Claude Code's numbers come through `glancectl statusline install` (your own status line keeps running), Codex's through its own `app-server`. No sign-in token is read. Also `GET /v1/agents/limits`.
+- **The LED means "needs you".** `attentionLED` per board: amber while something waits, red for ten seconds after a failure. Off unless turned on.
+- **Dim while you are away.** `awayDim` per board dims while the computer is locked or idle; `away.locked` chooses dim or off. A waiting request keeps the board lit. Off unless turned on.
+- **A chime.** `"chime": {"needsYou": true, "done": true}` plays a short sound from the computer when an agent needs you or is done. Off unless turned on, quiet at night.
+
 ## 0.5.0
 
 Firmware 0.5.0 is in the flasher's preview channel and **has not run on a real board yet**; the stable image stays 0.4.0. Flash the preview to get the new page slides.
