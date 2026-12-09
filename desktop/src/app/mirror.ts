@@ -16,7 +16,7 @@ const W = 320;
 const H = 240;
 
 export interface Sharing {
-  /** What is shared, as the system names it. */
+  /** What is shared, in words. */
   label: string;
   frames: number;
   /** Some board shows the mirror page, so frames go out. */
@@ -90,8 +90,14 @@ export async function startSharing(): Promise<void> {
   video.playsInline = true;
   video.srcObject = stream;
   await video.play().catch(() => {});
-  sharing.value = { label: track.label || "A screen", frames: 0, wanted: false, error: null };
+  sharing.value = { label: surfaceName(track), frames: 0, wanted: false, error: null };
   schedule(mine, 0);
+}
+
+/** What is shared, in words: the label a browser gives is an id, the kind of surface is not. */
+function surfaceName(track: MediaStreamTrack): string {
+  const surface = (track.getSettings() as { displaySurface?: string }).displaySurface;
+  return surface === "monitor" ? "The whole screen" : surface === "window" ? "A window" : surface === "browser" ? "A browser tab" : "A screen or a window";
 }
 
 export function stopSharing(): void {

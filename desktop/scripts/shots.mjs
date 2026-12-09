@@ -93,7 +93,7 @@ const scripts = {
     const stream = c.captureStream(10);
     setInterval(paint, 100);
     const track = stream.getVideoTracks()[0];
-    Object.defineProperty(track, "label", { value: "Entire screen" });
+    track.getSettings = () => ({ displaySurface: "monitor" });
     navigator.mediaDevices.getDisplayMedia = async () => stream;
   },
   away: async () => {
