@@ -28,11 +28,13 @@ enum Chime: String, CaseIterable {
         return nil
     }
 
-    /// The command that plays `file` here: `afplay` on macOS; on Linux the
-    /// first of `pw-play`, `paplay` and `aplay` that is installed. Nil when
-    /// there is no player.
-    static func player(for file: URL, mac: Bool, find: (String) -> String? = { HostSearchPath.find($0) }) -> HostCommand? {
+    /// The command that plays `file` here: `afplay` on macOS; on Windows
+    /// the engine's own `desk-input play` (`windowsHelper`, Windows' own
+    /// player in a short process); on Linux the first of `pw-play`,
+    /// `paplay` and `aplay` that is installed. Nil when there is no player.
+    static func player(for file: URL, mac: Bool, windowsHelper: String? = nil, find: (String) -> String? = { HostSearchPath.find($0) }) -> HostCommand? {
         if mac { return HostCommand("/usr/bin/afplay", [file.path]) }
+        if let windowsHelper { return HostCommand(windowsHelper, ["desk-input", "play", file.path]) }
         for (program, arguments) in [("pw-play", []), ("paplay", []), ("aplay", ["-q"])] {
             if let path = find(program) { return HostCommand(path, arguments + [file.path]) }
         }
@@ -54,8 +56,13 @@ extension GlanceEngine {
         #else
         let mac = false
         #endif
+        #if os(Windows)
+        let helper: String? = WindowsDeskPlatform.ownExecutable()
+        #else
+        let helper: String? = nil
+        #endif
         let find = options.chimeFinder ?? { HostSearchPath.find($0) }
-        guard let file = sound.file(), let command = Chime.player(for: file, mac: mac, find: find) else {
+        guard let file = sound.file(), let command = Chime.player(for: file, mac: mac, windowsHelper: helper, find: find) else {
             if !chimeComplained {
                 chimeComplained = true
                 log("chime: no sound file or no player (pw-play, paplay, aplay; afplay on macOS)")

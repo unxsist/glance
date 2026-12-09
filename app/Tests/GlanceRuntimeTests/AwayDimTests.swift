@@ -97,6 +97,15 @@ final class AwayDimTests: XCTestCase {
         }
     }
 
+    /// Windows answers from the session itself: locked, else idle after ten minutes.
+    func testTheWindowsAnswer() {
+        XCTAssertEqual(HostPresenceProbe.windows(locked: 1, idleSeconds: 0), .locked)
+        XCTAssertEqual(HostPresenceProbe.windows(locked: 1, idleSeconds: 9999), .locked, "locked says more")
+        XCTAssertEqual(HostPresenceProbe.windows(locked: 0, idleSeconds: 599), .active)
+        XCTAssertEqual(HostPresenceProbe.windows(locked: 0, idleSeconds: 600), .idle)
+        XCTAssertEqual(HostPresenceProbe.windows(locked: -1, idleSeconds: 10), .active, "Windows not saying is active")
+    }
+
     /// The macOS side reads `ioreg`. The sample text follows Apple's key
     /// names but was written by hand: it has not been compared with a Mac.
     func testTheMacAnswerIsReadFromTheRegistry() async {

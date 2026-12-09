@@ -1,12 +1,15 @@
 import Foundation
 import GlanceScreens
+#if os(Windows)
+import CGlanceWin
+#endif
 
 /// Whether somebody is at the computer, as far as the computer says.
 public enum HostPresence: String, Sendable {
     /// In use, or unknown: a board is never dimmed on a guess.
     case active
     /// No input for a while (what counts as a while is the desktop's rule on
-    /// Linux, `HostPresenceProbe.macIdleSeconds` on macOS).
+    /// Linux, `HostPresenceProbe.macIdleSeconds` on macOS and Windows).
     case idle
     /// The screen is locked.
     case locked
@@ -15,10 +18,19 @@ public enum HostPresence: String, Sendable {
 /// Asks the host whether its screen is locked or its session idle, for
 /// boards with `awayDim`. Linux asks logind; macOS reads the IO registry.
 /// Both run a small program through the desk's command runner, so nothing
-/// here needs a display connection or a framework.
+/// here needs a display connection or a framework. Windows answers
+/// in-process: the session's lock state and the time since the last input.
 public enum HostPresenceProbe {
-    /// No input for this long counts as idle on macOS.
+    /// No input for this long counts as idle on macOS and Windows.
     public static let macIdleSeconds = 600.0
+
+    // MARK: Windows
+
+    /// Locked says more than idle; Windows not saying is `active`.
+    static func windows(locked: Int, idleSeconds: Double) -> HostPresence {
+        if locked == 1 { return .locked }
+        return idleSeconds >= macIdleSeconds ? .idle : .active
+    }
 
     // MARK: Linux
 
@@ -83,12 +95,16 @@ public enum HostPresenceProbe {
 
     /// The probe for this computer.
     public static func system(runner: HostRunner = DeskServices.shared.runner) -> @Sendable () async -> HostPresence {
+        #if os(Windows)
+        return { windows(locked: Int(glance_session_locked()), idleSeconds: Double(glance_idle_milliseconds()) / 1000) }
+        #else
         #if os(macOS)
         let mac = true
         #else
         let mac = false
         #endif
         return { await read(runner: runner, mac: mac) }
+        #endif
     }
 }
 

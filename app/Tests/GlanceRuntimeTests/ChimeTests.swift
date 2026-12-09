@@ -51,6 +51,8 @@ final class ChimeTests: XCTestCase {
         XCTAssertEqual(linux(["aplay"]), "/usr/bin/aplay -q /opt/glance/Assets/sounds/done.wav")
         XCTAssertNil(linux([]))
         XCTAssertEqual(Chime.player(for: file, mac: true) { _ in nil }?.description, "/usr/bin/afplay /opt/glance/Assets/sounds/done.wav")
+        XCTAssertEqual(Chime.player(for: file, mac: false, windowsHelper: "glanced.exe") { _ in nil },
+                       HostCommand("glanced.exe", ["desk-input", "play", file.path]), "Windows plays it itself")
     }
 
     /// The sounds are in the assets folder, short and quiet.
@@ -123,6 +125,8 @@ final class ChimeTests: XCTestCase {
         XCTAssertTrue(eventually { played() == ["needs-you.wav"] }, "\(played())")
         #if os(macOS)
         XCTAssertEqual(runner.played.current.first?.executable, "/usr/bin/afplay")
+        #elseif os(Windows)
+        XCTAssertEqual(runner.played.current.first?.arguments.prefix(2), ["desk-input", "play"], "the engine's own player")
         #else
         XCTAssertEqual(runner.played.current.first?.executable, "/usr/bin/pw-play")
         #endif
