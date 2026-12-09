@@ -178,12 +178,7 @@ extension GlanceEngine {
         sync {
             let t = time
             return controllers.values.contains { c in
-                guard c.deck.screens.contains(where: { $0.id == "cockpit" }) else { return false }
-                switch c.status {
-                case .live: return true
-                case .connecting: return c.resyncingSince.map { t - $0 < options.resyncGrace } ?? false
-                default: return false
-                }
+                c.deck.screens.contains(where: { $0.id == "cockpit" }) && c.isThere(at: t, grace: options.resyncGrace)
             }
         }
     }

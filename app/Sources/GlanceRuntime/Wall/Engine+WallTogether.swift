@@ -21,7 +21,7 @@ extension GlanceEngine {
         guard wallState.isActive, wallState.settings?.companion == true, let g = wallState.geometry, g.contains(origin) else { return false }
         let t = time
         let target = g.neighbours(of: origin).first { id in
-            guard let c = controllers[id], c.status == .live, !isWallPinned(id), cockpitScreen(c) != nil else { return false }
+            guard let c = controllers[id], isWallThere(c, at: t), !isWallPinned(id), cockpitScreen(c) != nil else { return false }
             switch wallState.members[id]?.borrow {
             case nil: return true
             case .companion(let o): return o == origin
@@ -77,11 +77,11 @@ extension GlanceEngine {
     func wallBorrows(_ t: Double) {
         for (id, m) in wallState.members {
             guard let kind = m.borrow, let c = controllers[id] else { continue }
-            guard isAttached(c) else { giveBack(c, at: t, restore: false); continue }
+            guard isWallThere(c, at: t) else { giveBack(c, at: t, restore: false); continue }
             let page = c.deck.current?.id
             switch kind {
             case .companion(let origin):
-                let originThere = controllers[origin].map(isAttached) ?? false
+                let originThere = controllers[origin].map { isWallThere($0, at: t) } ?? false
                 if page != "cockpit" {
                     giveBack(c, at: t, restore: false)
                 } else if cockpitScreen(c)?.isShowingOverview == true || !originThere {
@@ -109,19 +109,17 @@ extension GlanceEngine {
 
     // MARK: - A request takes a free board; the wall lights up
 
-    /// Still there: live, or resyncing after a missed reply (a busy
-    /// computer, a hiccup on the line). A board lent out keeps its job
-    /// through a resync; only one that is unplugged or being flashed gives
-    /// it up.
-    func isAttached(_ c: BoardController) -> Bool {
-        c.status == .live || c.status == .connecting
+    /// Live, or resyncing for a moment after a missed reply (a busy
+    /// computer, a hiccup on the line): such a board keeps the job it was
+    /// lent for and can take a new one, as `canShowRequests` counts it.
+    func isWallThere(_ c: BoardController, at t: Double) -> Bool {
+        c.isThere(at: t, grace: options.resyncGrace)
     }
 
     /// When a new permission request or question arrives: show it on a
     /// free board near where the user last was, and run the alert across
-    /// the wall. With no board free just then (all in use, or the one to
-    /// take it resyncing), the request takes the next board that frees up
-    /// while it waits.
+    /// the wall. With no board free just then, the request takes the next
+    /// board that frees up while it waits.
     func wallAttention(_ t: Double) {
         let now = cockpitAttention
         let arrived = now > wallState.lastAttention
@@ -153,12 +151,13 @@ extension GlanceEngine {
         }
     }
 
-    /// A live board the user is not using: not touched for 15 s, not pinned,
-    /// not lent out, with the cockpit page. Nearest the board touched last;
-    /// else the last in reading order (the far end of the wall).
+    /// A board that is there (`isWallThere`) and that the user is not
+    /// using: not touched for 15 s, not pinned, not lent out, with the
+    /// cockpit page. Nearest the board touched last; else the last in
+    /// reading order (the far end of the wall).
     func freeBoardForPrompt(_ t: Double, _ g: WallGeometry) -> String? {
         let free = g.boards.filter { id in
-            guard let c = controllers[id], c.status == .live, !isWallPinned(id), cockpitScreen(c) != nil else { return false }
+            guard let c = controllers[id], isWallThere(c, at: t), !isWallPinned(id), cockpitScreen(c) != nil else { return false }
             let m = wallState.members[id]
             return m?.borrow == nil && t - (m?.lastTouch ?? -.infinity) >= GlanceEngine.wallIdleForPrompt
         }

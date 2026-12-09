@@ -107,6 +107,18 @@ final class BoardController {
         return link.session.state == .ready ? .live : .connecting
     }
 
+    /// Live, or live a moment ago and finding its place on the line again
+    /// (a resync after a lost frame, normally well under a second) for less
+    /// than `grace` seconds. Such a board is back before anybody has looked
+    /// up, so it keeps what it shows and can take a request.
+    func isThere(at t: Double, grace: Double) -> Bool {
+        switch status {
+        case .live: return true
+        case .connecting: return resyncingSince.map { t - $0 < grace } ?? false
+        default: return false
+        }
+    }
+
     var defaultName: String {
         if isVirtual { return "Virtual \(id.suffix(4).uppercased())" }
         return "Board \(id.suffix(4).uppercased())"

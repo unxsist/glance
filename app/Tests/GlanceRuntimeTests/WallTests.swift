@@ -289,8 +289,7 @@ final class WallEngineTests: XCTestCase {
         XCTAssertTrue(e.showWallPage("wall-clock"))
         XCTAssertTrue(eventually { e.wall?.mode == "span" })
         e.updateWall { $0.pinned = [ids[1]] }
-        XCTAssertTrue(eventually { e.sync { e.wallState.active?.boards } == [ids[0], ids[2]] })
-        XCTAssertEqual(e.wall?.mode, "span")
+        XCTAssertTrue(eventually { e.sync { e.wallState.active?.boards } == [ids[0], ids[2]] && e.wall?.mode == "span" })
         XCTAssertEqual(role(e, ids[1]), "pinned")
         // The pinned board renders its own deck again.
         XCTAssertTrue(eventually { e.sync { !e.wallState.drawing.contains(ids[1]) } })
@@ -306,7 +305,8 @@ final class WallEngineTests: XCTestCase {
         XCTAssertTrue(e.showPage(ids[0], page: "cockpit"))
         let opened = try XCTUnwrap(e.sync { cockpit.openSessionElsewhere?(ref) })
         XCTAssertTrue(opened)
-        XCTAssertEqual(role(e, ids[1]), "companion")
+        // (A board resyncing just then shows as missing until it is back.)
+        XCTAssertTrue(eventually { self.role(e, ids[1]) == "companion" }, "role \(String(describing: role(e, ids[1])))")
         XCTAssertEqual(e.board(ids[1])?.page, "cockpit")
         let other = try XCTUnwrap(e.sync { e.controllers[ids[1]]?.screenCache["cockpit"] as? CockpitScreen })
         XCTAssertEqual(e.sync { other.shownSession }, ref)
@@ -351,9 +351,11 @@ final class WallEngineTests: XCTestCase {
         XCTAssertEqual(e.board(ids[1])?.page, "cockpit")
         let cockpit = try XCTUnwrap(e.sync { e.controllers[ids[1]]?.screenCache["cockpit"] as? CockpitScreen })
         XCTAssertTrue(e.sync { cockpit.isAnswering })
-        // The wall carries on over the other two, and lights up.
-        XCTAssertEqual(e.wall?.mode, "span")
-        XCTAssertTrue(eventually { e.sync { e.wallState.active?.boards } == [ids[0], ids[2]] }, "\(String(describing: e.sync { e.wallState.active?.boards }))")
+        // The wall carries on over the other two, and lights up. (On a busy
+        // machine one of them may be resyncing just then: the wall shows
+        // split until it is back.)
+        XCTAssertTrue(eventually { e.wall?.mode == "span" && e.sync { e.wallState.active?.boards } == [ids[0], ids[2]] },
+                      "\(String(describing: e.wall?.mode)) \(String(describing: e.sync { e.wallState.active?.boards }))")
         // Answered: the board goes back to the wall.
         let permission = try XCTUnwrap(store.state.pendingPermissions.first)
         let done = expectation(description: "answered")
@@ -398,7 +400,7 @@ final class WallEngineTests: XCTestCase {
         try askPermission(e, session: "s5")
         XCTAssertTrue(eventually { e.sync { e.cockpitAttention } == 1 })
         XCTAssertTrue(eventually { e.sync { e.wallState.lastAttention } == 1 })
-        XCTAssertEqual(role(e, ids[0]), "own")
+        XCTAssertTrue(e.sync { e.wallState.members.values.allSatisfy { $0.borrow == nil } }, "no board took it")
         // A board frees up while the request waits: it shows there.
         e.updateWall { $0.pinned = [] }
         XCTAssertTrue(eventually { self.role(e, ids[1]) == "prompt" }, "roles \(String(describing: e.wall?.boards.map(\.role)))")
@@ -424,8 +426,7 @@ final class WallEngineTests: XCTestCase {
             e.controllers[ids[1]]?.link?.session.timing.silenceTimeout = 5
         }
         // Back, it still shows the request.
-        XCTAssertTrue(eventually { e.board(ids[1])?.status == .live })
-        XCTAssertEqual(role(e, ids[1]), "prompt")
+        XCTAssertTrue(eventually { e.board(ids[1])?.status == .live && self.role(e, ids[1]) == "prompt" }, "role \(String(describing: role(e, ids[1])))")
         XCTAssertTrue(e.sync { e.controllers[ids[1]].flatMap { e.cockpitScreen($0) }?.isAnswering ?? false })
     }
 
