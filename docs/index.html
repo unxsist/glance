@@ -1,492 +1,528 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="no-js">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Glance: desk screens for your agents</title>
-<meta name="description" content="Glance turns cheap ESP32 touchscreens into desk screens for your computer and your AI coding agents: approve Claude Code, Codex and OpenCode by touch, join several boards into one screen, play video, run boards over Wi-Fi, and make pages by describing them.">
+<title>Glance: desk displays for your coding agents</title>
+<meta name="description" content="Glance turns cheap ESP32-2432S024 touch boards into desk displays for your computer and your AI coding agents: approve Claude Code, Codex and OpenCode by touch, a deck of keys, a pet, your printer, and several boards as one screen. Open source, with five printable cases.">
 <meta property="og:title" content="Glance">
-<meta property="og:description" content="Desk screens for your computer and your AI coding agents, on 2.4 inch ESP32 touchscreens.">
+<meta property="og:description" content="Desk displays for your coding agents, on 2.4 inch ESP32 touch boards, with five printable cases.">
 <meta property="og:image" content="https://unxsist.github.io/glance/img/readme/social.jpg">
+<meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#05080c">
-<link rel="icon" href="site/art/emblem.png">
-<style>
-@font-face { font-family: "Orbitron"; src: url("site/fonts/Orbitron.ttf") format("truetype"); font-weight: 400 900; font-display: swap; }
-@font-face { font-family: "Chakra Petch"; src: url("site/fonts/ChakraPetch-Medium.ttf") format("truetype"); font-weight: 500; font-display: swap; }
-@font-face { font-family: "Chakra Petch"; src: url("site/fonts/ChakraPetch-Bold.ttf") format("truetype"); font-weight: 700; font-display: swap; }
-@font-face { font-family: "Share Tech Mono"; src: url("site/fonts/ShareTechMono-Regular.ttf") format("truetype"); font-display: swap; }
-
-:root {
-  --bg: #05080c; --bg2: #08101a; --panel: #0b141c; --edge: #163040;
-  --text: #d8f6ff; --dim: #7c9cab; --accent: #00f0ff; --accent2: #ff2bd6;
-  --warn: #ffb020; --ok: #3dff8a; --danger: #ff3355;
-  --display: "Orbitron", "Chakra Petch", ui-sans-serif, sans-serif;
-  --body: "Chakra Petch", ui-sans-serif, system-ui, sans-serif;
-  --mono: "Share Tech Mono", ui-monospace, Menlo, monospace;
-  color-scheme: dark;
-}
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-body {
-  margin: 0; background: var(--bg); color: var(--text);
-  font: 500 18px/1.55 var(--body);
-  -webkit-font-smoothing: antialiased;
-}
-/* A faint scanline over the whole page, as on the board. */
-body::after {
-  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50;
-  background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.16) 2px 3px);
-}
-a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; text-underline-offset: 3px; }
-img { max-width: 100%; height: auto; }
-code, pre { font-family: var(--mono); }
-code { color: var(--accent); font-size: .92em; }
-.wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
-
-/* ---- top bar ---- */
-.bar {
-  position: sticky; top: 0; z-index: 40;
-  background: rgba(5,8,12,.86); backdrop-filter: blur(8px);
-  border-bottom: 1px solid rgba(0,240,255,.16);
-}
-.bar .wrap { display: flex; align-items: center; gap: 22px; height: 58px; }
-.bar .brand { display: flex; align-items: center; gap: 10px; margin-right: auto; }
-.bar .brand img { width: 34px; height: 34px; }
-.bar .brand span { font: 700 17px/1 var(--display); letter-spacing: .22em; color: var(--text); }
-.bar nav { display: flex; gap: 22px; font: 700 13px/1 var(--body); letter-spacing: .16em; text-transform: uppercase; }
-.bar nav a { color: var(--dim); }
-.bar nav a:hover { color: var(--accent); text-decoration: none; }
-.bar nav a.hot { color: var(--accent2); }
-@media (max-width: 760px) { .bar nav a.opt { display: none; } .bar nav { gap: 16px; } }
-
-/* ---- hero ---- */
-.hero {
-  position: relative; overflow: hidden;
-  background: #06080c url("site/media/desk.jpg") center 62% / cover no-repeat;
-  padding: 56px 0 72px;
-}
-.hero::before { /* keep the text readable over the scene */
-  content: ""; position: absolute; inset: 0;
-  background: radial-gradient(ellipse at 50% 30%, rgba(5,8,12,.0) 0, rgba(5,8,12,.55) 70%), linear-gradient(to bottom, rgba(5,8,12,.55), rgba(5,8,12,0) 35%, rgba(5,8,12,0) 75%, var(--bg));
-}
-.hero .wrap { position: relative; text-align: center; }
-.hero .wordmark { width: min(520px, 86vw); display: block; margin: 0 auto 10px; filter: drop-shadow(0 0 18px rgba(0,240,255,.35)); }
-.hero h1 {
-  font: 700 clamp(20px, 2.6vw, 28px)/1.3 var(--body); margin: 0 auto 8px; max-width: 760px;
-  letter-spacing: .02em;
-}
-.hero .sub { color: var(--dim); max-width: 720px; margin: 0 auto 30px; font-size: 18px; }
-.hero .board { width: min(958px, 100%); margin: 0 auto; filter: drop-shadow(0 30px 40px rgba(0,0,0,.75)); }
-.ctas { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 36px; }
-
-/* ---- painted buttons ---- */
-.btn {
-  display: inline-flex; align-items: center; justify-content: center; min-height: 58px; padding: 0 30px;
-  text-align: center; font: 700 15px/1.3 var(--display); letter-spacing: .14em; text-transform: uppercase; color: var(--accent);
-  border: 18px solid transparent; border-image: url("site/art/button.png") 40 46 fill / 18px 22px stretch;
-  text-shadow: 0 0 10px rgba(0,240,255,.55);
-}
-.btn.hot { color: #ffd9f6; border-image-source: url("site/art/button-hot.png"); text-shadow: 0 0 12px rgba(255,43,214,.8); }
-.btn:hover { text-decoration: none; filter: brightness(1.35); }
-
-/* ---- boards ---- */
-.board { position: relative; aspect-ratio: 958 / 570; }
-.board .scr {
-  position: absolute; left: 17.954%; top: 7.719%; width: 66.806%; height: 84.211%;
-  background: #000;
-}
-/* Pixel art: nearest neighbour only where the screen is magnified (the hero is
-   at 2x; small boards are magnified on high-density displays). */
-.hero .board .scr { image-rendering: pixelated; }
-@media (min-resolution: 2dppx) { .board .scr { image-rendering: pixelated; } }
-.board .bz { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.board.small { width: 100%; max-width: 479px; filter: drop-shadow(0 12px 16px rgba(0,0,0,.7)); }
-
-/* ---- sections ---- */
-section { padding: 72px 0 24px; }
-.title {
-  display: inline-block; margin: 0 0 22px; padding: 4px 64px 4px 26px; min-height: 44px;
-  font: 700 clamp(17px, 2.2vw, 22px)/36px var(--display); letter-spacing: .18em; text-transform: uppercase; color: var(--text);
-  border: 0 solid transparent; border-width: 0 30px 0 22px;
-  border-image: url("site/art/header.png") 0 60 0 44 fill / 0 30px 0 22px stretch;
-  margin-left: -22px;
-}
-.lead { color: var(--dim); max-width: 780px; margin: 0 0 30px; font-size: 19px; }
-.panel {
-  position: relative; padding: 26px 30px;
-  border: 24px solid transparent; border-image: url("site/art/panel.png") 60 fill / 24px stretch;
-  border-image-outset: 0;
-}
-.panel > :first-child { margin-top: 0; }
-.panel > :last-child { margin-bottom: 0; }
-.panel.warn { border-image-source: url("site/art/panel-warn.png"); }
-
-.status { margin-top: -12px; }
-.status h2 { font: 700 15px/1.2 var(--display); letter-spacing: .2em; color: var(--warn); margin: 0 0 12px; text-transform: uppercase; }
-.status ul { margin: 0; padding-left: 20px; }
-.status li { margin: 6px 0; }
-.status b { color: var(--text); }
-.status p { color: var(--dim); }
-
-.feature { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 40px; align-items: center; margin: 0 0 64px; }
-.feature.flip > .media { order: 2; }
-.feature.desk { grid-template-columns: minmax(0, 1fr); gap: 26px; }
-.feature.desk > div:first-child { max-width: 820px; }
-.feature h3 { font: 700 24px/1.25 var(--display); letter-spacing: .08em; margin: 0 0 12px; text-transform: uppercase; color: var(--accent); }
-.feature.m h3 { color: var(--accent2); }
-.feature p { margin: 0 0 14px; }
-.feature .more { font: 700 13px/1 var(--body); letter-spacing: .16em; text-transform: uppercase; }
-.media { display: grid; gap: 18px; }
-.media.pair { grid-template-columns: 1fr 1fr; gap: 14px; }
-.grid6 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 16px; margin-top: 8px; }
-.grid6 figure, .themes figure { margin: 0; }
-figcaption { font: 700 12px/1 var(--body); letter-spacing: .18em; text-transform: uppercase; color: var(--dim); text-align: center; margin-top: 10px; }
-@media (max-width: 900px) {
-  .feature { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .feature.flip > .media { order: 0; }
-  .grid6 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-pre {
-  margin: 0; padding: 16px 18px; overflow-x: auto; font-size: 14.5px; line-height: 1.55; color: #bfeaf5;
-  background: rgba(0,0,0,.45); border-left: 2px solid rgba(0,240,255,.5);
-}
-pre.wrapline { white-space: pre-wrap; word-break: break-all; }
-pre .c { color: #5e7f8e; }
-pre .k { color: var(--accent2); }
-pre .s { color: var(--ok); }
-
-.tabs { display: flex; justify-content: center; gap: 8px; margin: 0 0 18px; flex-wrap: wrap; }
-.tabs button {
-  font: 700 13px/1 var(--display); letter-spacing: .16em; text-transform: uppercase; cursor: pointer;
-  min-height: 44px; padding: 0 22px; background: rgba(0,0,0,.3); color: var(--dim);
-  border: 1px solid var(--edge);
-  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
-}
-.tabs button[aria-pressed="true"] { color: var(--bg); background: var(--tone, var(--accent)); border-color: transparent; }
-.themes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-@media (max-width: 760px) { .themes { grid-template-columns: 1fr; max-width: 479px; margin: 0 auto; } }
-
-.steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; counter-reset: step; }
-.steps .panel { counter-increment: step; }
-.steps h3 { font: 700 18px/1.3 var(--display); letter-spacing: .1em; text-transform: uppercase; margin: 0 0 10px; display: flex; gap: 12px; align-items: baseline; }
-.steps h3::before { content: "0" counter(step); color: var(--accent2); font-size: 15px; }
-.steps p { margin: 0 0 12px; }
-.steps table { border-collapse: collapse; width: 100%; font-size: 16px; margin: 0 0 12px; }
-.steps td { padding: 5px 8px 5px 0; border-bottom: 1px solid rgba(0,240,255,.12); vertical-align: top; }
-.steps td:first-child { font-family: var(--mono); color: var(--accent); white-space: nowrap; }
-.steps .wide { grid-column: 1 / -1; }
-@media (max-width: 900px) { .steps { grid-template-columns: minmax(0, 1fr); } }
-.feature > *, .steps > *, .panel > * { min-width: 0; }
-@media (max-width: 600px) {
-  .panel { padding: 10px 6px; border-width: 18px; border-image-width: 18px; }
-  body { font-size: 17px; }
-  .title { padding-right: 40px; }
-  section { padding-top: 56px; }
-}
-.flashcta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 8px 0 14px; }
-
-.how pre { font-size: 13.5px; line-height: 1.35; color: var(--text); border: 0; background: none; padding: 0; }
-.docs { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 4px 24px; padding: 0; list-style: none; margin: 0; }
-.docs li { padding: 9px 0; border-bottom: 1px solid rgba(0,240,255,.12); }
-.docs a { font: 700 15px/1.2 var(--body); letter-spacing: .1em; text-transform: uppercase; }
-.docs span { display: block; color: var(--dim); font-size: 15px; }
-
-footer { margin-top: 64px; padding: 36px 0 48px; border-top: 1px solid rgba(0,240,255,.14); color: var(--dim); font-size: 15px; }
-footer .wrap { display: flex; flex-wrap: wrap; gap: 18px 36px; align-items: center; }
-footer img { width: 40px; }
-footer p { margin: 0; flex: 1 1 420px; }
-
-/* ---- wall hero ---- */
-.hero .wall { position: relative; width: min(1180px, 100%); margin: 6px auto 0; aspect-ratio: 3200 / 840; }
-.hero .wall video, .hero .wall img { width: 100%; height: 100%; display: block; object-fit: cover;
-  -webkit-mask-image: radial-gradient(ellipse 72% 90% at 50% 50%, #000 62%, transparent 100%);
-          mask-image: radial-gradient(ellipse 72% 90% at 50% 50%, #000 62%, transparent 100%); }
-.hero .caption { color: var(--dim); font-size: 15px; max-width: 760px; margin: 10px auto 0; }
-.unique { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; max-width: 1060px; margin: 30px auto 0; text-align: left; }
-.unique div { padding: 4px 0 0 16px; border-left: 2px solid var(--accent2); }
-.unique b { display: block; font: 700 15px/1.3 var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--text); margin-bottom: 4px; }
-.unique span { color: var(--dim); font-size: 16px; }
-@media (max-width: 760px) { .unique { grid-template-columns: minmax(0, 1fr); } }
-.shot { width: 100%; height: auto; display: block; filter: drop-shadow(0 18px 24px rgba(0,0,0,.6)); }
-.media video { width: 100%; display: block; background: #05080c; }
-.feature .try { margin: 14px 0 12px; }
-.feature .try pre { font-size: 14px; }
-.feature.wide { grid-template-columns: minmax(0, 1fr); gap: 22px; }
-.feature.wide > div:last-child { max-width: 860px; }
-.feature .note { color: var(--dim); font-size: 15px; }
-.kicker { font: 700 12px/1 var(--body); letter-spacing: .22em; text-transform: uppercase; color: var(--accent2); margin: 0 0 8px; }
-.reduced { display: none !important; }
-@media (prefers-reduced-motion: reduce) { video[autoplay] { display: none !important; } .reduced { display: block !important; } }
-</style>
+<meta name="theme-color" content="#0a0d12">
+<link rel="icon" href="site/img/favicon.png">
+<link rel="apple-touch-icon" href="site/img/touch-icon.png">
+<link rel="preload" href="site/fonts/Orbitron.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="site/fonts/ChakraPetch-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site/css/site.css">
+<script>document.documentElement.className = "js";</script>
 </head>
 <body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="bg" aria-hidden="true"><div class="drift"><i class="city"></i><i class="sky"></i></div><i class="grain"></i></div>
 
-<div class="bar">
+<header class="top">
   <div class="wrap">
-    <a class="brand" href="./"><img src="site/art/emblem.png" alt=""><span>GLANCE</span></a>
-    <nav>
-      <a class="opt" href="#features">Features</a>
-      <a class="opt" href="#start">Get started</a>
-      <a class="opt" href="#status">Status</a>
-      <a class="hot" href="flash/">Flash</a>
-      <a href="https://github.com/unxsist/glance">GitHub</a>
+    <a class="brand" href="./" aria-label="Glance, home"><img src="site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+    <nav aria-label="Sections">
+      <a href="#cases">Live cases</a>
+      <a href="#does">What it does</a>
+      <a href="#app">The app</a>
+      <a href="#family">Case family</a>
+      <a href="#start">Start</a>
+      <a href="#status">Status</a>
     </nav>
-  </div>
-</div>
-
-<header class="hero">
-  <div class="wrap">
-    <img class="wordmark" src="site/art/wordmark.png" alt="Glance">
-    <h1>Desk screens for your computer and your AI coding agents.</h1>
-    <p class="sub">2.4&Prime; ESP32 touchscreens that cost a few euros. Your computer draws every page and streams it; the boards show it and send touches back. One board is a cockpit for every agent you run. Three side by side are one screen.</p>
-    <div class="wall" role="img" aria-label="Three yellow boards side by side acting as one screen: digital rain, then a heartbeat trace and a clock running across all three. A Claude Code permission request to run git push takes the right-hand board, ALLOW is tapped, and the clock closes up again.">
-      <video autoplay muted loop playsinline preload="auto" poster="site/media/hero-wall.jpg">
-        <source src="site/media/hero-wall.webm" type="video/webm">
-        <source src="site/media/hero-wall.mp4" type="video/mp4">
-      </video>
-      <img class="reduced" src="site/media/hero-wall.jpg" alt="">
-    </div>
-    <p class="caption">Filmed from the real engine driving three virtual boards paced like the USB cable. A Claude Code session asks to run <code>git push</code>; the request takes the board nobody is using; one tap answers it.</p>
-    <div class="unique">
-      <div><b>Any agent, by touch</b><span>Claude Code, Codex and OpenCode in one list. Approve or deny on the board.</span></div>
-      <div><b>Boards as one screen</b><span>Clocks, monitors and video run across two to four boards, lined up across the bezels.</span></div>
-      <div><b>Pages from a sentence</b><span>Your agent writes the page, Glance checks what it draws, you approve the code.</span></div>
-    </div>
-    <div class="ctas">
-      <a class="btn hot" href="#try">Try it without a board</a>
-      <a class="btn" href="flash/">Flash a board</a>
-      <a class="btn" href="https://github.com/unxsist/glance">Source on GitHub</a>
+    <div class="tools">
+      <button class="iconbtn" type="button" id="motion" aria-pressed="false" aria-label="Pause all motion on this page" title="Pause all motion"><i class="ic i-pause"></i></button>
+      <a class="btn sm gh" href="https://github.com/unxsist/glance"><i class="ic s16 i-git"></i>GitHub</a>
+      <a class="btn sm pri" href="flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
     </div>
   </div>
 </header>
 
-<main class="wrap">
+<main id="main">
 
-<section class="status" id="status" aria-labelledby="status-h">
-  <div class="panel warn">
-    <h2 id="status-h">Status: one real board so far</h2>
-    <ul>
-      <li><b>Real hardware:</b> one ESP32-2432S024R (ST7789 panel) runs the stable firmware 0.4.0 from a Mac over USB at 2 Mbaud: display, touch, agents, now playing. That is all the real hardware so far.</li>
-      <li><b>Firmware 0.4.0</b> (video, faster line, Wi-Fi, full screens in a third of the bytes) is the stable image. Its frame decoding has run on the real board; <b>its video, Wi-Fi and cryptography code has not</b>: that runs on the desktop against the real engine (conformance, fuzzing, a stand-in board over loopback).</li>
-      <li><b>The wall</b> has only run on virtual boards. <b>The Wi-Fi cryptography</b> is the project's own implementation, tested against the RFC vectors and OpenSSL, and not audited.</li>
-      <li><b>Run for real on Linux:</b> the engine, virtual boards, the studio, the hooks against the real Claude Code and Codex CLIs, the deck, and making pages with both CLIs. <b>The Mac app</b> is built, tested and screenshotted in macOS CI, and one person uses it on a Mac with the real board.</li>
-    </ul>
-    <p>Have a board? Try it and <a href="https://github.com/unxsist/glance/issues">open an issue</a> with what you see.</p>
-  </div>
-</section>
-
-<section id="features" aria-labelledby="features-h">
-  <h2 class="title" id="features-h">What it does</h2>
-  <p class="lead">Everything below is the real renderer and engine with virtual boards, filmed or rendered, not a mock-up.</p>
-
-  <div class="feature wide">
-    <div class="media"><img class="shot" src="img/readme/feature-agents.png" alt="The agent list with OpenCode, Codex and Claude Code sessions, and a Codex permission prompt with Allow and Deny" width="1440" height="480" loading="lazy"></div>
+<!-- ============================ what Glance is ============================ -->
+<section class="hero" aria-labelledby="h-hero">
+  <div class="wrap">
     <div>
-      <p class="kicker">Agents</p>
-      <h3>Every agent in one cockpit</h3>
-      <p>Claude Code and Codex report through their hooks, OpenCode through its server, and all of them land in one list, most urgent first. A permission request opens on the board: tap <b>ALLOW</b> or <b>DENY</b>, or answer in the terminal as usual. Nothing is approved without a tap.</p>
-      <div class="try"><pre>glancectl hooks install claude</pre></div>
-      <a class="more" href="https://github.com/unxsist/glance/blob/main/docs/agents.md">Agents &rsaquo;</a>
+      <p class="eyebrow rv"><i class="dot beat"></i> Open source · runs on Linux and macOS</p>
+      <h1 id="h-hero" class="rv" style="--d:1">Desk displays for your <em>coding agents</em></h1>
+      <p class="lead rv" style="--d:2">Glance turns ESP32-2432S024 touch boards, 2.4″ screens that cost a few euros, into small displays beside your keyboard. Your computer draws every page and streams it; the board sends touches back. One board is a cockpit for every agent you run. Three side by side are one screen.</p>
+      <div class="ctas rv" style="--d:3">
+        <a class="btn lg pri" href="flash/"><i class="ic i-bolt"></i>Flash a board</a>
+        <a class="btn lg" href="#cases">Turn the cases</a>
+        <a class="lnk" href="#try">Or try it without a board</a>
+      </div>
+      <p class="note rv" style="--d:4"><i class="dot att"></i><span>One real board runs it so far. <a href="#status">What is verified, and what is not</a>.</span></p>
     </div>
+    <figure class="shot rv" style="--d:2">
+      <div class="frame">
+        <img src="site/img/hero-pod.webp" srcset="site/img/hero-pod-900.webp 900w, site/img/hero-pod.webp 1680w" sizes="(max-width: 900px) 94vw, 560px" width="1680" height="1260" alt="A Glance board in the Pod case on its dock, standing on a dark desk in front of blurred city lights. Its screen shows the pulse page: a green heartbeat trace, 21 tokens a second, 39 percent CPU." fetchpriority="high">
+        <i class="sweep"></i>
+      </div>
+      <figcaption>The Pod case with the pulse page. A render, not a photo: the case is drawn from its print files, the screen is the real page.</figcaption>
+    </figure>
   </div>
-
-  <div class="feature wide m">
-    <div class="media"><img class="shot" src="img/readme/feature-deck.png" alt="A deck of painted keys with a lit lamp, a passing build and a pull request count, and the now playing page with cover art" width="1440" height="480" loading="lazy"></div>
-    <div>
-      <p class="kicker">Deck and now playing</p>
-      <h3>Keys with live state</h3>
-      <p>Keys run commands, press key chords, call webhooks, switch pages and launch agents, and light up from live state. A key from your <code>deck.json</code> that runs code asks once on the board, showing exactly what it runs. Now playing shows the cover and controls of any MPRIS player.</p>
-      <div class="try"><pre>glancectl page deck</pre></div>
-      <a class="more" href="https://github.com/unxsist/glance/blob/main/docs/deck.md">Deck &rsaquo;</a>
-    </div>
-  </div>
-
-  <div class="feature wide">
-    <div class="media">
-      <video autoplay muted loop playsinline preload="metadata" poster="img/readme/feature-video.png" aria-label="A painted night street playing from a video file, next to the same video on a board">
-        <source src="site/media/video.mp4" type="video/mp4">
-      </video>
-      <img class="reduced shot" src="img/readme/feature-video.png" alt="">
-    </div>
-    <div>
-      <p class="kicker">Video link</p>
-      <h3>Photos and video over the same cable</h3>
-      <p>Photographic regions travel as JPEG while text and HUD stay pixel-exact, so a video plays at about 10 frames a second at 921600 baud, where it managed about 1. On the right is the virtual board's own picture after the JPEG link.</p>
-      <div class="try"><pre>glancectl play clip.mp4</pre></div>
-      <a class="more" href="https://github.com/unxsist/glance/blob/main/docs/protocol.md#41-jpeg">Protocol &rsaquo;</a>
-    </div>
-  </div>
-
-  <div class="feature wide m">
-    <div class="media"><img class="shot" src="img/readme/feature-wireless.png" alt="A board showing the cockpit next to a terminal where glancectl wifi shows it online over Wi-Fi" width="1440" height="494" loading="lazy"></div>
-    <div>
-      <p class="kicker">Wireless</p>
-      <h3>Set up once over USB, then any charger</h3>
-      <p>The board joins your Wi-Fi and dials its host. Both prove they hold a key that only ever travelled over the cable; every byte after that is encrypted and authenticated. Plug the cable back in and it moves to USB within a second. The output is from the firmware's network code built as a desktop stand-in, against the real host.</p>
-      <div class="try"><pre>glancectl wifi setup --ssid YourNetwork</pre></div>
-      <a class="more" href="https://github.com/unxsist/glance/blob/main/docs/wireless.md">Wireless and threat model &rsaquo;</a>
-    </div>
-  </div>
-
-  <div class="feature wide">
-    <div class="media">
-      <video autoplay muted loop playsinline preload="metadata" poster="img/readme/feature-wall.png" aria-label="A panoramic video of a night street playing across three boards">
-        <source src="site/media/wall-video.mp4" type="video/mp4">
-      </video>
-      <img class="reduced shot" src="img/readme/feature-wall.png" alt="">
-    </div>
-    <div>
-      <p class="kicker">The wall</p>
-      <h3>Two to four boards, one canvas</h3>
-      <p>What lies behind the bezels is counted in, so a line that leaves one board comes back on the next. Clocks, the pulse monitor, rain, pictures and video span the wall, and the boards help each other: the session you tap opens next door, a permission request takes a free board. Arrange them by tapping them in order.</p>
-      <div class="try"><pre>glanced demo --wall</pre></div>
-      <a class="more" href="https://github.com/unxsist/glance/blob/main/docs/wall.md">The wall &rsaquo;</a>
-    </div>
-  </div>
-
-  <div class="feature">
-    <div class="media">
-      <video autoplay muted loop playsinline preload="metadata" aria-label="A board making a page: five steps light up, the draft of a wireframe cube appears, the page is ready, installed, and runs">
-        <source src="site/media/make.mp4" type="video/mp4">
-      </video>
-      <img class="reduced shot" src="img/make/board-ready.png" alt="">
-    </div>
-    <div>
-      <p class="kicker">Make a page</p>
-      <h3>Describe it in a sentence</h3>
-      <p>Your own Claude Code or Codex writes the page as a widget and looks at its own renders. Glance runs it in a sandbox, checks what it draws and sends problems back. Nothing runs as a page until you have seen what it does and approved that exact code. 16 of 19 real runs gave working pages, 2 honest refusals.</p>
-      <div class="try"><pre class="wrapline">glancectl make "a slowly rotating wireframe cube with the time underneath"</pre></div>
-      <p class="note">The clip replays one of those runs: the agent's steps are replayed, the rest is the real engine.</p>
-      <a class="more" href="https://github.com/unxsist/glance/blob/main/docs/make.md">Make a page &rsaquo;</a>
-    </div>
-  </div>
-
-  <div class="feature desk">
-    <div>
-      <p class="kicker">And on every board</p>
-      <h3>Desk pages and your own</h3>
-      <p>Four clock faces. <b>Burn</b>: what your agents cost per hour. <b>Radar</b>: every agent a blip, distance is time since it last did something. <b>Pulse</b>: a patient monitor whose heartbeat is token throughput. Vitals, digital rain, Game of Life, a focus timer, photos and video. Any script that prints JSON draw commands is a page, and agents can draw on the board and ask you questions through MCP.</p>
-      <a class="more" href="https://github.com/unxsist/glance/blob/main/docs/screens.md">Desk pages &rsaquo;</a> &nbsp; <a class="more" href="https://github.com/unxsist/glance/blob/main/docs/widgets.md">Widgets &rsaquo;</a> &nbsp; <a class="more" href="https://github.com/unxsist/glance/blob/main/docs/agent-api.md">Agent API &rsaquo;</a>
-    </div>
-    <div class="grid6">
-      <figure><div class="board small"><img class="scr" src="site/media/screens/radar.webp" alt="Agent radar" width="320" height="240" loading="lazy"><img class="bz" src="site/media/bezel.webp" alt=""></div><figcaption>Radar</figcaption></figure>
-      <figure><div class="board small"><img class="scr" src="site/media/screens/pulse.webp" alt="Pulse monitor" width="320" height="240" loading="lazy"><img class="bz" src="site/media/bezel.webp" alt=""></div><figcaption>Pulse</figcaption></figure>
-      <figure><div class="board small"><img class="scr" src="site/media/screens/clock-orbital.webp" alt="Orbital clock" width="320" height="240" loading="lazy"><img class="bz" src="site/media/bezel.webp" alt=""></div><figcaption>Orbital clock</figcaption></figure>
-      <figure><div class="board small"><img class="scr" src="site/media/screens/burn.png" alt="Burn rate" width="320" height="240" loading="lazy"><img class="bz" src="site/media/bezel.webp" alt=""></div><figcaption>Burn</figcaption></figure>
-      <figure><div class="board small"><img class="scr" src="site/media/screens/matrix.webp" alt="Digital rain" width="320" height="240" loading="lazy"><img class="bz" src="site/media/bezel.webp" alt=""></div><figcaption>Matrix</figcaption></figure>
-      <figure><div class="board small"><img class="scr" src="site/media/screens/widget-load.png" alt="A widget: CPU load from a 15-line Python script" width="320" height="240" loading="lazy"><img class="bz" src="site/media/bezel.webp" alt=""></div><figcaption>A widget</figcaption></figure>
+  <div class="wrap">
+    <div class="trio">
+      <div class="card rv"><i class="ic s28 i-allow"></i><h3>Approve any coding agent by touch</h3><p>Claude Code, Codex and OpenCode sessions in one list. Permission requests and questions are answered on the board.</p></div>
+      <div class="card rv" style="--d:1"><i class="ic s28 i-monitor"></i><h3>Several boards as one screen</h3><p>Pages, clocks and video run across two to four boards, lined up across the bezels.</p></div>
+      <div class="card rv" style="--d:2"><i class="ic s28 i-sparkle"></i><h3>Pages made from a sentence</h3><p>Your own coding agent writes the page, Glance checks what it draws, and you approve the code.</p></div>
     </div>
   </div>
 </section>
 
-<section id="themes" aria-labelledby="themes-h">
-  <h2 class="title" id="themes-h">Painted, in three themes</h2>
-  <p class="lead">The chrome is painted art (machined frames, glyph icons, holographic agent portraits) stored in greyscale and re-coloured per theme at draw time. Each board can have its own.</p>
-  <div class="tabs" role="group" aria-label="Page">
-    <button type="button" data-page="cockpit" aria-pressed="true">Cockpit</button>
-    <button type="button" data-page="radar" aria-pressed="false">Radar</button>
-    <button type="button" data-page="burn" aria-pressed="false">Burn</button>
-    <button type="button" data-page="pulse" aria-pressed="false">Pulse</button>
-    <button type="button" data-page="vitals" aria-pressed="false">Vitals</button>
-  </div>
-  <div class="themes">
-    <figure><div class="board small"><img class="scr" data-theme="" src="site/media/screens/cockpit.png" alt="Neon theme" width="320" height="240" loading="lazy"><img class="bz" src="site/media/bezel.webp" alt=""></div><figcaption style="color:var(--accent)">Neon</figcaption></figure>
-    <figure><div class="board small"><img class="scr" data-theme="-amber" src="site/media/screens/cockpit-amber.png" alt="Amber theme" width="320" height="240" loading="lazy"><img class="bz" src="site/media/bezel.webp" alt=""></div><figcaption style="color:var(--warn)">Amber</figcaption></figure>
-    <figure><div class="board small"><img class="scr" data-theme="-matrix" src="site/media/screens/cockpit-matrix.png" alt="Matrix theme" width="320" height="240" loading="lazy"><img class="bz" src="site/media/bezel.webp" alt=""></div><figcaption style="color:var(--ok)">Matrix</figcaption></figure>
+<!-- ============================ three live cases ============================ -->
+<section id="cases" aria-labelledby="h-cases">
+  <div class="wrap">
+    <div class="sh rv">
+      <span class="lbl acc">01 · Live cases</span>
+      <h2 id="h-cases">Pick one up and turn it</h2>
+      <p>Three of the five printable cases, live in your browser. The models are the print files themselves, the board sits inside, and the screen plays real Glance pages. Drag to turn, tap the screen to flick to the next page.</p>
+    </div>
+
+    <div class="stations">
+
+      <article class="station card cut rv" aria-labelledby="c-terminal">
+        <div class="stage" data-case="terminal" data-pages="agents permission pet limits pulse">
+          <div class="stage-view">
+            <img class="room" src="site/img/stage/terminal-room.webp" width="1280" height="853" loading="lazy" decoding="async" alt="">
+            <img class="stage-still" src="site/img/stage/terminal.webp" width="1200" height="900" loading="lazy" decoding="async" alt="The Terminal case: an ivory head like a small video terminal, the screen in a dark brown mask, on a brown foot. The screen shows the agent list.">
+            <canvas class="stage-gl" tabindex="0" role="img" aria-label="The Terminal case in 3D. Arrow keys turn and tilt it, Enter shows the next page, Home goes back to the front."></canvas>
+            <div class="inset scr ring"></div>
+          </div>
+          <div class="hud">
+            <span class="tag" data-state><i class="dot off"></i> Still picture<span class="js-only"> · 3D loads when you get here</span></span>
+            <div class="views" role="group" aria-label="View of the Terminal"><button type="button" data-view="front">Front</button><button type="button" data-view="back">Back</button><button type="button" data-view="open" aria-pressed="false">Open it</button></div>
+          </div>
+        </div>
+        <div class="info">
+          <div class="n"><h3 id="c-terminal">Terminal</h3><span>case 3 of 5</span></div>
+          <p class="role">For the agent cockpit</p>
+          <p>A small video terminal on a foot: a deep head that narrows to the back, the screen set in a dark mask, slits in the top, leaning back 8°. The light bar carries the board's LED to the front; here it glows amber while an agent waits for you.</p>
+          <div>
+            <span class="lbl" id="p-terminal">On its screen</span>
+            <div class="chips" role="group" aria-labelledby="p-terminal" style="margin-top:10px">
+              <button type="button" aria-pressed="true"><i class="ic s16 i-agent"></i>Agents</button>
+              <button type="button" aria-pressed="false"><i class="ic s16 i-allow"></i>Allow or deny</button>
+              <button type="button" aria-pressed="false"><i class="ic s16 i-sparkle"></i>Pet</button>
+              <button type="button" aria-pressed="false"><i class="ic s16 i-timer"></i>Plan limits</button>
+              <button type="button" aria-pressed="false"><i class="ic s16 i-bolt"></i>Pulse</button>
+            </div>
+          </div>
+          <dl class="facts">
+            <dt>Size</dt><dd>106 × 76 mm at the front, 96 mm high on its foot</dd>
+            <dt>Prints</dt><dd>5 parts, no screws, no supports · about 120 g</dd>
+            <dt>Colours</dt><dd>Ivory, brown, a green cursor, a clear light bar</dd>
+          </dl>
+          <div class="foot"><a class="lnk" href="https://github.com/unxsist/glance/tree/main/hardware/cases/terminal">Print files and instructions</a></div>
+        </div>
+      </article>
+
+      <article class="station card cut rv" aria-labelledby="c-console">
+        <div class="stage" data-case="console" data-pages="deck deck-home deck-desk printer overhead">
+          <div class="stage-view">
+            <img class="room" src="site/img/stage/console-room.webp" width="1280" height="853" loading="lazy" decoding="async" alt="">
+            <img class="stage-still" src="site/img/stage/console.webp" width="1200" height="900" loading="lazy" decoding="async" alt="The Console case: a low black wedge between two wood-coloured end cheeks, four white write-on fields under the screen. The screen shows a deck of twelve keys.">
+            <canvas class="stage-gl" tabindex="0" role="img" aria-label="The Console case in 3D. Arrow keys turn and tilt it, Enter shows the next page, Home goes back to the front."></canvas>
+            <div class="inset scr ring"></div>
+          </div>
+          <div class="hud">
+            <span class="tag" data-state><i class="dot off"></i> Still picture<span class="js-only"> · 3D loads when you get here</span></span>
+            <div class="views" role="group" aria-label="View of the Console"><button type="button" data-view="front">Front</button><button type="button" data-view="back">Back</button><button type="button" data-view="open" aria-pressed="false">Open it</button></div>
+          </div>
+        </div>
+        <div class="info">
+          <div class="n"><h3 id="c-console">Console</h3><span>case 4 of 5</span></div>
+          <p class="role">For the key deck</p>
+          <p>A low control-desk wedge: the screen lies back at 28° like a section of a mixing desk, between two thick end cheeks. Under the four columns of keys are four white fields you write on with a pencil.</p>
+          <div>
+            <span class="lbl" id="p-console">On its screen</span>
+            <div class="chips" role="group" aria-labelledby="p-console" style="margin-top:10px">
+              <button type="button" aria-pressed="true"><i class="ic s16 i-keyboard"></i>Your deck</button>
+              <button type="button" aria-pressed="false"><i class="ic s16 i-home"></i>Home keys</button>
+              <button type="button" aria-pressed="false"><i class="ic s16 i-music"></i>Desk keys</button>
+              <button type="button" aria-pressed="false"><i class="ic s16 i-temperature"></i>Printer</button>
+              <button type="button" aria-pressed="false"><i class="ic s16 i-launch"></i>Overhead</button>
+            </div>
+          </div>
+          <dl class="facts">
+            <dt>Size</dt><dd>123 mm wide, 75 mm deep, 44 mm high at the back</dd>
+            <dt>Prints</dt><dd>5 parts, cheeks slide on from below · about 90 g</dd>
+            <dt>Colours</dt><dd>Black, white and amber, cheeks in wood-filled PLA</dd>
+          </dl>
+          <div class="foot"><a class="lnk" href="https://github.com/unxsist/glance/tree/main/hardware/cases/console">Print files and instructions</a></div>
+        </div>
+      </article>
+
+      <article class="station card cut rv" aria-labelledby="c-radio">
+        <div class="stage" data-case="radio" data-pages="playing orbital matrix focus">
+          <div class="stage-view">
+            <img class="room" src="site/img/stage/radio-room.webp" width="1280" height="853" loading="lazy" decoding="async" alt="">
+            <img class="stage-still" src="site/img/stage/radio.webp" width="1200" height="900" loading="lazy" decoding="async" alt="The Radio case: a teal block like a portable radio with a carrying bar, a cream front with a speaker grille beside the screen and a tuning scale above it. The screen shows what is playing.">
+            <canvas class="stage-gl" tabindex="0" role="img" aria-label="The Radio case in 3D. Arrow keys turn and tilt it, Enter shows the next page, Home goes back to the front."></canvas>
+            <div class="inset scr ring"></div>
+          </div>
+          <div class="hud">
+            <span class="tag" data-state><i class="dot off"></i> Still picture<span class="js-only"> · 3D loads when you get here</span></span>
+            <div class="views" role="group" aria-label="View of the Radio"><button type="button" data-view="front">Front</button><button type="button" data-view="back">Back</button><button type="button" data-view="open" aria-pressed="false">Open it</button></div>
+          </div>
+        </div>
+        <div class="info">
+          <div class="n"><h3 id="c-radio">Radio</h3><span>case 5 of 5</span></div>
+          <p class="role">For now playing</p>
+          <p>A portable-radio block: grille and screen side by side under a carrying bar, a tuning scale above the screen. Behind the grille is a pocket for a small speaker, and behind the board room for a flat cell. Neither has been tried in it yet.</p>
+          <div>
+            <span class="lbl" id="p-radio">On its screen</span>
+            <div class="chips" role="group" aria-labelledby="p-radio" style="margin-top:10px">
+              <button type="button" aria-pressed="true"><i class="ic s16 i-music"></i>Now playing</button>
+              <button type="button" aria-pressed="false"><i class="ic s16 i-clock"></i>Orbital clock</button>
+              <button type="button" aria-pressed="false"><i class="ic s16 i-code"></i>Rain</button>
+              <button type="button" aria-pressed="false"><i class="ic s16 i-timer"></i>Focus</button>
+            </div>
+          </div>
+          <dl class="facts">
+            <dt>Size</dt><dd>113 × 68 mm, 83 mm high with the bar, 25.5 mm deep</dd>
+            <dt>Prints</dt><dd>4 parts, a click-in back · about 75 g</dd>
+            <dt>Colours</dt><dd>Teal, cream, a red needle, a clear light bar</dd>
+          </dl>
+          <div class="foot"><a class="lnk" href="https://github.com/unxsist/glance/tree/main/hardware/cases/radio">Print files and instructions</a></div>
+        </div>
+      </article>
+
+    </div>
+
+    <div class="aside card rv">
+      <i class="ic s22 i-needs-you"></i>
+      <p><b>These are models, not products on a shelf.</b> What you turn is drawn from the print files and has only been checked in CAD. One part has been printed so far, the Pod's fit test, and it fits the board. No complete case has been printed yet. The screens are frames of the real renderer with its sample data.</p>
+    </div>
   </div>
 </section>
 
-<section id="start" aria-labelledby="start-h">
-  <h2 class="title" id="start-h">Get started</h2>
-  <div class="steps">
-    <div class="panel wide" id="try">
-      <h3>Try it without a board</h3>
-      <p>On Linux or macOS with a <a href="https://www.swift.org/install/">Swift 6 toolchain</a>. Open the studio link it prints: three virtual boards as a wall and sample agents; clicking and dragging on a board is touch.</p>
-<pre>git clone https://github.com/unxsist/glance &amp;&amp; cd glance/app
-swift build -c release &amp;&amp; .build/release/glanced demo --wall</pre>
+<!-- ============================ what it does ============================ -->
+<section id="does" aria-labelledby="h-does">
+  <div class="wrap">
+    <div class="sh rv">
+      <span class="lbl acc">02 · What it does</span>
+      <h2 id="h-does">Everything your agents do, at a glance</h2>
+      <p>Every screen below is the real renderer, running. Nothing here is a mock-up.</p>
     </div>
-    <div class="panel">
-      <h3>Get a board, flash it</h3>
-      <p>Search for <b>ESP32-2432S024</b> (silkscreen <code>ESP32-024</code>): 2.4&Prime;, 320&times;240, USB-C. The C, R and N variants take the same image. Bring a cable that carries data.</p>
-      <p>The flasher runs in desktop Chrome or Edge and offers the stable firmware and the 0.4.0 preview.</p>
-      <div class="flashcta"><a class="btn hot" href="flash/">Flash a board from your browser</a></div>
+
+    <div class="feat rv">
+      <div class="copy">
+        <span class="lbl att"><i class="dot att"></i>Agents</span>
+        <h3>Every agent in one cockpit</h3>
+        <p>Claude Code and Codex report to Glance through their hooks, OpenCode through its server or a small plugin, and T3 Code threads join the list by themselves. All of them land in one list, most urgent first, with what each is doing and what it costs.</p>
+        <p>A permission request opens on the board. Tap <b>ALLOW</b> or <b>DENY</b> and the agent gets the answer, or answer in the terminal as usual. Nothing is ever approved without a tap.</p>
+        <ul class="points">
+          <li><i class="ic s16 i-lock"></i><span>ALLOW is offered only when the whole request fits on the screen and hides no characters. Otherwise the board sends you to the terminal.</span></li>
+          <li><i class="ic s16 i-link"></i><span>T3 Code threads are watch-only: a request there is answered in T3 Code.</span></li>
+        </ul>
+        <code class="code" tabindex="0"><span class="p">$ </span>glancectl hooks install claude   <span class="c"># shows the exact change and asks first</span></code>
+        <a class="lnk" href="https://github.com/unxsist/glance/blob/main/docs/agents.md">How agents report, and the safety model</a>
+      </div>
+      <div class="media duo glowpad">
+        <div class="board"><div class="sc" data-screen="agents"><img src="site/screens/agents.png" width="320" height="240" loading="lazy" alt="The agent list on a board: three sessions, two of them marked NEEDS YOU, with what each wants and what it has cost."></div><img class="bz" src="site/media/bezel.webp" width="958" height="570" alt="" loading="lazy"></div>
+        <div class="board"><div class="sc" data-screen="permission"><img src="site/screens/permission.png" width="320" height="240" loading="lazy" alt="A permission request on a board: Claude Code wants to run git push origin v0.9.0. Three keys: ALLOW, ALWAYS, DENY."></div><img class="bz" src="site/media/bezel.webp" width="958" height="570" alt="" loading="lazy"></div>
+      </div>
     </div>
-    <div class="panel">
-      <h3>Run it</h3>
-      <p><b>On a Mac</b> (Apple Silicon, macOS 26+): a menu bar app with a studio window that mirrors every board, flashes boards and links the command-line tools. <a href="https://github.com/unxsist/glance/blob/main/docs/mac-app.md#install">Install it with one line</a>.</p>
-      <p><b>Headless</b> on Linux or macOS: the same engine, with the browser studio.</p>
-<pre>.build/release/glanced run</pre>
-      <p></p>
-      <p>Then add the hooks for <a href="https://github.com/unxsist/glance/blob/main/docs/agents.md">Claude Code and Codex</a>; a local OpenCode server is found by itself.</p>
+
+    <div class="feat flip rv">
+      <div class="copy">
+        <span class="lbl acc">The pet</span>
+        <h3>A face for your agents</h3>
+        <p>A small armoured character on its own page. It works while agents run, sleeps at night and when all is quiet, jumps and salutes when a run ends well, and reels when one fails.</p>
+        <p>When an agent waits for you it turns amber and stares. After thirty seconds it knocks on the glass, after two minutes it waves. One tap opens the request with Allow and Deny.</p>
+        <p class="dim" style="font-size:15px">Not on a board by default: add <code>pet</code> to the board's pages. It has run in the simulator and tests only.</p>
+        <a class="lnk" href="https://github.com/unxsist/glance/blob/main/docs/screens.md">The pet and the other desk pages</a>
+      </div>
+      <div class="media solo glowpad">
+        <div class="board"><div class="sc" data-screen="pet"><img src="site/screens/pet.png" width="320" height="240" loading="lazy" alt="The pet page: a small armoured robot stands with its arms crossed. Counters beside it: none need you, none running, one done today."></div><img class="bz" src="site/media/bezel.webp" width="958" height="570" alt="" loading="lazy"></div>
+      </div>
+    </div>
+
+    <div class="feat rv">
+      <div class="copy">
+        <span class="lbl acc">The deck</span>
+        <h3>Keys that know what is going on</h3>
+        <p>Keys run commands, press key chords, call webhooks, switch pages or launch agents, and they light up from live state: a lamp that is on, a passing build, a count of pull requests. A key from your <code>deck.json</code> that runs code asks once on the board, showing exactly what it runs.</p>
+        <p><b>Home Assistant keys.</b> One line makes a key that shows an entity's state and switches it. The token lives in its own file, and every new key asks once on the board before it sends anything. Not yet tried against a real Home Assistant.</p>
+        <code class="code" tabindex="0">{ "entity": "light.desk_lamp" }</code>
+        <a class="lnk" href="https://github.com/unxsist/glance/blob/main/docs/deck.md">The deck and deck.json</a>
+      </div>
+      <div class="media duo glowpad">
+        <div class="board"><div class="sc" data-screen="deck"><img src="site/screens/deck.png" width="320" height="240" loading="lazy" alt="A deck of twelve painted keys: a lamp key lit amber, a build key showing PASS in green, tests, deploy, a key counting three pull requests, camera, stand-up, coffee, fan, logs, focus."></div><img class="bz" src="site/media/bezel.webp" width="958" height="570" alt="" loading="lazy"></div>
+        <div class="board"><div class="sc" data-screen="deck-home"><img src="site/screens/deck-home.png" width="320" height="240" loading="lazy" alt="Home Assistant keys: a desk lamp at 71 percent, a ceiling light, a movie scene, an office temperature of 21.4 degrees, a player in the living room, and a printer plug that is offline."></div><img class="bz" src="site/media/bezel.webp" width="958" height="570" alt="" loading="lazy"></div>
+      </div>
+    </div>
+
+    <div class="grid4">
+      <article class="tile card rv">
+        <div class="scr ring" data-screen="printer"><img src="site/screens/printer.png" width="320" height="240" loading="lazy" alt="The printer page: 46 percent, layer 142 of 310, 1 hour 48 left, done at 15:15, nozzle, bed and chamber temperatures and eight filament slots in their colours."></div>
+        <h3><i class="ic s16 i-temperature"></i>Your 3D printer</h3>
+        <p>A Bambu Lab printer at a glance: percent and layer, time left, temperatures, every filament slot in its own colour. Glance talks to the printer itself over your network and only reads. Not yet tried on a real printer.</p>
+        <a class="lnk" href="https://github.com/unxsist/glance/blob/main/docs/printer.md">Printer</a>
+      </article>
+      <article class="tile card rv" style="--d:1">
+        <div class="scr ring" data-screen="limits"><img src="site/screens/limits.png" width="320" height="240" loading="lazy" alt="The plan limits page: rings for Claude Code and Codex, each with a five-hour window and a week, and the time to each reset."></div>
+        <h3><i class="ic s16 i-timer"></i>Plan limits</h3>
+        <p>Claude Code and Codex plan limits as rings, with the time to each reset and a pace tick. Tap for percent left. No sign-in token is read.</p>
+        <a class="lnk" href="https://github.com/unxsist/glance/blob/main/docs/screens.md">Desk pages</a>
+      </article>
+      <article class="tile card rv" style="--d:2">
+        <div class="scr ring" data-screen="overhead"><img src="site/screens/overhead.png" width="320" height="240" loading="lazy" alt="The overhead page: a scope with seven aircraft around you and the nearest read out with its callsign, route, altitude, speed, heading and distance."></div>
+        <h3><i class="ic s16 i-launch"></i>Overhead</h3>
+        <p>The aircraft in the sky around you, with callsign, route, altitude, speed and bearing. Off until you set a location, which is rounded to about 10 km before it is sent to adsb.fi.</p>
+        <a class="lnk" href="https://github.com/unxsist/glance/blob/main/docs/overhead.md">Overhead</a>
+      </article>
+      <article class="tile card rv" style="--d:3">
+        <div class="scr ring" data-screen="playing playing-b"><img src="site/screens/playing.png" width="320" height="240" loading="lazy" alt="The now playing page: cover art, track, artist, time, a seek bar, a volume knob and transport keys."></div>
+        <h3><i class="ic s16 i-music"></i>Now playing</h3>
+        <p>Cover, track, time, seek bar, volume and transport keys, for any MPRIS player on Linux and for Music or Spotify on a Mac.</p>
+        <a class="lnk" href="https://github.com/unxsist/glance/blob/main/docs/screens.md#now-playing">Now playing</a>
+      </article>
+    </div>
+
+    <article class="wall card rv">
+      <div class="clip wide">
+        <img class="poster" src="site/img/wall-poster.webp" width="1920" height="504" loading="lazy" decoding="async" alt="">
+        <video muted loop playsinline preload="none" aria-label="Three boards side by side acting as one screen: digital rain, then a heartbeat trace and a clock running across all three. A permission request to run git push takes the right-hand board, ALLOW is tapped, and the clock closes up again.">
+          <source src="site/media/hero-wall.webm" type="video/webm">
+          <source src="site/media/hero-wall.mp4" type="video/mp4">
+        </video>
+      </div>
+      <div class="txt">
+        <div>
+          <span class="lbl acc">The wall</span>
+          <h3>Two to four boards, one canvas</h3>
+          <code class="code" tabindex="0"><span class="p">$ </span>glanced demo --wall</code>
+        </div>
+        <div>
+          <p>What lies behind the bezels is counted in, so a line leaving one board comes back on the next. Clocks, the pulse monitor, digital rain, pictures and video span the wall, and a permission request takes a free board while the rest carry on. Arrange them by tapping them in order.</p>
+          <p class="dim" style="font-size:14.5px">Filmed from the real engine driving three virtual boards paced like the USB cable. The wall has only run on virtual boards.</p>
+          <a class="lnk" href="https://github.com/unxsist/glance/blob/main/docs/wall.md">The wall</a>
+        </div>
+      </div>
+    </article>
+
+    <div class="feat flip rv">
+      <div class="copy">
+        <span class="lbl acc"><i class="ic s16 i-sparkle"></i>Make a page</span>
+        <h3>Describe it in a sentence</h3>
+        <p>Your own Claude Code or Codex writes the page as a widget, runs it and looks at its own renders. Glance then runs it in a sandbox and checks what it draws. Nothing runs as a page until you have seen what it does and approved that exact code. In 19 real runs, 16 gave working pages and 2 were honest refusals.</p>
+        <p class="dim" style="font-size:14.5px">The clip replays one of those runs: the agent's steps are replayed, the rest is the real engine.</p>
+        <code class="code" tabindex="0"><span class="p">$ </span>glancectl make "a slowly rotating wireframe cube with the time underneath"</code>
+        <a class="lnk" href="https://github.com/unxsist/glance/blob/main/docs/make.md">Make a page</a>
+      </div>
+      <div class="media glowpad">
+        <div class="clip std">
+          <img class="poster" src="site/img/make-poster.webp" width="1280" height="677" loading="lazy" decoding="async" alt="">
+          <video muted loop playsinline preload="none" aria-label="A board while a page is being made: the request in quotes, five steps lighting up, the agent's draft of a wireframe cube, then the finished page: a rotating cube above the time.">
+            <source src="site/media/make.mp4" type="video/mp4">
+          </video>
+        </div>
+      </div>
+    </div>
+
+    <div class="more rv">
+      <div><b>Video over the same cable</b>Photos and video travel as JPEG while text and HUD stay pixel-exact: about 10 frames a second at 921600 baud. <a href="https://github.com/unxsist/glance/blob/main/docs/protocol.md">Protocol</a></div>
+      <div><b>Wireless</b>Set a board up once over USB; then it runs from any charger on the same network, on an encrypted link. Not yet run on a real board, and not audited. <a href="https://github.com/unxsist/glance/blob/main/docs/wireless.md">Wireless</a></div>
+      <div><b>Your own pages</b>Any script that prints JSON draw commands is a page, and agents can draw on the board through MCP, the CLI or HTTP. <a href="https://github.com/unxsist/glance/blob/main/docs/widgets.md">Widgets</a></div>
     </div>
   </div>
 </section>
 
-<section class="how" aria-labelledby="how-h">
-  <h2 class="title" id="how-h">How it works</h2>
-  <p class="lead">The board is a thin client. Every page is drawn on your computer into a 320&times;240 bitmap by pure-Swift code and diffed against the last frame. Flat UI goes exactly as run-length RGB565, photos and video as JPEG, in CRC-checked packets over a link of about 90&nbsp;KB/s, or in an encrypted connection over Wi-Fi. A wall is drawn once and cut into each board's part. New pages never need new firmware.</p>
-  <div class="panel">
-<pre> your computer (Mac app or glanced)                                 ESP32-2432S024
-+----------------------------------------------------------+      +-----------------+
-| agents: hooks, OpenCode -+                               | USB  |                 |
-| glancectl / MCP / HTTP --+-> engine -> page -> 320x240   | or   |  thin client:   |
-| widgets, deck, media ----+     ^      diff, RLE565, JPEG =|=====>|  draw, decode   |
-| wall layout -------------+     +----------- touches <====|======|  report touches |
-+----------------------------------------------------------+ WiFi |  idle clock     |
-                                                                  +-----------------+</pre>
+<!-- ============================ the app ============================ -->
+<section id="app" aria-labelledby="h-app">
+  <div class="wrap">
+    <div class="sh rv">
+      <span class="lbl acc">03 · The app</span>
+      <h2 id="h-app">One app for every desk</h2>
+      <p>A desktop app for macOS, Linux and Windows is in progress: your boards, your agents, the deck editor and a tray icon, in the look of this page. It is built and tested in CI and is not part of a release yet. On a Mac, the menu bar app is still the one to install; the Windows build will be the window only, because the engine does not run on Windows.</p>
+    </div>
+    <div class="app">
+      <figure class="slot big card pad rv" data-slot="app-screenshot-boards">
+        <div class="bar"><span class="badge">Design preview</span><span>slot · app screenshot 1</span></div>
+        <div class="pic"><img src="site/img/app/preview-1-boards.webp" width="1280" height="800" loading="lazy" alt="Design preview of the Boards view: a list of two boards, and the selected board large with its brightness, the pages it shows and its line and firmware."></div>
+        <figcaption>Boards. A design preview from the UI mock-ups, not a screenshot. The app's own screenshots go here when it is finished.</figcaption>
+      </figure>
+      <figure class="slot vid card pad rv" data-slot="app-tour-video" style="--d:1">
+        <div class="bar"><span class="badge">Not filmed yet</span><span>slot · tour video</span></div>
+        <div class="tour"><div><i class="ic s36 i-play"></i><p><b>A tour of the app will play here.</b><br>It will be filmed when the app is finished.</p></div></div>
+      </figure>
+      <figure class="slot card pad rv" data-slot="app-screenshot-agents">
+        <div class="bar"><span class="badge">Design preview</span><span>slot · app screenshot 2</span></div>
+        <div class="pic"><img src="site/img/app/preview-3-agents.webp" width="1280" height="800" loading="lazy" alt="Design preview of the Agents view: two requests that need you, one with Allow and Deny, and a list of running sessions."></div>
+        <figcaption>Agents: what needs you, with Allow and Deny. Design preview.</figcaption>
+      </figure>
+      <figure class="slot card pad rv" data-slot="app-screenshot-deck" style="--d:1">
+        <div class="bar"><span class="badge">Design preview</span><span>slot · app screenshot 3</span></div>
+        <div class="pic"><img src="site/img/app/preview-4-deck.webp" width="1280" height="800" loading="lazy" alt="Design preview of the Deck editor: a grid of twelve keys, and beside it the board showing them live and the settings of the selected key."></div>
+        <figcaption>The deck editor. Design preview.</figcaption>
+      </figure>
+    </div>
+    <p class="cap rv" style="margin-top:16px"><a class="lnk" href="https://github.com/unxsist/glance/tree/main/desktop">The desktop app in the repository</a></p>
   </div>
 </section>
 
-<section aria-labelledby="docs-h">
-  <h2 class="title" id="docs-h">Documentation</h2>
-  <ul class="docs">
-    <li><a href="https://github.com/unxsist/glance#readme">README</a><span>Start here</span></li>
-    <li><a href="https://github.com/unxsist/glance/blob/main/docs/agents.md">Agents</a><span>Claude Code, Codex and others through hooks</span></li>
-    <li><a href="https://github.com/unxsist/glance/blob/main/docs/cockpit.md">Cockpit</a><span>The agent pages on the board</span></li>
-    <li><a href="https://github.com/unxsist/glance/blob/main/docs/make.md">Make a page</a><span>Describe it; your agent writes it</span></li>
-    <li><a href="https://github.com/unxsist/glance/blob/main/docs/deck.md">Deck</a><span>Keys, live state, approvals</span></li>
-    <li><a href="https://github.com/unxsist/glance/blob/main/docs/wall.md">The wall</a><span>Several boards as one</span></li>
-    <li><a href="https://github.com/unxsist/glance/blob/main/docs/wireless.md">Wireless</a><span>Setup, handshake, threat model</span></li>
-    <li><a href="https://github.com/unxsist/glance/blob/main/docs/agent-api.md">Agent API</a><span>MCP, glancectl, HTTP, video</span></li>
-    <li><a href="https://github.com/unxsist/glance/blob/main/docs/widgets.md">Widgets</a><span>Any script as a page</span></li>
-    <li><a href="https://github.com/unxsist/glance/blob/main/docs/screens.md">Desk pages</a><span>Clocks, radar, pulse, media, now playing</span></li>
-    <li><a href="https://github.com/unxsist/glance/blob/main/docs/protocol.md">Protocol</a><span>The bytes on the link</span></li>
-    <li><a href="https://github.com/unxsist/glance/blob/main/docs/README.md">All docs</a><span>In reading order</span></li>
-  </ul>
+<!-- ============================ the case family ============================ -->
+<section id="family" aria-labelledby="h-family">
+  <div class="wrap">
+    <div class="sh rv">
+      <span class="lbl acc">04 · Case family</span>
+      <h2 id="h-family">Five cases, one board</h2>
+      <p>Every case holds the board the same way, closes without screws, prints without supports and has its graphics printed into the first layers of the front. Each is made for one way of using Glance.</p>
+    </div>
+    <figure class="shot family-pic rv">
+      <div class="frame">
+        <img src="site/img/family.webp" srcset="site/img/family-960.webp 960w, site/img/family.webp 1920w" sizes="(max-width: 1240px) 94vw, 1144px" width="1920" height="1080" loading="lazy" alt="All five cases on a dark desk: the ivory Terminal on its foot, three black Link frames in a row showing one clock, the teal Radio, the Console wedge with wooden cheeks and the black Pod on its dock.">
+        <span class="tag">Render of the print files · not a photo</span>
+      </div>
+    </figure>
+    <div class="cases">
+      <article class="case card rv"><div class="pic"><img src="site/img/cases/pod.webp" width="960" height="720" loading="lazy" alt="The Pod: a slim black shell with cyan and white markings, leaning back in a dock. Render."></div><div class="t"><h3>Pod</h3><p>The plain one: a slim shell round the board, with docks that lean one or two pods back on a desk.</p><a class="lnk" href="https://github.com/unxsist/glance/tree/main/hardware/cases/pod">Pod</a></div></article>
+      <article class="case card rv" style="--d:1"><div class="pic"><img src="site/img/cases/link.webp" width="960" height="720" loading="lazy" alt="Link: three black frames keyed into a row, their screens showing 13, 28 and 01 as one clock. Render."></div><div class="t"><h3>Link</h3><p>Frames that key together into a row or a grid of 2 to 6 boards, on feet or on the wall. For the wall.</p><a class="lnk" href="https://github.com/unxsist/glance/tree/main/hardware/cases/link">Link</a></div></article>
+      <article class="case card rv" style="--d:2"><div class="pic"><img src="site/img/cases/terminal.webp" width="960" height="720" loading="lazy" alt="Terminal: an ivory head like a small video terminal on a brown foot. Render."></div><div class="t"><h3>Terminal</h3><p>A small video terminal on a foot, the screen in a dark mask. For the agent cockpit.</p><a class="lnk" href="https://github.com/unxsist/glance/tree/main/hardware/cases/terminal">Terminal</a></div></article>
+      <article class="case card rv" style="--d:3"><div class="pic"><img src="site/img/cases/console.webp" width="960" height="720" loading="lazy" alt="Console: a low black wedge between two wooden cheeks, with white write-on fields under the screen. Render."></div><div class="t"><h3>Console</h3><p>A low control-desk wedge between two thick cheeks, with write-on fields under the keys. For the key deck.</p><a class="lnk" href="https://github.com/unxsist/glance/tree/main/hardware/cases/console">Console</a></div></article>
+      <article class="case card rv" style="--d:4"><div class="pic"><img src="site/img/cases/radio.webp" width="960" height="720" loading="lazy" alt="Radio: a teal block like a portable radio with a carrying bar and a cream front. Render."></div><div class="t"><h3>Radio</h3><p>A portable-radio block with a carrying bar, a speaker pocket and room for a flat cell. For now playing.</p><a class="lnk" href="https://github.com/unxsist/glance/tree/main/hardware/cases/radio">Radio</a></div></article>
+    </div>
+    <div class="get">
+      <div class="card pad rv">
+        <h3>Where to get them</h3>
+        <p>The cases are in the repository now. Each has its print files (an STL per colour, plus STEP and 3MF), its source script and a README with colours, print settings and assembly.</p>
+        <p>Listings on MakerWorld and Printables are coming. There are none yet.</p>
+        <p style="margin-top:18px"><a class="btn" href="https://github.com/unxsist/glance/tree/main/hardware"><i class="ic s16 i-git"></i>Case files on GitHub</a></p>
+      </div>
+      <div class="card pad att rv" style="--d:1">
+        <h3>Before you print</h3>
+        <p><b>Only the Pod's fit-test part has been printed</b>, once, and it fits one board snugly. No complete case has: covers, latches, docks, keys, feet, cheeks and backs are checked in CAD only. Print a case's own fit test first, then the cover, before you spend filament on the rest.</p>
+        <p>The cases are licensed <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>: share and remix them with credit; do not sell the files or prints.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ how to start ============================ -->
+<section id="start" aria-labelledby="h-start">
+  <div class="wrap">
+    <div class="sh rv">
+      <span class="lbl acc">05 · Start</span>
+      <h2 id="h-start">Three steps to a board that runs</h2>
+    </div>
+    <div class="steps">
+      <div class="step card cut rv">
+        <i class="ic s28 i-usb"></i>
+        <h3>Get the board</h3>
+        <p>Search for <b>ESP32-2432S024</b> (silkscreen <code>ESP32-024</code>): 2.4″, 320 × 240, USB-C, a few euros. The C, R and N variants all take the same image. Bring a USB-C cable that carries data.</p>
+        <p class="dim" style="font-size:14.5px">Other Cheap Yellow Display sizes use other pins and are not supported yet.</p>
+      </div>
+      <div class="step card cut rv" style="--d:1">
+        <i class="ic s28 i-bolt"></i>
+        <h3>Flash it from the browser</h3>
+        <p>Open the flasher in desktop Chrome or Edge and click Install. It offers the stable firmware (0.4.0), and a preview channel for the newest build, which has not run on a real board yet.</p>
+        <a class="btn pri" href="flash/"><i class="ic s16 i-bolt"></i>Open the flasher</a>
+      </div>
+      <div class="step card cut rv" style="--d:2">
+        <i class="ic s28 i-monitor"></i>
+        <h3>Install the app</h3>
+        <p><b>On a Mac</b> (Apple Silicon, macOS 26 or later) the menu bar app finds boards on USB, mirrors every board in a studio window and links the command-line tools. <a href="https://github.com/unxsist/glance/blob/main/docs/mac-app.md#install">Install it with one line</a>.</p>
+        <p><b>On Linux</b>, or headless on a Mac, <code>glanced run</code> is the same engine without a window. <a href="https://github.com/unxsist/glance/blob/main/docs/runtime.md">Runtime</a></p>
+      </div>
+    </div>
+    <div class="try card pad rv" id="try">
+      <div>
+        <h3>Or try it without a board</h3>
+        <p>You need a <a href="https://www.swift.org/install/">Swift 6 toolchain</a> on Linux or macOS (on Linux also the headers of zlib and OpenSSL). Open the studio link it prints: three virtual boards as a wall, sample agents, and clicking or dragging on a board is touch.</p>
+      </div>
+      <code class="code" tabindex="0">git clone https://github.com/unxsist/glance &amp;&amp; cd glance/app
+swift build -c release &amp;&amp; .build/release/glanced demo --wall</code>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ status ============================ -->
+<section id="status" aria-labelledby="h-status">
+  <div class="wrap">
+    <div class="sh rv">
+      <span class="lbl att">06 · Status</span>
+      <h2 id="h-status">What has run on real hardware, and what has not</h2>
+      <p>Glance is young. One real board runs it. Read this before you flash or print.</p>
+    </div>
+    <div class="status">
+      <div class="card rv">
+        <h3><i class="dot"></i>Has run for real</h3>
+        <ul>
+          <li><b>One real board:</b> an ESP32-2432S024R with an ST7789 panel. That is all the real hardware so far.</li>
+          <li><b>Stable firmware 0.4.0</b> runs on that board from the Mac app over USB at 2 Mbaud: display, touch, pages changing clearly faster than on 0.3.2.</li>
+          <li><b>The Mac app</b> is used by one person with that board: finding the board, flashing, the agents page, and Now Playing with Spotify. It is also built, tested and screenshotted in macOS CI.</li>
+          <li><b>On Linux:</b> the engine, virtual boards, the browser studio, the agent hooks against the real Claude Code and Codex CLIs and the real OpenCode (with a stub model), the deck, and making pages with both CLIs.</li>
+          <li><b>Cases:</b> the Pod's fit-test part was printed once and fits one board.</li>
+        </ul>
+      </div>
+      <div class="card att rv" style="--d:1">
+        <h3><i class="dot att"></i>Has not</h3>
+        <ul>
+          <li><b>Firmware 0.5.0</b> (the preview channel) passes the conformance tests and fuzzing on the desktop and has not run on a real board. Which way the panel scrolls is the open question, and there is a switch for it.</li>
+          <li><b>Pictures as JPEG, video and Wi-Fi</b> have not been used on the real board. <b>The wall</b> has only run on virtual boards.</li>
+          <li><b>The Wi-Fi cryptography</b> is implemented in this project, tested against the RFC vectors and OpenSSL, and not audited.</li>
+          <li><b>The printer page</b> has only talked to a stand-in printer in tests. <b>The pet, plan limits, overhead and Home Assistant keys</b> have run in the simulator and tests only.</li>
+          <li><b>Not tried on hardware at all:</b> a capacitive (C) board, an ILI9341 panel, the Swift flasher against a real chip. Nothing else in the Mac app has been confirmed on a Mac.</li>
+          <li><b>T3 Code threads</b> are tested on Linux and have not run on a Mac. <b>The desktop app</b> is not part of a release.</li>
+          <li><b>No complete case has been printed.</b> The cases on this page are renders and live models of the print files.</li>
+        </ul>
+      </div>
+      <div class="card wide rv">
+        <p><b>Have a board?</b> Please try it and open an issue with what you see, even if it works. A board cannot be bricked by flashing: if the preview misbehaves, install the stable firmware again.</p>
+        <a class="btn" href="https://github.com/unxsist/glance/issues">Open an issue</a>
+      </div>
+    </div>
+  </div>
 </section>
 
 </main>
 
 <footer>
   <div class="wrap">
-    <img src="site/art/emblem.png" alt="">
-    <p>Glance is open source under the <a href="https://github.com/unxsist/glance/blob/main/LICENSE">MIT licence</a>. Fonts: Orbitron, Chakra Petch and Share Tech Mono, under the SIL Open Font License (<a href="site/fonts/Orbitron-OFL.txt">Orbitron</a>, <a href="site/fonts/ChakraPetch-OFL.txt">Chakra Petch</a>, <a href="site/fonts/ShareTechMono-OFL.txt">Share Tech Mono</a>). All art on this page is painted for the project or rendered by it.</p>
-    <a href="https://github.com/unxsist/glance">github.com/unxsist/glance</a>
+    <div>
+      <a class="brand" href="./" style="margin-bottom:16px"><img src="site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+      <p>Desk displays for your computer and your AI coding agents, on 2.4″ touch boards that cost a few euros.</p>
+      <p>This site sets no cookies and loads nothing from other sites: its fonts, scripts and 3D library are served from here.</p>
+    </div>
+    <div>
+      <span class="lbl">Project</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance">Source on GitHub</a></li>
+        <li><a href="https://github.com/unxsist/glance/blob/main/docs/README.md">Documentation</a></li>
+        <li><a href="https://github.com/unxsist/glance/blob/main/CHANGELOG.md">Changelog</a></li>
+        <li><a href="https://github.com/unxsist/glance/issues">Issues</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Get going</span>
+      <ul>
+        <li><a href="flash/">Flash a board</a></li>
+        <li><a href="#try">Try it without a board</a></li>
+        <li><a href="https://github.com/unxsist/glance/blob/main/docs/mac-app.md#install">Mac app</a></li>
+        <li><a href="https://github.com/unxsist/glance/tree/main/hardware">Printable cases</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Licences</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance/blob/main/LICENSE">Code: MIT</a></li>
+        <li><a href="https://github.com/unxsist/glance/blob/main/hardware/LICENSE">Cases: CC BY-NC 4.0</a></li>
+        <li><a href="site/vendor/THIRD_PARTY.md">Fonts and libraries</a></li>
+      </ul>
+    </div>
+    <div class="fine">
+      <span>Pictures of cases are renders of the print files, not photos. Screens are frames of the real renderer with sample data.</span>
+      <span>Backdrops and icons are painted for the project.</span>
+    </div>
   </div>
 </footer>
 
-<script>
-// Theme comparison: show the chosen page in all three themes.
-document.querySelectorAll(".tabs button").forEach(function (b) {
-  b.addEventListener("click", function () {
-    document.querySelectorAll(".tabs button").forEach(function (o) { o.setAttribute("aria-pressed", String(o === b)); });
-    document.querySelectorAll(".themes .scr").forEach(function (img) {
-      img.src = "site/media/screens/" + b.dataset.page + img.dataset.theme + ".png";
-    });
-  });
-});
-// Play clips only while they are on screen.
-if ("IntersectionObserver" in window) {
-  var io = new IntersectionObserver(function (entries) {
-    entries.forEach(function (e) {
-      if (e.isIntersecting) { var p = e.target.play(); if (p && p.catch) p.catch(function () {}); } else { e.target.pause(); }
-    });
-  }, { threshold: 0.2 });
-  document.querySelectorAll("video[autoplay]").forEach(function (v) { io.observe(v); });
-}
-</script>
+<script type="module" src="site/js/site.js"></script>
 </body>
 </html>
