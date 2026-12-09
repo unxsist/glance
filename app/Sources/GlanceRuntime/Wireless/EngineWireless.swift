@@ -168,6 +168,9 @@ extension GlanceEngine {
             guard c.info?.flags.contains(.wireless) == true else {
                 return completion(.failure(.firmwareTooOld(c.info?.firmwareString ?? "?")))
             }
+            // Before a key is made: a computer whose crypto library cannot
+            // run the link (an old Windows) says so instead of pairing.
+            if let reason = GlanceCrypto.unavailableReason { return completion(.failure(.invalid(reason))) }
             let settings = WirelessSettings(config.extra["wireless"])
             ensureWirelessHost()
             // The port the host really listens on (the setting may be 0: any).
@@ -187,13 +190,21 @@ extension GlanceEngine {
     }
 
     /// Tells a connected board (USB or Wi-Fi) to forget its network and
-    /// pairing key and turn Wi-Fi off, and forgets the key here.
+    /// pairing key and turn Wi-Fi off, and forgets the key here. A Wi-Fi
+    /// link to the board is closed once it answered (or did not in time):
+    /// the key it was opened with is gone.
     public func forgetWireless(_ boardID: String, completion: @escaping (Result<WirelessStatus, WirelessSetupError>) -> Void) {
         queue.async { [self] in
             guard let c = controllers[boardID] else { return completion(.failure(.noSuchBoard)) }
             wirelessState.store.remove(boardID)
-            guard let link = c.link, !link.isClosed, link.session.state == .ready else { return completion(.failure(.notConnected)) }
-            awaitWireless(boardID, timeout: 4, until: { !$0.configured }, completion: completion)
+            guard let link = c.link, !link.isClosed, link.session.state == .ready else {
+                closeWirelessLinks(boardID)
+                return completion(.failure(.notConnected))
+            }
+            awaitWireless(boardID, timeout: 4, until: { !$0.configured }) { [weak self] result in
+                self?.closeWirelessLinks(boardID)
+                completion(result)
+            }
             link.session.send(.netForget)
             log("board \(c.name): told to forget its network")
             emit(.boards)
@@ -205,9 +216,7 @@ extension GlanceEngine {
     public func unpairWireless(_ boardID: String) {
         queue.async { [self] in
             wirelessState.store.remove(boardID)
-            if let c = controllers[boardID], let link = c.link, link.isWireless {
-                link.session.close()
-            }
+            closeWirelessLinks(boardID)
             log("board \(boardID): pairing key removed from this host")
             emit(.boards)
         }
@@ -302,11 +311,24 @@ extension GlanceEngine {
 
     // MARK: - Internals
 
+    /// Closes every Wi-Fi link of a board: the one it uses and one still
+    /// waiting for its INFO (`links` holds both by the id it proved).
+    private func closeWirelessLinks(_ boardID: String) {
+        if let link = controllers[boardID]?.link, link.isWireless, !link.isClosed { link.session.close() }
+        if let link = links["wifi:" + boardID], !link.isClosed { link.session.close() }
+    }
+
     private func ensureWirelessHost() {
         let w = wirelessState
         guard w.host == nil else { return }
         let s = WirelessSettings(config.extra["wireless"])
         guard s.enabled != .off else { return }
+        if let reason = GlanceCrypto.unavailableReason {
+            // Not something a retry fixes.
+            if w.error != reason { log("wireless: not listening for boards: \(reason)") }
+            w.error = reason
+            return
+        }
         var o = WirelessHost.Options()
         o.port = s.port
         o.bind = s.bind
@@ -379,7 +401,7 @@ extension GlanceEngine {
             for f in waiters { f(status) }
         }
         if old?.state != status.state, let c = controllers[boardID] {
-            log("board \(c.name): Wi-Fi \(status.state.label.lowercased())\(status.address.isEmpty ? "" : " at \(status.address)")")
+            log("board \(c.name): Wi-Fi \(status.stateLabel.lowercased())\(status.address.isEmpty ? "" : " at \(status.address)")")
         }
         emit(.boards)
     }

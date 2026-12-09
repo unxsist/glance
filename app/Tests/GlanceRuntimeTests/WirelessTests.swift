@@ -219,6 +219,58 @@ final class WirelessEngineTests: XCTestCase {
         XCTAssertTrue(eventually { b.state == .off })
         XCTAssertNil(b.wireless.storedSettings)
         XCTAssertEqual(e.wirelessHostStatus.pairedBoards, [])
+        XCTAssertTrue(eventually { !self.isOnWiFi(e, b) }, "the link opened with the forgotten key is closed")
+    }
+
+    func testUnpairingClosesTheLinkAndTheBoardCannotComeBack() throws {
+        let e = try engine(port: try freePort())
+        let b = board(12)
+        try b.plug()
+        b.start()
+        try pair(e, b)
+        b.unplug()
+        XCTAssertTrue(eventually { self.isOnWiFi(e, b) })
+        e.unpairWireless(b.id)
+        XCTAssertTrue(eventually { !self.isOnWiFi(e, b) }, "closed at once, not when the board next reconnects")
+        XCTAssertTrue(eventually { b.state == .rejected }, "the board is turned away from then on: \(b.state)")
+        XCTAssertEqual(e.wirelessHostStatus.pairedBoards, [])
+        XCTAssertFalse(isOnWiFi(e, b))
+    }
+
+    /// A board of another link version is answered with this host's
+    /// version, and the log says which side to update.
+    func testABoardOfAnotherLinkVersionIsToldWhichSideToUpdate() throws {
+        let port = try freePort()
+        let e = try engine(port: port)
+        let b = board(13, address: "127.0.0.13", bind: true)
+        try b.plug()
+        b.start()
+        try pair(e, b)
+        let host = SocketAddress(ip: 0x7F00_0001, port: port)
+        let (_, hello1) = SecureChannel.board(key: [UInt8](repeating: 9, count: 32), uid: b.board.uid)
+        for (i, version) in [UInt8(2), 0].enumerated() {
+            let fd = try tcpConnect(host, from: SocketAddress(ip: 0x7F00_0030 + UInt32(i), port: 0), timeout: 1)
+            defer { close(fd) }
+            var other = hello1
+            other[4] = version
+            _ = other.withUnsafeBytes { send(fd, $0.baseAddress, $0.count, testSendFlags) }
+            var reply = [UInt8](repeating: 0, count: 64), got = 0
+            let deadline = Date().addingTimeInterval(3)
+            while got < WirelessWire.hello2Size, Date() < deadline {
+                var p = pollfd(fd: fd, events: Int16(POLLIN), revents: 0)
+                guard poll(&p, 1, 100) > 0 else { continue }
+                let n = reply.withUnsafeMutableBytes { recv(fd, $0.baseAddress! + got, $0.count - got, 0) }
+                if n <= 0 { break }
+                got += n
+            }
+            XCTAssertEqual(Array(reply.prefix(got)),
+                           Array("GLNK".utf8) + [WirelessWire.version, WirelessWire.statusVersion] + [UInt8](repeating: 0, count: 32))
+        }
+        XCTAssertTrue(eventually { self.logs.current.contains { $0.contains("speaks Wi-Fi link version 2, this Glance 1: update Glance on this computer") } })
+        XCTAssertTrue(eventually { self.logs.current.contains { $0.contains("speaks Wi-Fi link version 0, this Glance 1: update the board's firmware over USB") } })
+        // The paired board is not affected.
+        b.unplug()
+        XCTAssertTrue(eventually { self.isOnWiFi(e, b) })
     }
 
     // MARK: - Trust
@@ -529,6 +581,20 @@ final class PairingStoreTests: XCTestCase {
         Thread.sleep(forTimeInterval: 0.05)
         XCTAssertEqual(exposed.current.prefix(3), [], "seen with group or other bits")
         XCTAssertEqual(PairingStore(url: store.url).boardIDs.count, 150)
+    }
+
+    /// A keys file that others can read (copied, restored from a backup) is
+    /// made private again when it is loaded.
+    func testAKeysFileOthersCanReadIsMadePrivateAgain() throws {
+        let dir = temporaryDirectory("glance-keys")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appendingPathComponent("wireless-keys.json")
+        _ = PairingStore(url: url).newKey(for: "027700000001", ssid: "ExampleNet")
+        XCTAssertEqual(chmod(url.path, 0o644), 0)
+        XCTAssertEqual(PairingStore(url: url).boardIDs, ["027700000001"])
+        var st = stat()
+        XCTAssertEqual(stat(url.path, &st), 0)
+        XCTAssertEqual(st.st_mode & 0o777, 0o600)
     }
 }
 

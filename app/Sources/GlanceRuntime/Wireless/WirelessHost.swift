@@ -61,6 +61,14 @@ public final class PairingStore: @unchecked Sendable {
     }
 
     private func load() {
+        #if !os(Windows)
+        // A keys file others can read (copied around, restored from a
+        // backup) is made private again before it is used.
+        var st = stat()
+        if lstat(url.path, &st) == 0, (st.st_mode & S_IFMT) == S_IFREG, st.st_mode & 0o077 != 0 {
+            _ = chmod(url.path, 0o600)
+        }
+        #endif
         guard let data = try? Data(contentsOf: url), let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let boards = json["boards"] as? [String: Any] else { return }
         for (id, value) in boards {
@@ -303,6 +311,14 @@ public final class WirelessHost: @unchecked Sendable {
                 if now - (lock.withLock { loggedUnknown[id] } ?? -1e9) > 60 {
                     lock.withLock { loggedUnknown[id] = now }
                     log?("wireless: board \(id.isEmpty ? "?" : id) at \(p.peer.host) is not paired with this host")
+                }
+            } else if case .versionMismatch(let v) = failure {
+                // The board retries every 30 s; say it once a minute.
+                let slot = "version@\(p.peer.host)"
+                if now - (lock.withLock { loggedUnknown[slot] } ?? -1e9) > 60 {
+                    lock.withLock { loggedUnknown[slot] = now }
+                    let fix = v < WirelessWire.version ? "update the board's firmware over USB" : "update Glance on this computer"
+                    log?("wireless: the board at \(p.peer.host) speaks Wi-Fi link version \(v), this Glance \(WirelessWire.version): \(fix)")
                 }
             } else {
                 log?("wireless: handshake from \(p.peer.host) (claims \(id.isEmpty ? "?" : id)) failed: \(failure)")
