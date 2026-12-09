@@ -343,7 +343,7 @@ function HookPlan(props: { plan: { hook: AgentHook; remove: boolean; changes: Ho
         <button class={`btn sm${remove ? " warnb" : " pri"}`} disabled={props.busy} data-action="apply-hook" onClick={props.apply}>
           {remove ? "Remove" : hook.state === "silent" ? "Install" : "Update"}
         </button>
-        <button class="btn sm" onClick={props.cancel}>
+        <button class="btn sm" data-action="cancel-hook" onClick={props.cancel}>
           Cancel
         </button>
       </div>

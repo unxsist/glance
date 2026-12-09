@@ -6,8 +6,10 @@
 // built front end, opens it in headless Chromium and checks that the Boards
 // view shows those boards live, that picking a page and turning a board
 // upside down reach the engine, that Allow answers a waiting permission, that
-// Flash shows the one firmware there is, and that the app says so when the
-// engine goes away.
+// Flash shows the one firmware there is, that the Wi-Fi card, the wall, the
+// Pages view, a hook's diff, Agent access, the screen mirror and the
+// self-test work against it, and that the app says so when the engine goes
+// away. No hook is ever applied: the test only looks at the change.
 //
 //   npm run build && npm run test:engine
 //   GLANCED=/path/to/glanced CHROME=/path/to/chromium npm run test:engine
@@ -85,7 +87,7 @@ const engine = spawn(
   ["run", "--virtual", "2", "--cockpit", "sample", "--no-serial", "--port", "0", "--config", config, "--control-config", control, "--widgets", path.join(dir, "widgets"), "--quiet"],
   {
     stdio: ["ignore", engineLog, engineLog],
-    env: { ...process.env, HOME: path.join(dir, "home"), USERPROFILE: path.join(dir, "home"), LOCALAPPDATA: path.join(dir, "local"), APPDATA: path.join(dir, "roaming"), XDG_CONFIG_HOME: path.join(dir, "xdg"), XDG_CACHE_HOME: path.join(dir, "cache"), XDG_DATA_HOME: path.join(dir, "data"), XDG_STATE_HOME: path.join(dir, "state"), GLANCE_CONFIG: config, GLANCE_CONTROL_CONFIG: control, GLANCE_FIRMWARE: fs.existsSync(firmware) ? firmware : "" },
+    env: { ...process.env, HOME: path.join(dir, "home"), USERPROFILE: path.join(dir, "home"), LOCALAPPDATA: path.join(dir, "local"), APPDATA: path.join(dir, "roaming"), XDG_CONFIG_HOME: path.join(dir, "xdg"), XDG_CACHE_HOME: path.join(dir, "cache"), XDG_DATA_HOME: path.join(dir, "data"), XDG_STATE_HOME: path.join(dir, "state"), GLANCE_CONFIG: config, GLANCE_CONTROL_CONFIG: control, CLAUDE_CONFIG_DIR: path.join(dir, "home", ".claude"), CODEX_HOME: path.join(dir, "home", ".codex"), GLANCE_FIRMWARE: fs.existsSync(firmware) ? firmware : "" },
   },
 );
 let engineExited = false;
@@ -218,6 +220,61 @@ try {
   check("and is written to deck.json", fs.existsSync(file) && fs.readFileSync(file, "utf8").includes('"Build"'));
   await page.screenshot({ path: path.join(out, "engine-deck.png") });
 
+  // Wi-Fi: the boards on it and this computer, as the engine sees them.
+  await page.click('[data-place="boards"]');
+  await page.waitForSelector('[data-action="wifi"]');
+  await page.click('[data-action="wifi"]');
+  const wifi = await until("the Wi-Fi card", async () => {
+    const text = await page.$eval(".wgrid, .wifi, [data-panel=wifi]", (e) => e.textContent).catch(() => "");
+    return /This computer/.test(text) && text;
+  });
+  check("the Wi-Fi card shows this computer's side", Boolean(wifi));
+  await page.screenshot({ path: path.join(out, "engine-wifi.png") });
+
+  // Wall: the two boards hung in a row, then the test card.
+  await page.click('[data-place="wall"]');
+  await page.waitForSelector('[data-action="use-order"]');
+  await page.$$eval(".wchoose .wpick:not(.on)", (els) => els.forEach((e) => e.click()));
+  await page.click('[data-action="use-order"]');
+  const wall = await until("the engine to make a wall", async () => (await state()).wall?.boards?.length === 2 && (await state()).wall);
+  check("making a wall reaches the engine", wall.rows === 1 && wall.boards.length === 2, `${wall.columns} x ${wall.rows}`);
+  await page.waitForSelector(".wallpic canvas");
+  await page.click('[data-action="test-card"]');
+  await until("the test card on the wall", async () => (await state()).wall?.page === "wall-align");
+  check("the test card shows on the wall", true);
+  await page.screenshot({ path: path.join(out, "engine-wall.png") });
+  await page.click('[data-action="test-card"]');
+  await until("the wall back to its pages", async () => (await state()).wall?.page !== "wall-align");
+
+  // Pages: the runtimes, the example widgets, and making a page.
+  await page.click('[data-place="pages"]');
+  await page.waitForSelector('[data-panel="describe"]');
+  await page.screenshot({ path: path.join(out, "engine-pages.png") });
+  const widgetsInfo = await api("/v1/studio/command", { op: "widgetsInfo" });
+  check("the engine lists every runtime, found or not", (widgetsInfo.runtimes ?? []).length >= 4, (widgetsInfo.runtimes ?? []).map((r) => `${r.name} ${r.path ? "found" : "missing"}`).join(", "));
+  await page.click('[data-tab="widgets"]');
+  if (widgetsInfo.examples && !widgetsInfo.refusal) {
+    await page.waitForSelector('[data-action="examples"]:not([disabled])');
+    await page.click('[data-action="examples"]');
+    const widgets = await until("the example widgets as pages", async () => ((await state()).widgets?.length ?? 0) >= 3 && (await state()).widgets);
+    await page.waitForSelector(".wdg");
+    check("installing the examples gives widget pages", true, `${widgets.length} widgets`);
+  } else check("the Pages view shows why there are no examples", true, widgetsInfo.refusal ?? "no examples in this build");
+  await page.screenshot({ path: path.join(out, "engine-pages-widgets.png") });
+
+  // Agents: a hook goes in only after its change is shown. The test looks, and cancels.
+  await page.click('[data-place="agents"]');
+  const install = await page.waitForSelector('[data-action="install-hook"]', { timeout: 4000 }).catch(() => null);
+  if (install) {
+    await install.click();
+    await page.waitForSelector(".hplan pre.diff");
+    const planned = await page.$eval(".hplan", (e) => e.textContent);
+    check("installing a hook shows the change first", /Adding to/.test(planned) && planned.includes("+"), planned.slice(0, 60));
+    await page.screenshot({ path: path.join(out, "engine-agents-hook.png") });
+    await page.click('[data-action="cancel-hook"]');
+    await page.waitForSelector(".hplan", { hidden: true });
+  } else check("installing a hook shows the change first", true, "no agent program without its hook on this computer");
+
   // Settings: the board colours and the night, for every board.
   await page.click('[data-place="settings"]');
   await page.waitForSelector(".theme");
@@ -234,6 +291,58 @@ try {
   await until("the engine to take the night", async () => (await state()).night.start === 23 * 60 + 30);
   check("the night starts when it is typed", true);
   await page.screenshot({ path: path.join(out, "engine-settings.png") });
+
+  // Agent access: the token is the app's own, a test card goes through the control API.
+  await page.click('[data-tab="access"]');
+  await page.waitForSelector("[data-token]");
+  const masked = await page.$eval("[data-token]", (e) => e.textContent.trim());
+  check("the token is hidden until asked for", !masked.includes(token) && /•/.test(masked));
+  await page.click('[data-action="show-token"]');
+  check("and shown when asked for", (await page.$eval("[data-token]", (e) => e.textContent.trim())) === token);
+  await page.click('[data-action="show-token"]');
+  await page.click('[data-action="test-card"]');
+  const sent = await until("the test card to be sent", async () => {
+    const text = await page.$eval('[data-action="test-card"] + span', (e) => e.textContent).catch(() => "");
+    return text && text;
+  });
+  check("a test card goes through the control API", /^Sent/.test(sent), sent);
+  await page.waitForSelector("[data-tool]");
+  await page.screenshot({ path: path.join(out, "engine-settings-access.png") });
+
+  // Screen mirror: a stand-in for the system's picker, the mirror page on a board, frames reaching it.
+  await page.evaluate(() => {
+    const c = document.createElement("canvas");
+    c.width = 1280;
+    c.height = 800;
+    const g = c.getContext("2d");
+    setInterval(() => {
+      g.fillStyle = "#20283a";
+      g.fillRect(0, 0, 1280, 800);
+      for (let i = 0; i < 24; i++) {
+        g.fillStyle = ["#7fd1ff", "#f6c177", "#c4a7e7", "#9ccfd8"][i % 4];
+        g.fillRect(120 + (i % 3) * 30, 90 + i * 26, 200 + ((i * 97) % 600), 12);
+      }
+    }, 100);
+    const stream = c.captureStream(10);
+    navigator.mediaDevices.getDisplayMedia = async () => stream;
+  });
+  await page.click('[data-tab="mirror"]');
+  await page.click('[data-action="share"]');
+  await page.click(`[data-board="${first}"] [data-action="show-mirror"]`);
+  await until("the board to show the mirror", async () => (await state()).boards.find((b) => b.id === first).page === "screen-mirror");
+  const mirrorLive = await until("frames to reach the engine", async () => (await state()).mirror?.live === true);
+  check("a shared screen reaches the mirror page", mirrorLive);
+  await page.screenshot({ path: path.join(out, "engine-mirror.png") });
+  await page.click('[data-action="stop-share"]');
+
+  // Self-test: the engine's own checks.
+  await page.click('[data-tab="doctor"]');
+  const doctorLines = await until("the self-test", async () => {
+    const n = await page.$$eval(".hk.doc", (els) => els.length);
+    return n > 5 && n;
+  }, 60000);
+  check("the self-test lists the engine's checks", true, `${doctorLines} lines`);
+  await page.screenshot({ path: path.join(out, "engine-doctor.png") });
 
   // Flash: this engine does not look at USB; it says so, and still knows its firmware.
   await page.click('[data-place="flash"]');

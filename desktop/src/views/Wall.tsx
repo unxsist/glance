@@ -385,7 +385,7 @@ function MakeWall(props: { state: EngineState; run: Run; problem: string | null 
           ))}
         </div>
         <span style="flex:1" />
-        <button class="btn sm" disabled={order.length < 2} title="Hang them in the order shown here, without tapping" onClick={() => void props.run("PUT", "", { boards: order, columns: per })}>
+        <button class="btn sm" data-action="use-order" disabled={order.length < 2} title="Hang them in the order shown here, without tapping" onClick={() => void props.run("PUT", "", { boards: order, columns: per })}>
           Use this order
         </button>
         <button class="btn sm pri" data-action="arrange" disabled={order.length < 2} onClick={() => void props.run("POST", "/arrange", { boards: order, ...(columns === 0 ? {} : { columns }) })}>
