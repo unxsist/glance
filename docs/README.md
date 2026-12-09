@@ -6,6 +6,7 @@ Start with the [project README](../README.md) for what Glance is and how to try 
 
 | Document | What it covers |
 |---|---|
+| [desktop-app.md](desktop-app.md) | The desktop app for macOS, Linux and Windows: installing and updating it, boards, the wall, agents, making pages, the deck, flashing, settings and the tray |
 | [runtime.md](runtime.md) | The engine on macOS, Linux and Windows, the `glanced` daemon (`run`, `demo`, `shot`, `flash`), virtual boards, the configuration file, backlight and dimming |
 | [web-studio.md](web-studio.md) | The browser studio served by the engine: live boards, touch by mouse, the demo, security |
 | [mac-app.md](mac-app.md) | The macOS menu bar app and studio window, the self-test, building and releasing |
@@ -45,6 +46,6 @@ Start with the [project README](../README.md) for what Glance is and how to try 
 ## Pictures
 
 - `img/readme/`: the README pictures and the social card. `scripts/make-demo-media.sh` makes all of them: the stills from the simulator, and the hero and `feature-*` media by filming the real engine with virtual boards (`scripts/media/showcase.sh`).
-- `img/cockpit/`, `img/agents/`, `img/screens/`, `img/agent-api/`, `img/make/`, `img/wall/`, `img/web/`, `img/mac/`: renders and screenshots used in the documents above.
+- `img/cockpit/`, `img/agents/`, `img/screens/`, `img/agent-api/`, `img/make/`, `img/wall/`, `img/web/`, `img/mac/`, `img/desktop/`: renders and screenshots used in the documents above.
 - `site/`: the project site's art, fonts and media (`index.html`). New site art is painted with GPT image (see `CLAUDE.md`, Art); `site/media/desk-wide.jpg` and `../art/src/scenes/city.jpg` come from `art/jobs/showcase.prompt`.
 - `flash/`: the browser flasher and the firmware images it installs, one per board (`flash/2432s028/` for the 2.8").
