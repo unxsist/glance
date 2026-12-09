@@ -135,7 +135,7 @@ void ui_splash(const char *hint) {
     lcd.drawString("GLANCE", 160, 62);
     lcd.setFont(&fonts::Font2);
     lcd.setTextColor(c565(colors::dim));
-    lcd.drawString("firmware " GLANCE_FW_STRING, 160, 96);
+    lcd.drawString("firmware " GLANCE_FW_STRING GLANCE_BOARD_TAG, 160, 96);
 
     char line[64];
     snprintf(line, sizeof line, "DISPLAY  %s%s  id %06lX", panel_name(display_info.kind), display_info.forced ? " (set)" : "",
@@ -171,6 +171,24 @@ void ui_driver_choice(const char *name, uint32_t color) {
     lcd.setTextColor(c565(colors::dim));
     lcd.drawString("saved, restarting", 160, 160);
 }
+
+#if GLANCE_BOARD_ID == 1
+void ui_display_choice(const char *driver, const char *colours, uint32_t color) {
+    lcd.fillScreen(c565(colors::background));
+    lcd.setTextDatum(middle_center);
+    lcd.setFont(&fonts::Font2);
+    lcd.setTextColor(c565(colors::dim));
+    lcd.drawString("DISPLAY DRIVER", 160, 70);
+    lcd.setFont(&fonts::Orbitron_Light_32);
+    lcd.setTextColor(c565(color));
+    lcd.drawString(driver, 160, 106);
+    lcd.setFont(&fonts::Font2);
+    lcd.setTextColor(c565(colors::text));
+    lcd.drawString(colours, 160, 142);
+    lcd.setTextColor(c565(colors::dim));
+    lcd.drawString("saved, restarting", 160, 176);
+}
+#endif
 
 // ---- Clock --------------------------------------------------------------------
 
@@ -269,7 +287,7 @@ static void draw_waiting(bool full) {
     const int dy = wifi ? 17 : 20;
     char buf[64];
     int x = 28, y = 84;
-    kv(x, y, "FIRMWARE", GLANCE_FW_STRING);
+    kv(x, y, "FIRMWARE", GLANCE_FW_STRING GLANCE_BOARD_TAG);
     snprintf(buf, sizeof buf, "%s  %06lX", panel_name(display_info.kind), (unsigned long)(display_info.id04 & 0xFFFFFF));
     kv(x, y + dy, "DISPLAY", buf);
     kv(x, y + 2 * dy, "TOUCH", touch_name(touch_kind), touch_kind == TouchKind::none ? colors::warn : colors::text);

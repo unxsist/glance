@@ -2,6 +2,8 @@
 
 #include <Preferences.h>
 
+#include "config.h"
+
 Settings settings;
 
 static const char *kNamespace = "glance";
@@ -21,7 +23,7 @@ void settings_load() {
     settings.has_calibration = p.getBytes("cal", &settings.calibration, sizeof(Calibration)) == sizeof(Calibration);
     p.end();
     if (settings.panel_driver > 2) settings.panel_driver = 0;
-    if (settings.touch > 3) settings.touch = 0;
+    if (settings.touch > GLANCE_TOUCH_SETTING_MAX) settings.touch = 0;
     if (settings.spi_mhz < 10 || settings.spi_mhz > 80) settings.spi_mhz = 40;
     if (settings.idle_seconds < 2 || settings.idle_seconds > 600) settings.idle_seconds = 5;
 }
@@ -54,7 +56,7 @@ bool settings_apply_config(uint8_t key, int32_t v) {
         settings.panel_driver = reset ? 0 : (uint8_t)v;
         break;
     case 2:
-        if (!reset && (v < 0 || v > 3)) return false;
+        if (!reset && (v < 0 || v > GLANCE_TOUCH_SETTING_MAX)) return false;
         settings.touch = reset ? 0 : (uint8_t)v;
         break;
     case 3:

@@ -113,17 +113,33 @@ void display_begin(bool with_xpt2046) {
         cfg.memory_height = 320;
         cfg.offset_x = 0;
         cfg.offset_y = 0;
-        cfg.offset_rotation = 0;
+        // On the 2.8" the ILI9341 batch needs LovyanGFX's rotation turned
+        // half a turn to show what the ST7789 batch shows unturned, as in
+        // LovyanGFX's own autodetect entries for the board (ILI9341: 2,
+        // ST7789: 0); TFT_eSPI, which the board's examples use, gets the
+        // same picture from both with one rotation. LovyanGFX's ILI9341
+        // init scans the gates the other way (DFUNCTR GS) and its rotation
+        // table mirrors x where TFT_eSPI's does not: half a turn.
+        cfg.offset_rotation = GLANCE_BOARD_ID == 1 && kind == PanelKind::ili9341 ? 2 : 0;
         cfg.dummy_read_pixel = 8;
         cfg.dummy_read_bits = 1;
         cfg.readable = true;
         // BGR and no inversion. Confirmed on the 81 81 B3 (ST7789) panel with
         // a test card; for the ILI9341 batch it is what the community configs
         // say. CONFIG keys 3 and 4 override.
+        // The 2.8" the same, for both controllers: LovyanGFX's entries for
+        // the board set exactly this, and inversion is off in the community
+        // repository's CYD (ILI9341) and CYD2USB (ST7789, TFT_INVERSION_OFF)
+        // setups and in rzeldent's R and Rv3. rzeldent's Rv2 drives an
+        // ILI9341 with inversion on; the 2.8" image's BOOT step on the
+        // splash reaches that setting too.
         cfg.invert = settings.invert == 1;
         cfg.rgb_order = settings.bgr == 0;  // LovyanGFX: false = BGR
         cfg.dlen_16bit = false;
-        cfg.bus_shared = true;  // the XPT2046 uses the same bus
+        // The XPT2046 uses the same bus on the 2.4". The 2.8" keeps the same
+        // setting: nothing else is on its bus, and this is the path that
+        // has run on hardware.
+        cfg.bus_shared = true;
         panel->config(cfg);
     }
     panel->setBus(&lcd.bus);
@@ -138,14 +154,14 @@ void display_begin(bool with_xpt2046) {
     panel->setLight(&lcd.light);
     if (with_xpt2046) {
         auto cfg = lcd.xpt.config();
-        cfg.spi_host = HSPI_HOST;
-        cfg.freq = 1000000;
-        cfg.pin_sclk = pins::lcd_sclk;
-        cfg.pin_mosi = pins::lcd_mosi;
-        cfg.pin_miso = pins::lcd_miso;
+        cfg.spi_host = GLANCE_XPT_HOST;
+        cfg.freq = 1000000;  // the XPT2046 takes up to 2.5 MHz
+        cfg.pin_sclk = pins::xpt_sclk;
+        cfg.pin_mosi = pins::xpt_mosi;
+        cfg.pin_miso = pins::xpt_miso;
         cfg.pin_cs = pins::xpt_cs;
         cfg.pin_int = -1;  // IRQ (36) is not needed; polling is cheap
-        cfg.bus_shared = true;
+        cfg.bus_shared = GLANCE_BOARD_ID == 0;
         cfg.offset_rotation = 0;
         lcd.xpt.config(cfg);
         panel->setTouch(&lcd.xpt);

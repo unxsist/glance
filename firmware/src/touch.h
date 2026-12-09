@@ -1,5 +1,6 @@
 // Touch: detection (CST820 on I2C, else XPT2046 on the display bus, else
-// none), reading, calibration and the down/move/up state machine.
+// none; on the 2.8" only the XPT2046, on its own bus), reading, calibration
+// and the down/move/up state machine.
 #pragma once
 
 #include <stdint.h>
@@ -12,8 +13,8 @@ extern TouchKind touch_kind;
 // Probe the capacitive controller right after reset, before anything else
 // touches GPIO 33 (it is SDA here and XPT2046 CS on the resistive variant).
 bool touch_probe_cst820();
-// Probe a resistive controller on the display bus. Call after display_detect
-// and before display_begin.
+// Probe a resistive controller (on the display bus on the 2.4"). Call after
+// display_detect and before display_begin.
 bool touch_probe_xpt2046();
 // Starts polling the given controller.
 void touch_begin(TouchKind kind);

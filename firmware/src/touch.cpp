@@ -17,6 +17,7 @@ const char *touch_name(TouchKind k) {
 
 // ---- CST820 (CST816S register map) ----------------------------------------
 
+#if GLANCE_HAS_CST820
 static bool cst_read(uint8_t reg, uint8_t *buf, size_t n) {
     Wire.beginTransmission(pins::cst_addr);
     Wire.write(reg);
@@ -32,9 +33,11 @@ static bool cst_write(uint8_t reg, uint8_t value) {
     Wire.write(value);
     return Wire.endTransmission() == 0;
 }
+#endif
 
 uint8_t cst_chip_id = 0;
 
+#if GLANCE_HAS_CST820
 bool touch_probe_cst820() {
     pinMode(pins::cst_rst, OUTPUT);
     digitalWrite(pins::cst_rst, LOW);
@@ -58,16 +61,20 @@ bool touch_probe_cst820() {
     pinMode(pins::cst_scl, INPUT);
     return false;
 }
+#else
+// No capacitive variant of this board: its pins are the XPT2046's.
+bool touch_probe_cst820() { return false; }
+#endif
 
 // ---- XPT2046 ----------------------------------------------------------------
 
 static uint16_t xpt_read(uint8_t cmd) {
     uint8_t d[3] = {cmd, 0, 0};
-    lgfx::spi::beginTransaction(HSPI_HOST, 1000000, 0);
+    lgfx::spi::beginTransaction(GLANCE_XPT_HOST, 1000000, 0);
     lgfx::gpio_lo(pins::xpt_cs);
-    lgfx::spi::readBytes(HSPI_HOST, d, 3);
+    lgfx::spi::readBytes(GLANCE_XPT_HOST, d, 3);
     lgfx::gpio_hi(pins::xpt_cs);
-    lgfx::spi::endTransaction(HSPI_HOST);
+    lgfx::spi::endTransaction(GLANCE_XPT_HOST);
     return (uint16_t)(((d[1] << 8) | d[2]) >> 3);
 }
 
@@ -78,7 +85,7 @@ bool touch_probe_xpt2046() {
     lgfx::pinMode(pins::lcd_cs, lgfx::pin_mode_t::output);
     lgfx::gpio_hi(pins::xpt_cs);
     lgfx::pinMode(pins::xpt_cs, lgfx::pin_mode_t::output);
-    if (lgfx::spi::init(HSPI_HOST, pins::lcd_sclk, pins::lcd_miso, pins::lcd_mosi).has_error()) return false;
+    if (lgfx::spi::init(GLANCE_XPT_HOST, pins::xpt_sclk, pins::xpt_miso, pins::xpt_mosi).has_error()) return false;
     // The two temperature diodes give stable mid-range readings, TEMP1 a bit
     // above TEMP0. A floating or pulled MISO gives 0, 4095 or noise instead.
     xpt_read(0x87);  // TEMP0, reference on
@@ -87,7 +94,7 @@ bool touch_probe_xpt2046() {
     uint16_t t1 = xpt_read(0xF7);
     uint16_t t0b = xpt_read(0x87);
     xpt_read(0x80);  // power down
-    lgfx::spi::release(HSPI_HOST);
+    lgfx::spi::release(GLANCE_XPT_HOST);
     xpt_temp0 = t0a;
     xpt_temp1 = t1;
     bool stable = abs((int)t0a - (int)t0b) < 60;
@@ -98,6 +105,19 @@ bool touch_probe_xpt2046() {
 // ---- Mapping ------------------------------------------------------------------
 
 Calibration touch_default_calibration() {
+#if GLANCE_BOARD_ID == 1
+    // ESP32-2432S028: raw Y (the XPT2046's 90h conversion, LovyanGFX's y)
+    // runs along the long side and raw X (D0h) along the short one, both
+    // growing with the picture's x and y. Two sources agree once their
+    // names for the axes are lined up: LovyanGFX's entry for the board
+    // (x 300..3900, y 3700..200, turned with the panel), and the touch
+    // example in the community repository (XPT2046_Touchscreen, whose x is
+    // the 90h conversion: 200..3700 across, 240..3800 down). The short
+    // side takes the middle of the two. The BOOT pages calibrate a board
+    // that differs.
+    const int32_t sx = 320 * 65536 / 3500, sy = 240 * 65536 / 3580;
+    return Calibration{0, sx, -200 * sx, sy, 0, -270 * sy};
+#else
     // Unverified defaults: raw X along the long side, raw Y along the short
     // one, roughly 300..3800 on the resistive panel; panel pixels in
     // portrait on the capacitive one. Calibrate on the device (BOOT pages)
@@ -108,6 +128,7 @@ Calibration touch_default_calibration() {
     }
     const int32_t sx = 320 * 65536 / 3500, sy = 240 * 65536 / 3500;
     return Calibration{sx, 0, -300 * sx, 0, sy, -300 * sy};
+#endif
 }
 
 Calibration touch_calibration() {
@@ -170,6 +191,7 @@ bool touch_fit(const int32_t *rx, const int32_t *ry, const int32_t *sx, const in
 void touch_begin(TouchKind kind) { touch_kind = kind; }
 
 static bool read_raw(uint16_t *rx, uint16_t *ry) {
+#if GLANCE_HAS_CST820
     if (touch_kind == TouchKind::cst820) {
         uint8_t d[5];
         if (!cst_read(0x02, d, 5)) return false;
@@ -178,6 +200,7 @@ static bool read_raw(uint16_t *rx, uint16_t *ry) {
         *ry = (uint16_t)(((d[3] & 0x0F) << 8) | d[4]);
         return true;
     }
+#endif
     if (touch_kind == TouchKind::xpt2046) {
         lgfx::touch_point_t tp;
         if (lcd.getTouchRaw(&tp, 1) == 0) return false;

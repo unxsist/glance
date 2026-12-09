@@ -117,8 +117,12 @@ void link_send_info(uint8_t extra_flags) {
     info.reset_reason = (uint8_t)esp_reset_reason();
     info.uptime_ms = millis();
     info.free_heap = ESP.getFreeHeap();
-    uint8_t payload[GP_INFO_SIZE];
+    static_assert(GLANCE_BOARD_ID == GP_BOARD_2432S024 || GLANCE_BOARD_ID == GP_BOARD_2432S028, "INFO board byte");
+    // The board byte goes only where it says something: a 2.4" image sends
+    // the 38 bytes it always has (absent means GP_BOARD_2432S024).
+    uint8_t payload[GLANCE_BOARD_ID ? GP_INFO_BOARD_SIZE : GP_INFO_SIZE];
     gp_write_info(&info, payload);
+    if (GLANCE_BOARD_ID) payload[GP_INFO_SIZE] = GLANCE_BOARD_ID;
     dev.boot_flag = false;
     link_send(GP_INFO, payload, sizeof payload);
 }

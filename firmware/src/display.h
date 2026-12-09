@@ -6,6 +6,14 @@
 
 #include "config.h"
 
+// The SPI controller the XPT2046 hangs on: the display's own on the 2.4",
+// a second one on the 2.8", where the touch controller has its own pins.
+#if defined(GLANCE_BOARD_2432S028)
+#define GLANCE_XPT_HOST VSPI_HOST
+#else
+#define GLANCE_XPT_HOST HSPI_HOST
+#endif
+
 class GlanceDisplay : public lgfx::LGFX_Device {
 public:
     lgfx::Bus_SPI bus;
@@ -33,7 +41,8 @@ extern DisplayInfo display_info;
 PanelKind display_detect();
 
 // Brings the panel up with the given driver (or the detected one), optional
-// XPT2046 on the same bus. Applies rotation from settings.
+// XPT2046 (on the same bus on the 2.4", on its own on the 2.8"). Applies
+// rotation from settings.
 void display_begin(bool with_xpt2046);
 
 // Landscape, turned 180 degrees when flipped. Puts the scroll offset back

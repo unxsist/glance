@@ -86,6 +86,15 @@ enum {
 /* INFO is 34 bytes up to firmware 0.1; 0.2 appends max_baud (u32). */
 #define GP_INFO_SIZE 38
 
+/* Images for any board but the ESP32-2432S024 append one more byte, the
+ * board (docs/protocol.md, section 3), making INFO GP_INFO_BOARD_SIZE
+ * bytes. Absent reads as GP_BOARD_2432S024. */
+#define GP_INFO_BOARD_SIZE 39
+enum {
+    GP_BOARD_2432S024 = 0, /* 2.4" */
+    GP_BOARD_2432S028 = 1, /* 2.8" ("Cheap Yellow Display") */
+};
+
 /* ---- primitives ---------------------------------------------------------- */
 
 /* CRC-16/CCITT-FALSE. Pass 0xFFFF as crc to start. */

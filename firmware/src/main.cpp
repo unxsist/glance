@@ -6,8 +6,9 @@
 //   - plain-text boot log on serial (921600 baud) before the packet link;
 //   - splash with firmware version, detected display and touch, R/G/B bars;
 //   - press BOOT while the splash says so (first 2.5 s) to cycle the display
-//     driver (auto, ILI9341, ST7789), saved in flash. Holding BOOT *through*
-//     power-up does not work: the ESP32 then enters its flashing mode;
+//     driver (auto, ILI9341, ST7789; on the 2.8" then the same three with the
+//     colours inverted), saved in flash. Holding BOOT *through* power-up
+//     does not work: the ESP32 then enters its flashing mode;
 //   - idle pages (short BOOT press): clock or "waiting for Glance" with
 //     diagnostics, network (Wi-Fi state, forget), diagnostics, touch test,
 //     touch calibration;
@@ -142,7 +143,15 @@ static void driver_window() {
     // Pressing BOOT while the splash is up steps the display driver and
     // restarts with it. The LED shows the choice in case the panel shows
     // nothing usable: white auto, red ILI9341, green ST7789.
+#if GLANCE_BOARD_ID == 1
+    // The 2.8" goes on through the same three with the colours inverted
+    // (yellow, magenta, cyan): rzeldent's Rv2 board definition drives its
+    // ILI9341 that way, and a negative picture is the first thing a batch
+    // like that would show.
+    ui_splash("PRESS BOOT NOW: DISPLAY DRIVER / COLOURS");
+#else
     ui_splash("PRESS BOOT NOW TO CHANGE THE DISPLAY DRIVER");
+#endif
     app_set_led(0, 0, 80);
     uint32_t start = millis();
     // Only a fresh press counts. A button that is already down when the
@@ -155,6 +164,19 @@ static void driver_window() {
         } else if (button_down()) {
             delay(30);
             if (!button_down()) continue;
+#if GLANCE_BOARD_ID == 1
+            const uint8_t step = (uint8_t)((settings.panel_driver + (settings.invert == 1 ? 3 : 0) + 1) % 6);
+            settings.panel_driver = step % 3;
+            settings.invert = step >= 3 ? 1 : -1;
+            settings_save();
+            static const char *names[3] = {"AUTO", "ILI9341", "ST7789"};
+            static const uint32_t rgb[6] = {0xFFFFFF, 0xFF0000, 0x00FF00, 0xFFFF00, 0xFF00FF, 0x00FFFF};
+            uint32_t c = rgb[step];
+            app_set_led(c >> 16, (c >> 8) & 0xFF, c & 0xFF);
+            link_log(0, "display driver set to %s, colours %s, by BOOT; restarting", names[step % 3],
+                     step >= 3 ? "inverted" : "normal");
+            ui_display_choice(names[step % 3], step >= 3 ? "COLOURS INVERTED" : "COLOURS NORMAL", colors::accent);
+#else
             settings.panel_driver = (settings.panel_driver + 1) % 3;
             settings_save();
             static const char *names[3] = {"AUTO", "ILI9341", "ST7789"};
@@ -163,6 +185,7 @@ static void driver_window() {
             app_set_led(c >> 16, (c >> 8) & 0xFF, c & 0xFF);
             link_log(0, "display driver set to %s by BOOT; restarting", names[settings.panel_driver]);
             ui_driver_choice(names[settings.panel_driver], colors::accent);
+#endif
             while (button_down()) delay(10);
             delay(1500);
             Serial.flush();
@@ -177,7 +200,7 @@ void setup() {
     pinMode(pins::boot_button, INPUT_PULLUP);
     link_open();
     delay(20);
-    link_log(0, "Glance firmware %s, protocol %d", GLANCE_FW_STRING, GP_PROTOCOL_VERSION);
+    link_log(0, "Glance firmware %s" GLANCE_BOARD_TAG ", protocol %d", GLANCE_FW_STRING, GP_PROTOCOL_VERSION);
     link_log(0, "reset reason %d, heap %lu", (int)esp_reset_reason(), (unsigned long)ESP.getFreeHeap());
 
     settings_load();

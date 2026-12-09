@@ -36,7 +36,8 @@ while time.time() < end:
         elif kind == 0x81 and len(payload) >= 34:
             proto, a, b, c, w, h, panel, touch = struct.unpack_from("<BBBBHHBB", payload, 0)
             flags = payload[18]; panel_id, reason = struct.unpack_from("<IB", payload, 20)
-            print(t, "INFO fw %d.%d.%d %dx%d panel=%d touch=%d uid=%s flags=%02x panelId=%08X reset=%d" % (a, b, c, w, h, panel, touch, payload[10:16].hex(), flags, panel_id, reason))
+            board = {0: "ESP32-2432S024", 1: "ESP32-2432S028"}.get(payload[38] if len(payload) > 38 else 0, "board %d" % payload[38])
+            print(t, "INFO fw %d.%d.%d %s %dx%d panel=%d touch=%d uid=%s flags=%02x panelId=%08X reset=%d" % (a, b, c, board, w, h, panel, touch, payload[10:16].hex(), flags, panel_id, reason))
         else:
             print(t, names.get(kind, hex(kind)), payload.hex())
 for line in re.findall(rb"glance: [ -~]+", text):

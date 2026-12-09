@@ -449,6 +449,9 @@ static int selftest(void) {
         CHECK(GP_INFO_SIZE == 38 && gp_rd32(raw + 34) == 2000000);
         /* ... and the features byte at offset 25, zero before firmware 0.5. */
         CHECK(raw[25] == 1 && GP_SCROLL == 0x10);
+        /* An image for another board than the ESP32-2432S024 appends the
+         * board right after max_baud (the Swift host reads it at 38). */
+        CHECK(GP_INFO_BOARD_SIZE == GP_INFO_SIZE + 1 && GP_BOARD_2432S024 == 0 && GP_BOARD_2432S028 == 1);
     }
 
     if (failures) {

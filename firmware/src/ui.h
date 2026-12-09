@@ -7,6 +7,10 @@
 
 void ui_splash(const char *hint);
 void ui_driver_choice(const char *name, uint32_t color);
+#if GLANCE_BOARD_ID == 1
+// The 2.8"'s BOOT step: the driver and whether the colours are inverted.
+void ui_display_choice(const char *driver, const char *colours, uint32_t color);
+#endif
 
 void ui_idle_enter();       // draw the current idle page from scratch
 void ui_idle_tick();        // call every loop while idle
