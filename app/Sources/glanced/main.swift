@@ -25,7 +25,7 @@ let defaultFolders = (demo: "~/.cache/glance/demo", config: "~/.config/glance/co
 #endif
 
 let usage = """
-    glanced: Glance without the Mac app. Runs the engine (boards, cockpit, widgets,
+    glanced: Glance without a window. Runs the engine (boards, cockpit, widgets,
     control API) and the web studio, where you see and touch every board.
 
     start here:

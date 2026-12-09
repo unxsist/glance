@@ -37,7 +37,7 @@ let usage = """
       panel-clock MHZ|default              experiment: the panel's SPI clock, 10..80 MHz (docs/serial.md);
                                            the board keeps it; `default` (40) undoes it, garbled picture or not
       serve --sim [--boards N] [--port P] [--lan] [--demo] [--config PATH] [--token T]
-                                           run the control API on virtual boards (no Mac app needed)
+                                           run the control API on virtual boards (no engine needed)
       mcp                                  Model Context Protocol server on stdio, for agents
       gallery [--out DIR] [--scale N]      render the agent screens with sample data to PNG
       hooks | hook | agent ...             Claude Code, Codex and other agents in the cockpit: `glancectl hooks help`
@@ -48,7 +48,8 @@ let usage = """
     \(homeUsage)
 
     Connection: --host/--token, else $GLANCE_HOST/$GLANCE_TOKEN, else ~/.config/glance/control.json
-    (written by the Glance app or `glancectl serve`). Override that path with $GLANCE_CONTROL_CONFIG.
+    (%LOCALAPPDATA%\\Glance\\control.json on Windows), written by the running engine: glanced, the Glance
+    apps or `glancectl serve`. Override that path with $GLANCE_CONTROL_CONFIG.
     """
 
 var args = Array(CommandLine.arguments.dropFirst())
