@@ -99,9 +99,17 @@ public enum Artwork {
         defer { session.invalidateAndCancel() }
         var request = URLRequest(url: url, timeoutInterval: min(6, timeout))
         request.setValue("Glance", forHTTPHeaderField: "User-Agent")
+        let task = session.dataTask(with: request)
+        // The time limit is kept here, not left to URLSession: on Linux a
+        // cancelled or endless transfer can report its end long after it.
+        let watchdog = Task {
+            try? await Task.sleep(nanoseconds: UInt64(timeout * 1_000_000_000))
+            if !Task.isCancelled { delegate.complete(nil); task.cancel() }
+        }
+        defer { watchdog.cancel() }
         return await withCheckedContinuation { (continuation: CheckedContinuation<Data?, Never>) in
-            delegate.finish = { continuation.resume(returning: $0) }
-            session.dataTask(with: request).resume()
+            delegate.onFinish { continuation.resume(returning: $0) }
+            task.resume()
         }
     }
 
@@ -131,7 +139,8 @@ public enum Artwork {
             let over = data.count > maxBytes
             if over { failed = true; data = Data() }
             lock.unlock()
-            if over { dataTask.cancel() }
+            // Answer at the cap; the cancelled task's own end may come much later.
+            if over { complete(nil); dataTask.cancel() }
         }
 
         func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
@@ -142,6 +151,17 @@ public enum Artwork {
         func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
             lock.lock()
             let result: Data? = (error == nil && !failed) ? data : nil
+            lock.unlock()
+            complete(result)
+        }
+
+        func onFinish(_ handler: @escaping (Data?) -> Void) {
+            lock.lock(); finish = handler; lock.unlock()
+        }
+
+        /// Hands the result over once; later calls do nothing.
+        func complete(_ result: Data?) {
+            lock.lock()
             let done = finish
             finish = nil
             lock.unlock()
