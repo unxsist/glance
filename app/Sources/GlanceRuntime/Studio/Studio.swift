@@ -42,6 +42,9 @@ final class Studio: @unchecked Sendable {
     private let artLock = NSLock()
     private var artCache: [String: Data] = [:]
 
+    /// The desktop app's part of the API (StudioApp.swift).
+    let app = StudioApp()
+
     init(engine: GlanceEngine) {
         self.engine = engine
     }
@@ -86,7 +89,7 @@ final class Studio: @unchecked Sendable {
     }
 
     /// Sends the state to every client if it changed (or always with `force`).
-    private func broadcastState(force: Bool) {
+    func broadcastState(force: Bool) {
         let text = stateMessage()
         lock.lock()
         let changed = force || text != lastState
@@ -481,6 +484,7 @@ final class Studio: @unchecked Sendable {
                              ("live", .bool(h.connection.isLive)), ("detail", StudioJSON(h.connection.detail)), ("url", StudioJSON(h.url))])
                 })),
                 ("list", .array(sessions)),
+                ("reporting", reportingState()),
             ])),
             ("widgets", .array(widgets)),
             ("ports", .array(ports)),
@@ -489,7 +493,7 @@ final class Studio: @unchecked Sendable {
                                  ("lan", .bool(config.control.lan)), ("port", StudioJSON(Int(config.control.port))),
                                  ("addresses", .array(engine.studioURLs(token: false).map { .string($0.absoluteString) }))])),
             ("night", .object([("start", StudioJSON(config.night.start)), ("end", StudioJSON(config.night.end)), ("level", .number(config.night.level))])),
-        ])
+        ] + appState())
     }
 
     // MARK: - Commands
@@ -590,7 +594,9 @@ final class Studio: @unchecked Sendable {
                 guard engine.board(id)?.kind == .virtual else { throw StudioError("only virtual boards can be removed") }
                 engine.removeVirtualBoard(id)
             default:
-                throw StudioError("unknown op \(op)")
+                guard try performDeck(op, json) || performHooks(op, json) || performFlash(op, json) || performSettings(op, json) else {
+                    throw StudioError("unknown op \(op)")
+                }
             }
             return .object([("ok", true)])
         } catch let e as StudioError {
