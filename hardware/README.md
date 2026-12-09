@@ -73,6 +73,7 @@ hardware/
   img/family.jpg       the five cases in both sizes
   cases/
     build.py           builds, checks and prepares pictures for the family
+    bambu.py           builds the Bambu Studio projects
     common/
       glance_case.py   the two boards and everything that touches them
       checks.py        the CAD checks
@@ -83,6 +84,7 @@ hardware/
       print/2.8in/     2.8": the same files
       img/             renders, 2.4"
       img/2.8in/       renders, 2.8"
+      bambu/           Bambu Studio projects for the X1C with AMS, one per size
       README.md        parts, colours, print settings, assembly
 ```
 
@@ -155,6 +157,55 @@ The checks, for every case and both boards:
 | Radio: room for the speaker, the cell and a straight plug in each socket | Boxes that may touch nothing. |
 
 All of them pass on the files in this folder, for both boards.
+
+## Bambu Studio projects
+
+For a Bambu Lab X1 Carbon with a 0.4 mm nozzle and one AMS, these Bambu
+Studio projects are ready to slice:
+
+| Case | Project |
+|---|---|
+| Pod, 2.4" | [`cases/pod/bambu/pod-2.4in-x1c.3mf`](cases/pod/bambu/pod-2.4in-x1c.3mf) |
+
+- Every multi-colour part is one object with a part per colour, each part on
+  its filament, exactly where the STLs put it.
+- The plates go by colour: none needs more than the AMS's four filaments,
+  PLA and PETG never share a plate, and one-colour parts ride along on a
+  multi-colour plate wherever that costs no extra filament changes (the
+  colours change in the first layers only). Every plate has a name that says
+  what is on it.
+- Process: 0.20mm Standard @BBL X1C with 3 walls and 15 % infill, on the
+  textured PEI plate. Light bars and light pipes print at 100 % infill.
+- Filaments: Bambu PLA Basic, and Bambu PETG Translucent for the clear parts,
+  in the colours nearest to the case's palette:
+
+| Palette | Filament |
+|---|---|
+| black | Bambu PLA Basic, Black |
+| white | Bambu PLA Basic, Jade White |
+| cyan | Bambu PLA Basic, Turquoise |
+| amber | Bambu PLA Basic, Sunflower Yellow |
+| clear | Bambu PETG Translucent, Clear |
+
+Bambu Studio matches the project's filaments to the AMS slots when you send a
+plate; load the four PLA colours of a case, and swap one slot (or use the
+external spool) for the clear PETG plate.
+
+[`cases/bambu.py`](cases/bambu.py) makes the projects from the print STLs
+with Bambu Studio's own command line and the system presets that come with
+it, then opens each project again, slices every plate and prints its time
+and filament:
+
+```sh
+python3 hardware/cases/bambu.py --studio /path/to/bambu-studio              # every case, both sizes
+python3 hardware/cases/bambu.py pod --board 2432s024 --studio /path/to/...  # one
+python3 hardware/cases/bambu.py --check --studio /path/to/...               # slice the projects as they are
+```
+
+`--studio` takes the program, the AppRun of an extracted AppImage, or the
+folder holding either (or set `BAMBU_STUDIO`). Bambu Studio runs with a home
+folder of its own, so your settings stay untouched. `build.py` leaves the
+`bambu/` folders alone; run `bambu.py` after it when the print files change.
 
 ## Pictures
 
