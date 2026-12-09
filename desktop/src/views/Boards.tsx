@@ -1,6 +1,8 @@
 // Boards: every board with its live picture on the left; the selected one
 // large on the right with what it shows, its brightness and which way up it
-// is. Everything technical is folded into one closed row.
+// is. Everything technical is folded into closed rows: the line and
+// firmware, and the board's own look and light. Wi-Fi has a card of its own,
+// opened from the list.
 
 import { signal } from "@preact/signals";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
@@ -9,7 +11,8 @@ import knob from "../assets/img/art/b/knob-dim.png";
 import { engine, lastError, post, send } from "../app/session";
 import { pagePreviews } from "../app/surfaces";
 import { boardLine, boardsLine, pageName } from "../app/words";
-import type { Board } from "../engine/protocol";
+import type { Board, EngineState } from "../engine/protocol";
+import { BoardLook, DropZone, PageEditor, SentRow, WifiCard, lookSummary, wifiLine, wifiOpen } from "./BoardExtras";
 import { FirstRun } from "./FirstRun";
 import { BoardPicture, Icon, ScreenPicture, StatusDot, Tick, type TouchPoint } from "./parts";
 
@@ -43,8 +46,13 @@ export function Boards() {
         ))}
         <div class="hr" style="margin:16px 0 14px" data-flow="end" />
         <AddBoard />
+        <button class={`addb${wifiOpen.value ? " on" : ""}`} style="margin-top:14px" data-action="wifi" aria-pressed={wifiOpen.value} onClick={() => (wifiOpen.value = !wifiOpen.value)}>
+          <Icon name="network" size={16} />
+          Wi-Fi
+          <span class="mono" style="margin-left:auto;color:var(--faint)">{wifiLine(state)}</span>
+        </button>
       </div>
-      <BoardDetail key={board.id} board={board} />
+      {wifiOpen.value ? <WifiCard /> : <BoardDetail key={board.id} board={board} state={state} />}
       </div>
     </>
   );
@@ -56,7 +64,16 @@ function BoardItem(props: { board: Board; on: boolean; first: boolean }) {
   const line = useTick<HTMLDivElement>(boardLine(b));
   const page = useTick<HTMLDivElement>(pageName(b));
   return (
-    <button class={`bitem${props.on ? " on" : ""}`} style={props.first ? undefined : "margin-top:6px"} data-flow={`board:${b.id}`} data-board={b.id} onClick={() => (selected.value = b.id)}>
+    <button
+      class={`bitem${props.on && !wifiOpen.value ? " on" : ""}`}
+      style={props.first ? undefined : "margin-top:6px"}
+      data-flow={`board:${b.id}`}
+      data-board={b.id}
+      onClick={() => {
+        selected.value = b.id;
+        wifiOpen.value = false;
+      }}
+    >
       <BoardPicture board={b.id} page={b.page} status={b.status} />
       <div>
         <b>{b.name}</b>
@@ -94,10 +111,12 @@ function AddBoard() {
   );
 }
 
-function BoardDetail(props: { board: Board }) {
+function BoardDetail(props: { board: Board; state: EngineState }) {
   const board = props.board;
   const [allPages, setAllPages] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState(false);
+  const [lookOpen, setLookOpen] = useState(false);
   const touch = (t: TouchPoint) => {
     const command = { op: "touch" as const, board: board.id, phase: t.phase, x: Math.round(t.x * 319), y: Math.round(t.y * 239) };
     // Moves come at pointer rate and need no answer; the ends are worth one.
@@ -112,7 +131,9 @@ function BoardDetail(props: { board: Board }) {
   return (
     <div class="card cut bdetail" style="padding:28px 30px 8px" ref={card}>
       <div class="bhead">
-        <BoardPicture board={board.id} page={board.page} status={board.status} onTouch={board.status === "live" ? touch : undefined} />
+        <DropZone board={board}>
+          <BoardPicture board={board.id} page={board.page} status={board.status} onTouch={board.status === "live" ? touch : undefined} />
+        </DropZone>
         <div class="bset">
           <h2 style="font:700 20px Orbitron;letter-spacing:.08em;text-transform:uppercase;color:var(--txt)">{board.name}</h2>
           <div style="display:flex;align-items:center;gap:8px;margin-top:6px;color:#c9d4de" ref={line}>
@@ -138,22 +159,34 @@ function BoardDetail(props: { board: Board }) {
           </div>
         </div>
       </div>
+      <SentRow board={board} />
       <div class="set" style="margin:30px 0 12px;justify-content:space-between">
         <span class="lbl">Shows</span>
-        {board.pages.length > 5 ? (
-          <button class="lnk" onClick={() => setAllPages(!allPages)}>
-            {allPages ? "Fewer pages" : `All ${board.pages.length} pages`}
-          </button>
-        ) : null}
+        <span class="set" style="gap:22px">
+          {editing ? null : (
+            <button class="lnk" data-action="edit-pages" onClick={() => setEditing(true)}>
+              Edit
+            </button>
+          )}
+          {board.pages.length > 5 && !editing ? (
+            <button class="lnk" onClick={() => setAllPages(!allPages)}>
+              {allPages ? "Fewer pages" : `All ${board.pages.length} pages`}
+            </button>
+          ) : null}
+        </span>
       </div>
-      <div class={`pgs${allPages ? " all" : ""}`}>
-        {pages.map((page) => (
-          <button class={`pg${page.id === board.page ? " on" : ""}`} data-page={page.id} onClick={() => void send({ op: "page", board: board.id, page: page.id })}>
-            {page.id === board.page ? <ScreenPicture board={board.id} status={board.status} /> : <ScreenPicture src={pagePreviews.value[page.id]} />}
-            <span>{page.name}</span>
-          </button>
-        ))}
-      </div>
+      {editing ? (
+        <PageEditor board={board} state={props.state} onDone={() => setEditing(false)} />
+      ) : (
+        <div class={`pgs${allPages ? " all" : ""}`}>
+          {pages.map((page) => (
+            <button class={`pg${page.id === board.page ? " on" : ""}`} data-page={page.id} onClick={() => void send({ op: "page", board: board.id, page: page.id })}>
+              {page.id === board.page ? <ScreenPicture board={board.id} status={board.status} /> : <ScreenPicture src={pagePreviews.value[page.id]} />}
+              <span>{page.name}</span>
+            </button>
+          ))}
+        </div>
+      )}
       {lastError.value ? <p class="oops">{lastError.value}</p> : null}
       <div class="hr" style="margin-top:24px" />
       <button class="set fold" style="height:52px" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -164,6 +197,15 @@ function BoardDetail(props: { board: Board }) {
         </span>
       </button>
       {open ? <LineAndFirmware board={board} /> : null}
+      <div class="hr" />
+      <button class="set fold" style="height:52px" aria-expanded={lookOpen} data-action="look" onClick={() => setLookOpen(!lookOpen)}>
+        <span style="color:var(--txt)">Look, light and pictures</span>
+        <Tick class="mono dim" style="margin-left:auto" value={lookSummary(board)} />
+        <span style="color:var(--faint);display:flex">
+          <Icon name="back" size={12} turn={lookOpen ? 270 : 180} />
+        </span>
+      </button>
+      {lookOpen ? <BoardLook board={board} state={props.state} /> : null}
     </div>
   );
 }

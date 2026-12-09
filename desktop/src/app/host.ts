@@ -51,6 +51,11 @@ export interface Host {
   /** Tells `handler` when the popover is shown or hidden. */
   onPopover(handler: (visible: boolean) => void): void;
   quit(): void;
+  /** Shows a file or a folder of this computer in its file manager; rejects with the reason. Only the app can. */
+  reveal(path: string): Promise<void>;
+  /** Whether Glance starts when the user logs in; null where this host cannot tell. */
+  openAtLogin(): Promise<boolean | null>;
+  setOpenAtLogin(on: boolean): Promise<void>;
 }
 
 type PipeEvent = { type: "open" } | { type: "text"; data: string } | { type: "close"; code: number; reason: string };
@@ -134,6 +139,9 @@ const appHost: Host = {
     void invoke<boolean>("popover_state").then((visible) => visible && handler(true));
   },
   quit: () => void invoke("quit_app").catch(() => {}),
+  reveal: (path) => invoke("reveal_path", { path }),
+  openAtLogin: () => invoke<boolean>("login_item_state").catch(() => null),
+  setOpenAtLogin: (on) => invoke("login_item_set", { on }),
 };
 
 /**
@@ -176,6 +184,9 @@ const browserHost: Host = {
     (window as unknown as { __glancePopover?: (visible: boolean) => void }).__glancePopover = handler;
   },
   quit: () => {},
+  reveal: () => Promise.reject(new Error("A browser cannot open folders.")),
+  openAtLogin: () => Promise.resolve(null),
+  setOpenAtLogin: () => Promise.reject(new Error("A browser cannot start at login.")),
 };
 
 export const host: Host = "__TAURI_INTERNALS__" in window ? appHost : browserHost;

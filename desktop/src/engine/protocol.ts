@@ -46,11 +46,11 @@ export interface Board {
   themeName: string;
   /** It has a page list of its own (else the default list). */
   customPages: boolean;
-  /** Its light blinks while something waits. */
+  /** Its LED glows amber while something waits, red for ten seconds after a run failed. */
   attentionLED: boolean;
-  /** It dims while nobody is at the computer. */
+  /** It dims while this computer is locked or idle; a request still lights it. */
   awayDim: boolean;
-  /** What its light sensor reads (0..1), when it has one. */
+  /** What its light sensor reads, raw, when it has one. */
   light: number | null;
 }
 
@@ -135,10 +135,13 @@ export interface WallBoard {
   /** Keeps its own pages; wall pages flow around it. */
   pinned: boolean;
   live: boolean;
-  /** What it does in the wall now ("span", "pinned", "prompt" ...). */
+  /** What it does in the wall now: `wall`, `own`, `pinned`, `companion`, `prompt`, `missing`, `arranging`. */
   role: string;
   page: string | null;
+  /** Its picture on the wall canvas, in panel pixels. */
   rect: { x: number; y: number; w: number; h: number };
+  /** Where its bezel starts on the same canvas (it may start left of or above it). */
+  outline: { x: number; y: number };
 }
 
 /** Boards hung next to each other as one screen (docs/wall.md). */
@@ -164,6 +167,7 @@ export interface Wall {
 
 /** A script in the widget folder, run as a page. */
 export interface Widget {
+  /** Its page id, `widget:<name>`. */
   id: string;
   name: string;
   title: string;
@@ -374,6 +378,8 @@ export type Command =
   | { op: "awayDim"; board: string; on: boolean }
   /** The board's BOOT button, pressed (or held with `long`). */
   | { op: "button"; board: string; long?: boolean }
+  /** A swipe on the board's screen: `left` is the next page, `right` the one before. */
+  | { op: "swipe"; board: string; direction: "left" | "right" | "up" | "down" }
   /** One control API call, carried by the socket (`body64`: a binary body). */
   | { op: "api"; method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"; path: string; query?: Record<string, string | number | boolean>; body?: unknown; body64?: string }
   /** The exact edit to an agent's settings, then the edit (refused when the files changed since the plan with that stamp). */
@@ -570,6 +576,10 @@ function parseWall(v: unknown): Wall | null {
         id: str(board.id), name: str(board.name) || str(board.id), column: num(board.column), row: num(board.row), flipped: bool(board.flipped),
         pinned: bool(board.pinned), live: bool(board.live), role: str(board.role), page: strOrNull(board.page),
         rect: { x: num(rect.x), y: num(rect.y), w: num(rect.w), h: num(rect.h) },
+        // An engine without outlines: the 2.4" board's bezel around the picture (85.5 px left, 22 px above; turned, 73 and 22.5).
+        outline: board.outline !== null && typeof board.outline === "object"
+          ? { x: num(obj(board.outline).x), y: num(obj(board.outline).y) }
+          : { x: num(rect.x) - (bool(board.flipped) ? 73 : 85.5), y: num(rect.y) - (bool(board.flipped) ? 22.5 : 22) },
       };
     }).filter((b) => b.id !== ""),
     spacing: { x: num(spacing.x), y: num(spacing.y, num(spacing.x)) },

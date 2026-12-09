@@ -254,7 +254,8 @@ export function jobFacts(job: MakeJob): string {
 
 export interface WidgetsInfo {
   folder: string;
-  runtimes: { name: string; path: string }[];
+  /** Every runtime Glance would use; `path` null where it is not installed. */
+  runtimes: { name: string; path: string | null }[];
   sandbox: string;
   /** Why this engine runs no widgets, in its own words; null where it does. */
   refusal: string | null;
@@ -266,7 +267,7 @@ export function parseWidgetsInfo(v: unknown): WidgetsInfo {
   const w = obj(v);
   return {
     folder: str(w.folder),
-    runtimes: arr(w.runtimes).map((r) => ({ name: str(obj(r).name), path: str(obj(r).path) })).filter((r) => r.name !== ""),
+    runtimes: arr(w.runtimes).map((r) => ({ name: str(obj(r).name), path: strOrNull(obj(r).path) })).filter((r) => r.name !== ""),
     sandbox: str(w.sandbox),
     refusal: strOrNull(w.refusal),
     examples: bool(w.examples),

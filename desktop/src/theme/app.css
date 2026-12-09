@@ -12,7 +12,7 @@ body{background:#0a0d12;overflow:hidden;user-select:none;-webkit-user-select:non
 .B button{font:inherit;color:inherit;background:none;border:0;text-align:left;cursor:pointer}
 .B button:disabled{opacity:.5;cursor:default}
 .B button:focus-visible,.B a:focus-visible,.B input:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
-.B .btn{text-align:center;cursor:pointer}
+.B .btn{text-align:center;cursor:pointer;white-space:nowrap}
 .B .btn:hover:not(:disabled){filter:brightness(1.12)}
 .B .btn:active:not(:disabled){filter:brightness(.92)}
 .B .lnk{cursor:pointer}
@@ -73,6 +73,49 @@ body{background:#0a0d12;overflow:hidden;user-select:none;-webkit-user-select:non
 .B input.inp.mono{font-family:"Share Tech Mono",monospace}
 .B input.inp::placeholder{color:var(--faint)}
 .B .code{user-select:text;-webkit-user-select:text;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* Boards: Wi-Fi, the board's own look, its pages in order, a picture dropped on it. */
+.B .addb.on{color:var(--txt)}
+.B .addb.on .ic{color:var(--acc)}
+.B .wgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 36px;margin-top:24px}
+.B .wrow{padding:14px 0 16px;border-top:1px solid var(--line)}
+.B dl.facts{display:grid;grid-template-columns:96px 1fr;gap:7px 14px;align-items:baseline}
+.B dl.facts dd{color:var(--body);font-size:13.5px;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
+.B dl.facts dd.mono{font:13px "Share Tech Mono"}
+.B dl.facts dd.att{color:var(--att)}
+.B .bars{display:inline-flex;align-items:flex-end;gap:2px;height:17px;flex:none}
+.B .bars i{width:4px;background:rgba(150,180,210,.16);border-radius:1px}
+.B .bars i.on{background:var(--acc)}
+.B .bars.weak i.on{background:var(--att)}
+.B .seg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:2px;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(150,180,210,.16)}
+.B .seg button{height:26px;padding:0 12px;border-radius:2px;font:600 11.5px "Chakra Petch";letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.B .seg button:hover:not(.on){color:var(--soft)}
+.B .seg button.on{color:var(--acc);background:rgba(79,216,238,.1);box-shadow:inset 0 0 0 1px rgba(79,216,238,.4)}
+.B .wsetup .fld{display:block}
+.B .bsettings{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 40px;padding:4px 0 24px}
+.B .bsettings>div>.set:first-child{margin-top:0!important}
+.B .bsettings .themes{grid-template-columns:repeat(2,minmax(0,1fr))}
+.B .bsettings .theme .chip .ic{margin:auto;color:var(--dim)}
+.B .peditor{padding-bottom:4px}
+.B .prow{display:flex;align-items:center;gap:10px;height:42px;border-top:1px solid var(--line)}
+.B .prow:last-of-type{border-bottom:1px solid var(--line)}
+.B .prow .pname{flex:1;min-width:0;display:flex;align-items:center;gap:12px;height:100%}
+.B .prow .pname b{font:600 14px "Chakra Petch";color:var(--txt);flex:none}
+.B .prow .pname span{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.B .prow button.pname:hover b{color:var(--acc)}
+.B .pbtn{width:28px;height:28px;display:grid;place-items:center;border-radius:3px;color:var(--faint)}
+.B .pbtn:hover:not(:disabled){color:var(--txt);background:rgba(255,255,255,.04)}
+.B .dropzone{position:relative;flex:1 1 368px;min-width:0;max-width:460px;display:flex}
+.B .dropzone>.board{flex:1 1 auto}
+.B .dropping{position:absolute;left:17.868%;top:7.733%;width:66.876%;height:84.359%;z-index:2;display:flex;background:rgba(6,8,11,.78);box-shadow:0 0 0 2px var(--acc);pointer-events:none}
+.B .dropping>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:10px;text-align:center;font-size:12.5px;color:var(--dim)}
+.B .dropping>div+div{border-left:1px solid var(--line)}
+.B .dropping b{font:700 13px Orbitron;letter-spacing:.08em;text-transform:uppercase;color:var(--txt)}
+.B .dropping .on{background:rgba(79,216,238,.12);color:var(--soft)}
+.B .dropping .on b,.B .dropping .on .ic{color:var(--acc)}
+.B .sent{display:flex;align-items:center;gap:12px;margin-top:22px;padding:10px 14px;border-radius:3px;box-shadow:inset 0 0 0 1px var(--line);background:rgba(8,11,15,.4)}
+.B .sent b{display:block;font:600 14px "Chakra Petch";color:var(--txt);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.B .sent>.ic{color:var(--acc)}
 
 /* Agents */
 .B a.quiet{cursor:pointer}

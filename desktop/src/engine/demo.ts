@@ -317,8 +317,8 @@ const doctorLines = [
 
 function sampleBoards(): DemoBoard[] {
   return [
-    { id: "240ac4d35e01", name: "Desk", transport: "usb", path: "/dev/ttyUSB0", page: "cockpit", pages: [...catalog], brightness: 0.8, flipped: false, baud: "2.00 Mbaud", status: "live", attentionLED: true, light: 0.42 },
-    { id: "240ac4d35e02", name: "Shelf", transport: "wifi", path: "192.168.0.42", page: "playing", pages: [...catalog], brightness: 0.6, flipped: false, baud: "Wi-Fi", status: "live", theme: "amber", autoDim: true, light: 0.18 },
+    { id: "240ac4d35e01", name: "Desk", transport: "usb", path: "/dev/ttyUSB0", page: "cockpit", pages: [...catalog], brightness: 0.8, flipped: false, baud: "2.00 Mbaud", status: "live", attentionLED: true, light: 412 },
+    { id: "240ac4d35e02", name: "Shelf", transport: "wifi", path: "192.168.0.42", page: "playing", pages: [...catalog], brightness: 0.6, flipped: false, baud: "Wi-Fi", status: "live", theme: "amber", autoDim: true, light: 96 },
   ];
 }
 
@@ -365,15 +365,33 @@ interface DemoJob {
 }
 
 /** The code a sample page comes with, for "Read the code". */
-const sampleSource = `// glance: title="Pull requests" interval=60
-import { page, run } from "./glance.ts";
+const sampleSource = `// glance: interval=1m title="Pull requests"
+// made: "my open pull requests and whether their checks pass"
+import { ago, draw, run, short, show, type Command } from "../glance.ts";
 
-const out = await run("gh", ["pr", "list", "--author", "@me", "--json", "title,statusCheckRollup"]);
-const prs = JSON.parse(out) as { title: string; statusCheckRollup: { conclusion: string }[] }[];
-page()
-  .header("PULL REQUESTS", \`\${prs.length} open\`)
-  .list(prs.map((pr) => ({ text: pr.title, tone: pr.statusCheckRollup.every((c) => c.conclusion === "SUCCESS") ? "ok" : "warn" })))
-  .print();
+type Check = { status: string; conclusion: string | null };
+type PR = { number: number; title: string; createdAt: string; statusCheckRollup: Check[] };
+
+const prs: PR[] = JSON.parse(run("gh", ["pr", "list", "--author", "@me", "--json", "number,title,createdAt,statusCheckRollup"]));
+const state = (p: PR) =>
+  p.statusCheckRollup.some((c) => c.conclusion === "FAILURE") ? "fail"
+  : p.statusCheckRollup.some((c) => c.status !== "COMPLETED") ? "running" : "pass";
+const tone = { pass: "ok", running: "accent", fail: "danger" } as const;
+const word = { pass: "PASS", running: "RUNS", fail: "FAIL" } as const;
+
+const page: Command[] = [draw.background(), draw.header("PULL REQUESTS", \`\${prs.length} OPEN\`)];
+prs.slice(0, 4).forEach((p, i) => {
+  const y = 32 + i * 50, s = state(p);
+  page.push(
+    draw.rect(8, y, 304, 44, { color: \`\${tone[s]}@0.08\`, chamfer: 6 }),
+    draw.rect(8, y, 3, 44, { color: tone[s] }),
+    draw.text(\`#\${p.number}\`, 18, y + 5, { font: "labelBold", color: "dim" }),
+    draw.text(short(p.title, 30), 18, y + 21, { font: "label", color: "text", maxWidth: 230 }),
+    draw.badge(258, y + 6, word[s], tone[s]),
+    draw.text(ago(Date.parse(p.createdAt)), 300, y + 26, { font: "small", color: "dim", align: "right" }),
+  );
+});
+show(page);
 `;
 
 function sampleSessions(): DemoSession[] {
@@ -574,7 +592,7 @@ export class DemoEngine {
         })),
       },
       widgets: this.widgets.map((w) => ({
-        id: w.name, name: w.name, title: w.title, path: `${this.folders.widgets}/${w.name}.ts`, state: w.state, message: w.message ?? null,
+        id: `widget:${w.name}`, name: w.name, title: w.title, path: `${this.folders.widgets}/${w.name}.ts`, state: w.state, message: w.message ?? null,
         in: w.state === "running" ? null : 42, frames: w.state === "failed" ? 0 : 1284, runs: w.state === "failed" ? 3 : 96, stderr: w.stderr ?? [],
       })),
       ports: this.ports,
@@ -836,10 +854,19 @@ export class DemoEngine {
       case "awayDim":
         board!.awayDim = command.on;
         break;
-      case "button": {
-        // As the BOOT button: a press is the next page, a long press is home (the first page).
+      case "button":
+        // As a virtual board's BOOT button: a press is the next page, a long press turns the picture round.
+        if (board!.transport !== "virtual") return { ok: true };
+        if (command.long) {
+          board!.flipped = !board!.flipped;
+          break;
+        }
+        return this.perform({ op: "swipe", board: board!.id, direction: "left" });
+      case "swipe": {
+        if (command.direction !== "left" && command.direction !== "right") return { ok: true };
         const at = board!.pages.findIndex((p) => p.id === board!.page);
-        board!.page = command.long ? board!.pages[0]!.id : board!.pages[(at + 1) % board!.pages.length]!.id;
+        const step = command.direction === "left" ? 1 : board!.pages.length - 1;
+        board!.page = board!.pages[(at + step) % board!.pages.length]!.id;
         board!.showing = null;
         this.canvases.delete(board!.id);
         this.changed([board!.id]);
@@ -868,7 +895,12 @@ export class DemoEngine {
       case "widgetsInfo":
         return {
           ok: true, folder: this.folders.widgets, sandbox: this.refusal ? "not sandboxed (no bubblewrap or sandbox-exec available here)" : "sandboxed with bubblewrap: reads and network allowed, writes only to the folder it was given",
-          runtimes: this.refusal ? [] : [{ name: "deno", path: "/usr/bin/deno" }, { name: "node", path: "/usr/bin/node" }, { name: "python3", path: "/usr/bin/python3" }],
+          runtimes: [
+            { name: "bun", path: null },
+            { name: "node", path: this.refusal ? null : "/usr/bin/node" },
+            { name: "deno", path: this.refusal ? null : "~/.deno/bin/deno" },
+            { name: "python3", path: "/usr/bin/python3" },
+          ],
           refusal: this.refusal, examples: true,
         };
       case "widgetExamples": {
@@ -1294,7 +1326,7 @@ export class DemoEngine {
       progress: ready ? 1 : Math.min(0.95, t / 40), attempt: 1, maxAttempts: 3, started: 0, elapsed: Math.round(t * 1.4), finished: ready ? 1 : null,
       costUSD: job.agent === "codex" ? null : Math.round(t * 0.0011 * 10000) / 10000, tokens: job.agent === "codex" ? { input: t * 900, output: t * 140 } : null,
       message: job.status === "failed" ? "The check failed three times: the page drew nothing." : null,
-      summary: ready ? "Your open pull requests, each with a dot for its checks: green when they pass, amber while they run or fail." : null,
+      summary: ready ? "Your open pull requests, each with its checks: green when they pass, blue while they run, red when they fail." : null,
       steps: [
         step("read", "Read the brief", 0, null),
         step("explore", "Find the data", 1, t >= 4 ? "gh pr list --author @me" : null),
@@ -1309,7 +1341,7 @@ export class DemoEngine {
         ? {
             programs: ["gh"], hosts: ["api.github.com"], reads: [], writes: [], environment: ["GH_TOKEN"], flags: [{ danger: false, text: "runs gh, which uses your GitHub login" }],
             schedule: "every minute", language: "TypeScript", lines: sampleSource.split("\n").length, sha256: "3f9a1c0e5b7d4e2a9c8b6f1d0e3a5c7b9d2f4e6a8c0b1d3f5e7a9c2b4d6f8e0a",
-            needsCare: false, summary: ["Runs gh pr list once a minute.", "Draws the titles and a dot per pull request.", "Writes no files."],
+            needsCare: false, summary: ["Runs gh pr list once a minute.", "Draws the titles and a check badge per pull request.", "Writes no files."],
           }
         : null,
       file: t >= 12 ? `${job.name}.ts` : null, name: job.name, installed: job.status === "installed" ? job.name : null,
@@ -1397,7 +1429,7 @@ export class DemoEngine {
       const theme = str(query.theme) || "neon";
       if (!["neon", "amber", "matrix"].includes(theme)) return fail(400, "theme must be neon, amber or matrix");
       if (job.tick < 24) return fail(404, "no picture yet");
-      const png = await this.screens(`widget:${job.name}`);
+      const png = (theme !== "neon" && (await this.screens(`widget:${job.name}@${theme}`))) || (await this.screens(`widget:${job.name}`));
       return png ? { ok: true, status: 200, contentType: "image/png", base64: toBase64(png) } : fail(404, "no picture yet");
     }
     if (job && method === "GET" && rest[2] === "source") {

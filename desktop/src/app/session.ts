@@ -35,6 +35,8 @@ export const sampleChosen = signal(false);
 export const connected = computed(() => status.value.phase === "connected" || (status.value.phase === "lost" && engine.value !== null));
 export const waitingCount = computed(() => engine.value?.agents.list.reduce((n, s) => n + s.waiting.length, 0) ?? 0);
 export const liveBoards = computed(() => engine.value?.boards.filter((b) => b.status === "live").length ?? 0);
+/** Files the engine names are on this computer and the app can show them in the file manager. */
+export const canReveal = computed(() => host.kind === "app" && mode.value === "local");
 
 let client: EngineClient | null = null;
 let sample: DemoEngine | null = null;
