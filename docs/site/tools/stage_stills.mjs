@@ -1,14 +1,16 @@
 // The picture each live case shows before its 3D model has loaded: the model itself, at rest, on nothing.
 //
-//   node docs/site/tools/stage_stills.mjs http://127.0.0.1:8000/ OUT_DIR
+//   node docs/site/tools/stage_stills.mjs http://127.0.0.1:8000/ OUT_DIR [28]
 //
 // Serve docs/ first (any static server). Needs `npm install puppeteer-core` and a Chromium
-// (CHROMIUM=/path/to/chromium; software rendering is enough). Writes OUT_DIR/<case>.png,
+// (CHROMIUM=/path/to/chromium; software rendering is enough). Writes OUT_DIR/<case>.png
+// (with 28: the 2.8" models, OUT_DIR/<case>-2.8in.png),
 // 1200x900 with a clear background; README.md has the line that turns them into the WebP files.
 import puppeteer from "puppeteer-core";
 import fs from "node:fs";
 
-const [url, outdir] = process.argv.slice(2);
+const [url, outdir, size = "24"] = process.argv.slice(2);
+const suffix = size === "28" ? "-2.8in" : "";
 if (!url || !outdir) { console.error("usage: stage_stills.mjs URL OUT_DIR"); process.exit(2); }
 fs.mkdirSync(outdir, { recursive: true });
 const browser = await puppeteer.launch({
@@ -20,8 +22,11 @@ await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 2 });
 page.on("pageerror", (e) => console.error("page error: " + e.message));
 await page.goto(url, { waitUntil: "networkidle0", timeout: 90000 });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-await page.evaluate(() => window.glance.stages.forEach((s) => window.glance.bring(s)));
-await page.waitForFunction("window.glance.live.size === window.glance.stages.length", { timeout: 180000 });
+await page.evaluate((size) => {
+  for (const st of document.querySelectorAll(".station")) window.glance.setSize(st, size);
+  window.glance.stages.forEach((s) => window.glance.bring(s));
+}, size);
+await page.waitForFunction((size) => window.glance.live.size === window.glance.stages.length && [...window.glance.live.values()].every((a) => a.size === size), { timeout: 180000 }, size);
 const names = await page.evaluate(() => window.glance.stages.map((s) => s.dataset.case));
 // Only the model: no room, no frame, no page behind it.
 await page.addStyleTag({ content: `html,body{background:transparent!important}body>*{visibility:hidden!important}
@@ -39,7 +44,7 @@ for (const name of names) {
     api.player.setPlaying(false); api.player.pick(0); api.pose({ az: 0 });   // first page, resting view
   }, name);
   await sleep(2500);
-  await page.screenshot({ path: `${outdir}/${name}.png`, clip: { x: 0, y: 0, width: 600, height: 450 }, omitBackground: true });
+  await page.screenshot({ path: `${outdir}/${name}${suffix}.png`, clip: { x: 0, y: 0, width: 600, height: 450 }, omitBackground: true });
   console.log(name);
 }
 await browser.close();

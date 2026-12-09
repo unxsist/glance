@@ -29,10 +29,7 @@ for pair in terminal:terminal_archive console:console_deck radio:radio_room; do
   c="${pair%%:*}"; src="${pair##*:}"
   magick "$kit/art/backdrops/$src.png" -strip -resize 1280x -blur 0x2.2 -define webp:method=6 -quality 72 "$out/stage/$c-room.webp"
 done
-# the desktop app: design previews until the app's own screenshots exist
-for v in 1-boards 3-agents 4-deck; do
-  W "$ui/png/frames/b-$v.png" 1280x 88 "$out/app/preview-$v.webp"
-done
+# (the desktop app's pictures are its own screenshots now: README.md, "The app")
 # the look's own parts
 magick "$ui/assets/img/city-blur.jpg" -strip -quality 80 "$out/bg/city-blur.jpg"
 magick "$kit/art/backdrops/family_skyline.png" -strip -resize 900x -blur 0x6 -define webp:method=6 -quality 60 "$out/bg/skyline-blur.webp"

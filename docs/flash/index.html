@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Glance Flasher</title>
-<meta name="description" content="Install the Glance firmware on an ESP32-2432S024 board from the browser.">
+<meta name="description" content="Install the Glance firmware on an ESP32-2432S024 (2.4 inch) or ESP32-2432S028R (2.8 inch) board from the browser.">
 <meta name="theme-color" content="#0a0d12">
 <link rel="icon" href="../site/img/favicon.png">
 <link rel="apple-touch-icon" href="../site/img/touch-icon.png">
@@ -40,19 +40,44 @@
   <div class="wrap">
     <p class="eyebrow"><i class="ic s16 i-bolt"></i> Firmware installer</p>
     <h1>Flash a <em>board</em></h1>
-    <p class="lead">Firmware installer for ESP32-2432S024 boards (resistive, capacitive and no-touch variants share one image).</p>
+    <p class="lead">The Glance firmware for both boards, installed from the browser. Pick your board; each has its own image, a stable release and a preview.</p>
+
+    <section class="pick" aria-labelledby="f-board">
+      <h2 id="f-board"><i class="ic s16 i-usb"></i>Which board is it?</h2>
+      <div class="boards-pick" role="radiogroup" aria-labelledby="f-board">
+        <label class="board-opt card cut" data-board="2432s024">
+          <input type="radio" name="board" value="2432s024" checked><i class="mark" aria-hidden="true"></i>
+          <span class="scr" style="--w:48.96;--h:36.72" aria-hidden="true"><i>2.4″</i></span>
+          <span class="txt">
+            <b>2.4″ ESP32-2432S024</b>
+            <span class="hint">The screen is about 61 mm corner to corner.</span>
+            <span class="hint">Printed <code>ESP32-024</code> on the board.</span>
+            <span class="hint">One USB-C port.</span>
+          </span>
+        </label>
+        <label class="board-opt card cut" data-board="2432s028">
+          <input type="radio" name="board" value="2432s028"><i class="mark" aria-hidden="true"></i>
+          <span class="scr" style="--w:57.6;--h:43.2" aria-hidden="true"><i>2.8″</i></span>
+          <span class="txt">
+            <b>2.8″ ESP32-2432S028R</b>
+            <span class="hint">The most common Cheap Yellow Display. The screen is about 71 mm corner to corner.</span>
+            <span class="hint">A micro-USB port. The newer revision also has USB-C, which does not work with C-to-C cables: use the micro-USB, or a USB-A to USB-C cable.</span>
+          </span>
+        </label>
+      </div>
+    </section>
 
     <div class="flash-grid">
       <div>
         <section class="card cut" aria-labelledby="f-install">
-          <h2 id="f-install"><i class="ic s16 i-usb"></i>Install</h2>
+          <h2 id="f-install"><i class="ic s16 i-bolt"></i><span>Install on the <span data-name>2.4″ ESP32-2432S024</span></span></h2>
           <ol>
             <li>Use Chrome or Edge on a desktop computer (Web Serial is needed).</li>
-            <li>Connect the board with a USB-C data cable.</li>
+            <li>Connect the board with a cable that carries data: <span data-only="2432s024">USB-C</span><span data-only="2432s028" hidden>micro-USB, or a USB-A to USB-C cable in the USB-C port</span>.</li>
             <li>Click Install, pick the serial port (a CH340 / "USB Serial" device) and confirm.</li>
           </ol>
           <p class="install">
-            <esp-web-install-button manifest="manifest.json">
+            <esp-web-install-button id="stable" manifest="manifest.json">
               <button slot="activate">Install Glance</button>
               <span slot="unsupported" class="warn">This browser cannot talk to serial ports. Use desktop Chrome or Edge.</span>
               <span slot="not-allowed" class="warn">Serial access needs an https page.</span>
@@ -66,7 +91,7 @@
           <h2 id="f-preview"><i class="ic s16 i-sparkle"></i>Preview firmware</h2>
           <p>Preview: the newest firmware, ahead of stable. If something is off, install stable again; a board cannot be bricked this way.</p>
           <p class="install">
-            <esp-web-install-button class="second" manifest="preview/manifest.json">
+            <esp-web-install-button id="preview" class="second" manifest="preview/manifest.json">
               <button slot="activate">Install preview</button>
               <span slot="unsupported" class="warn">This browser cannot talk to serial ports. Use desktop Chrome or Edge.</span>
               <span slot="not-allowed" class="warn">Serial access needs an https page.</span>
@@ -80,7 +105,8 @@
         <section class="card" aria-labelledby="f-trouble">
           <h2 id="f-trouble"><i class="ic s16 i-settings"></i>If the port does not show up or flashing fails</h2>
           <ul>
-            <li>Try another cable: many USB-C cables carry power only.</li>
+            <li>Try another cable: many cables carry power only.</li>
+            <li data-only="2432s028" hidden>On a 2.8″ board with two ports, a USB-C to USB-C cable is not seen at all. Use the micro-USB port, or a USB-A to USB-C cable.</li>
             <li>Older macOS versions may need the CH340 driver from WCH.</li>
             <li>Hold the BOOT button, tap RESET (EN), release BOOT, then click Install again. That forces the flashing mode.</li>
           </ul>
@@ -90,10 +116,10 @@
           <h2 id="f-after"><i class="ic s16 i-done"></i>After installing</h2>
           <ul>
             <li>The splash shows the firmware version, the detected display (ILI9341 or ST7789) and touch, and red, green and blue bars.</li>
-            <li>Garbled or blank screen: press BOOT while the splash is up (the LED is blue for 2.5 s) to step the display driver: auto, ILI9341, ST7789. The LED shows the choice (white, red, green) and the board restarts with it.</li>
+            <li>Garbled or blank screen: press BOOT while the splash is up (the LED is blue for 2.5 s) to step the display driver: auto, ILI9341, ST7789. The LED shows the choice (white, red, green) and the board restarts with it.<span data-only="2432s028" hidden> On the 2.8″ the steps go on with the colours inverted (yellow, magenta, cyan), for a panel that shows a negative picture.</span></li>
             <li>Upside down: hold BOOT for 1.5 s.</li>
             <li>Short BOOT presses step through the idle pages: clock, diagnostics, touch test, touch calibration.</li>
-            <li>Then open Glance on your Mac. Without it, the board shows its own clock after 5 seconds.</li>
+            <li>Then open Glance on your computer. Without it, the board shows its own clock after 5 seconds.</li>
           </ul>
         </section>
       </div>
@@ -105,7 +131,7 @@
   <div class="wrap">
     <div>
       <a class="brand" href="../" style="margin-bottom:16px"><img src="../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
-      <p>Desk displays for your computer and your AI coding agents, on 2.4″ touch boards that cost a few euros.</p>
+      <p>Desk displays for your computer and your AI coding agents, on 2.4″ and 2.8″ touch boards that cost a few euros.</p>
       <p>This page sets no cookies. The installer, ESP Web Tools, is loaded from unpkg.com; everything else is served from this site.</p>
     </div>
     <div>
@@ -138,12 +164,41 @@
 </footer>
 
 <script>
-  fetch("manifest.json").then(r => r.json()).then(m => {
-    document.getElementById("version").textContent = "firmware " + m.version;
-  }).catch(() => {});
-  fetch("preview/manifest.json").then(r => r.json()).then(m => {
-    document.getElementById("preview-version").textContent = "firmware " + m.version;
-  }).catch(() => {});
+  // The board picker: each board has its own image in both channels. The choice is kept in the address (#2432s028).
+  (function () {
+    var BOARDS = {
+      "2432s024": { dir: "", name: "2.4\u2033 ESP32-2432S024" },
+      "2432s028": { dir: "2432s028/", name: "2.8\u2033 ESP32-2432S028R" }
+    };
+    var stable = document.getElementById("stable"), preview = document.getElementById("preview");
+    var asked = 0;
+    function version(url, el, n) {
+      el.textContent = "";
+      fetch(url).then(function (r) { return r.json(); }).then(function (m) {
+        if (n === asked) el.textContent = "firmware " + m.version;
+      }).catch(function () {});
+    }
+    function pick(key, keep) {
+      if (!BOARDS[key]) key = "2432s024";
+      var b = BOARDS[key], n = ++asked;
+      var s = b.dir + "manifest.json", p = "preview/" + b.dir + "manifest.json";
+      stable.setAttribute("manifest", s); stable.manifest = s;
+      preview.setAttribute("manifest", p); preview.manifest = p;
+      document.querySelectorAll('input[name="board"]').forEach(function (r) { r.checked = r.value === key; });
+      document.querySelectorAll(".board-opt").forEach(function (o) { o.classList.toggle("on", o.dataset.board === key); });
+      document.querySelectorAll("[data-only]").forEach(function (el) { el.hidden = el.dataset.only !== key; });
+      document.querySelectorAll("[data-name]").forEach(function (el) { el.textContent = b.name; });
+      document.documentElement.dataset.board = key;
+      version(s, document.getElementById("version"), n);
+      version(p, document.getElementById("preview-version"), n);
+      if (!keep && location.hash !== "#" + key) history.replaceState(null, "", "#" + key);
+    }
+    document.querySelectorAll('input[name="board"]').forEach(function (r) {
+      r.addEventListener("change", function () { if (r.checked) pick(r.value); });
+    });
+    addEventListener("hashchange", function () { pick(location.hash.slice(1), true); });
+    pick(location.hash.slice(1), true);
+  })();
 </script>
 </body>
 </html>

@@ -83,9 +83,12 @@ const filmWatch = new IntersectionObserver((entries) => {
 }, { threshold: 0.35 });
 films.forEach((v) => { filmWatch.observe(v); v.addEventListener("playing", () => v.classList.add("on"), { once: true }); });
 
-// ---- the three live cases
+// ---- the three live cases, each for the 2.4" and the 2.8" board
 const stages = $$(".stage");
-const live = new Map();
+const live = new Map();                            // stage -> the model in view
+const built = new Map();                           // stage -> { "24": api, "28": api }
+const SIZES = { "24": "", "28": "-2.8in" };
+const sizeOf = (stage) => stage.dataset.size || "24";
 function glOk() {
   try { const c = document.createElement("canvas"); return !!c.getContext("webgl2"); } catch { return false; }
 }
@@ -111,31 +114,93 @@ function still(stage, why) {
 }
 
 let queue = Promise.resolve(), room = null;
+const LIVE_TAG = `<i class="dot beat"></i> Live 3D · drag to turn · tap the screen`;
+function openPressed(stage, open) { $$('[data-view="open"]', stage).forEach((v) => v.setAttribute("aria-pressed", String(open))); }
+// Each size is its own model on its own canvas; the 2.8" one loads the first time someone picks it.
+function load(stage, size) {
+  const have = built.get(stage) || {};
+  built.set(stage, have);
+  if (have[size]) return have[size];
+  let canvas = $(`canvas.stage-gl[data-size="${size}"]`, stage);
+  if (!canvas) {
+    const first = $("canvas.stage-gl", stage);
+    canvas = first.cloneNode(false);
+    canvas.dataset.size = size;
+    canvas.hidden = true;                          // shown when its model is ready
+    first.after(canvas);
+  }
+  const ready = queue.then(() => (room ||= import("./showroom.js")))
+    .then((r) => r.mount(stage, { canvas, file: stage.dataset.case + SIZES[size] }));
+  queue = ready.catch(() => {});
+  have[size] = ready;
+  return ready;
+}
+function show(stage, size) {
+  // The model in view stays until the other size is ready, then they swap.
+  const cur = live.get(stage);
+  if (cur && cur.size === size) return Promise.resolve();
+  const index = cur?.player.index;
+  say(stage, `<i class="dot beat"></i> Loading the ${size === "28" ? "2.8″" : "2.4″"} model…`);
+  const ready = load(stage, size);
+  const swap = () => { for (const c of $$("canvas.stage-gl", stage)) { c.hidden = c.dataset.size !== size; c.style.zIndex = ""; } };
+  if (!cur) { swap(); stage.classList.remove("is-live"); }
+  return ready.then(async (api) => {
+    api.size = size;
+    if (sizeOf(stage) !== size) return;            // picked the other size while this one loaded
+    if (index != null && api.player.index !== index) api.player.pick(index);
+    if (cur) {
+      // show the new canvas under the old one, and take the old one away once the new one has drawn
+      api.canvas.hidden = false;
+      cur.canvas.style.zIndex = "1";
+      await new Promise((done) => { api.canvas.addEventListener("gl:drawn", done, { once: true }); setTimeout(done, 4000); api.redraw(); });
+      if (sizeOf(stage) !== size) { api.canvas.hidden = true; cur.canvas.style.zIndex = ""; return; }
+    }
+    swap();
+    live.set(stage, api);
+    mark(stage, api.player.index);
+    openPressed(stage, api.open);
+    api.redraw();
+    askFront();
+    say(stage, LIVE_TAG);
+  }).catch((err) => {
+    console.warn("3D", err);
+    if (sizeOf(stage) === size) { swap(); still(stage, "the 3D model did not load"); }
+  });
+}
 function bring(stage) {
   if (stage.dataset.asked) return;
   stage.dataset.asked = "1";
   if (!glOk()) { still(stage, "this browser cannot show 3D"); return; }
-  say(stage, `<i class="dot beat"></i> Loading the live model…`);
-  queue = queue.then(async () => {
-    try {
-      room ||= await import("./showroom.js");
-      const api = await room.mount(stage);
-      live.set(stage, api);
-      askFront();
-      stage.addEventListener("stage:page", (e) => mark(stage, e.detail.index));
-      mark(stage, api.player.index);
-      chipsOf(stage).forEach((b, i) => b.addEventListener("click", () => { api.player.pick(i); api.redraw(); }));
-      const views = $$("[data-view]", stage);
-      views.forEach((b) => b.addEventListener("click", () => {
-        const open = api.view(b.dataset.view);
-        views.forEach((v) => v.dataset.view === "open" && v.setAttribute("aria-pressed", String(open)));
-      }));
-      say(stage, `<i class="dot beat"></i> Live 3D · drag to turn · tap the screen`);
-    } catch (err) {
-      console.warn("3D", err);
-      still(stage, "the 3D model did not load");
-    }
-  });
+  // one set of hands for whichever model is in view
+  stage.addEventListener("stage:page", (e) => { if (e.target === stage) mark(stage, e.detail.index); });
+  chipsOf(stage).forEach((b, i) => b.addEventListener("click", () => { const api = live.get(stage); if (api) { api.player.pick(i); api.redraw(); } }));
+  $$("[data-view]", stage).forEach((b) => b.addEventListener("click", () => { const api = live.get(stage); if (api) openPressed(stage, api.view(b.dataset.view)); }));
+  show(stage, sizeOf(stage));
+}
+
+// ---- the board-size switch: model, still picture, sizes and print link change together
+function setSize(station, size) {
+  const stage = $(".stage", station);
+  if (sizeOf(stage) === size) return;
+  stage.dataset.size = size;
+  $$(".size button", station).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.size === size)));
+  $$("[data-only]", station).forEach((el) => { el.hidden = el.dataset.only !== size; });
+  const pic = $(".stage-still", stage);
+  if (pic) {
+    pic.dataset["src" + "24"] ||= pic.getAttribute("src");
+    pic.src = pic.dataset["src" + size] || pic.getAttribute("src");
+    pic.alt = pic.dataset["alt" + size] || pic.alt;
+  }
+  const print = $("[data-print]", station);
+  if (print) print.href = print.dataset.print + "#downloads-" + size;
+  if (stage.classList.contains("no-gl") || !stage.dataset.asked) return;   // the picture is all there is (or the 3D has not been asked for yet)
+  show(stage, size);
+}
+for (const station of $$(".station")) {
+  const pic = $(".stage-still", station), gl = $("canvas.stage-gl", station);
+  if (pic) pic.dataset.alt24 = pic.alt;
+  if (gl) gl.dataset.size = "24";
+  $$(".size button", station).forEach((b) => b.addEventListener("click", () => setSize(station, b.dataset.size)));
 }
 const saver = navigator.connection && navigator.connection.saveData;
 const near = new IntersectionObserver((entries) => {
@@ -184,4 +249,4 @@ if (pause) {
   });
 }
 
-window.glance = { live, stages, bring };
+window.glance = { live, built, stages, bring, setSize };

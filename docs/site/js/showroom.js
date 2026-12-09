@@ -82,10 +82,10 @@ void main() {
   gl_FragColor = vec4(m * fres * fade + uTint * sheen * 0.5, a);
 }`;
 
-export async function mount(stage) {
-  const name = stage.dataset.case;
-  const look = LOOKS[name] || LOOKS.terminal;
-  const canvas = stage.querySelector("canvas.stage-gl");
+// `file` names the model: "terminal" for the 2.4" board, "terminal-2.8in" for the 2.8".
+export async function mount(stage, { canvas = stage.querySelector("canvas.stage-gl"), file = stage.dataset.case } = {}) {
+  const name = file;
+  const look = LOOKS[stage.dataset.case] || LOOKS.terminal;
   const ids = stage.dataset.pages.trim().split(/\s+/);
 
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
@@ -118,6 +118,7 @@ export async function mount(stage) {
 
   const model = gltf.scene;
   scene.add(model);
+  model.updateMatrixWorld(true);
 
   // ---- the screen: a canvas the pages are drawn on, shown as it is (no tone mapping)
   const pageCanvas = document.createElement("canvas");
@@ -180,7 +181,22 @@ export async function mount(stage) {
   board.add(screenLight);
 
   let barLight = null, barHalo = null;
-  if (barMesh) {
+  if (barMesh && facts.led_front === false) {
+    // The 2.8" board has its LED on the back: a light pipe carries it out through the back cover,
+    // so the glow is behind the case, on the far side of the pipe from the board.
+    const bb = boxOf(barMesh), bc = bb.getCenter(new T.Vector3()), bs = bb.getSize(new T.Vector3());
+    const toPart = new T.Matrix4().copy(barMesh.parent.matrixWorld).invert().multiply(board.matrixWorld);
+    const out = new T.Vector3(0, 0, -1).transformDirection(toPart);
+    const reach = (Math.abs(out.x) * bs.x + Math.abs(out.y) * bs.y + Math.abs(out.z) * bs.z) / 2;
+    const d = Math.max(bs.x, bs.y, bs.z, 5) * 3.2;
+    barHalo = new T.Mesh(new T.PlaneGeometry(d, d), additive(glowTex, 0.7));
+    barHalo.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), out);
+    barHalo.position.copy(bc).addScaledVector(out, reach + 0.6);
+    barMesh.parent.add(barHalo);
+    barLight = new T.PointLight(0x000000, 0.00003, 0.2, 2);
+    barLight.position.copy(bc).addScaledVector(out, reach + 5);
+    barMesh.parent.add(barLight);
+  } else if (barMesh) {
     const bb = boxOf(barMesh), bc = bb.getCenter(new T.Vector3()), bs = bb.getSize(new T.Vector3());
     barHalo = new T.Mesh(new T.PlaneGeometry(Math.max(bs.x, 5) * 3.4, Math.max(bs.y, 5) * 1.7), additive(glowTex, 0.7));
     barHalo.position.set(bc.x, bc.y, bb.max.z + 0.6);
@@ -341,6 +357,7 @@ export async function mount(stage) {
   });
 
   // ---- drawing
+  let fresh = true, shrink = false;
   let glowAt = -1e9, visible = false, raf = 0, last = 0, slow = 0, frames = 0, fpsT = 0, fps = 0, alive = true;
   const stats = { fps: 0, get ratio() { return ratio; } };
   function draw(now) {
@@ -386,6 +403,7 @@ export async function mount(stage) {
       dirty = true;
     }
     if (dirty) {
+      if (shrink) { shrink = false; resize(); }
       dirty = false;
       for (const p of parts) p.node.position.copy(p.home).addScaledVector(p.move, view.open);
       floorMat.uniforms.uOpen.value = view.open;
@@ -409,27 +427,29 @@ export async function mount(stage) {
       renderer.shadowMap.autoUpdate = true; renderer.shadowMap.needsUpdate = true;
       renderer.render(scene, camera);
       if (!stage.classList.contains("is-live")) stage.classList.add("is-live");
+      if (fresh) { fresh = false; canvas.dispatchEvent(new Event("gl:drawn")); }   // the first frame since it came into view
 
       // hold the frame rate: if frames take too long, draw fewer pixels
       frames++; slow += dt;
       if (frames === 40) {
         const avg = slow / frames;
         fps = 1000 / avg; stats.fps = fps;
-        if (avg > 25 && ratio > 0.75) { slack *= 0.82; resize(); }
+        if (avg > 25 && ratio > 0.75) { slack *= 0.82; shrink = true; dirty = true; }   // (resized before the next frame, so no frame is lost)
         frames = 0; slow = 0;
       }
     }
     raf = requestAnimationFrame(draw);
   }
   const wake = () => { if (!raf && visible && !document.hidden && alive) { last = 0; raf = requestAnimationFrame(draw); } };
-  new IntersectionObserver((es) => { visible = es[es.length - 1].isIntersecting; if (visible) { dirty = true; wake(); } }, { rootMargin: "40px" }).observe(canvas);
+  new IntersectionObserver((es) => { const was = visible; visible = es[es.length - 1].isIntersecting; if (visible) { if (!was) fresh = true; dirty = true; wake(); } }, { rootMargin: "40px" }).observe(canvas);
   document.addEventListener("visibilitychange", wake);
   canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); alive = false; stage.classList.remove("is-live"); });
   canvas.addEventListener("webglcontextrestored", () => { alive = true; dirty = true; wake(); });
   for (const type of ["pointerdown", "pointermove", "keydown"]) canvas.addEventListener(type, wake);
 
   const api = {
-    player, stats,
+    player, stats, model: name, canvas,
+    get open() { return goal.open > 0.5; },
     view(which) {
       lastTouch = performance.now(); vel = 0;
       const turns = Math.round((goal.az - home.az) / (2 * Math.PI)) * 2 * Math.PI;

@@ -52,12 +52,24 @@ out of a frame. Nothing else is changed and nothing is drawn.
 
 ## Models (`../models/`)
 
-The three live cases are the print files:
+The three live cases are the print files, each for both boards (`<case>` is
+the 2.4", `<case>-2.8in` the 2.8"):
 
     uv run hardware/cases/build.py --no-write --scenes SCENES
-    uv run --with numpy --with pillow python docs/site/tools/build_models.py SCENES MODELS terminal console radio
-    npx @gltf-transform/cli meshopt MODELS/terminal.glb docs/site/models/terminal.glb   # and console, radio
+    uv run --with numpy --with pillow python docs/site/tools/build_models.py SCENES MODELS \
+      terminal console radio terminal-2.8in console-2.8in radio-2.8in
+    for m in terminal console radio terminal-2.8in console-2.8in radio-2.8in; do
+      npx @gltf-transform/cli meshopt MODELS/$m.glb docs/site/models/$m.glb
+    done
     cp MODELS/*.json MODELS/*-shadow.png docs/site/models/
+
+The board is drawn from the scene's numbers: the PCB's outline with its
+rounded corners and, on the 2.8", the notch under the module's aerial; the
+parts on its back and the few beside the glass on its front. The model's
+`.json` says which board it holds and whether its LED shines through a light
+bar in the front (2.4") or a light pipe in the back cover (2.8"); the page
+puts the glow where the light comes out. A 2.8" model loads only when someone
+picks 2.8" on that case.
 
 ## The 3D library (`../vendor/three/`)
 
@@ -74,7 +86,7 @@ and put the banner line back at the top of the file (the licences are in
 
 `MARKETING_KIT` is the folder of case renders and painted backdrops,
 `UI_MOCKUPS` the folder of the desktop app's design mock-ups (its painted
-backdrops, icons and the frames used as design previews). Every picture is
+backdrops and icons). Every picture is
 resized, recompressed and written without metadata.
 
 The pictures in `../img/stage/<case>.webp` are the live models themselves at
@@ -82,7 +94,8 @@ rest. After changing a model or the lighting in `../js/showroom.js`, serve
 `docs/` and take them again:
 
     node docs/site/tools/stage_stills.mjs http://127.0.0.1:8000/ STILLS
-    for c in terminal console radio; do
+    node docs/site/tools/stage_stills.mjs http://127.0.0.1:8000/ STILLS 28
+    for c in terminal console radio terminal-2.8in console-2.8in radio-2.8in; do
       magick STILLS/$c.png -strip -define webp:alpha-quality=90 -define webp:method=6 -quality 84 docs/site/img/stage/$c.webp
     done
 
@@ -92,11 +105,24 @@ The `.woff2` files are the `.ttf` files in the WOFF2 container
 (`fonttools ttLib.woff2 compress FONT.ttf`). They are not subset: Orbitron's
 licence reserves its name for the unmodified font.
 
-## Slots still to fill
+## The app (`../img/app/`, `../media/app-tour.mp4`)
 
-The page marks them with `data-slot`:
+The page marks the places with `data-slot`. The screenshots are the desktop
+app's own 2x stills of Boards, Agents and Deck (`desktop/scripts`, sample
+engine), cut to the view: the rail is left out, because in sample mode it also
+lists views the shipped app does not have.
 
-- `app-screenshot-boards`, `app-screenshot-agents`, `app-screenshot-deck`:
-  screenshots of the finished desktop app replace the design previews in
-  `../img/app/`.
-- `app-tour-video`: the tour of the app.
+    magick STILL@2x.png -crop 2064x1376+456+28 -resize 1548x -strip -quality 84 docs/site/img/app/app-VIEW.webp
+    magick STILL@2x.png -crop 2064x1376+456+28 -resize 774x  -strip -quality 84 docs/site/img/app/app-VIEW-774.webp
+
+The tour is three parts of the app's 35-second tour recording (Boards,
+an agent's request allowed, a key added to the deck), cut the same way:
+
+    ffmpeg -i tour.webm -filter_complex "[0:v]crop=1032:688:228:14,fps=30,split=3[a][b][c];\
+      [a]trim=0.5:9.5,setpts=PTS-STARTPTS[s1];[b]trim=11.2:17.8,setpts=PTS-STARTPTS[s2];\
+      [c]trim=24.6:32.4,setpts=PTS-STARTPTS[s3];[s1][s2][s3]concat=n=3:v=1:a=0,\
+      scale=960:640:flags=lanczos,format=yuv420p[v]" -map "[v]" -an -c:v libx264 -preset slow \
+      -crf 20 -tune animation -movflags +faststart -map_metadata -1 docs/site/media/app-tour.mp4
+
+Its poster (`app-tour-poster.webp`) is the frame at 1.4 s. The film loads
+only when it comes into view (`preload="none"`), like the other films.

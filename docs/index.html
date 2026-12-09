@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Glance: desk displays for your coding agents</title>
-<meta name="description" content="Glance turns cheap ESP32-2432S024 touch boards into desk displays for your computer and your AI coding agents: approve Claude Code, Codex and OpenCode by touch, a deck of keys, a pet, your printer, and several boards as one screen. Open source, with five printable cases.">
+<meta name="description" content="Glance turns cheap ESP32-2432S024 and ESP32-2432S028 touch boards into desk displays for your computer and your AI coding agents: approve Claude Code, Codex and OpenCode by touch, a deck of keys, a pet, your printer, and several boards as one screen. Open source, with five printable cases.">
 <meta property="og:title" content="Glance">
-<meta property="og:description" content="Desk displays for your coding agents, on 2.4 inch ESP32 touch boards, with five printable cases.">
+<meta property="og:description" content="Desk displays for your coding agents, on 2.4 and 2.8 inch ESP32 touch boards, with five printable cases.">
 <meta property="og:image" content="https://unxsist.github.io/glance/img/readme/social.jpg">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
@@ -49,7 +49,7 @@
     <div>
       <p class="eyebrow rv"><i class="dot beat"></i> Open source · runs on Linux and macOS</p>
       <h1 id="h-hero" class="rv" style="--d:1">Desk displays for your <em>coding agents</em></h1>
-      <p class="lead rv" style="--d:2">Glance turns ESP32-2432S024 touch boards, 2.4″ screens that cost a few euros, into small displays beside your keyboard. Your computer draws every page and streams it; the board sends touches back. One board is a cockpit for every agent you run. Three side by side are one screen.</p>
+      <p class="lead rv" style="--d:2">Glance turns Cheap Yellow Display touch boards, the 2.4″ ESP32-2432S024 and the 2.8″ ESP32-2432S028R, screens that cost a few euros, into small displays beside your keyboard. Your computer draws every page and streams it; the board sends touches back. One board is a cockpit for every agent you run. Three side by side are one screen.</p>
       <div class="ctas rv" style="--d:3">
         <a class="btn lg pri" href="flash/"><i class="ic i-bolt"></i>Flash a board</a>
         <a class="btn lg" href="#cases">Turn the cases</a>
@@ -79,7 +79,7 @@
     <div class="sh rv">
       <span class="lbl acc">01 · Live cases</span>
       <h2 id="h-cases">Pick one up and turn it</h2>
-      <p>Three of the five printable cases, live in your browser. The models are the print files themselves, the board sits inside, and the screen plays real Glance pages. Drag to turn, tap the screen to flick to the next page.</p>
+      <p>Three of the five printable cases, live in your browser. The models are the print files themselves, the board sits inside, and the screen plays real Glance pages. Drag to turn, tap the screen to flick to the next page, and switch each between the 2.4" and the 2.8" board.</p>
     </div>
 
     <div class="stations">
@@ -88,10 +88,11 @@
         <div class="stage" data-case="terminal" data-pages="agents permission pet limits pulse">
           <div class="stage-view">
             <img class="room" src="site/img/stage/terminal-room.webp" width="1280" height="853" loading="lazy" decoding="async" alt="">
-            <img class="stage-still" src="site/img/stage/terminal.webp" width="1200" height="900" loading="lazy" decoding="async" alt="The Terminal case: an ivory head like a small video terminal, the screen in a dark brown mask, on a brown foot. The screen shows the agent list.">
+            <img class="stage-still" src="site/img/stage/terminal.webp" data-src28="site/img/stage/terminal-2.8in.webp" width="1200" height="900" loading="lazy" decoding="async" alt="The Terminal case: an ivory head like a small video terminal, the screen in a dark brown mask, on a brown foot. The screen shows the agent list." data-alt28="The Terminal case for the 2.8&quot; board: an ivory head like a small video terminal, the screen in a dark brown mask, on a brown foot. The screen shows the agent list.">
             <canvas class="stage-gl" tabindex="0" role="img" aria-label="The Terminal case in 3D. Arrow keys turn and tilt it, Enter shows the next page, Home goes back to the front."></canvas>
             <div class="inset scr ring"></div>
           </div>
+          <div class="size js-only" role="group" aria-label="Board size of the Terminal"><span class="k">Board</span><button type="button" data-size="24" aria-pressed="true">2.4"</button><button type="button" data-size="28" aria-pressed="false">2.8"</button></div>
           <div class="hud">
             <span class="tag" data-state><i class="dot off"></i> Still picture<span class="js-only"> · 3D loads when you get here</span></span>
             <div class="views" role="group" aria-label="View of the Terminal"><button type="button" data-view="front">Front</button><button type="button" data-view="back">Back</button><button type="button" data-view="open" aria-pressed="false">Open it</button></div>
@@ -100,7 +101,7 @@
         <div class="info">
           <div class="n"><h3 id="c-terminal">Terminal</h3><span>case 3 of 5</span></div>
           <p class="role">For the agent cockpit</p>
-          <p>A small video terminal on a foot: a deep head that narrows to the back, the screen set in a dark mask, slits in the top, leaning back 8°. The light bar carries the board's LED to the front; here it glows amber while an agent waits for you.</p>
+          <p>A small video terminal on a foot: a deep head that narrows to the back, the screen set in a dark mask, slits in the top, leaning back 8°. <span data-only="24">The light bar carries the board's LED to the front; here it glows amber while an agent waits for you.</span><span data-only="28" hidden>The 2.8&quot; board has its LED on the back: a light pipe takes it through the cover, and it glows amber out of the slits in the top while an agent waits for you.</span></p>
           <div>
             <span class="lbl" id="p-terminal">On its screen</span>
             <div class="chips" role="group" aria-labelledby="p-terminal" style="margin-top:10px">
@@ -112,11 +113,11 @@
             </div>
           </div>
           <dl class="facts">
-            <dt>Size</dt><dd>106 × 76 mm at the front, 96 mm high on its foot</dd>
-            <dt>Prints</dt><dd>5 parts, no screws, no supports · about 120 g</dd>
-            <dt>Colours</dt><dd>Ivory, brown, a green cursor, a clear light bar</dd>
+            <dt>Size</dt><dd><span data-only="24">106 × 76 mm at the front, 96 mm high on its foot</span><span data-only="28" hidden>121 × 87 mm at the front, 108 mm high on its foot</span></dd>
+            <dt>Prints</dt><dd>5 parts, no screws, no supports · <span data-only="24">about 120&nbsp;g</span><span data-only="28" hidden>about 155&nbsp;g</span></dd>
+            <dt>Colours</dt><dd>Ivory, brown, a green cursor, <span data-only="24">a clear light bar</span><span data-only="28" hidden>a clear light pipe</span></dd>
           </dl>
-          <div class="foot"><a class="lnk" href="cases/terminal/">Print files and instructions</a></div>
+          <div class="foot"><a class="lnk" href="cases/terminal/#downloads-24" data-print="cases/terminal/">Print files for the <span data-only="24">2.4&quot;</span><span data-only="28" hidden>2.8&quot;</span> board</a><a class="lnk" href="cases/terminal/">How to print and build it</a></div>
         </div>
       </article>
 
@@ -124,10 +125,11 @@
         <div class="stage" data-case="console" data-pages="deck deck-home deck-desk printer overhead">
           <div class="stage-view">
             <img class="room" src="site/img/stage/console-room.webp" width="1280" height="853" loading="lazy" decoding="async" alt="">
-            <img class="stage-still" src="site/img/stage/console.webp" width="1200" height="900" loading="lazy" decoding="async" alt="The Console case: a low black wedge between two wood-coloured end cheeks, four white write-on fields under the screen. The screen shows a deck of twelve keys.">
+            <img class="stage-still" src="site/img/stage/console.webp" data-src28="site/img/stage/console-2.8in.webp" width="1200" height="900" loading="lazy" decoding="async" alt="The Console case: a low black wedge between two wood-coloured end cheeks, four white write-on fields under the screen. The screen shows a deck of twelve keys." data-alt28="The Console case for the 2.8&quot; board: a low black wedge between two wood-coloured end cheeks, four white write-on fields under the screen. The screen shows a deck of twelve keys.">
             <canvas class="stage-gl" tabindex="0" role="img" aria-label="The Console case in 3D. Arrow keys turn and tilt it, Enter shows the next page, Home goes back to the front."></canvas>
             <div class="inset scr ring"></div>
           </div>
+          <div class="size js-only" role="group" aria-label="Board size of the Console"><span class="k">Board</span><button type="button" data-size="24" aria-pressed="true">2.4"</button><button type="button" data-size="28" aria-pressed="false">2.8"</button></div>
           <div class="hud">
             <span class="tag" data-state><i class="dot off"></i> Still picture<span class="js-only"> · 3D loads when you get here</span></span>
             <div class="views" role="group" aria-label="View of the Console"><button type="button" data-view="front">Front</button><button type="button" data-view="back">Back</button><button type="button" data-view="open" aria-pressed="false">Open it</button></div>
@@ -148,11 +150,11 @@
             </div>
           </div>
           <dl class="facts">
-            <dt>Size</dt><dd>123 mm wide, 75 mm deep, 44 mm high at the back</dd>
-            <dt>Prints</dt><dd>5 parts, cheeks slide on from below · about 90 g</dd>
+            <dt>Size</dt><dd><span data-only="24">123 mm wide, 75 mm deep, 44 mm high at the back</span><span data-only="28" hidden>137 mm wide, 88 mm deep, 52 mm high at the back</span></dd>
+            <dt>Prints</dt><dd>5 parts, cheeks slide on from below · <span data-only="24">about 90&nbsp;g</span><span data-only="28" hidden>about 125&nbsp;g</span></dd>
             <dt>Colours</dt><dd>Black, white and amber, cheeks in wood-filled PLA</dd>
           </dl>
-          <div class="foot"><a class="lnk" href="cases/console/">Print files and instructions</a></div>
+          <div class="foot"><a class="lnk" href="cases/console/#downloads-24" data-print="cases/console/">Print files for the <span data-only="24">2.4&quot;</span><span data-only="28" hidden>2.8&quot;</span> board</a><a class="lnk" href="cases/console/">How to print and build it</a></div>
         </div>
       </article>
 
@@ -160,10 +162,11 @@
         <div class="stage" data-case="radio" data-pages="playing orbital matrix focus">
           <div class="stage-view">
             <img class="room" src="site/img/stage/radio-room.webp" width="1280" height="853" loading="lazy" decoding="async" alt="">
-            <img class="stage-still" src="site/img/stage/radio.webp" width="1200" height="900" loading="lazy" decoding="async" alt="The Radio case: a teal block like a portable radio with a carrying bar, a cream front with a speaker grille beside the screen and a tuning scale above it. The screen shows what is playing.">
+            <img class="stage-still" src="site/img/stage/radio.webp" data-src28="site/img/stage/radio-2.8in.webp" width="1200" height="900" loading="lazy" decoding="async" alt="The Radio case: a teal block like a portable radio with a carrying bar, a cream front with a speaker grille beside the screen and a tuning scale above it. The screen shows what is playing." data-alt28="The Radio case for the 2.8&quot; board: a teal block like a portable radio with a carrying bar, a cream front with a speaker grille beside the screen and a tuning scale above it. The screen shows what is playing.">
             <canvas class="stage-gl" tabindex="0" role="img" aria-label="The Radio case in 3D. Arrow keys turn and tilt it, Enter shows the next page, Home goes back to the front."></canvas>
             <div class="inset scr ring"></div>
           </div>
+          <div class="size js-only" role="group" aria-label="Board size of the Radio"><span class="k">Board</span><button type="button" data-size="24" aria-pressed="true">2.4"</button><button type="button" data-size="28" aria-pressed="false">2.8"</button></div>
           <div class="hud">
             <span class="tag" data-state><i class="dot off"></i> Still picture<span class="js-only"> · 3D loads when you get here</span></span>
             <div class="views" role="group" aria-label="View of the Radio"><button type="button" data-view="front">Front</button><button type="button" data-view="back">Back</button><button type="button" data-view="open" aria-pressed="false">Open it</button></div>
@@ -172,7 +175,7 @@
         <div class="info">
           <div class="n"><h3 id="c-radio">Radio</h3><span>case 5 of 5</span></div>
           <p class="role">For now playing</p>
-          <p>A portable-radio block: grille and screen side by side under a carrying bar, a tuning scale above the screen. Behind the grille is a pocket for a small speaker, and behind the board room for a flat cell.</p>
+          <p>A portable-radio block: grille and screen side by side under a carrying bar, a tuning scale above the screen. Behind the grille is a pocket for a small speaker, <span data-only="24">and behind the board room for a flat cell.</span><span data-only="28" hidden>and the board's LED shows as a pilot light in a small round window in the back.</span></p>
           <div>
             <span class="lbl" id="p-radio">On its screen</span>
             <div class="chips" role="group" aria-labelledby="p-radio" style="margin-top:10px">
@@ -183,11 +186,11 @@
             </div>
           </div>
           <dl class="facts">
-            <dt>Size</dt><dd>113 × 68 mm, 83 mm high with the bar, 25.5 mm deep</dd>
-            <dt>Prints</dt><dd>4 parts, a click-in back · about 75 g</dd>
-            <dt>Colours</dt><dd>Teal, cream, a red needle, a clear light bar</dd>
+            <dt>Size</dt><dd><span data-only="24">113 × 68 mm, 83 mm high with the bar, 25.5 mm deep</span><span data-only="28" hidden>129 × 80 mm, 97 mm high with the bar, 26.5 mm deep</span></dd>
+            <dt>Prints</dt><dd>4 parts, a click-in back · <span data-only="24">about 75&nbsp;g</span><span data-only="28" hidden>about 100&nbsp;g</span></dd>
+            <dt>Colours</dt><dd>Teal, cream, a red needle, <span data-only="24">a clear light bar</span><span data-only="28" hidden>a clear light pipe</span></dd>
           </dl>
-          <div class="foot"><a class="lnk" href="cases/radio/">Print files and instructions</a></div>
+          <div class="foot"><a class="lnk" href="cases/radio/#downloads-24" data-print="cases/radio/">Print files for the <span data-only="24">2.4&quot;</span><span data-only="28" hidden>2.8&quot;</span> board</a><a class="lnk" href="cases/radio/">How to print and build it</a></div>
         </div>
       </article>
 
@@ -333,23 +336,30 @@
     <div class="sh rv">
       <span class="lbl acc">03 · The app</span>
       <h2 id="h-app">One app for every desk</h2>
-      <p>The desktop app for macOS, Linux and Windows: your boards, your agents, the deck editor and a tray icon, in the look of this page. It is on its way; until it ships, the menu bar app is the one to install on a Mac. On Windows it will be the window only, because the engine does not run on Windows.</p>
+      <p>The desktop app for macOS, Linux and Windows, in the look of this page: your boards with their live pictures, what your agents need with Allow and Deny, the deck editor, flashing a board, the settings for every board and a tray icon. On macOS and Linux it carries the engine; on Windows it connects to Glance on another computer.</p>
     </div>
     <div class="app">
-      <!-- data-slot marks where the app's own screenshots and its tour film go -->
-      <figure class="slot big card pad rv" data-slot="app-screenshot-boards">
-        <div class="pic"><img src="site/img/app/preview-1-boards.webp" width="1280" height="800" loading="lazy" alt="The Boards view of the desktop app: a list of two boards, and the selected board large with its brightness, the pages it shows and its line and firmware."></div>
-        <figcaption>The desktop app: your boards, and what each one shows.</figcaption>
+      <figure class="slot vid card pad rv" data-slot="app-tour-video">
+        <div class="pic clip">
+          <img class="poster" src="site/img/app/app-tour-poster.webp" width="960" height="640" loading="lazy" decoding="async" alt="">
+          <video muted loop playsinline preload="none" width="960" height="640" aria-label="A tour of the desktop app: the Boards view switching what a board shows while a second board reconnects over Wi-Fi, then the Agents view where a request to run a command arrives and is allowed, then the deck editor, where a new key is named and allowed.">
+            <source src="site/media/app-tour.mp4" type="video/mp4">
+          </video>
+        </div>
+        <figcaption>A short tour: boards, an agent request allowed, a key added to the deck.</figcaption>
       </figure>
       <figure class="slot card pad rv" data-slot="app-screenshot-agents" style="--d:1">
-        <div class="pic"><img src="site/img/app/preview-3-agents.webp" width="1280" height="800" loading="lazy" alt="The Agents view of the desktop app: two requests that need you, one with Allow and Deny, and a list of running sessions."></div>
-        <figcaption>Agents: what needs you, with Allow and Deny.</figcaption>
+        <div class="pic"><img src="site/img/app/app-agents.webp" srcset="site/img/app/app-agents-774.webp 774w, site/img/app/app-agents.webp 1548w" sizes="(max-width: 900px) 94vw, 540px" width="1548" height="1032" loading="lazy" alt="The Agents view of the desktop app: a request to run git push with Allow and Deny, a question from another agent, the running sessions, which agents report to Glance, and the machines they run on."></div>
+        <figcaption>Agents: what needs you, with Allow and Deny, and what is running.</figcaption>
       </figure>
-      <figure class="slot card pad rv" data-slot="app-screenshot-deck" style="--d:2">
-        <div class="pic"><img src="site/img/app/preview-4-deck.webp" width="1280" height="800" loading="lazy" alt="The Deck editor of the desktop app: a grid of twelve keys, and beside it the board showing them live and the settings of the selected key."></div>
-        <figcaption>The deck editor.</figcaption>
+      <figure class="slot card pad rv" data-slot="app-screenshot-boards">
+        <div class="pic"><img src="site/img/app/app-boards.webp" srcset="site/img/app/app-boards-774.webp 774w, site/img/app/app-boards.webp 1548w" sizes="(max-width: 900px) 94vw, 540px" width="1548" height="1032" loading="lazy" alt="The Boards view of the desktop app: two boards, Desk over USB and Shelf over Wi-Fi, and Desk large with its live picture, its brightness, the pages it shows and its line and firmware."></div>
+        <figcaption>Boards: every board, live, and what each one shows.</figcaption>
       </figure>
-      <!-- data-slot="app-tour-video": the tour film goes here when it is made -->
+      <figure class="slot card pad rv" data-slot="app-screenshot-deck" style="--d:1">
+        <div class="pic"><img src="site/img/app/app-deck.webp" srcset="site/img/app/app-deck-774.webp 774w, site/img/app/app-deck.webp 1548w" sizes="(max-width: 900px) 94vw, 540px" width="1548" height="1032" loading="lazy" alt="The deck editor of the desktop app: twelve keys in a grid, the board showing them live, and the label, colour and command of the selected key."></div>
+        <figcaption>Deck: the keys, live on the board as you edit them.</figcaption>
+      </figure>
     </div>
     <p class="cap rv" style="margin-top:16px"><a class="lnk" href="https://github.com/unxsist/glance/tree/main/desktop">The desktop app in the repository</a></p>
   </div>
@@ -360,8 +370,8 @@
   <div class="wrap">
     <div class="sh rv">
       <span class="lbl acc">04 · Case family</span>
-      <h2 id="h-family">Five cases, one board</h2>
-      <p>Every case holds the board the same way, closes without screws, prints without supports and has its graphics printed into the first layers of the front. Each is made for one way of using Glance.</p>
+      <h2 id="h-family">Five cases, two boards</h2>
+      <p>Every case comes for the 2.4″ and the 2.8″ board, holds it the same way, closes without screws, prints without supports and has its graphics printed into the first layers of the front. Each is made for one way of using Glance.</p>
     </div>
     <figure class="shot family-pic rv">
       <div class="frame">
@@ -369,16 +379,36 @@
       </div>
     </figure>
     <div class="cases">
-      <article class="case card rv"><div class="pic"><img src="site/img/cases/pod.webp" width="960" height="720" loading="lazy" alt="The Pod: a slim black shell with cyan and white markings, leaning back in a dock."></div><div class="t"><h3>Pod</h3><p>The plain one: a slim shell round the board, with docks that lean one or two pods back on a desk.</p><a class="lnk" href="cases/pod/">Pod</a></div></article>
-      <article class="case card rv" style="--d:1"><div class="pic"><img src="site/img/cases/link.webp" width="960" height="720" loading="lazy" alt="Link: three black frames keyed into a row, their screens showing 13, 28 and 01 as one clock."></div><div class="t"><h3>Link</h3><p>Frames that key together into a row or a grid of 2 to 6 boards, on feet or on the wall. For the wall.</p><a class="lnk" href="cases/link/">Link</a></div></article>
-      <article class="case card rv" style="--d:2"><div class="pic"><img src="site/img/cases/terminal.webp" width="960" height="720" loading="lazy" alt="Terminal: an ivory head like a small video terminal on a brown foot."></div><div class="t"><h3>Terminal</h3><p>A small video terminal on a foot, the screen in a dark mask. For the agent cockpit.</p><a class="lnk" href="cases/terminal/">Terminal</a></div></article>
-      <article class="case card rv" style="--d:3"><div class="pic"><img src="site/img/cases/console.webp" width="960" height="720" loading="lazy" alt="Console: a low black wedge between two wooden cheeks, with white write-on fields under the screen."></div><div class="t"><h3>Console</h3><p>A low control-desk wedge between two thick cheeks, with write-on fields under the keys. For the key deck.</p><a class="lnk" href="cases/console/">Console</a></div></article>
-      <article class="case card rv" style="--d:4"><div class="pic"><img src="site/img/cases/radio.webp" width="960" height="720" loading="lazy" alt="Radio: a teal block like a portable radio with a carrying bar and a cream front."></div><div class="t"><h3>Radio</h3><p>A portable-radio block with a carrying bar, a speaker pocket and room for a flat cell. For now playing.</p><a class="lnk" href="cases/radio/">Radio</a></div></article>
+      <article class="case card rv"><div class="pic"><img src="site/img/cases/pod.webp" width="960" height="720" loading="lazy" alt="The Pod: a slim black shell with cyan and white markings, leaning back in a dock."></div><div class="t"><h3>Pod</h3><p>The plain one: a slim shell round the board, with docks that lean one or two pods back on a desk.</p><a class="lnk" href="cases/pod/">2.4″ and 2.8″ files</a></div></article>
+      <article class="case card rv" style="--d:1"><div class="pic"><img src="site/img/cases/link.webp" width="960" height="720" loading="lazy" alt="Link: three black frames keyed into a row, their screens showing 13, 28 and 01 as one clock."></div><div class="t"><h3>Link</h3><p>Frames that key together into a row or a grid of 2 to 6 boards, on feet or on the wall. For the wall.</p><a class="lnk" href="cases/link/">2.4″ and 2.8″ files</a></div></article>
+      <article class="case card rv" style="--d:2"><div class="pic"><img src="site/img/cases/terminal.webp" width="960" height="720" loading="lazy" alt="Terminal: an ivory head like a small video terminal on a brown foot."></div><div class="t"><h3>Terminal</h3><p>A small video terminal on a foot, the screen in a dark mask. For the agent cockpit.</p><a class="lnk" href="cases/terminal/">2.4″ and 2.8″ files</a></div></article>
+      <article class="case card rv" style="--d:3"><div class="pic"><img src="site/img/cases/console.webp" width="960" height="720" loading="lazy" alt="Console: a low black wedge between two wooden cheeks, with white write-on fields under the screen."></div><div class="t"><h3>Console</h3><p>A low control-desk wedge between two thick cheeks, with write-on fields under the keys. For the key deck.</p><a class="lnk" href="cases/console/">2.4″ and 2.8″ files</a></div></article>
+      <article class="case card rv" style="--d:4"><div class="pic"><img src="site/img/cases/radio.webp" width="960" height="720" loading="lazy" alt="Radio: a teal block like a portable radio with a carrying bar and a cream front."></div><div class="t"><h3>Radio</h3><p>A portable-radio block with a carrying bar and a speaker pocket; the 2.4″ one has room for a flat cell. For now playing.</p><a class="lnk" href="cases/radio/">2.4″ and 2.8″ files</a></div></article>
+    </div>
+    <div class="sizes">
+      <figure class="shot sizes-pic rv">
+        <div class="frame">
+          <img src="site/img/family-sizes.webp" srcset="site/img/family-sizes-760.webp 760w, site/img/family-sizes.webp 1200w" sizes="(max-width: 900px) 94vw, 560px" width="1200" height="1238" loading="lazy" alt="The five cases in pairs, drawn to the same scale: in each pair the 2.4 inch case on the left and the 2.8 inch case on the right. Pod, Link, Terminal, Console and Radio.">
+        </div>
+      </figure>
+      <div class="card cut pad rv" style="--d:1">
+        <span class="lbl acc">Both boards</span>
+        <h3>The 2.4″ and the 2.8″</h3>
+        <p>Each case is drawn for both boards: the <b>2.4″ ESP32-2432S024</b> and the <b>2.8″ ESP32-2432S028R</b>, the most common Cheap Yellow Display. The 2.8″ cases are a size up and take the bigger board the same way.</p>
+        <p>The 2.8″ board has its LED on the back, so its cases carry the light through a pipe in the cover: it glows from the slits of the Terminal, under the Console and in a small window in the Radio's back.</p>
+        <ul class="size-files">
+          <li><span>Pod</span><a href="cases/pod/#downloads-24">2.4″ files</a><a href="cases/pod/#downloads-28">2.8″ files</a></li>
+          <li><span>Link</span><a href="cases/link/#downloads-24">2.4″ files</a><a href="cases/link/#downloads-28">2.8″ files</a></li>
+          <li><span>Terminal</span><a href="cases/terminal/#downloads-24">2.4″ files</a><a href="cases/terminal/#downloads-28">2.8″ files</a></li>
+          <li><span>Console</span><a href="cases/console/#downloads-24">2.4″ files</a><a href="cases/console/#downloads-28">2.8″ files</a></li>
+          <li><span>Radio</span><a href="cases/radio/#downloads-24">2.4″ files</a><a href="cases/radio/#downloads-28">2.8″ files</a></li>
+        </ul>
+      </div>
     </div>
     <div class="get">
       <div class="card pad rv">
         <h3>Where to get them</h3>
-        <p>Each case has its own page: the print files (an STL per colour, plus STEP and 3MF), colours, print settings and assembly. The scripts that draw them are in the repository, to remix from.</p>
+        <p>Each case has its own page: the print files for both boards (an STL per colour, plus STEP and 3MF), colours, print settings and assembly. The scripts that draw them are in the repository, to remix from.</p>
         <p>Listings on MakerWorld and Printables are coming.</p>
         <p style="margin-top:18px"><a class="btn" href="cases/"><i class="ic s16 i-deploy"></i>Print files and instructions</a></p>
       </div>
@@ -401,13 +431,17 @@
       <div class="step card cut rv">
         <i class="ic s28 i-usb"></i>
         <h3>Get the board</h3>
-        <p>Search for <b>ESP32-2432S024</b> (silkscreen <code>ESP32-024</code>): 2.4″, 320 × 240, USB-C, a few euros. The C, R and N variants all take the same image. Bring a USB-C cable that carries data.</p>
-        <p class="dim" style="font-size:14.5px">Other Cheap Yellow Display sizes use other pins and are not supported yet.</p>
+        <p>Either of two, a few euros each:</p>
+        <ul class="boards">
+          <li><b>2.4″ ESP32-2432S024</b>, printed <code>ESP32-024</code>, with USB-C. The C, R and N variants take the same image.</li>
+          <li><b>2.8″ ESP32-2432S028R</b> (the most common Cheap Yellow Display), with micro-USB. On the revision that also has USB-C, use the micro-USB or a USB-A to USB-C cable: its USB-C port does not work with C-to-C cables.</li>
+        </ul>
+        <p>Bring a cable that carries data. Other Cheap Yellow Display sizes, such as the 3.5″, are not supported.</p>
       </div>
       <div class="step card cut rv" style="--d:1">
         <i class="ic s28 i-bolt"></i>
         <h3>Flash it from the browser</h3>
-        <p>Open the flasher in desktop Chrome or Edge and click Install. It offers the stable firmware (0.4.0) and a preview channel with the newest build.</p>
+        <p>Open the flasher in desktop Chrome or Edge, pick your board and click Install. It offers the stable firmware (0.4.0) and a preview channel with the newest build.</p>
         <a class="btn pri" href="flash/"><i class="ic s16 i-bolt"></i>Open the flasher</a>
       </div>
       <div class="step card cut rv" style="--d:2">
@@ -433,7 +467,7 @@ swift build -c release &amp;&amp; .build/release/glanced demo --wall</code>
   <div class="wrap">
     <div>
       <a class="brand" href="./" style="margin-bottom:16px"><img src="site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
-      <p>Desk displays for your computer and your AI coding agents, on 2.4″ touch boards that cost a few euros.</p>
+      <p>Desk displays for your computer and your AI coding agents, on 2.4″ and 2.8″ touch boards that cost a few euros.</p>
       <p>This site sets no cookies and loads nothing from other sites: its fonts, scripts and 3D library are served from here.</p>
     </div>
     <div>

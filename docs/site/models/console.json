@@ -1,6 +1,6 @@
 {
  "case": "console",
- "triangles": 10312,
+ "triangles": 10336,
  "bounds": {
   "min": [
    -61.699998474121095,
@@ -38,5 +38,8 @@
   0.1,
   0.8,
   1.0
- ]
+ ],
+ "board": "2432s024",
+ "size": "2.4\"",
+ "led_front": true
 }

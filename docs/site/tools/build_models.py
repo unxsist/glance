@@ -42,7 +42,9 @@ EXTRA = {
     "socket": ((0.82, 0.82, 0.8), 0.5, 0.0),
     "chip": ((0.02, 0.02, 0.02), 0.5, 0.0),
 }
-BACK_LOOK = {"usb-c": "metal", "microsd": "metal", "esp32-module": "metal", "boot-rst": "chip", "between": "chip"}
+# as render.py's BACK_LOOK: the parts on the board's back, and the few beside the glass on its front
+BACK_LOOK = {"usb-c": "metal", "micro-usb": "metal", "microsd": "metal", "esp32-module": "metal", "boot-rst": "chip",
+             "between": "chip", "rgb-led": "socket", "light-sensor": "chip", "usb-tabs": "metal"}
 
 
 def read_stl(path: Path) -> np.ndarray:
@@ -111,6 +113,52 @@ def box(x0, x1, y0, y1, z0, z1):
     for a, b, c, d in quads:
         tris += [[p[a], p[b], p[c]], [p[a], p[c], p[d]]]
     return np.array(tris)
+
+
+def outline(length, width, corner, notch=None, steps=6):
+    """The PCB's outline, counter-clockwise: a rectangle with rounded corners and,
+    on the 2.8" board, the notch under the module's aerial (x0, x1, y0, y1)."""
+    hx, hy, r = length / 2, width / 2, max(0.0, corner)
+    pts = []
+    for cx, cy, a0 in ((hx - r, -hy + r, -90), (hx - r, hy - r, 0), (-hx + r, hy - r, 90), (-hx + r, -hy + r, 180)):
+        for k in range(steps + 1):
+            a = np.radians(a0 + 90 * k / steps)
+            pts.append((cx + r * np.cos(a), cy + r * np.sin(a)) if r else (np.sign(cx) * hx, np.sign(cy) * hy))
+            if not r:
+                break
+        if notch and cx > 0 and cy < 0:
+            x0, _, y0, y1 = notch                                     # cut in from the +x edge
+            pts += [(hx, y0), (x0, y0), (x0, y1), (hx, y1)]
+    return np.array(pts)
+
+
+def extrude(poly, z0, z1):
+    """A flat polygon (counter-clockwise, simple) as a slab: ear-clipped caps and walls."""
+    n = len(poly)
+    idx, caps = list(range(n)), []
+    cross = lambda o, a, b: (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    guard = 0
+    while len(idx) > 3 and guard < 10000:
+        guard += 1
+        for k in range(len(idx)):
+            i0, i1, i2 = idx[k - 1], idx[k], idx[(k + 1) % len(idx)]
+            a, b, c = poly[i0], poly[i1], poly[i2]
+            if cross(a, b, c) <= 1e-9:
+                continue
+            if any(cross(a, b, poly[j]) >= 0 and cross(b, c, poly[j]) >= 0 and cross(c, a, poly[j]) >= 0 for j in idx if j not in (i0, i1, i2)):
+                continue
+            caps.append((i0, i1, i2))
+            idx.pop(k)
+            break
+    caps.append(tuple(idx))
+    tris = []
+    for i0, i1, i2 in caps:
+        tris.append([[*poly[i0], z1], [*poly[i1], z1], [*poly[i2], z1]])
+        tris.append([[*poly[i0], z0], [*poly[i2], z0], [*poly[i1], z0]])
+    for i in range(n):
+        a, b = poly[i], poly[(i + 1) % n]
+        tris += [[[*a, z0], [*b, z0], [*b, z1]], [[*a, z0], [*b, z1], [*a, z1]]]
+    return np.array(tris, dtype=np.float64)
 
 
 class Glb:
@@ -250,11 +298,13 @@ def build(folder: Path, out: Path):
             kids.append(glb.node(label, mesh=glb.mesh(label, pos, nor, idx, glb.material_index[look])))
             return tris
 
-        solid("pcb", box(-length / 2, length / 2, -width / 2, width / 2, z_pcb - thick, z_pcb), "pcb")
+        solid("pcb", extrude(outline(length, width, spec.get("corner", 0.0), spec.get("notch")), z_pcb - thick, z_pcb), "pcb")
         gx = spec["glass_x"]
         solid("glass", box(gx - gw / 2, gx + gw / 2, -gh / 2, gh / 2, z_pcb, z_pcb + gt), "glass")
         for label, x0, x1, y0, y1, h in spec["back"]:
             solid(label, box(x0, x1, y0, y1, z_pcb - thick - h, z_pcb - thick), BACK_LOOK.get(label, "socket"))
+        for label, x0, x1, y0, y1, h in spec.get("front", []):
+            solid(label, box(x0, x1, y0, y1, z_pcb, z_pcb + h), BACK_LOOK.get(label, "socket"))
         sx, z = spec["screen_x"], z_pcb + gt + 0.02
         turn = -1.0 if board.get("flipped") else 1.0
         pos = np.array([[sx - sw / 2, -sh / 2, z], [sx + sw / 2, -sh / 2, z], [sx + sw / 2, sh / 2, z], [sx - sw / 2, sh / 2, z]], dtype=np.float32)
@@ -278,6 +328,9 @@ def build(folder: Path, out: Path):
         "camera": cam,                                                      # the hero view of the renders
         "shadow": shadow(world, out / f"{name}-shadow.png"),
         "glow": list(view["items"][1].get("glow", (0.1, 0.8, 1.0))) if len(view["items"]) > 1 else [0.1, 0.8, 1.0],
+        "board": spec.get("key"), "size": spec.get("size"),
+        # the board's RGB LED: through a light bar in the front (2.4") or a light pipe in the back cover (2.8")
+        "led_front": bool(spec.get("led_front", True)),
     }
     root = glb.node(name, matrix=conv, children=children)
     glb.write(out / f"{name}.glb", root, {"case": name, "licence": "CC BY-NC 4.0"})
