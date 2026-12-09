@@ -49,11 +49,11 @@ cp "$ROOT/app/Support/bezel.png" "$ROOT/app/Support/bezel.json" "$RES/"
 mkdir -p "$RES/Fonts"
 cp "$ROOT"/art/fonts-src/*.ttf "$ROOT"/art/fonts-src/*-OFL.txt "$RES/Fonts/"
 # Firmware for the Flash tab, laid out as docs/flash/ (FirmwareImages.swift):
-# per channel the ESP32-2432S024 image and manifest, and the ESP32-2432S028's
-# in a 2432s028/ folder. And the example widgets with their helper.
+# the ESP32-2432S024 image and manifest, and the ESP32-2432S028's in a
+# 2432s028/ folder. And the example widgets with their helper.
 mkdir -p "$RES/Firmware" "$RES/Widgets/examples"
 cp "$ROOT/docs/flash/glance-esp32-2432s024.bin" "$ROOT/docs/flash/manifest.json" "$RES/Firmware/"
-# The preview channel (the newest build, ahead of stable).
+# A preview channel, when docs/flash/ has one next to stable.
 if [ -f "$ROOT/docs/flash/preview/manifest.json" ]; then
     mkdir -p "$RES/Firmware/preview"
     cp "$ROOT/docs/flash/preview/glance-esp32-2432s024.bin" "$ROOT/docs/flash/preview/manifest.json" "$RES/Firmware/preview/"

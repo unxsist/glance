@@ -48,15 +48,33 @@ final class BoardModelTests: XCTestCase {
         XCTAssertNil(images.image(.preview, .esp32_2432S024), "no 2.4\" preview here")
         XCTAssertNil(images.version(.preview, .esp32_2432S024))
         XCTAssertEqual(images.image(.stable, .esp32_2432S028)?.lastPathComponent, "glance-esp32-2432s028.bin")
+        XCTAssertEqual(images.channels, [.stable, .preview], "a preview for one board is a preview channel")
+        XCTAssertNil(images.unavailable("preview"))
+    }
+
+    /// Without a preview folder there is one channel, and asking for the
+    /// preview says what there is instead.
+    func testAFolderWithOnlyStableOffersNoPreview() throws {
+        let folder = try flashFolder("flash", [(.stable, .esp32_2432S024, "0.5.0"), (.stable, .esp32_2432S028, "0.5.0")])
+        let images = FirmwareImages(folder: folder)
+        XCTAssertEqual(images.channels, [.stable])
+        XCTAssertNil(images.unavailable("stable"))
+        XCTAssertEqual(images.unavailable("preview"), "there is no preview firmware, only stable (0.5.0)")
+        XCTAssertEqual(images.unavailable("beta"), "there is no firmware channel \"beta\", only stable (0.5.0)")
+        let empty = FirmwareImages(folder: dir.appendingPathComponent("nothing"))
+        XCTAssertEqual(empty.channels, [])
+        XCTAssertTrue(empty.unavailable("stable")?.hasPrefix("there is no stable firmware: there are no firmware images in ") == true)
     }
 
     /// The repository's own docs/flash/ holds every image the build script
-    /// publishes, each with a manifest that names it.
+    /// publishes, each with a manifest that names it: stable for both
+    /// boards, and no preview.
     func testTheRepositoryPublishesAnImageForEveryBoard() throws {
         let checkout = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
         let images = FirmwareImages(folder: checkout.appendingPathComponent("docs/flash"))
-        for channel in FirmwareImages.Channel.allCases {
+        XCTAssertEqual(images.channels, [.stable], "the site and the apps offer one firmware")
+        for channel in images.channels {
             for board in BoardModel.allCases {
                 let image = try XCTUnwrap(images.image(channel, board), "\(channel) \(board.slug)")
                 let data = try Data(contentsOf: image)
@@ -72,8 +90,8 @@ final class BoardModelTests: XCTestCase {
             }
         }
         XCTAssertEqual(images.version(.stable, .esp32_2432S028), images.version(.stable, .esp32_2432S024),
-                       "each channel's 2.8\" image is built from that channel's 2.4\" source")
-        XCTAssertEqual(images.version(.preview, .esp32_2432S028), images.version(.preview, .esp32_2432S024))
+                       "the 2.8\" image is built from the same source as the 2.4\"")
+        XCTAssertEqual(images.version(.stable, .esp32_2432S024), "0.5.0")
     }
 
     func testToolsLookForImagesInOrder() throws {

@@ -260,8 +260,9 @@ export class DemoEngine {
       widgets: [],
       ports: this.ports,
       firmware: {
-        stable: { version: "0.4.0", models: { "2432s024": { version: "0.4.0" }, "2432s028": { version: "0.4.0" } } },
-        preview: { version: "0.5.0-preview.3", models: { "2432s024": { version: "0.5.0-preview.3" }, "2432s028": { version: "0.5.0-preview.3" } } },
+        channels: ["stable"],
+        stable: { version: "0.5.0", models: { "2432s024": { version: "0.5.0" }, "2432s028": { version: "0.5.0" } } },
+        preview: null,
         models: [
           { id: "2432s024", model: "ESP32-2432S024", screen: '2.4"' },
           { id: "2432s028", model: "ESP32-2432S028", screen: '2.8"' },
@@ -306,8 +307,8 @@ export class DemoEngine {
   }
 
   /** Plays a flash out: connecting, erasing, writing in steps, verifying, done. */
-  private startFlash(port: string, channel: string, model: string): void {
-    const image = `${channel === "preview" ? "preview/" : ""}${model === "2432s024" ? "" : `${model}/`}glance-esp32-${model}.bin`;
+  private startFlash(port: string, model: string): void {
+    const image = `${model === "2432s024" ? "" : `${model}/`}glance-esp32-${model}.bin`;
     const job = { image, phase: "running", stage: "connecting", fraction: 0, chip: null as string | null, error: null as string | null, log: [`Opening ${port} at 115200 baud`, "Connecting..."], timer: null as ReturnType<typeof setInterval> | null };
     this.flashes.set(port, job);
     let tick = 0;
@@ -434,12 +435,14 @@ export class DemoEngine {
         break;
       }
       case "flash": {
+        // As the engine: stable is the only firmware there is.
+        if (command.channel !== "stable") return { ok: false, error: `there is no ${command.channel} firmware, only stable (0.5.0)` };
         if (!this.ports.some((p) => p.path === command.port)) return { ok: false, error: `nothing is plugged in on ${command.port}` };
         if (this.flashes.get(command.port)?.phase === "running") return { ok: false, error: `${command.port} is being flashed` };
         // As the engine: the model asked for, else the board on that port (the sample's are all 2.4"), else the 2.4".
         const model = command.model ?? "2432s024";
         if (!["2432s024", "2432s028"].includes(model)) return { ok: false, error: `unknown board model ${model}; models are 2432s024, 2432s028` };
-        this.startFlash(command.port, command.channel, model);
+        this.startFlash(command.port, model);
         break;
       }
       case "flashCancel": {

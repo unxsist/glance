@@ -78,7 +78,14 @@ struct FlashTab: View {
     @ObservedObject private var session = FlashSession.shared
     @State private var selected: String?
     @State private var confirming = false
-    private var channel: AppPaths.FirmwareChannel { model.flashChannel }
+    /// The channels this build has; one (stable) as published now.
+    private let channels = AppPaths.firmwareChannels
+    /// Whether there is a firmware choice to make at all.
+    private var choosing: Bool { channels.count > 1 }
+    /// The channel picked, or the only one there is.
+    private var channel: AppPaths.FirmwareChannel {
+        channels.contains(model.flashChannel) ? model.flashChannel : (channels.first ?? .stable)
+    }
     /// What the board on the chosen port said it is, when it runs Glance.
     private var reported: BoardModel? { selected.flatMap { FirmwareImages.reportedBoard(onPort: $0, in: model.boards) } }
     /// The board picked, else the one that answered, else the 2.4".
@@ -100,17 +107,20 @@ struct FlashTab: View {
                         }
                     }
                     BoardPanel(choice: $model.flashBoard, board: board, reported: reported, channel: channel)
-                    ChannelPanel(channel: $model.flashChannel, board: board)
-                    HUDPanel(title: "4 · Flash", tone: channel == .preview ? .warn : .accent) {
+                    if choosing {
+                        ChannelPanel(channel: $model.flashChannel, channels: channels, board: board)
+                    }
+                    HUDPanel(title: choosing ? "4 · Flash" : "3 · Flash", tone: channel == .preview ? .warn : .accent) {
                         if let image {
                             Fact(key: "Board", value: board.displayName)
-                            Fact(key: "Firmware", value: "\(channel == .stable ? "Stable" : "Preview") \(version ?? "")",
+                            Fact(key: "Firmware", value: choosing ? "\(channel == .stable ? "Stable" : "Preview") \(version ?? "")" : (version ?? ""),
                                  tone: channel == .preview ? .warn : nil)
                             Fact(key: "Image", value: image.lastPathComponent, mono: true)
                             Fact(key: "Size", value: fileSize(image))
                             Fact(key: "Offset", value: "0x0 (bootloader, partitions and app)", mono: true)
                         } else {
-                            Text("This build has no \(channel.rawValue) firmware for the \(board.displayName).").foregroundStyle(palette.danger)
+                            Text(choosing ? "This build has no \(channel.rawValue) firmware for the \(board.displayName)."
+                                          : "This build has no firmware for the \(board.displayName).").foregroundStyle(palette.danger)
                         }
                         if let warning = FirmwareImages.mismatchWarning(chosen: board, reported: reported) {
                             Text(warning).font(HUDFont.label(11)).foregroundStyle(palette.warn)
@@ -201,17 +211,23 @@ private struct BoardPanel: View {
     }
 }
 
-/// Stable or preview, with what the difference means.
+/// Stable or a preview, with what the difference means. Shown only when
+/// the build has more than one channel.
 private struct ChannelPanel: View {
     @Binding var channel: AppPaths.FirmwareChannel
+    let channels: [AppPaths.FirmwareChannel]
     let board: BoardModel
     @Environment(\.palette) private var palette
 
     var body: some View {
         HUDPanel(title: "3 · Choose the firmware") {
             HStack(alignment: .top, spacing: 12) {
-                option(.stable, title: "Stable", text: "What most boards run. Pages, touch, agents and the deck, over USB.")
-                option(.preview, title: "Preview", text: "The newest firmware, ahead of stable.")
+                if channels.contains(.stable) {
+                    option(.stable, title: "Stable", text: "What most boards run. Pages, touch, agents and the deck, over USB.")
+                }
+                if channels.contains(.preview) {
+                    option(.preview, title: "Preview", text: "The newest firmware, ahead of stable.")
+                }
             }
             if channel == .preview {
                 Text("If anything is off, flash Stable again: a board cannot be bricked this way.")

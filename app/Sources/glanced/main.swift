@@ -63,11 +63,13 @@ let usage = """
                                        start an engine with one virtual board, show each page, save PNGs
       glanced flash PORT IMAGE [--offset 0x0] [--compress] [--baud N]
                                        write a firmware image (merged images go to offset 0)
-      glanced flash PORT [--board 2432s024|2432s028] [--channel stable|preview] [--firmware DIR]
+      glanced flash PORT [--board 2432s024|2432s028] [--firmware DIR]
                                        write Glance for that board (ESP32-2432S024, 2.4";
                                        ESP32-2432S028, 2.8"); without --board, the board
                                        running Glance on PORT is asked which it is. Images
-                                       come from DIR, $GLANCE_FIRMWARE, the app or docs/flash
+                                       come from DIR, $GLANCE_FIRMWARE, the app or docs/flash.
+                                       --channel NAME writes another channel than stable,
+                                       when the images have one
       glanced pages                    list the pages a board can show
       glanced ports                    list serial ports and which look like boards
 
@@ -514,7 +516,6 @@ case "flash":
         if boardName != nil || channelName != nil || firmwareDir != nil { fail("give an IMAGE, or --board/--channel/--firmware to pick one, not both") }
         image = expand(imagePath)
     } else {
-        guard let channel = FirmwareImages.Channel(rawValue: channelName ?? "stable") else { fail("--channel is stable or preview") }
         var requested: BoardModel?
         if let boardName {
             guard let b = BoardModel(name: boardName) else {
@@ -528,6 +529,13 @@ case "flash":
                                                  executable: Bundle.main.executableURL, checkout: checkout) else {
             fail(firmwareDir.map { "no Glance firmware images in \($0)" } ?? "no firmware images found: give an IMAGE, --firmware DIR or GLANCE_FIRMWARE")
         }
+        let images = FirmwareImages(folder: folder)
+        // Before the board is asked anything: a channel that is not there
+        // is the whole answer.
+        if let why = images.unavailable(channelName ?? "stable") {
+            fail("\(why), in \(folder.path).\(channelName == nil ? "" : " Leave out --channel to write the stable firmware.")")
+        }
+        let channel = FirmwareImages.Channel(rawValue: channelName ?? "stable") ?? .stable
         var reported: BoardModel?
         if requested == nil {
             FileHandle.standardError.write(Data("asking the board on \(portPath) which board it is\n".utf8))
@@ -544,7 +552,6 @@ case "flash":
         guard let board = FirmwareImages.board(requested: requested, reported: reported) else {
             fail("no Glance firmware answered on \(portPath), so which board it is is not known. Say it with --board 2432s024 (the 2.4\" ESP32-2432S024) or --board 2432s028 (the 2.8\" ESP32-2432S028). The screen tells them apart: about 61 mm corner to corner on the 2.4\", 71 mm on the 2.8\"")
         }
-        let images = FirmwareImages(folder: folder)
         guard let found = images.image(channel, board) else { fail("no \(channel.rawValue) image for the \(board.displayName) in \(folder.path)") }
         FileHandle.standardError.write(Data("\(channel.rawValue) firmware \(images.version(channel, board) ?? "?") for the \(board.displayName): \(found.path)\n".utf8))
         image = found

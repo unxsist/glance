@@ -4,27 +4,28 @@
 # per board a single merged image to write at offset 0, and its ESP Web Tools
 # manifest.
 #
-#   ESP32-2432S024 (2.4")  <channel>/glance-esp32-2432s024.bin, <channel>/manifest.json
-#   ESP32-2432S028 (2.8")  <channel>/2432s028/glance-esp32-2432s028.bin, <channel>/2432s028/manifest.json
+#   ESP32-2432S024 (2.4")  glance-esp32-2432s024.bin, manifest.json
+#   ESP32-2432S028 (2.8")  2432s028/glance-esp32-2432s028.bin, 2432s028/manifest.json
 #
-# The flasher has two channels. `docs/flash/` is the stable image, what most
-# boards run; a build goes there once it has proven itself as the preview.
-# `docs/flash/preview/` is the newest build.
+# `docs/flash/` is the stable firmware, the one the site and the apps offer.
+# A preview, a newer build published next to it for a while, goes to
+# `docs/flash/preview/` with the same layout; the flasher page then needs its
+# preview box back, while the apps offer the choice by themselves once the
+# folder is there.
 #
-#   scripts/build-firmware.sh --preview   newest build to docs/flash/preview/
-#   scripts/build-firmware.sh --stable    promote: build to docs/flash/
+#   scripts/build-firmware.sh             stable, to docs/flash/ (also --stable)
+#   scripts/build-firmware.sh --preview   a preview, to docs/flash/preview/
 #   options:
 #     --board 2432s024|2432s028   one board only (default: both)
 #     --out DIR                   write there instead of the channel's folder
 #   (needs `pio`: uv tool install platformio)
 set -euo pipefail
 
-usage() { echo "usage: scripts/build-firmware.sh --preview | --stable [--board 2432s024|2432s028] [--out DIR]" >&2; exit 2; }
+usage() { echo "usage: scripts/build-firmware.sh [--stable | --preview] [--board 2432s024|2432s028] [--out DIR]" >&2; exit 2; }
 
-channel="${1:-}"
-case "$channel" in
-    --preview|--stable) shift ;;
-    *) usage ;;
+channel="--stable"
+case "${1:-}" in
+    --preview|--stable) channel="$1"; shift ;;
 esac
 boards="2432s024 2432s028"
 out_override=""

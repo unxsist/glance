@@ -310,7 +310,7 @@ private struct PendingPortCard: View {
                 Text("Cannot open the port: \(why). Glance retries every few seconds. Is another program (a serial monitor, esptool) holding it?")
                     .font(HUDFont.label(12)).foregroundStyle(palette.dim)
             case .connecting:
-                Text("Waiting for the board to say who it is. A board without Glance firmware stays here: flash it. So does a board with firmware older than 0.3.2 on a Mac whose USB driver cannot do 921600 baud (the CH340 on many of these boards): flash the preview firmware, which finds a speed that works.")
+                Text("Waiting for the board to say who it is. A board without Glance firmware stays here: flash it. So does a board with firmware older than 0.3.2 on a Mac whose USB driver cannot do 921600 baud (the CH340 on many of these boards): flash it, and the new firmware finds a speed that works.")
                     .font(HUDFont.label(12)).foregroundStyle(palette.dim)
                 Button("Flash this board") { model.tab = .flash }
                     .buttonStyle(HUDButtonStyle(tone: .warn, compact: true))

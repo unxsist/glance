@@ -21,8 +21,9 @@ enum AppPaths {
     static var firmware: URL? { firmware(.stable) }
 
     /// The bundled image of a channel and board, laid out as `docs/flash/`
-    /// (`FirmwareImages`): stable in `Firmware/`, preview in
-    /// `Firmware/preview/`, the 2.8" board's in a `2432s028/` folder of each.
+    /// (`FirmwareImages`): stable in `Firmware/`, the 2.8" board's in its
+    /// `2432s028/` folder, and a preview in `Firmware/preview/` when the
+    /// build has one.
     static func firmware(_ channel: FirmwareChannel, board: BoardModel = .esp32_2432S024) -> URL? {
         let path = FirmwareImages.relativePath(channel, board)
         return resource("Firmware/\(path)", source: "docs/flash/\(path)")
@@ -33,6 +34,13 @@ enum AppPaths {
         firmware(channel, board: board).flatMap(FirmwareImages.manifestVersion(nextTo:))
     }
     typealias FirmwareChannel = FirmwareImages.Channel
+
+    /// The channels the bundle has an image in, stable first. One (stable)
+    /// as published now; the Flash tab offers a choice only when there are
+    /// more.
+    static var firmwareChannels: [FirmwareChannel] {
+        FirmwareChannel.allCases.filter { c in BoardModel.allCases.contains { firmware(c, board: $0) != nil } }
+    }
 
     /// The photo the demo drops on a board.
     static var demoPhoto: URL? { resource("Demo/photo.png", source: "docs/img/screens/sample-media/01-hero.png") }

@@ -90,12 +90,15 @@ final class CaptureRun {
         await sleep(2.2)
         await step("studio-deck-edit", window: window)
 
-        // The preview firmware chosen, with what that means.
-        model.tab = .flash
-        model.flashChannel = .preview
-        await sleep(1.5)
-        await step("studio-flash-preview", window: window)
-        model.flashChannel = .stable
+        // A preview firmware chosen, with what that means, when the build
+        // has one next to stable.
+        if AppPaths.firmwareChannels.contains(.preview) {
+            model.tab = .flash
+            model.flashChannel = .preview
+            await sleep(1.5)
+            await step("studio-flash-preview", window: window)
+            model.flashChannel = .stable
+        }
 
         // Theme follows the global setting.
         model.setTheme("amber")

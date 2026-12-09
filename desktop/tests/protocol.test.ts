@@ -142,10 +142,16 @@ describe("what a newer engine adds", () => {
       control: { lan: true, port: 47474, addresses: ["http://192.0.2.24:47474/studio/", 7] },
     });
     expect(state.firmware).toEqual({
+      channels: ["stable"],
       stable: { version: "0.4.0", models: { "2432s024": { version: "0.4.0" }, "2432s028": null } },
       preview: null,
       models: [{ id: "2432s024", model: "ESP32-2432S024", screen: '2.4"' }],
     });
+    // The engine's own list wins; an older engine's is read off the images it has.
+    const listed = parseState({ ...(recorded as object), firmware: { channels: ["preview", "stable", "nightly"], stable: null, preview: null, models: [] } });
+    expect(listed.firmware?.channels).toEqual(["stable", "preview"]);
+    const both = parseState({ ...(recorded as object), firmware: { stable: { version: "0.5.0" }, preview: { version: "0.6.0" }, models: [] } });
+    expect(both.firmware?.channels).toEqual(["stable", "preview"]);
     expect(state.flash.map((f) => [f.port, f.phase, f.fraction, f.log])).toEqual([
       ["/dev/ttyUSB0", "running", 1, ["one", "three"]],
       ["/dev/ttyUSB1", "running", 0, []],

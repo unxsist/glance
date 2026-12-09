@@ -177,11 +177,19 @@ export interface EngineState {
   /** Whether the engine looks for boards on serial ports at all. */
   serial: boolean;
   /** The firmware images this engine can write; null with an engine that does not say. */
-  firmware: { stable: FirmwareImage | null; preview: FirmwareImage | null; models: BoardModelInfo[] } | null;
+  firmware: {
+    /** The channels with an image, stable first: only `stable` as Glance is published now. */
+    channels: FirmwareChannel[];
+    stable: FirmwareImage | null;
+    preview: FirmwareImage | null;
+    models: BoardModelInfo[];
+  } | null;
   /** Flash jobs, running and finished. */
   flash: FlashJob[];
   settings: Settings;
 }
+
+export type FirmwareChannel = "stable" | "preview";
 
 export interface FirmwareImage {
   /** The 2.4" board's image's version, as older engines say it. */
@@ -250,7 +258,7 @@ export type Command =
   | { op: "hookInstall"; agent: string }
   /** Look (again) for the agent programs on this computer; the answer arrives in the state. */
   | { op: "hookCheck" }
-  | { op: "flash"; port: string; channel: "stable" | "preview"; model?: string }
+  | { op: "flash"; port: string; channel: FirmwareChannel; model?: string }
   | { op: "flashCancel"; port: string }
   | { op: "night"; start?: number; end?: number; level?: number }
   | { op: "control"; lan: boolean }
@@ -516,7 +524,13 @@ function parseFirmware(v: unknown): EngineState["firmware"] {
   const models = arr(f.models)
     .map((m) => ({ id: str(obj(m).id), model: str(obj(m).model), screen: str(obj(m).screen) }))
     .filter((m) => m.id !== "");
-  return { stable: image(f.stable), preview: image(f.preview), models };
+  const stable = image(f.stable), preview = image(f.preview);
+  // An engine that does not list them: the channels it has an image in.
+  const known: FirmwareChannel[] = ["stable", "preview"];
+  const channels = Array.isArray(f.channels)
+    ? known.filter((c) => (f.channels as unknown[]).includes(c))
+    : known.filter((c) => (c === "stable" ? stable : preview) !== null);
+  return { channels, stable, preview, models };
 }
 
 const phases = ["running", "done", "failed", "cancelled"] as const;

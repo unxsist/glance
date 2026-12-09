@@ -40,7 +40,7 @@
   <div class="wrap">
     <p class="eyebrow"><i class="ic s16 i-bolt"></i> Firmware installer</p>
     <h1>Flash a <em>board</em></h1>
-    <p class="lead">The Glance firmware for both boards, installed from the browser. Pick your board; each has its own image, a stable release and a preview.</p>
+    <p class="lead">The Glance firmware for both boards, installed from the browser. Pick your board: each has its own image.</p>
 
     <section class="pick" aria-labelledby="f-board">
       <h2 id="f-board"><i class="ic s16 i-usb"></i>Which board is it?</h2>
@@ -77,7 +77,7 @@
             <li>Click Install, pick the serial port (a CH340 / "USB Serial" device) and confirm.</li>
           </ol>
           <p class="install">
-            <esp-web-install-button id="stable" manifest="manifest.json">
+            <esp-web-install-button id="install" manifest="manifest.json">
               <button slot="activate">Install Glance</button>
               <span slot="unsupported" class="warn">This browser cannot talk to serial ports. Use desktop Chrome or Edge.</span>
               <span slot="not-allowed" class="warn">Serial access needs an https page.</span>
@@ -85,19 +85,6 @@
             <span id="version" class="ver"></span>
           </p>
           <p class="fine">Installing erases the board's stored settings (display driver choice, rotation, touch calibration).</p>
-        </section>
-
-        <section class="card" aria-labelledby="f-preview">
-          <h2 id="f-preview"><i class="ic s16 i-sparkle"></i>Preview firmware</h2>
-          <p>Preview: the newest firmware, ahead of stable. If something is off, install stable again; a board cannot be bricked this way.</p>
-          <p class="install">
-            <esp-web-install-button id="preview" class="second" manifest="preview/manifest.json">
-              <button slot="activate">Install preview</button>
-              <span slot="unsupported" class="warn">This browser cannot talk to serial ports. Use desktop Chrome or Edge.</span>
-              <span slot="not-allowed" class="warn">Serial access needs an https page.</span>
-            </esp-web-install-button>
-            <span id="preview-version" class="ver"></span>
-          </p>
         </section>
       </div>
 
@@ -164,13 +151,13 @@
 </footer>
 
 <script>
-  // The board picker: each board has its own image in both channels. The choice is kept in the address (#2432s028).
+  // The board picker: each board has its own image. The choice is kept in the address (#2432s028).
   (function () {
     var BOARDS = {
       "2432s024": { dir: "", name: "2.4\u2033 ESP32-2432S024" },
       "2432s028": { dir: "2432s028/", name: "2.8\u2033 ESP32-2432S028R" }
     };
-    var stable = document.getElementById("stable"), preview = document.getElementById("preview");
+    var install = document.getElementById("install");
     var asked = 0;
     function version(url, el, n) {
       el.textContent = "";
@@ -181,16 +168,14 @@
     function pick(key, keep) {
       if (!BOARDS[key]) key = "2432s024";
       var b = BOARDS[key], n = ++asked;
-      var s = b.dir + "manifest.json", p = "preview/" + b.dir + "manifest.json";
-      stable.setAttribute("manifest", s); stable.manifest = s;
-      preview.setAttribute("manifest", p); preview.manifest = p;
+      var m = b.dir + "manifest.json";
+      install.setAttribute("manifest", m); install.manifest = m;
       document.querySelectorAll('input[name="board"]').forEach(function (r) { r.checked = r.value === key; });
       document.querySelectorAll(".board-opt").forEach(function (o) { o.classList.toggle("on", o.dataset.board === key); });
       document.querySelectorAll("[data-only]").forEach(function (el) { el.hidden = el.dataset.only !== key; });
       document.querySelectorAll("[data-name]").forEach(function (el) { el.textContent = b.name; });
       document.documentElement.dataset.board = key;
-      version(s, document.getElementById("version"), n);
-      version(p, document.getElementById("preview-version"), n);
+      version(m, document.getElementById("version"), n);
       if (!keep && location.hash !== "#" + key) history.replaceState(null, "", "#" + key);
     }
     document.querySelectorAll('input[name="board"]').forEach(function (r) {

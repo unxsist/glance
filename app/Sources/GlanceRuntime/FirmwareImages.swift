@@ -11,16 +11,19 @@ import GlanceSerial
 ///     <folder>/manifest.json
 ///     <folder>/2432s028/glance-esp32-2432s028.bin    stable, ESP32-2432S028 (2.8")
 ///     <folder>/2432s028/manifest.json
-///     <folder>/preview/...                           the same for the preview channel
+///     <folder>/preview/...                           a preview channel, the same way, when there is one
 ///
 /// Each image is the merged one (bootloader, partitions, app) written at
 /// offset 0; `manifest.json` next to it is the ESP Web Tools manifest and
-/// carries the version.
+/// carries the version. Stable is the firmware; a `preview/` folder is
+/// optional (`scripts/build-firmware.sh --preview` makes one), and
+/// `channels` says which a folder has, so the apps offer a choice only when
+/// there is one.
 public struct FirmwareImages: Sendable {
     public enum Channel: String, CaseIterable, Sendable, Identifiable {
-        /// What most boards run.
+        /// The firmware.
         case stable
-        /// The newest build.
+        /// A newer build, published next to stable only for a while.
         case preview
 
         public var id: String { rawValue }
@@ -38,8 +41,8 @@ public struct FirmwareImages: Sendable {
         return board == .esp32_2432S024 ? file : "\(board.slug)/\(file)"
     }
 
-    /// The same, from the folder that holds both channels (`preview/` first
-    /// for the preview channel).
+    /// The same, from the folder that holds the channels (`preview/` first
+    /// for a preview channel).
     public static func relativePath(_ channel: Channel, _ board: BoardModel) -> String {
         (channel == .preview ? "preview/" : "") + relativePath(for: board)
     }
@@ -58,6 +61,27 @@ public struct FirmwareImages: Sendable {
     /// The version in the manifest next to the image, when there is one.
     public func version(_ channel: Channel, _ board: BoardModel) -> String? {
         image(channel, board).flatMap(FirmwareImages.manifestVersion(nextTo:))
+    }
+
+    /// The channels this folder has an image in, for any board, stable
+    /// first. Only stable, as `docs/flash/` is published now.
+    public var channels: [Channel] {
+        Channel.allCases.filter { c in BoardModel.allCases.contains { image(c, $0) != nil } }
+    }
+
+    /// Why a channel, named as someone typed it, cannot be written from
+    /// this folder; nil when the folder has an image in it for some board.
+    /// For example "there is no preview firmware, only stable (0.5.0)".
+    public func unavailable(_ name: String) -> String? {
+        let have = channels
+        if let channel = Channel(rawValue: name), have.contains(channel) { return nil }
+        let missing = Channel(rawValue: name) == nil ? "firmware channel \"\(name)\"" : "\(name) firmware"
+        guard !have.isEmpty else { return "there is no \(missing): there are no firmware images in \(folder.path)" }
+        let offered = have.map { c -> String in
+            let v = self.version(c, .esp32_2432S024) ?? self.version(c, .esp32_2432S028)
+            return v.map { "\(c.rawValue) (\($0))" } ?? c.rawValue
+        }
+        return "there is no \(missing), only \(offered.joined(separator: " and "))"
     }
 
     /// The `version` of the `manifest.json` in the image's folder.

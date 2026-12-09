@@ -34,7 +34,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var madePages: [MadePage] = []
     /// What each board was last sent by dropping a file on it.
     @Published var sent: [String: SentMedia] = [:]
-    /// The Flash tab's firmware choice; stable unless someone picks preview.
+    /// The Flash tab's firmware channel: stable, unless the bundle also
+    /// has a preview and someone picks it.
     @Published var flashChannel = AppPaths.FirmwareChannel.stable
     /// The Flash tab's board, once someone picks one; until then the tab
     /// follows what the board on the chosen port reports.

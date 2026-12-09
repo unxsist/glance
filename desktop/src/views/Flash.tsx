@@ -1,14 +1,15 @@
 // Flash: put Glance on a board. Pick the board on USB, which board it is
-// when it cannot say (2.4" or 2.8"), stable or preview firmware, one confirm;
-// then the engine writes it and says how far it is, with the flasher's own
-// lines underneath.
+// when it cannot say (2.4" or 2.8"), one confirm; then the engine writes it
+// and says how far it is, with the flasher's own lines underneath. The
+// firmware is one line ("Firmware 0.5.0"); a choice of stable or preview
+// shows only while the engine has images in both.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { go } from "../app/route";
 import { useTick } from "../app/motion";
 import { host } from "../app/host";
 import { engine, lastError, send } from "../app/session";
-import type { Board, BoardModelInfo, EngineState, FlashJob, SerialPortInfo } from "../engine/protocol";
+import type { Board, BoardModelInfo, EngineState, FirmwareChannel, FlashJob, SerialPortInfo } from "../engine/protocol";
 import { BoardPicture, Icon, TextLink, Tick } from "./parts";
 
 const FLASHER = "https://unxsist.github.io/glance/flash/";
@@ -23,12 +24,12 @@ const stages: Record<string, string> = {
   done: "Done",
 };
 
-type Channel = "stable" | "preview";
+type Channel = FirmwareChannel;
 
 export function Flash() {
   const state = engine.value;
   const [port, setPort] = useState<string | null>(null);
-  const [channel, setChannel] = useState<Channel>("stable");
+  const [picks, setChannel] = useState<Channel>("stable");
   // Which board each port has, as picked here; a board that runs Glance says it itself.
   const [picked, setPicked] = useState<Record<string, string>>({});
   if (!state) return null;
@@ -43,6 +44,9 @@ export function Flash() {
   // An engine that knows one model (or none, being older) needs no choice.
   const asks = Boolean(chosen) && !known && models.length > 1;
   const model = known ?? (chosen ? picked[chosen.path] : undefined) ?? (models.length === 1 ? models[0]!.id : null);
+  // The channel picked while there is a choice, else the only one there is.
+  const channels = state.firmware?.channels ?? [];
+  const channel: Channel = channels.includes(picks) ? picks : (channels[0] ?? "stable");
   return (
     <>
       <div class="th">
@@ -70,9 +74,6 @@ export function Flash() {
               <Models models={models} model={model} pick={(id) => setPicked({ ...picked, [chosen.path]: id })} />
             </>
           ) : null}
-          <div class="lbl" style="margin:34px 0 12px">
-            Firmware
-          </div>
           <Channels state={state} channel={channel} model={model} pick={setChannel} />
         </div>
         <div>{chosen ? <Job state={state} port={chosen} board={board} channel={channel} model={model} asks={asks} job={job} /> : <Idle />}</div>
@@ -135,18 +136,44 @@ function versionFor(state: EngineState, channel: Channel, model: string | null):
   return forModel ? { has: true, version: forModel.version ?? "" } : { has: false, version: "" };
 }
 
+/** The firmware: one line when there is one channel, a choice when there are more. */
 function Channels(props: { state: EngineState; channel: Channel; model: string | null; pick: (c: Channel) => void }) {
   const firmware = props.state.firmware;
-  if (!firmware || (!firmware.stable && !firmware.preview)) {
+  const label = (
+    <div class="lbl" style="margin:34px 0 12px">
+      Firmware
+    </div>
+  );
+  if (!firmware || firmware.channels.length === 0) {
     return (
-      <p class="dim" style="max-width:470px">
-        {"This engine was built without firmware images. The web flasher writes the same firmware from a browser: "}
-        <TextLink onClick={() => host.openExternal(FLASHER)}>open the web flasher</TextLink>
-      </p>
+      <>
+        {label}
+        <p class="dim" style="max-width:470px">
+          {"This engine was built without firmware images. The web flasher writes the same firmware from a browser: "}
+          <TextLink onClick={() => host.openExternal(FLASHER)}>open the web flasher</TextLink>
+        </p>
+      </>
+    );
+  }
+  if (firmware.channels.length === 1) {
+    const { has, version } = versionFor(props.state, props.channel, props.model);
+    return (
+      <div style="margin-top:34px;display:flex;align-items:baseline;gap:12px" data-firmware={props.channel}>
+        <span class="lbl">Firmware</span>
+        {has ? (
+          <span class="mono" style="color:var(--txt)">
+            {version}
+          </span>
+        ) : (
+          <span class="dim" style="font-size:13px">
+            Not in this build for this board.
+          </span>
+        )}
+      </div>
     );
   }
   const option = (id: Channel, title: string, text: string) => {
-    if (!firmware[id]) return null;
+    if (!firmware.channels.includes(id)) return null;
     const { has, version } = versionFor(props.state, id, props.model);
     const on = props.channel === id;
     return (
@@ -165,10 +192,13 @@ function Channels(props: { state: EngineState; channel: Channel; model: string |
     );
   };
   return (
-    <div role="radiogroup" aria-label="Firmware">
-      {option("stable", "Stable", "What most boards run: pages, touch, agents and the deck, over USB.")}
-      {option("preview", "Preview", "The newest firmware, ahead of stable. Flash Stable again if anything is off.")}
-    </div>
+    <>
+      {label}
+      <div role="radiogroup" aria-label="Firmware">
+        {option("stable", "Stable", "What most boards run: pages, touch, agents and the deck, over USB.")}
+        {option("preview", "Preview", "The newest firmware, ahead of stable. Flash Stable again if anything is off.")}
+      </div>
+    </>
   );
 }
 

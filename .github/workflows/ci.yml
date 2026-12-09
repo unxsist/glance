@@ -244,7 +244,7 @@ jobs:
           deb=$(ls desktop/src-tauri/target/release/bundle/deb/*.deb)
           dpkg-deb -c "$deb" | tee deb-contents.txt | grep -E 'bin/(glance-desktop|glanced|glancectl)$|Assets/fonts/|Firmware/.*(manifest.json|\.bin)$'
           grep -q 'bin/glanced$' deb-contents.txt && grep -q 'bin/glancectl$' deb-contents.txt
-          grep -q 'Firmware/manifest.json$' deb-contents.txt && grep -q 'Firmware/preview/manifest.json$' deb-contents.txt
+          grep -q 'Firmware/manifest.json$' deb-contents.txt && grep -q 'Firmware/2432s028/manifest.json$' deb-contents.txt
       - uses: actions/upload-artifact@v7
         with:
           name: glance-desktop-linux
@@ -308,7 +308,7 @@ jobs:
           find "$app" -maxdepth 3 | sort
           test -x "$app/Contents/MacOS/glanced" && test -x "$app/Contents/MacOS/glancectl"
           test -d "$app/Contents/Resources/Assets/fonts"
-          test -f "$app/Contents/Resources/Firmware/manifest.json" && test -f "$app/Contents/Resources/Firmware/preview/manifest.json"
+          test -f "$app/Contents/Resources/Firmware/manifest.json" && test -f "$app/Contents/Resources/Firmware/2432s028/manifest.json"
           "$app/Contents/MacOS/glanced" pages | head -3
           codesign --verify --deep --strict --verbose=2 "$app"
           tar -czf Glance-desktop-macos.tar.gz -C "$(dirname "$app")" Glance.app

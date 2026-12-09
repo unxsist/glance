@@ -164,14 +164,12 @@ export const scenes = [
     name: "flash",
     title: "A board flashed: chosen, which board, asked, written, done",
     page: "/?sample=flash#/flash",
-    ready: ".opt",
+    ready: '[data-action="flash"]',
     async play(s) {
       await s.wait(400);
       await s.click('[data-port="/dev/ttyUSB1"]', { after: 900 });
       // It cannot say which board it is: the larger one.
-      await s.click('[data-model="2432s028"]', { after: 700 });
-      await s.click('[data-channel="preview"]', { after: 700 });
-      await s.click('[data-channel="stable"]', { after: 700 });
+      await s.click('[data-model="2432s028"]', { after: 1400 });
       await s.click('[data-action="flash"]', { after: 900 });
       await s.click('[data-action="flash-confirm"]', { after: 400 });
       await s.move({ x: 1080, y: 560 }, 500);

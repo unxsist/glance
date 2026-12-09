@@ -213,8 +213,9 @@ describe("the sample engine", () => {
 
   it("flashes a board on USB through every stage, and refuses a second flash on the same port", async () => {
     const { client, states } = await connected("flash");
-    expect(client.state?.firmware?.stable?.version).toBe("0.4.0");
-    expect(client.state?.firmware?.preview?.models["2432s028"]).toEqual({ version: "0.5.0-preview.3" });
+    expect(client.state?.firmware?.channels).toEqual(["stable"]);
+    expect(client.state?.firmware?.stable?.models["2432s028"]).toEqual({ version: "0.5.0" });
+    expect(client.state?.firmware?.preview).toBeNull();
     expect(client.state?.firmware?.models.map((m) => [m.id, m.screen])).toEqual([["2432s024", '2.4"'], ["2432s028", '2.8"']]);
     expect(client.state?.boards.find((b) => b.path === "/dev/ttyUSB0")?.firmware?.modelId).toBe("2432s024");
     expect(client.state?.ports.map((p) => p.path)).toEqual(["/dev/ttyUSB0", "/dev/ttyUSB1", "/dev/ttyACM0"]);
@@ -238,17 +239,20 @@ describe("the sample engine", () => {
     }
     await expect(client.command({ op: "flash", port: "/dev/ttyS9", channel: "stable" })).rejects.toThrow(/nothing is plugged in/);
     await expect(client.command({ op: "flash", port: "/dev/ttyUSB1", channel: "stable", model: "2432s099" })).rejects.toThrow(/unknown board model/);
-    await client.command({ op: "flash", port: "/dev/ttyUSB1", channel: "preview", model: "2432s028" });
-    await until(() => states.at(-1)?.flash[0]?.image === "preview/2432s028/glance-esp32-2432s028.bin");
+    await expect(client.command({ op: "flash", port: "/dev/ttyUSB1", channel: "preview", model: "2432s028" })).rejects.toThrow(
+      "there is no preview firmware, only stable (0.5.0)",
+    );
+    await client.command({ op: "flash", port: "/dev/ttyUSB1", channel: "stable", model: "2432s028" });
+    await until(() => states.at(-1)?.flash[0]?.image === "2432s028/glance-esp32-2432s028.bin");
     client.disconnect();
   });
 
   it("stops a flash that is running", async () => {
     const { client, states } = await connected("flash");
-    await client.command({ op: "flash", port: "/dev/ttyUSB0", channel: "preview" });
+    await client.command({ op: "flash", port: "/dev/ttyUSB0", channel: "stable" });
     await client.command({ op: "flashCancel", port: "/dev/ttyUSB0" });
     await until(() => states.at(-1)?.flash[0]?.phase === "cancelled");
-    expect(states.at(-1)!.flash[0]!.image).toMatch(/^preview\//);
+    expect(states.at(-1)!.flash[0]!.image).toBe("glance-esp32-2432s024.bin");
     await expect(client.command({ op: "flashCancel", port: "/dev/ttyUSB0" })).rejects.toThrow(/nothing is being flashed/);
     client.disconnect();
   });

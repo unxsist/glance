@@ -124,6 +124,8 @@ final class SelfTest {
 
     private func checkFirmware() {
         for channel in AppPaths.FirmwareChannel.allCases {
+            // Stable has to be there; a preview only when the build has one.
+            if channel != .stable && !AppPaths.firmwareChannels.contains(channel) { continue }
             for board in BoardModel.allCases {
                 guard let url = AppPaths.firmware(channel, board: board), let data = try? Data(contentsOf: url) else {
                     let missing = channel == .stable && board == .esp32_2432S024 ? Level.fail : .warn

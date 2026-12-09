@@ -191,6 +191,10 @@ final class StudioAppTests: XCTestCase {
         XCTAssertEqual(try state()["firmware"]?["stable"]?["models"]?["2432s024"]?["version"]?.string, "0.4.0")
         XCTAssertEqual(try state()["firmware"]?["stable"]?["models"]?["2432s028"], .null, "no 2.8\" image yet")
         XCTAssertEqual(try state()["firmware"]?["preview"], .null, "no preview image")
+        XCTAssertEqual(try state()["firmware"]?["channels"]?.array?.map { $0.string ?? "" }, ["stable"], "one firmware, no choice")
+        let preview = try command(["op": "flash", "port": "/dev/ttyUSB9", "channel": "preview"])
+        XCTAssertEqual(preview["ok"]?.bool, false)
+        XCTAssertEqual(preview["error"]?.string, "there is no preview firmware, only stable (0.4.0)", "\(preview)")
         XCTAssertEqual(try state()["firmware"]?["models"]?.array?.map { $0["id"]?.string ?? "" }, ["2432s024", "2432s028"])
         XCTAssertEqual(try state()["firmware"]?["models"]?.array?.last?["screen"]?.string, "2.8\"")
 
@@ -203,6 +207,7 @@ final class StudioAppTests: XCTestCase {
         XCTAssertEqual(try state()["firmware"]?["stable"]?["models"]?["2432s028"]?["version"]?.string, "0.5.0")
         XCTAssertEqual(try state()["firmware"]?["preview"]?["version"], .null, "the preview has no 2.4\" image")
         XCTAssertEqual(try state()["firmware"]?["preview"]?["models"]?["2432s028"]?["version"]?.string, "0.5.0")
+        XCTAssertEqual(try state()["firmware"]?["channels"]?.array?.map { $0.string ?? "" }, ["stable", "preview"])
         XCTAssertEqual(try state()["flash"]?.array?.count, 0)
         let reply = try command(["op": "flash", "port": "/dev/ttyUSB9", "channel": "stable"])
         XCTAssertTrue(reply["error"]?.string?.contains("nothing is plugged in") == true, "\(reply)")

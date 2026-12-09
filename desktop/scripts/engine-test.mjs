@@ -5,8 +5,9 @@
 // paths point into a temporary folder, no serial port is opened), serves the
 // built front end, opens it in headless Chromium and checks that the Boards
 // view shows those boards live, that picking a page and turning a board
-// upside down reach the engine, that Allow answers a waiting permission, and
-// that the app says so when the engine goes away.
+// upside down reach the engine, that Allow answers a waiting permission, that
+// Flash shows the one firmware there is, and that the app says so when the
+// engine goes away.
 //
 //   npm run build && npm run test:engine
 //   GLANCED=/path/to/glanced CHROME=/path/to/chromium npm run test:engine
@@ -231,6 +232,15 @@ try {
   check("the Flash view says it cannot reach USB here", /does not look at USB/.test(said), said);
   const firmwareState = (await state()).firmware;
   check("the engine names its firmware", !fs.existsSync(firmware) || Boolean(firmwareState?.stable?.version), JSON.stringify(firmwareState));
+  if (fs.existsSync(firmware)) {
+    // docs/flash has one channel: the view shows that firmware, and no choice.
+    check("the engine offers one firmware channel", JSON.stringify(firmwareState?.channels) === '["stable"]' && firmwareState?.preview === null, JSON.stringify(firmwareState));
+    const line = await page.$eval('[data-firmware="stable"]', (e) => [...e.children].map((c) => c.textContent.trim()).join(" ")).catch(() => "");
+    const choice = await page.$('[data-channel]');
+    check("the Flash view shows the firmware without a choice", line === `Firmware ${firmwareState.stable.version}` && choice === null, line);
+    const preview = await api("/v1/studio/command", { op: "flash", port: "/dev/ttyNOTHERE", channel: "preview" });
+    check("it refuses a preview, saying there is none", preview.ok === false && /no preview firmware, only stable/.test(preview.error ?? ""), preview.error ?? "");
+  }
   const refused = await api("/v1/studio/command", { op: "flash", port: "/dev/ttyNOTHERE", channel: "stable" });
   check("it refuses to flash a port that is not there", refused.ok === false, refused.error ?? "");
   await page.screenshot({ path: path.join(out, "engine-flash.png") });
