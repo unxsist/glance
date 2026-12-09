@@ -1,5 +1,5 @@
 // The built-in sample engine: it speaks the studio protocol from memory, so
-// the app can be looked at without an engine (Windows today), and so the
+// the app can be looked at without an engine (a build without one), and so the
 // tests and the pixel comparison against the mock-ups have fixed data.
 //
 // The data is what the chosen mock-ups show: two boards (Desk on USB, Shelf

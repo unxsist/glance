@@ -28,8 +28,6 @@ function Waiting(props: { text: string }) {
   );
 }
 
-const systems: Record<string, string> = { windows: "Windows", macos: "macOS", linux: "Linux", browser: "a browser" };
-
 export function Connect() {
   const phase = status.value.phase;
   const address = status.value.address;
@@ -62,7 +60,7 @@ export function Connect() {
         <p class="lead">
           {found?.os === "browser"
             ? "This page was opened without an engine to talk to."
-            : `Glance for ${systems[found?.os ?? ""] ?? "this system"} is the window only for now: the engine that talks to boards and agents runs on macOS and Linux.`}{" "}
+            : "This copy of Glance came without its engine, the part that talks to boards and agents."}{" "}
           Connect to Glance on another computer, or look around with sample boards.
         </p>
         <RemoteForm />

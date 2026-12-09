@@ -3,9 +3,9 @@
 //! An engine (`glanced`) writes its address and token to `control.json`
 //! (docs/agent-api.md, "Connecting"). The app reads that file the way
 //! `glancectl` does, checks that something answers there, and when nothing
-//! does it starts the `glanced` that was bundled next to it. Builds without
-//! an engine (Windows today) report `bundled: false` and the page offers an
-//! engine on another computer or the sample instead.
+//! does it starts the `glanced` that was bundled next to it. A build without
+//! an engine reports `bundled: false` and the page offers an engine on
+//! another computer or the sample instead.
 
 use std::io::{Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
@@ -58,11 +58,24 @@ impl EngineHost {
     }
 
     /// Stops the engine this app started: asks it to stop (it saves and
-    /// closes its boards cleanly on SIGTERM), then insists.
+    /// closes its boards cleanly on SIGTERM, or on Windows when its standard
+    /// input closes), then insists.
     pub fn stop(&self) {
         let Some(mut child) = self.child.lock().unwrap().take() else {
             return;
         };
+        #[cfg(windows)]
+        {
+            // `--stop-on-eof`: closing our end is the request.
+            drop(child.stdin.take());
+            let deadline = Instant::now() + Duration::from_secs(3);
+            while Instant::now() < deadline {
+                if matches!(child.try_wait(), Ok(Some(_))) {
+                    return;
+                }
+                std::thread::sleep(Duration::from_millis(50));
+            }
+        }
         #[cfg(unix)]
         {
             // SAFETY: a plain signal to a child process this app spawned and has not reaped.
@@ -95,10 +108,14 @@ fn home() -> Option<PathBuf> {
 }
 
 /// Where the engine writes its address and token: `$GLANCE_CONTROL_CONFIG`,
-/// else `~/.config/glance/control.json` (also on macOS), as `glancectl` reads it.
+/// else `~/.config/glance/control.json` (also on macOS), and on Windows
+/// `%LOCALAPPDATA%\Glance\control.json`, as `glancectl` reads it.
 fn control_config() -> Option<PathBuf> {
     match std::env::var_os("GLANCE_CONTROL_CONFIG") {
         Some(path) if !path.is_empty() => Some(PathBuf::from(path)),
+        _ if cfg!(windows) => std::env::var_os("LOCALAPPDATA")
+            .filter(|d| !d.is_empty())
+            .map(|d| PathBuf::from(d).join("Glance").join("control.json")),
         _ => home().map(|h| h.join(".config").join("glance").join("control.json")),
     }
 }
@@ -260,6 +277,9 @@ fn start(app: &AppHandle) -> Result<EngineInfo, String> {
     {
         use std::os::windows::process::CommandExt;
         command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+        // No signals on Windows: the engine stops cleanly when this pipe
+        // closes, which also happens if the app goes away without asking.
+        command.arg("--stop-on-eof").stdin(Stdio::piped());
     }
     #[cfg(target_os = "linux")]
     {

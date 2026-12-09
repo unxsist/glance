@@ -46,23 +46,25 @@ The app finds a running engine through `~/.config/glance/control.json` and uses 
 starts the bundled `glanced` and stops that one, and only that one, when you quit (from the tray, or
 with `kill`; on Linux also when the app is killed outright).
 
-**Windows, the app.** Needs Rust (MSVC), the Visual Studio C++ build tools and WebView2 (part of
-Windows 11).
+**Windows, the app.** Needs Rust (MSVC), the Visual Studio C++ build tools, Swift 6 for Windows and
+WebView2 (part of Windows 11).
 
 ```powershell
 npm ci
+npm run sidecar        # glanced.exe and glancectl.exe (release) into src-tauri\binaries\
 npm run tauri build    # target\release\glance-desktop.exe, an .msi and a setup .exe
 ```
 
-There is no engine for Windows (see below), so the Windows app is the window only and says so: it
-connects to Glance on another computer (address and token), or shows the sample engine.
+On Windows the app looks for `%LOCALAPPDATA%\Glance\control.json` and otherwise starts its bundled
+`glanced.exe` the same way, without a console window. That engine stops when the app quits or dies:
+it holds a pipe from the app and stops cleanly when the pipe closes (`--stop-on-eof`).
 
 ### Knobs
 
 | Variable | Read by | What it does |
 | --- | --- | --- |
 | `GLANCE_ENGINE` | `npm run dev` | The engine the dev server forwards `/v1` and the socket to. |
-| `GLANCE_CONTROL_CONFIG` | the app | Another `control.json` than the one in `~/.config/glance`. |
+| `GLANCE_CONTROL_CONFIG` | the app | Another `control.json` than the one in `~/.config/glance` (`%LOCALAPPDATA%\Glance` on Windows). |
 | `GLANCE_ENGINE_BIN` | the app | Another `glanced` than the bundled one. |
 | `GLANCE_ENGINE_ARGS` | the app | Extra arguments for the engine it starts, for example `--virtual 2 --no-serial`. |
 | `GLANCE_FIRMWARE` | the engine | The firmware Flash offers (laid out as `docs/flash`). The app sets it to its bundled `Firmware` folder. |
@@ -83,9 +85,10 @@ connects to Glance on another computer (address and token), or shows the sample 
 - **Live screens.** The engine sends PNG patches per board; `src/app/surfaces.ts` paints them on one
   canvas per board, acknowledges each and asks for a whole picture when one goes missing.
 - **The engine as a side process** (`src-tauri/src/engine.rs`). Bundled through Tauri's `externalBin`
-  in `tauri.macos.conf.json` and `tauri.linux.conf.json`, with the engine's `Assets` and the firmware
-  images (`docs/flash`, as `Firmware`) as resources; the app points the engine at both. Windows has no
-  such file, so nothing is bundled there.
+  in `tauri.macos.conf.json`, `tauri.linux.conf.json` and `tauri.windows.conf.json`, with the engine's
+  `Assets` and the firmware images (`docs/flash`, as `Firmware`) as resources; the app points the
+  engine at both. On Linux and Windows `npm run sidecar` links the Swift runtime into the two programs
+  (`--static-swift-stdlib`), so they need no Swift libraries beside them.
 - **The tray** (`src-tauri/src/tray.rs`). A menu everywhere: what needs you, each board with its
   pages, Open Glance, Quit. On macOS and Windows a left click opens the popover (`tray.html`), a small
   window of its own that takes the height of what it shows; Linux trays only do menus. Closing the
@@ -157,7 +160,8 @@ npm run test:engine    # the built front end against a real glanced, in headless
 ```
 
 `test:engine` starts `glanced` with two virtual boards and the sample agents on a throwaway config
-(its `HOME` and config paths point into a temporary folder, no serial port is opened), then checks
+(its `HOME`, on Windows also `LOCALAPPDATA` and `APPDATA`, and config paths point into a temporary
+folder, no serial port is opened), then checks
 that Boards lists them with live pictures, that a page pick, upside-down and a drag reach the engine,
 that Allow answers a waiting permission, that a label typed in the Deck editor lands in `deck.json`,
 that Settings changes the colours and the night, that Flash names the engine's firmware and refuses a
@@ -165,8 +169,9 @@ port that is not there, and that the app says so when the engine goes away. On L
 the home folder from the user database, not from `HOME`: an engine under test needs its
 `--control-config` (and `--config`) passed, or it writes `control.json` into the real home.
 
-CI builds the app on Linux (`.deb`) and macOS (`.app`), runs all of the above and checks that the
-bundle carries `glanced`, `glancectl` and the firmware: the `desktop-linux` and `desktop-macos` jobs.
+CI builds the app on Linux (`.deb`), macOS (`.app`) and Windows (`.msi` and a setup `.exe`), runs all
+of the above and checks that the bundle carries `glanced`, `glancectl` and the firmware: the
+`desktop-linux`, `desktop-macos` and `desktop-windows` jobs.
 On macOS the pixel check only reports (Chrome draws text with CoreText there); both jobs keep the
 pictures as an artifact.
 
@@ -196,29 +201,26 @@ pictures as an artifact.
 Places that are not built (Pages, Wall) are hidden from the rail, except in sample mode, where they
 show a "not yet" page so the rail matches the mock-ups.
 
-## An engine for Windows
+## The engine on Windows
 
-Not ported; this is what a port would take. The engine is about 64,000 lines of Swift outside the Mac
-app. Swift itself runs on Windows and the pure parts (protocol, rendering, pages, the cockpit model)
-should compile as they are, but 31 files import Glibc or Darwin directly, and five areas are POSIX all
-the way down:
+The same engine runs on Windows, with small platform files where Windows works differently:
 
-1. **Serial** (`GlanceSerial`, about 1,100 lines): termios, `open`/`read`/`poll`, discovery through
-   IOKit and `/sys`. Windows needs `CreateFile`, `SetCommState`, overlapped I/O and SetupAPI.
-2. **Sockets** (`GlanceControl/Sockets.swift`, `GlanceProtocol/Wireless/Sockets.swift`): BSD sockets
-   with `poll`. Winsock is close, but every call and error path changes.
-3. **Processes**: starting agents and widgets, pipes, signals, process groups (`ChildProcess`,
-   `HostProcess`, `MakeAgents`). Windows has no `fork`, no signals; it needs `CreateProcess` and job
-   objects.
-4. **The widget sandbox**: `sandbox-exec` on macOS, `bwrap` on Linux. Windows has nothing equal that
-   is as cheap; AppContainer is a project of its own.
-5. **The desk**: now playing (MPRIS, AppleScript), system stats (`/proc`, Mach), desk actions, and
-   the `~/.config` paths.
-
-Swift 6.4 on Windows 11 shows the order of work: `swift build --product glanced` gets
-through `GlanceControl` and `GlanceCore` and stops in `GlanceSerial`, the first module that needs
-POSIX (`realpath`, termios).
-
-A fair guess: two weeks for USB boards, agents and the control API; four to six for everything but
-the widget sandbox. Until then a Windows machine can drive a board that hangs off a Mac or a Linux
-box, or one on Wi-Fi through that engine.
+- **Folders.** Everything lives in `%LOCALAPPDATA%\Glance` (config, `control.json`, `hosts.json`),
+  with `State\` and `Cache\` inside; only your account can read it. Agent hooks go where each agent
+  reads them (`%USERPROFILE%\.claude`, `.codex`, `.config\opencode`), and T3 Code is found in
+  `%USERPROFILE%\.t3`.
+- **Boards on USB.** COM ports are found through SetupAPI, by the same USB ids as elsewhere, and
+  opened with `CreateFile` and `SetCommState`; DTR and RTS reset the board for flashing as esptool
+  does. `glanced ports` lists them, and `glanced flash COM3` writes the firmware.
+- **The control API and the studio** listen on Winsock, on loopback only unless `--lan` (or the
+  setting) says otherwise, and always with the token.
+- **Programs Glance starts** (agents, desk actions, Codex for its plan limits) run in a job object,
+  so stopping one stops everything it started. A shell command from the deck runs in `cmd.exe`; the
+  status line Glance wraps for Claude Code runs where Claude Code would run it, in Git Bash or
+  PowerShell.
+- **The desk.** System stats come from Windows' own counters; keys, typing, media keys and opening
+  apps or links go through `SendInput` and the shell. Now playing has no source on Windows yet, and
+  printers need TLS, which Glance does not have there yet.
+- **Widgets and making pages** run code Glance did not write, so they run only in a sandbox:
+  bubblewrap on Linux, the Seatbelt on macOS. Windows has none that Glance uses, so there both are off
+  and say why. Every page that comes with Glance works.

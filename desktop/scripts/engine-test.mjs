@@ -25,8 +25,15 @@ const app = path.join(here, "..", "..", "app");
 
 function findEngine() {
   // The newest build wins: an engine older than the app lacks what the Agents view needs.
-  const built = [".build/release", ".build/debug", ".build-desktop/release", ".build-desktop/debug"]
-    .map((d) => path.join(app, d, "glanced"))
+  const exe = process.platform === "win32" ? "glanced.exe" : "glanced";
+  const folders = [".build/release", ".build/debug", ".build-desktop/release", ".build-desktop/debug"];
+  // Where the newer build system (the default on Windows) puts products.
+  for (const build of [".build", ".build-desktop"]) {
+    const products = path.join(app, build, "out", "Products");
+    if (fs.existsSync(products)) folders.push(...fs.readdirSync(products).map((d) => path.join(build, "out", "Products", d)));
+  }
+  const built = folders
+    .map((d) => path.join(app, d, exe))
     .filter((c) => fs.existsSync(c))
     .sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs);
   const found = process.env.GLANCED || built[0];
@@ -61,8 +68,9 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), "glance-desktop-test-"));
 const out = path.join(here, "..", "test-out");
 fs.mkdirSync(out, { recursive: true });
 fs.mkdirSync(path.join(dir, "home"), { recursive: true });
-// The config sits where the engine looks for deck.json, so the engine hands the deck out.
-const configDir = path.join(dir, "xdg", "glance");
+// The config sits where the engine looks for deck.json, so the engine hands the deck out
+// (on Windows that is %LOCALAPPDATA%\Glance, pointed into the temporary folder too).
+const configDir = process.platform === "win32" ? path.join(dir, "local", "Glance") : path.join(dir, "xdg", "glance");
 fs.mkdirSync(configDir, { recursive: true });
 const config = path.join(configDir, "config.json");
 const firmware = path.join(here, "..", "..", "docs", "flash");
@@ -75,7 +83,7 @@ const engine = spawn(
   ["run", "--virtual", "2", "--cockpit", "sample", "--no-serial", "--port", "0", "--config", config, "--control-config", control, "--widgets", path.join(dir, "widgets"), "--quiet"],
   {
     stdio: ["ignore", engineLog, engineLog],
-    env: { ...process.env, HOME: path.join(dir, "home"), XDG_CONFIG_HOME: path.join(dir, "xdg"), XDG_CACHE_HOME: path.join(dir, "cache"), XDG_DATA_HOME: path.join(dir, "data"), XDG_STATE_HOME: path.join(dir, "state"), GLANCE_CONFIG: config, GLANCE_CONTROL_CONFIG: control, GLANCE_FIRMWARE: fs.existsSync(firmware) ? firmware : "" },
+    env: { ...process.env, HOME: path.join(dir, "home"), LOCALAPPDATA: path.join(dir, "local"), APPDATA: path.join(dir, "roaming"), XDG_CONFIG_HOME: path.join(dir, "xdg"), XDG_CACHE_HOME: path.join(dir, "cache"), XDG_DATA_HOME: path.join(dir, "data"), XDG_STATE_HOME: path.join(dir, "state"), GLANCE_CONFIG: config, GLANCE_CONTROL_CONFIG: control, GLANCE_FIRMWARE: fs.existsSync(firmware) ? firmware : "" },
   },
 );
 let engineExited = false;
