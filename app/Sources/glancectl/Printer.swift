@@ -25,6 +25,7 @@ let printerUsage = """
   printer test [NAME] [--dump FILE] [--raw]
                                        connect once, by hand, and say step by step what happened;
                                        --dump writes the printer's report with names and addresses removed
+  printer show [--board B]             put the printer page on a board (the first one unless you say) and show it
   printer remove NAME                  forget a printer and delete its access code file
 """
 
@@ -95,6 +96,20 @@ func printerCommand() {
         printerAdd()
     case "test":
         printerTest()
+    case "show":
+        finishArgs()
+        guard let engine = printerEngine() else {
+            fail("Glance is not running. Start it, then run `glancectl printer show` again; or add \"printer\" to a board's pages in the app.")
+        }
+        do {
+            let r = try engine.call("POST", "/v1/printers/show", .object(boardOption.map { ["board": JSONValue.string($0)] } ?? [String: JSONValue]()))
+            let board = r["name"]?.string.flatMap { $0.isEmpty ? nil : $0 } ?? r["board"]?.string ?? "the board"
+            say(r["added"]?.bool == true ? "Added the printer page to \(board) and switched to it." : "\(board) shows the printer page.")
+        } catch let error as ControlError {
+            fail(error.message)
+        } catch {
+            fail("\(error)")
+        }
     case "remove", "forget":
         let name = positional("the printer's name")
         finishArgs()
@@ -281,7 +296,7 @@ func printerAdd() {
         say("Saved to \(config.path). Glance is not running; it connects when it starts.")
     }
     say("The access code is in \(codeURL.path), readable by you only.")
-    say("The page is called `printer`: add it to a board's pages in the app, or look now with `glancectl page printer`.")
+    say("To see it on a board: glancectl printer show" + (engine == nil ? " (once Glance runs)" : ""))
     if outcome.failed == .report { exit(3) }
 }
 

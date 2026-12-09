@@ -22,6 +22,7 @@ extension GlanceConfig {
 ///   POST   /v1/printers              add or replace one {name, host, serial, accessCode, pin, port?}
 ///   GET    /v1/printers/<id>/report  the printer's own merged status report
 ///   DELETE /v1/printers/<id>         forget one
+///   POST   /v1/printers/show         put the printer page on a board and show it {board?}
 ///
 /// `accessCode` is where the code is, never the code: `${file:path}` or
 /// `${env:NAME}`. A request that carries the code itself is refused, so it
@@ -70,6 +71,23 @@ extension GlanceEngine {
         return true
     }
 
+    /// Puts the printer page on a board, after the pages it was given, and
+    /// shows it. Returns whether the page had to be added; nil when there
+    /// is no such board.
+    @discardableResult
+    public func showPrinterPage(on boardID: String) -> Bool? {
+        let page = "printer"
+        // The board's own list (or the default it follows), not what its
+        // deck holds now: the agent pages and widgets are appended to that
+        // by themselves and should stay that way.
+        let chosen = sync { controllers[boardID].map { $0.settings.pages ?? config.defaultPages ?? ScreenCatalog.defaultPageIDs } }
+        guard let chosen else { return nil }
+        let added = !chosen.contains(page)
+        if added { setPages(boardID, chosen + [page]) }
+        showPage(boardID, page: page)
+        return added
+    }
+
     func printerRoutes(then next: (@Sendable (HTTPRequest, Bool) -> HTTPResponse?)?) -> @Sendable (HTTPRequest, Bool) -> HTTPResponse? {
         return { [weak self] request, authorized in
             let s = request.segments
@@ -104,6 +122,16 @@ enum PrinterRoutes {
             }
             engine.setPrinter(printer)
             return .json(.object(["printers": .array(list(engine))]))
+        case "POST 1" where rest[0] == "show":
+            let body = try? JSONValue.parse(request.body)
+            let boards = engine.boards
+            let name = body?["board"]?.string ?? "default"
+            let found = name == "default" ? boards.first
+                : boards.first { $0.id == name } ?? boards.first { $0.name.lowercased() == name.lowercased() }
+            guard let board = found, let added = engine.showPrinterPage(on: board.id) else {
+                return .error(404, boards.isEmpty ? "no board is connected" : "no board \"\(name)\"")
+            }
+            return .json(.object(["board": .string(board.id), "name": .string(board.name), "page": .string("printer"), "added": .bool(added)]))
         case "GET 2" where rest[1] == "report":
             guard let link = engine.printerHub.link(rest[0]) else { return .error(404, "no printer \"\(rest[0])\"") }
             return .json(.object(["id": .string(rest[0]), "reports": JSONValue(link.diagnostics.messages), "print": link.mergedReport]))

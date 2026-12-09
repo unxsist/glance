@@ -155,6 +155,34 @@ final class EnginePrintersTests: XCTestCase {
         XCTAssertEqual(e.printerStatuses, [])
     }
 
+    func testShowPutsThePageOnABoardOnceAndSwitchesToIt() throws {
+        let e = start()
+        XCTAssertEqual(send(e, "POST", "/v1/printers/show", authorized: false).status, 401)
+        XCTAssertEqual(send(e, "POST", "/v1/printers/show").status, 404, "no board yet")
+        let id = e.addVirtualBoard(name: "Desk")
+        XCTAssertTrue(eventually { e.board(id)?.status == .live })
+        let before = try XCTUnwrap(e.board(id)).pages.map(\.id)
+        XCTAssertFalse(before.contains("printer"))
+
+        let first = send(e, "POST", "/v1/printers/show")
+        XCTAssertEqual(first.status, 200)
+        let answer = first.json
+        XCTAssertEqual(answer["board"]?.string, id)
+        XCTAssertEqual(answer["added"]?.bool, true)
+        XCTAssertTrue(eventually { e.board(id)?.page == "printer" })
+        // Every page it had is still there, in the same order.
+        let after = try XCTUnwrap(e.board(id)).pages.map(\.id)
+        XCTAssertEqual(after.filter { $0 != "printer" }, before)
+
+        // By name, and a second time changes nothing.
+        e.showPage(id, page: before[0])
+        let second = send(e, "POST", "/v1/printers/show", ["board": "desk"]).json
+        XCTAssertEqual(second["added"]?.bool, false)
+        XCTAssertTrue(eventually { e.board(id)?.page == "printer" })
+        XCTAssertEqual(try XCTUnwrap(e.board(id)).pages.map(\.id), after)
+        XCTAssertEqual(send(e, "POST", "/v1/printers/show", ["board": "nowhere"]).status, 404)
+    }
+
     func testThePrinterPageOnABoardShowsTheEnginesPrinters() throws {
         let e = start()
         let id = e.addVirtualBoard(name: "Desk")
