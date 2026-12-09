@@ -77,7 +77,9 @@ The same files in both folders, already turned the way they print.
 Keys: a row of n links has n − 1 joints, so 2 (n − 1) keys. A grid of r rows
 and c columns needs 2 (r (c − 1) + c (r − 1)): 8 for 2 × 2, 14 for 3 × 2.
 
-A link with its cover is about 30 g of filament (2.8": about 37 g).
+A link with its cover is about 31 g of filament at 15 % infill, its share of
+keys and feet included (2.8": about 37 g). A row of three comes to about 97 g
+with the purge for its colours (2.8": about 114 g).
 
 Each part also comes as `<part>.step` (every colour as its own solid) and as
 a plain `<part>.3mf` (one object per colour).

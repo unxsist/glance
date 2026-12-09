@@ -76,7 +76,8 @@ The same files in both folders, already turned the way they print.
 | Cover | `radio-cover.teal.stl` | 1 | 76 × 45 × 6 | 88 × 52 × 7 | Holds the board. Outside down. |
 | Back | `radio-back.teal.stl` | 1 | 108 × 64 × 15 | 124 × 76 × 16 | Outside down. Carries the speaker's post and the cell's corners. |
 
-Roughly 75 g of filament at 15 % infill (2.8": about 100 g).
+About 69 g of filament at 15 % infill (2.8": about 88 g), plus about 3 g of
+purge for its colours.
 
 Each part also comes as `<part>.step` (every colour as its own solid) and as
 a plain `<part>.3mf` (one object per colour).
@@ -100,7 +101,7 @@ strong body colour is the idea: orange, red or olive do as well as teal.
 - Import the three `radio-body.*.stl` together, answer *Yes* to "load these
   files as a single object with multiple parts", and give each part its
   filament. The colours change in the first three layers only. The cream
-  plate covers most of the front, so this is the case with the most purging.
+  plate covers most of the front.
 - 0.4 mm nozzle, 0.2 mm layers, 3 walls, 15 % infill. No part needs support.
 - PLA or PETG; PETG for the cover and the back if PLA latches break.
 - The body prints front down, so the plate decides the look of the front.

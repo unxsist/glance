@@ -43,7 +43,8 @@ The same files in both folders, already turned the way they print.
 | Cover | `console-cover.black.stl` | 1 | 76 × 45 × 6 | 88 × 52 × 7 | Holds the board. Outside down. |
 | Cheeks | `console-cheek-left.wood.stl`, `console-cheek-right.wood.stl` | 1 | 46 × 75 × 10 each | 53 × 89 × 11 each | Outside down. Wood-filled PLA, or any colour. |
 
-Roughly 90 g of filament at 15 % infill (2.8": about 125 g).
+About 74 g of filament at 15 % infill (2.8": about 97 g), plus about 3 g of
+purge for its colours.
 
 Each part also comes as `<part>.step` (every colour as its own solid) and as
 a plain `<part>.3mf` (one object per colour).

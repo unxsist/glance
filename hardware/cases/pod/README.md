@@ -45,9 +45,9 @@ The same files in both folders, already turned the way they print.
 | Dock | `dock-1.black.stl` or `dock-2.black.stl` | 1 | 88 × 60 × 28 or 168 × 60 × 28 | 99 × 60 × 31 or 191 × 60 × 31 | As it stands. |
 | Name plate | `name-*.{cyan,white}.stl` | 2 | 62 × 4 × 2 | 62 × 4 × 2 | Lettering down. Presses into the front of the dock. |
 
-A pod without its dock is about 20 g of filament (2.8": about 25 g); the
-single dock is up to 90 g printed solid (2.8": 115 g), far less with normal
-infill.
+A pod without its dock is about 21 g of filament at 15 % infill (2.8": about
+26 g); the single dock is about 34 g (2.8": about 41 g) and the wide dock
+about 63 g (2.8": about 76 g). The colours add a few grams of purge.
 
 Each part also comes as `<part>.step` (every colour as its own solid) and as
 a plain `<part>.3mf` (one object per colour).

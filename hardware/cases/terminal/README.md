@@ -44,8 +44,8 @@ The same files in both folders, already turned the way they print.
 | Back | `terminal-back.brown.stl` | 1 | 83 × 55 × 2 | 96 × 64 × 2 | Closes the head. Outside down. |
 | Foot | `terminal-foot.brown.stl` | 1 | 78 × 68 × 22 | 90 × 78 × 23 | As it stands. |
 
-Roughly 120 g of filament at 15 % infill (2.8": about 155 g), most of it the
-head.
+About 104 g of filament at 15 % infill (2.8": about 134 g), most of it the
+head, plus about 3 g of purge for its colours.
 
 Each part also comes as `<part>.step` (every colour as its own solid) and as
 a plain `<part>.3mf` (one object per colour).
