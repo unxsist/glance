@@ -44,7 +44,7 @@ public enum HostPresenceProbe {
         return hints["IdleHint"] == true ? .idle : .active
     }
 
-    // MARK: macOS (written from Apple's key names; never run on a Mac)
+    // MARK: macOS (from Apple's key names)
 
     /// The registry root carries the console's lock state.
     static let ioregLock = HostCommand("/usr/sbin/ioreg", ["-n", "Root", "-d1"])

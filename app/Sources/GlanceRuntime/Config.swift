@@ -91,7 +91,7 @@ public struct AwaySettings: Equatable, Sendable {
 }
 
 /// How raw light-sensor readings map to ambient light. The CYD's LDR reads
-/// higher when it is darker; the defaults are a guess until measured on a board.
+/// higher when it is darker.
 public struct LightSensorSettings: Equatable, Sendable {
     /// Raw reading (0...4095) in a dark room.
     public var dark = 1500

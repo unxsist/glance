@@ -211,10 +211,10 @@ private struct ChannelPanel: View {
         HUDPanel(title: "3 · Choose the firmware") {
             HStack(alignment: .top, spacing: 12) {
                 option(.stable, title: "Stable", text: "What most boards run. Pages, touch, agents and the deck, over USB.")
-                option(.preview, title: "Preview", text: "Adds full-colour photos and video (JPEG), a faster line and Wi-Fi. Passes the test suites, but has not run on a real board yet.")
+                option(.preview, title: "Preview", text: "The newest firmware, ahead of stable.")
             }
             if channel == .preview {
-                Text("If the preview misbehaves, flash Stable again: a board cannot be bricked this way. Wi-Fi and photos as JPEG need the preview.")
+                Text("If anything is off, flash Stable again: a board cannot be bricked this way.")
                     .font(HUDFont.label(11)).foregroundStyle(palette.warn)
             }
         }

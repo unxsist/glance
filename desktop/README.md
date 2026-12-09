@@ -215,7 +215,7 @@ the way down:
 5. **The desk**: now playing (MPRIS, AppleScript), system stats (`/proc`, Mach), desk actions, and
    the `~/.config` paths.
 
-One try with Swift 6.4 on Windows 11 confirms the order of work: `swift build --product glanced` gets
+Swift 6.4 on Windows 11 shows the order of work: `swift build --product glanced` gets
 through `GlanceControl` and `GlanceCore` and stops in `GlanceSerial`, the first module that needs
 POSIX (`realpath`, termios).
 

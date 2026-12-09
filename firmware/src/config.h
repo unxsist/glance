@@ -58,7 +58,7 @@ constexpr int boot_button = 0;
 #define GLANCE_TOUCH_SETTING_MAX 3
 
 // ESP32-2432S024 (R, C and N variants). Collected from the Sunton/CYD
-// community configs; the ST7789 R variant has run on a real board.
+// community configs.
 namespace pins {
 // Display on HSPI. No reset line (tied to EN).
 constexpr int lcd_mosi = 13, lcd_miso = 12, lcd_sclk = 14, lcd_cs = 15, lcd_dc = 2, lcd_bl = 27;

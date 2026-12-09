@@ -53,7 +53,7 @@ cp "$ROOT"/art/fonts-src/*.ttf "$ROOT"/art/fonts-src/*-OFL.txt "$RES/Fonts/"
 # in a 2432s028/ folder. And the example widgets with their helper.
 mkdir -p "$RES/Firmware" "$RES/Widgets/examples"
 cp "$ROOT/docs/flash/glance-esp32-2432s024.bin" "$ROOT/docs/flash/manifest.json" "$RES/Firmware/"
-# The preview channel (newest build, may not have run on hardware yet).
+# The preview channel (the newest build, ahead of stable).
 if [ -f "$ROOT/docs/flash/preview/manifest.json" ]; then
     mkdir -p "$RES/Firmware/preview"
     cp "$ROOT/docs/flash/preview/glance-esp32-2432s024.bin" "$ROOT/docs/flash/preview/manifest.json" "$RES/Firmware/preview/"

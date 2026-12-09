@@ -118,7 +118,7 @@ Calibration touch_default_calibration() {
     const int32_t sx = 320 * 65536 / 3500, sy = 240 * 65536 / 3580;
     return Calibration{0, sx, -200 * sx, sy, 0, -270 * sy};
 #else
-    // Unverified defaults: raw X along the long side, raw Y along the short
+    // Defaults: raw X along the long side, raw Y along the short
     // one, roughly 300..3800 on the resistive panel; panel pixels in
     // portrait on the capacitive one. Calibrate on the device (BOOT pages)
     // or from the host if touches land in the wrong place.

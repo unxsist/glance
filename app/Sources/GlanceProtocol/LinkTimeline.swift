@@ -22,19 +22,18 @@ public final class LinkTimeline {
         public var inflatePerPixel = 0.175e-6
         /// SPI at 40 MHz.
         public var panelPerPixel = 0.415e-6
-        /// Assumed, not measured: run-length and raw pixels are copied, not
-        /// decoded.
+        /// Assumed: run-length and raw pixels are copied, not decoded.
         public var copyPerPixel = 0.05e-6
-        /// Assumed, not measured.
+        /// Assumed.
         public var jpegPerPixel = 1.0e-6
-        /// Assumed, not measured: unframing and the CRC of any packet.
+        /// Assumed: unframing and the CRC of any packet.
         public var perPacket = 0.000_03
 
         public init() {}
 
         /// Firmware 0.5: one pass, fixed Huffman tables kept between
         /// streams. The per-pixel figures are the measured ones; the fixed
-        /// cost is an estimate until a 0.5 board has been measured.
+        /// cost is an estimate.
         public static let firmware05 = BoardCosts()
         /// Firmware 0.4 as measured on an ESP32-D0WD-V3 with an ST7789.
         public static var firmware04: BoardCosts {

@@ -18,7 +18,7 @@ import GlanceSerial
 /// carries the version.
 public struct FirmwareImages: Sendable {
     public enum Channel: String, CaseIterable, Sendable, Identifiable {
-        /// Firmware that has run on a real board.
+        /// What most boards run.
         case stable
         /// The newest build.
         case preview

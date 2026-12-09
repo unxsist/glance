@@ -9,8 +9,7 @@ import GlanceCore
 /// so every report is merged into the kept object and the page state is
 /// read from the result. Field names and meanings follow the community
 /// documentation (OpenBambuAPI's mqtt.md) and the Home Assistant
-/// integration ha-bambulab; see docs/printer.md for what has not been seen
-/// on a real printer.
+/// integration ha-bambulab (docs/printer.md).
 ///
 /// A value type with no clock and no I/O: `apply` takes the time, so tests
 /// replay reports and compare states.

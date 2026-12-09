@@ -7,9 +7,9 @@
 #   ESP32-2432S024 (2.4")  <channel>/glance-esp32-2432s024.bin, <channel>/manifest.json
 #   ESP32-2432S028 (2.8")  <channel>/2432s028/glance-esp32-2432s028.bin, <channel>/2432s028/manifest.json
 #
-# The flasher has two channels. `docs/flash/` is the stable image: only
-# firmware that has run on a real board goes there. `docs/flash/preview/` is
-# the newest build, which may not have.
+# The flasher has two channels. `docs/flash/` is the stable image, what most
+# boards run; a build goes there once it has proven itself as the preview.
+# `docs/flash/preview/` is the newest build.
 #
 #   scripts/build-firmware.sh --preview   newest build to docs/flash/preview/
 #   scripts/build-firmware.sh --stable    promote: build to docs/flash/

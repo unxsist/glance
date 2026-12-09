@@ -817,7 +817,7 @@ public struct DeflateCost: Sendable, Equatable {
     /// Firmware before 0.5: `gz_check`, then `gz_inflate`.
     public static let twoPass = DeflateCost(fixed: 0.000_749, perPixel: 0.284e-6)
     /// Firmware 0.5 and later: one pass, fixed tables kept. The fixed part
-    /// is an estimate until a board has logged it.
+    /// is an estimate.
     public static let onePass = DeflateCost(fixed: 0.000_06, perPixel: 0.175e-6)
 
     public static func of(firmware: (UInt8, UInt8, UInt8)) -> DeflateCost {

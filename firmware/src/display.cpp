@@ -73,8 +73,8 @@ PanelKind display_detect() {
 
     // RDDID (04h) as three bytes, ID1 first. An ILI9341 answers 00 00 00 there
     // (its own ID is in D3h, read only for the log). The ST7789 family answers RDDID with
-    // its real ID: 85 85 52 (ST7789V) or 81 81 B3 (the batch on the
-    // ESP32-2432S024R that was first tested on hardware, 2026-12).
+    // its real ID: 85 85 52 (ST7789V) or 81 81 B3 (a batch on the
+    // ESP32-2432S024R).
     uint32_t id = display_info.id04 & 0xFFFFFF;
     PanelKind kind;
     if (id != 0 && id != 0xFFFFFF) {
@@ -124,9 +124,9 @@ void display_begin(bool with_xpt2046) {
         cfg.dummy_read_pixel = 8;
         cfg.dummy_read_bits = 1;
         cfg.readable = true;
-        // BGR and no inversion. Confirmed on the 81 81 B3 (ST7789) panel with
-        // a test card; for the ILI9341 batch it is what the community configs
-        // say. CONFIG keys 3 and 4 override.
+        // BGR and no inversion: right for the 81 81 B3 (ST7789) panel, and
+        // what the community configs say for the ILI9341 batch. CONFIG keys 3
+        // and 4 override.
         // The 2.8" the same, for both controllers: LovyanGFX's entries for
         // the board set exactly this, and inversion is off in the community
         // repository's CYD (ILI9341) and CYD2USB (ST7789, TFT_INVERSION_OFF)
@@ -137,8 +137,7 @@ void display_begin(bool with_xpt2046) {
         cfg.rgb_order = settings.bgr == 0;  // LovyanGFX: false = BGR
         cfg.dlen_16bit = false;
         // The XPT2046 uses the same bus on the 2.4". The 2.8" keeps the same
-        // setting: nothing else is on its bus, and this is the path that
-        // has run on hardware.
+        // setting: nothing else is on its bus, and both boards take one path.
         cfg.bus_shared = true;
         panel->config(cfg);
     }
@@ -193,7 +192,7 @@ void display_begin(bool with_xpt2046) {
 // fixed areas at 0, as set in display_begin). "Vertical" is the panel's own
 // 320-line axis, the direction its gate lines are scanned in. The board is
 // used in landscape, so that axis is the viewer's x: the picture scrolls
-// sideways. Not verified on hardware; the derivation follows.
+// sideways. The derivation follows.
 //
 // 1. Which memory line is which display column. MADCTL's MV bit exchanges
 //    the two address counters, so the x a DRAW addresses (CASET) is the

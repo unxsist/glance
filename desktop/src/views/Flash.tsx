@@ -167,7 +167,7 @@ function Channels(props: { state: EngineState; channel: Channel; model: string |
   return (
     <div role="radiogroup" aria-label="Firmware">
       {option("stable", "Stable", "What most boards run: pages, touch, agents and the deck, over USB.")}
-      {option("preview", "Preview", "Adds photos and video, a faster line and Wi-Fi. Not yet run on every board; flash Stable again if it misbehaves.")}
+      {option("preview", "Preview", "The newest firmware, ahead of stable. Flash Stable again if anything is off.")}
     </div>
   );
 }

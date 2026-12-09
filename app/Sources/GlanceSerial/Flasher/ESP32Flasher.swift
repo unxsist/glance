@@ -111,7 +111,7 @@ public final class ESP32Flasher {
         /// Send the image deflated (FLASH_DEFL_*), roughly halving transfer
         /// time. Off by default because esptool, too, only compresses by
         /// default with its stub: on the bare ROM path compression is opt-in
-        /// (`--compress`) and less exercised. Turn on once tried on a board.
+        /// (`--compress`) and less exercised.
         public var compress = false
         public var before = BeforeAction.resetIntoBootloader
         public var after = AfterAction.hardReset
