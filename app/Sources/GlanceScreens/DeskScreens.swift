@@ -19,7 +19,7 @@ extension ScreenCatalog {
 }
 
 extension ScreensGallery {
-    static let deskGallery: [Gallery.Entry] = DeskSamples.entries
+    static let deskGallery: [Gallery.Entry] = DeskSamples.entries + DeskSamples.homeEntries
 }
 
 /// Sample data for the deck and now-playing gallery pages. Nothing here

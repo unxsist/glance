@@ -12,14 +12,26 @@ public struct KeyReading: Equatable, Sendable {
     public var tone: HUD.Tone?
     /// The probe itself failed (shown small on the key).
     public var error: String?
+    /// A unit drawn small after `value` (`°C`, `%`, `W`).
+    public var unit: String?
+    /// A few small words beside the main thing (`70%`, `PLAYING`, `SET 21.0`).
+    public var note: String?
+    /// The key is drawn faded: what it shows is old, or the thing is out of reach.
+    public var dimmed: Bool
 
-    public init(lit: Bool, value: String? = nil, label: String? = nil, icon: String? = nil, tone: HUD.Tone? = nil, error: String? = nil) {
+    public init(
+        lit: Bool, value: String? = nil, label: String? = nil, icon: String? = nil, tone: HUD.Tone? = nil, error: String? = nil,
+        unit: String? = nil, note: String? = nil, dimmed: Bool = false
+    ) {
         self.lit = lit
         self.value = value
         self.label = label
         self.icon = icon
         self.tone = tone
         self.error = error
+        self.unit = unit
+        self.note = note
+        self.dimmed = dimmed
     }
 }
 
@@ -217,7 +229,7 @@ public final class DeckRuntime: @unchecked Sendable {
             }
             guard due else { continue }
             track(Task.detached { [self] in
-                let reading = await self.readState(spec, key: key)
+                let reading = await self.readState(spec, key: key, previous: self.status(id).reading)
                 self.lock.locked {
                     statuses[id, default: DeckKeyStatus()].reading = reading
                     statuses[id, default: DeckKeyStatus()].polling = false
@@ -226,8 +238,13 @@ public final class DeckRuntime: @unchecked Sendable {
         }
     }
 
-    func readState(_ spec: DeckStateSpec, key: DeckKey) async -> KeyReading {
+    /// `previous` is what the key shows now: an entity key keeps it when
+    /// its instance does not answer.
+    func readState(_ spec: DeckStateSpec, key: DeckKey, previous: KeyReading? = nil) async -> KeyReading {
         switch spec.source {
+        case .entity(let entity):
+            let r = await services.http.send(HomeAssistant.stateRequest(entity.server, entity.id), timeout: spec.timeout)
+            return HomeAssistant.reading(entity, status: r.status, body: r.body, error: r.error, previous: previous)
         case .run(let script, let cwd):
             let r = await services.runner.run(.shell(script, directory: cwd, environment: ["GLANCE_KEY": key.label]), timeout: spec.timeout)
             if r.launchError != nil || r.timedOut { return KeyReading(lit: false, error: r.failureReason) }
@@ -257,6 +274,21 @@ public final class DeckRuntime: @unchecked Sendable {
         guard fresh else { return }
         track(Task.detached { [self] in
             let outcome = await self.execute(action, key: key)
+            if case .entity = action, case .done = outcome, let spec = key.state, key.entity?.kind.showsState == true {
+                // A lamp's key ends in the lamp's new state, not in a tick:
+                // give Home Assistant a moment, read the entity again, and
+                // show that. The other keys on the page look again too.
+                try? await Task.sleep(nanoseconds: UInt64(HomeAssistant.rereadDelay * 1e9))
+                let reading = await self.readState(spec, key: key, previous: self.status(id).reading)
+                let t = self.now()
+                self.lock.locked {
+                    statuses[id, default: DeckKeyStatus()].reading = reading
+                    statuses[id, default: DeckKeyStatus()].lastPoll = t
+                    statuses[id, default: DeckKeyStatus()].phase = .idle
+                    pollEverything = true
+                }
+                return
+            }
             let t = self.now()
             self.lock.locked {
                 switch outcome {
@@ -313,6 +345,8 @@ public final class DeckRuntime: @unchecked Sendable {
             } catch {
                 return .failed("\(error)")
             }
+        case .entity(let call):
+            return await callHome(call)
         case .steps(let steps, let delay):
             var last: String?
             for (i, step) in steps.enumerated() {
@@ -324,6 +358,30 @@ public final class DeckRuntime: @unchecked Sendable {
             }
             return .done(last)
         }
+    }
+
+    /// Calls a Home Assistant service. A lock or an alarm is asked for its
+    /// state first and gets the opposite.
+    private func callHome(_ call: HomeCall) async -> DeckOutcome {
+        func failure(_ r: (status: Int?, body: String, error: String?)) -> DeckOutcome? {
+            if let error = r.error { return .failed("Home Assistant: \(error)") }
+            guard let status = r.status else { return .failed("Home Assistant: no reply") }
+            if status == 401 || status == 403 { return .failed("Home Assistant refused the token") }
+            return (200..<300).contains(status) ? nil : .failed("Home Assistant: HTTP \(status)")
+        }
+        var service = call.service
+        if service == nil {
+            let r = await services.http.send(HomeAssistant.stateRequest(call.server, call.entity), timeout: 5)
+            if let failed = failure(r) { return failed }
+            let state = ((try? JSONSerialization.jsonObject(with: Data(r.body.utf8))) as? [String: Any])?["state"] as? String
+            guard let state, state != "unavailable", let found = HomeKind(entity: call.entity).service(forState: state) else {
+                return .failed("\(call.entity) is unavailable")
+            }
+            service = found
+        }
+        guard let service else { return .failed("no service") }
+        let r = await services.http.send(HomeAssistant.callRequest(call, service: service), timeout: 10)
+        return failure(r) ?? .done(nil)
     }
 
     private func runPlatform(_ command: Result<HostCommand, DeskError>) async -> DeckOutcome {

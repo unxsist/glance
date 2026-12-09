@@ -194,9 +194,16 @@ public final class DeckScreen: Screen {
         var lit = reading?.lit ?? false
         var message: String?
         var resultIcon: String?
+        // Faded: what the key shows is old, or the thing behind it is out of reach.
+        var dimmed = reading?.dimmed ?? false
+        if dimmed {
+            tone = .dim
+            lit = false
+        }
         switch status.phase {
         case .running:
             lit = true
+            dimmed = false
         case .done(let at, let text) where now.timeIntervalSince(at) < DeckRuntime.doneTime:
             tone = .ok
             lit = true
@@ -217,14 +224,16 @@ public final class DeckScreen: Screen {
             break
         }
         let broken = key.problem != nil
+        if broken { dimmed = false }
         let pendingApproval = key.needsApproval && !trustedSource && !services.approvals.isApproved(key)
         let blocked = key.needsApproval && !trustedSource && source.trustProblem != nil
         if broken { tone = .danger }
         let down = sheet == nil && (pressed.map(rect.contains) ?? false) && !broken
         let cap: DeskKit.CapState = down ? .pressed : (lit || broken ? .lit : .idle)
         var face = DeskKit.keycap(canvas, context, rect, state: cap, tone: broken ? .danger : tone)
-        let ink = DeskKit.ink(cap, tone: tone, theme)
+        let ink = dimmed && cap == .idle ? theme.textDim : DeskKit.ink(cap, tone: tone, theme)
         let iconTone: HUD.Tone = cap == .pressed ? .dim : tone
+        let note = message == nil && !broken && reading?.error == nil ? reading?.note : nil
         let label = (reading?.label ?? key.label).uppercased()
         let iconName = (resultIcon ?? (broken ? "failed" : ((lit ? key.iconLit : nil) ?? reading?.icon ?? key.icon)))
             .flatMap { HUD.iconNames.contains($0) ? $0 : nil }
@@ -248,22 +257,47 @@ public final class DeckScreen: Screen {
         } else if let value = reading?.value, !broken {
             // A live value: small icon top-left, the value big, the label below.
             if let iconName { HUD.icon(canvas, context, iconName, at: Point(face.x, face.y), size: 16, tone: iconTone) }
-            let valueFont = [fonts.heading, fonts.labelBold, fonts.small].first { $0.width(of: value) <= face.w } ?? fonts.small
+            // A unit rides small after the value, on its baseline.
+            let unit = reading?.unit
+            let unitFont = fonts.labelSmall
+            let unitWidth = unit.map { unitFont.width(of: $0) + 2 } ?? 0
+            let valueFont = [fonts.heading, fonts.labelBold, fonts.small].first { $0.width(of: value) + unitWidth <= face.w } ?? fonts.small
             let labelY = face.maxY - labelFont.lineHeight + 2
             let valueY = face.y + 14 + (labelY - face.y - 14 - valueFont.lineHeight) / 2
-            canvas.text(value, at: Point(face.midX, valueY), font: valueFont, cap == .pressed ? ink : (lit ? tone.color(theme) : theme.text), align: .center, maxWidth: face.w)
+            let valueInk = cap == .pressed ? ink : (dimmed ? theme.textDim : (lit ? tone.color(theme) : theme.text))
+            if let unit, valueFont.width(of: value) + unitWidth <= face.w {
+                let width = valueFont.width(of: value) + unitWidth
+                let x = face.midX - width / 2
+                canvas.text(value, at: Point(x, valueY), font: valueFont, valueInk)
+                canvas.text(unit, at: Point(x + width - unitWidth + 2, valueY + valueFont.lineHeight - unitFont.lineHeight - 1), font: unitFont, cap == .pressed ? ink : theme.textDim)
+            } else {
+                canvas.text(value, at: Point(face.midX, valueY), font: valueFont, valueInk, align: .center, maxWidth: face.w)
+            }
             canvas.text(label, at: Point(face.midX, labelY), font: fonts.tiny, cap == .pressed ? ink : theme.textDim, align: .center, maxWidth: face.w)
+            // A note takes the corner the tags use, when no tag is there.
+            if let note, tag == nil, face.w > 40 {
+                canvas.text(note.uppercased(), at: Point(face.maxX - 2, face.y + 1), font: fonts.tiny, cap == .pressed ? ink : theme.textDim, align: .right, maxWidth: face.w - 18)
+            }
         } else {
             // Icon above the label, centred as a pair.
             let iconSize = face.h >= 44 ? 24 : 16
             let gap = 3
-            let total = (iconName == nil ? 0 : iconSize + gap) + labelFont.lineHeight - 3
-            var y = face.midY - total / 2
+            // A name too long for the key in its usual type goes down a size
+            // before it is cut short (an entity's name is whatever the home calls it).
+            let nameFont = [labelFont, fonts.labelSmall, fonts.small, fonts.tiny].first { $0.width(of: label) <= face.w + 4 } ?? fonts.tiny
+            let total = (iconName == nil ? 0 : iconSize + gap) + nameFont.lineHeight - 3
+            // A note or a failed reading takes a line under the name: the pair moves up to make room.
+            let under = (note != nil || (reading?.error != nil && message == nil)) && face.h >= 44
+            var y = face.midY - total / 2 - (under ? 4 : 0)
             if let iconName {
                 HUD.icon(canvas, context, iconName, at: Point(face.midX - iconSize / 2, y), size: iconSize, tone: iconTone)
                 y += iconSize + gap
             }
-            canvas.text(label, at: Point(face.midX, y - 2), font: labelFont, ink, align: .center, maxWidth: face.w + 4)
+            canvas.text(label, at: Point(face.midX, y - 2), font: nameFont, ink, align: .center, maxWidth: face.w + 4)
+            if let note {
+                let noteY = min(face.maxY - 6, y - 2 + nameFont.lineHeight + 2)
+                canvas.text(note.uppercased(), at: Point(face.midX, noteY), font: fonts.tiny, cap == .pressed ? ink : (lit ? ink : theme.textDim), align: .center, maxWidth: face.w)
+            }
         }
         if status.isRunning {
             face = face.inset(dx: -2, dy: 0)

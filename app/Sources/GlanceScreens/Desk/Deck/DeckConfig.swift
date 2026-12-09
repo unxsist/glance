@@ -42,13 +42,15 @@ public indirect enum DeckAction: Equatable, Sendable {
     case launch(String)
     /// Several actions in order; stops at the first failure.
     case steps([DeckAction], delay: TimeInterval)
+    /// A Home Assistant service call (an `entity` key, see DeckHome.swift).
+    case entity(HomeCall)
 
     /// Runs code, reaches the network or types into other apps: a key from
     /// the deck file with such an action must be approved once on the board
     /// before it runs (see `DeckApprovals`).
     public var needsApproval: Bool {
         switch self {
-        case .run, .http, .app, .keys, .text: return true
+        case .run, .http, .app, .keys, .text, .entity: return true
         case .open(let target):
             let lower = target.lowercased()
             return !(lower.hasPrefix("https://") || lower.hasPrefix("http://"))
@@ -91,6 +93,8 @@ public indirect enum DeckAction: Equatable, Sendable {
         case .launch(let preset): return "launch agent: \(preset)"
         case .steps(let steps, let delay):
             return steps.map(\.summary).joined(separator: "\n") + (delay > 0 ? "\n(\(delay)s apart)" : "")
+        case .entity(let call):
+            return "home assistant: \(call.words)\nat: \(call.server.url)\ntoken: \(call.server.token)"
         }
     }
 
@@ -108,6 +112,7 @@ public indirect enum DeckAction: Equatable, Sendable {
         case .deck: return "deck"
         case .launch: return "agent"
         case .steps: return "macro"
+        case .entity: return "home"
         }
     }
 }
@@ -117,6 +122,8 @@ public enum DeckStateSource: Equatable, Sendable {
     case run(String, cwd: String?)
     case http(DeckHTTP)
     case probe(DeskProbe)
+    /// A Home Assistant entity's state (an `entity` key).
+    case entity(DeckEntity)
 }
 
 /// A key's live state: polled while its page is visible, every `interval`
@@ -148,6 +155,7 @@ public struct DeckStateSpec: Equatable, Sendable {
         case .run(let script, let cwd): return "state: \(script)" + (cwd.map { " (in \($0))" } ?? "")
         case .http(let h): return "state: \(h.method) \(h.url)" + h.headers.sorted { $0.key < $1.key }.map { "\n\($0.key): \($0.value)" }.joined()
         case .probe(let p): return "state: \(p.rawValue)"
+        case .entity(let e): return "state: home assistant \(e.id)\nat: \(e.server.url)\ntoken: \(e.server.token)"
         }
     }
 
@@ -181,10 +189,13 @@ public struct DeckKey: Equatable, Sendable {
     public var confirm: DeckConfirm
     /// Why the key could not be read; it is drawn as a broken key.
     public var problem: String?
+    /// The Home Assistant entity of an `entity` key: its action and state
+    /// are made from it.
+    public var entity: DeckEntity?
 
     public init(
         label: String, icon: String? = nil, iconLit: String? = nil, tone: HUD.Tone = .accent, action: DeckAction? = nil,
-        hold: DeckAction? = nil, state: DeckStateSpec? = nil, confirm: DeckConfirm? = nil, problem: String? = nil
+        hold: DeckAction? = nil, state: DeckStateSpec? = nil, confirm: DeckConfirm? = nil, problem: String? = nil, entity: DeckEntity? = nil
     ) {
         self.label = label
         self.icon = icon
@@ -195,6 +206,7 @@ public struct DeckKey: Equatable, Sendable {
         self.state = state
         self.confirm = confirm ?? ((action?.confirmsByDefault ?? false) ? .sheet : .none)
         self.problem = problem
+        self.entity = entity
     }
 
     /// Whether running this key's commands needs the user's one-time approval.
@@ -206,6 +218,16 @@ public struct DeckKey: Equatable, Sendable {
     /// approval is remembered: changing any of it asks again.
     public var fingerprint: String {
         var lines = ["key: \(label)"]
+        if let entity {
+            // Where the token goes, which file it comes from, what a press
+            // does and what is read: a change to any of them asks again.
+            lines.append("home assistant: \(entity.server.url)")
+            lines.append("token: \(entity.server.token)")
+            if case .entity(let call)? = action { lines.append("\(confirm == .hold ? "hold" : "tap"): \(call.words)") }
+            if let hold { lines.append("hold: " + hold.summary) }
+            lines.append("reads: \(entity.id)")
+            return lines.joined(separator: "\n")
+        }
         if let action { lines.append(action.summary) }
         if let hold { lines.append("hold: " + hold.summary) }
         if let state { lines.append(state.summary) }
@@ -234,10 +256,13 @@ public struct DeckDocument: Equatable, Sendable {
     public var pages: [DeckPage]
     /// Problems with single keys or values (the rest of the deck still works).
     public var warnings: [String]
+    /// The file's `homeAssistant` object: where `entity` keys ask.
+    public var home: HomeServer?
 
-    public init(pages: [DeckPage], warnings: [String] = []) {
+    public init(pages: [DeckPage], warnings: [String] = [], home: HomeServer? = nil) {
         self.pages = pages
         self.warnings = warnings
+        self.home = home
     }
 }
 
@@ -264,8 +289,12 @@ public enum DeckParser {
         var warnings: [String] = []
         var columns = defaultColumns, rows = defaultRows
         var pageObjects: [(name: String?, object: [String: Any])] = []
+        var home: HomeServer?
         switch json {
         case let top as [String: Any]:
+            if let section = top["homeAssistant"] {
+                do { home = try HomeServer.parse(section) } catch { warnings.append("\(error)") }
+            }
             columns = gridValue(top["columns"], columnRange, defaultColumns, "columns", &warnings)
             rows = gridValue(top["rows"], rowRange, defaultRows, "rows", &warnings)
             if let pages = top["pages"] as? [Any] {
@@ -302,7 +331,7 @@ public enum DeckParser {
                         keys.append(nil)
                         continue
                     }
-                    let key = parseKey(o)
+                    let key = parseKey(o, home: home)
                     if let problem = key.problem { warnings.append("\(label): \(problem)") }
                     for icon in [key.icon, key.iconLit].compactMap({ $0 }) where !HUD.iconNames.contains(icon) {
                         warnings.append("\(label): no icon called \(icon)")
@@ -322,7 +351,7 @@ public enum DeckParser {
                 pages.append(DeckPage(name: name, columns: pc, rows: pr, keys: chunk))
             }
         }
-        return DeckDocument(pages: pages, warnings: warnings)
+        return DeckDocument(pages: pages, warnings: warnings, home: home)
     }
 
     static func gridValue(_ value: Any?, _ range: ClosedRange<Int>, _ fallback: Int, _ name: String, _ warnings: inout [String]) -> Int {
@@ -336,8 +365,9 @@ public enum DeckParser {
 
     static let actionKinds = ["run", "open", "app", "keys", "text", "media", "http", "page", "deck", "launch", "steps"]
 
-    /// One key object. Never throws: problems end up in `problem`.
-    public static func parseKey(_ o: [String: Any]) -> DeckKey {
+    /// One key object. Never throws: problems end up in `problem`. `home`
+    /// is the file's `homeAssistant` object, for `entity` keys.
+    public static func parseKey(_ o: [String: Any], home: HomeServer? = nil) -> DeckKey {
         var label = (o["label"] as? String) ?? ""
         let icon = o["icon"] as? String
         var problems: [String] = []
@@ -346,10 +376,24 @@ public enum DeckParser {
             if let parsed = parseTone(t) { tone = parsed } else { problems.append("unknown tone \(t)") }
         }
         var action: DeckAction?
-        do {
-            action = try parseAction(o)
-        } catch {
-            problems.append("\(error)")
+        var entity: DeckEntity?
+        var state: DeckStateSpec?
+        if let named = o["entity"] {
+            // A Home Assistant key: the entity decides the action and the state.
+            do {
+                let parsed = try HomeAssistant.parse(named, o, server: home)
+                (entity, action, state) = (parsed.entity, parsed.action, parsed.state)
+                let others = actionKinds.filter { o[$0] != nil } + (o["state"] == nil ? [] : ["state"])
+                if !others.isEmpty { problems.append("an entity key has no \(others.joined(separator: " or ")) of its own (a second action goes in \"hold\")") }
+            } catch {
+                problems.append("\(error)")
+            }
+        } else {
+            do {
+                action = try parseAction(o)
+            } catch {
+                problems.append("\(error)")
+            }
         }
         var hold: DeckAction?
         if let h = o["hold"] {
@@ -364,8 +408,7 @@ public enum DeckParser {
                 problems.append("hold must be an object")
             }
         }
-        var state: DeckStateSpec?
-        if let s = o["state"] {
+        if entity == nil, let s = o["state"] {
             do {
                 state = try parseState(s)
             } catch {
@@ -383,10 +426,17 @@ public enum DeckParser {
         if action == nil, hold == nil, state == nil, problems.isEmpty {
             problems.append("no action (one of \(actionKinds.joined(separator: ", ")))")
         }
+        if let entity {
+            if label.isEmpty { label = HomeAssistant.defaultLabel(entity.id) }
+            // A lock or an alarm acts on a long press unless the key says otherwise.
+            if confirm == nil, action != nil, entity.kind.holdsByDefault { confirm = .hold }
+        } else if label.isEmpty, let named = o["entity"] as? String {
+            label = named
+        }
         if label.isEmpty { label = defaultLabel(action) }
         return DeckKey(
-            label: label, icon: icon ?? defaultIcon(action), iconLit: o["iconLit"] as? String, tone: problems.isEmpty ? tone : .danger, action: action, hold: hold,
-            state: state, confirm: confirm, problem: problems.isEmpty ? nil : problems.joined(separator: "; "))
+            label: label, icon: icon ?? entity?.kind.icon ?? defaultIcon(action), iconLit: o["iconLit"] as? String, tone: problems.isEmpty ? tone : .danger, action: action, hold: hold,
+            state: state, confirm: confirm, problem: problems.isEmpty ? nil : problems.joined(separator: "; "), entity: entity)
     }
 
     struct Problem: Error, CustomStringConvertible {
@@ -567,6 +617,7 @@ public enum DeckParser {
         case .page?, .deck?: return "more"
         case .launch?: return "agent"
         case .steps?: return "sparkle"
+        case .entity?: return "home"
         case nil: return nil
         }
     }

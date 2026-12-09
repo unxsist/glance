@@ -17,10 +17,11 @@ public struct DeckFileEditor: Equatable {
     public private(set) var root: OrderedJSON
 
     /// Action fields a key may have; a key has one of them.
-    public static let actionFields = ["run", "open", "app", "keys", "text", "media", "http", "page", "deck", "launch", "steps"]
+    public static let actionFields = ["run", "open", "app", "keys", "text", "media", "http", "page", "deck", "launch", "steps", "entity"]
     /// Options that belong to one action, dropped when the action changes.
     static let actionOptions: [String: [String]] = [
         "run": ["cwd", "timeout"], "http": ["method", "headers", "body", "timeout"], "page": ["board"], "steps": ["delay"],
+        "entity": ["service", "data"],
     ]
     /// The action kinds this editor writes (others are kept, but edited in the file).
     public static let simpleKinds = ["run", "open", "app", "keys", "text", "media", "page", "deck", "launch", "http"]
@@ -128,6 +129,47 @@ public struct DeckFileEditor: Equatable {
         pages.append(.object([("name", .string(name)), ("keys", .array([]))]))
         root["pages"] = .array(pages)
         return pages.count - 1
+    }
+
+    // MARK: Home Assistant
+
+    /// The file's `homeAssistant` object, as written.
+    public var home: (url: String, token: String)? {
+        guard let section = root["homeAssistant"], let url = section["url"]?.string, let token = section["token"]?.string else { return nil }
+        return (url, token)
+    }
+
+    /// Writes the `homeAssistant` object: the instance's address and the
+    /// reference to the token's file. It goes first in a file that had none.
+    public mutating func setHome(url: String, token: String) {
+        let section = OrderedJSON.object([("url", .string(url)), ("token", .string(token))])
+        if root["homeAssistant"] != nil {
+            root["homeAssistant"] = section
+        } else if case .object(var pairs) = root {
+            pairs.insert(("homeAssistant", section), at: 0)
+            root = .object(pairs)
+        }
+    }
+
+    /// The entity ids of the file's `entity` keys.
+    public var entities: [String] {
+        pageObjects.flatMap { $0["keys"]?.array ?? [] }.compactMap { $0["entity"]?.string }
+    }
+
+    /// Adds `{ "entity": id }` keys at the end of the page called `page`,
+    /// making the page when there is none. An entity that already has a key
+    /// anywhere in the file gets no second one. Returns the ids added.
+    @discardableResult
+    public mutating func addEntities(_ ids: [String], page name: String) -> [String] {
+        var have = Set(entities)
+        let new = ids.filter { have.insert($0).inserted }
+        guard !new.isEmpty else { return [] }
+        let index = pageObjects.firstIndex { $0["name"]?.string?.lowercased() == name.lowercased() } ?? addPage(name: name)
+        editKeys(index) { keys in
+            while let last = keys.last, last == .null { keys.removeLast() }
+            keys += new.map { .object([("entity", .string($0))]) }
+        }
+        return new
     }
 
     private mutating func editKeys(_ page: Int, _ body: (inout [OrderedJSON]) -> Void) {
