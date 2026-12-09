@@ -280,7 +280,8 @@ mod popover {
         }
         let measured = measured.clamp(SHORTEST, TALLEST);
         {
-            let mut current = app.state::<TrayState>().popover_height.lock().unwrap();
+            let state = app.state::<TrayState>();
+            let mut current = state.popover_height.lock().unwrap();
             if (*current - measured).abs() < 0.5 {
                 return;
             }
