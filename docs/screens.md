@@ -26,6 +26,7 @@ Costs below are from `glance-sim cost` (a full repaint, Neon; the other themes a
 | Pulse | `pulse` | none | 20 KB | 5.2 KB/s at 12 fps |
 | Plan limits | `limits` | tap: percent used or percent left (remembered) | 37 KB | 0.7 KB/s at 1 fps |
 | Pet | `pet` | tap while an agent waits: its request, with Allow and Deny; tap at other times: a salute and the counts; hold: its card | 36 KB (39 KB while it needs you) | idle 1.4 KB/s, working 4.5, three agents 14, waving 13, at 8 fps; asleep 1.9 at 2 fps |
+| Printer | `printer` | tap the header or a chip: the next printer (held for five minutes) | 39 KB (22 KB when a printer cannot be heard) | only when the numbers change |
 
 ## Clock
 
@@ -145,6 +146,18 @@ Its name and unit number come from a hash of the computer's name (the name itsel
 The page is not on a board by default: add `pet` to the board's pages. The character is painted art (`art/jobs/pet.prompt`, 24 poses), tinted by the theme like every other picture; the code only picks a pose and moves it a few pixels, at eight looks a second, and a look that changes nothing costs nothing on the link.
 
 Why: a list of sessions has to be read; a figure that stares at you and knocks on the glass does not.
+
+## Printer
+
+![Printing](img/screens/printer.png) ![Failed](img/screens/printer-failed.png)
+
+A Bambu Lab 3D printer at a glance: percent and layer on the ring, time left in large digits with the clock time it will be done, nozzle, bed and chamber temperatures with their targets, and every filament slot in its own colour with the one in use marked. A pause says why, a failure shows the part, the severity and the printer's own code, and a printer that cannot be heard says what is wrong and which command sorts it out. With several printers the one that needs you or is printing is shown and the others are chips in the header.
+
+![Paused](img/screens/printer-paused.png) ![Two printers](img/screens/printer-farm.png)
+
+Glance connects to the printer itself over your network (MQTT over TLS, no cloud, no helper program) and only reads: it never sends a command that changes the printer. Setup is `glancectl printer add`, then `glancectl printer show`; how it works, what it trusts and what has not been tried on a real printer are in [printer.md](printer.md). The page is not on a board by default.
+
+Why: a print takes hours and the printer is in another room; the board on your desk says when to go and get it.
 
 ## Deck and Now playing
 

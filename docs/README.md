@@ -29,6 +29,7 @@ Start with the [project README](../README.md) for what Glance is, how to try it 
 |---|---|
 | [screens.md](screens.md) | The desk pages: clock faces, burn, vitals, matrix, life, focus, media (photos and video), radar, pulse, deck and now playing |
 | [deck.md](deck.md) | The key deck: `deck.json`, every action, live key state, what needs approval and why, recipes |
+| [printer.md](printer.md) | The printer page: a Bambu Lab printer's job, temperatures and filament; `glancectl printer`, how Glance connects and what it trusts, the `/v1/printers` API, what is not verified |
 | [widgets.md](widgets.md) | Writing your own pages as scripts: the output contract, the header, touches, environment, the TypeScript helper |
 | [make.md](make.md) | Making a page by describing it: your coding agent writes the widget, Glance checks it, you install it; trust, settings, the `/v1/make` API, results |
 | [widget-brief.md](widget-brief.md) | The short guide to writing a good page that the agent works from (and people can too) |
