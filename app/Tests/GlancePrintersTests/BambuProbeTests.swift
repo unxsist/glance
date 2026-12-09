@@ -5,19 +5,6 @@ import XCTest
 
 @testable import GlancePrinters
 
-#if os(Windows)
-final class BambuProbeTests: XCTestCase {
-    func testNotOnWindows() throws {
-        throw XCTSkip("printer TLS is not implemented on Windows yet (it would use SChannel)")
-    }
-}
-
-final class GlancectlPrinterTests: XCTestCase {
-    func testNotOnWindows() throws {
-        throw XCTSkip("printer TLS is not implemented on Windows yet (it would use SChannel)")
-    }
-}
-#else
 /// The connection `glancectl printer add` and `test` make by hand, against
 /// the fake broker: every step it can stop at, and what it says then.
 final class BambuProbeTests: XCTestCase {
@@ -204,7 +191,12 @@ final class GlancectlPrinterTests: XCTestCase {
     override func setUpWithError() throws {
         let bundle = Bundle(for: GlancectlPrinterTests.self).bundleURL
         let folders = [bundle, bundle.deletingLastPathComponent(), URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathComponent()]
-        guard let found = folders.map({ $0.appendingPathComponent("glancectl") }).first(where: { FileManager.default.isExecutableFile(atPath: $0.path) }) else {
+        #if os(Windows)
+        let name = "glancectl.exe"
+        #else
+        let name = "glancectl"
+        #endif
+        guard let found = folders.map({ $0.appendingPathComponent(name) }).first(where: { FileManager.default.isExecutableFile(atPath: $0.path) }) else {
             throw XCTSkip("glancectl is not built next to the tests")
         }
         tool = found
@@ -232,6 +224,20 @@ final class GlancectlPrinterTests: XCTestCase {
             "PATH": "/usr/bin:/bin", "HOME": home.path, "XDG_CONFIG_HOME": home.appendingPathComponent(".config").path,
             "GLANCE_CONFIG": config.path, "GLANCE_CONTROL_CONFIG": home.appendingPathComponent("no-engine.json").path,
         ]
+        #if os(Windows)
+        // Winsock needs SystemRoot; the profile folders are the test's.
+        var environment = process.environment ?? [:]
+        let systemRoot = ProcessInfo.processInfo.environment.first { $0.key.uppercased() == "SYSTEMROOT" }?.value ?? "C:\\Windows"
+        environment["SystemRoot"] = systemRoot
+        // The tool needs the Swift runtime's DLLs, which Windows finds on PATH.
+        environment["PATH"] = ProcessInfo.processInfo.environment.first { $0.key.uppercased() == "PATH" }?.value ?? systemRoot + "\\System32"
+        for (key, folder) in [("USERPROFILE", ""), ("LOCALAPPDATA", "AppData/Local"), ("APPDATA", "AppData/Roaming"), ("TEMP", "Temp"), ("TMP", "Temp")] {
+            let url: URL = folder.isEmpty ? home : home.appendingPathComponent(folder)
+            try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+            environment[key] = url.path
+        }
+        process.environment = environment
+        #endif
         let out = Pipe(), err = Pipe(), stdin = Pipe()
         process.standardOutput = out
         process.standardError = err
@@ -279,8 +285,10 @@ final class GlancectlPrinterTests: XCTestCase {
         XCTAssertEqual(saved[0].resolveAccessCode(), broker.accessCode)
         XCTAssertFalse(try String(contentsOf: config, encoding: .utf8).contains(broker.accessCode))
         XCTAssertEqual(try String(contentsOf: codeFile, encoding: .utf8), broker.accessCode + "\n")
+        #if !os(Windows)  // no POSIX modes there
         XCTAssertEqual(try mode(codeFile), 0o600)
         XCTAssertEqual(try mode(codeFile.deletingLastPathComponent()), 0o700)
+        #endif
 
         r = try run(["printer", "list"])
         XCTAssertTrue(r.out.contains("Workshop  127.0.0.1  serial \(broker.serial)"), r.out)
@@ -296,7 +304,9 @@ final class GlancectlPrinterTests: XCTestCase {
         XCTAssertEqual(document["print"]?["gcode_state"]?.string, "RUNNING")
         XCTAssertEqual(document["print"]?["subtask_name"]?.string, "(removed)")
         XCTAssertEqual(document["passed"]?.array?.count, 6)
+        #if !os(Windows)  // no POSIX modes there
         XCTAssertEqual(try mode(dump), 0o600)
+        #endif
         XCTAssertFalse(try String(contentsOf: dump, encoding: .utf8).contains(broker.accessCode))
 
         r = try run(["printer", "remove", "workshop"])
@@ -355,4 +365,3 @@ final class GlancectlPrinterTests: XCTestCase {
         XCTAssertEqual(impostor.applicationBytes, 0)
     }
 }
-#endif

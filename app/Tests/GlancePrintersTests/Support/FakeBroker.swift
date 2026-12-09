@@ -3,7 +3,6 @@ import GlanceControl
 
 @testable import GlancePrinters
 
-#if !os(Windows)
 /// A stand-in for the MQTT broker inside a Bambu Lab printer, as the
 /// community documentation describes it: TLS with a certificate no public
 /// authority knows, user `bblp`, the access code as password, reports on
@@ -281,4 +280,3 @@ enum Reports {
         return status(fields)
     }
 }
-#endif

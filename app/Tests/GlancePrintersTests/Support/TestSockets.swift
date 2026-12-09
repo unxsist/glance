@@ -4,8 +4,120 @@ import Foundation
 import GlanceCore
 import WinSDK
 
-/// Windows: only what the tests that run there use.
+@testable import GlancePrinters
+
+/// Windows: the same helpers on Winsock.
 enum TestSockets {
+    /// A listening TCP socket on a free port of 127.0.0.1.
+    static func listenOnLoopback() throws -> (socket: SOCKET, port: Int) {
+        WinSock.start()
+        let s = socket(AF_INET, Int32(SOCK_STREAM), 0)
+        guard s != INVALID_SOCKET else { throw TestCertificate.Failure(description: "no socket") }
+        var address = sockaddr_in()
+        address.sin_family = ADDRESS_FAMILY(AF_INET)
+        address.sin_addr.S_un.S_addr = UInt32(0x7F00_0001).bigEndian
+        var length = Int32(MemoryLayout<sockaddr_in>.size)
+        let ok = withUnsafeMutablePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(s, $0, length) == 0 && listen(s, 16) == 0 && getsockname(s, $0, &length) == 0 }
+        }
+        guard ok else {
+            closesocket(s)
+            throw TestCertificate.Failure(description: "could not listen on 127.0.0.1")
+        }
+        return (s, Int(UInt16(bigEndian: address.sin_port)))
+    }
+
+    /// Whether `s` has something to read (or a connection to accept) within `milliseconds`.
+    static func readable(_ s: SOCKET, milliseconds: Int) -> Bool {
+        var set = fd_set()
+        set.fd_count = 1
+        set.fd_array.0 = s
+        var limit = timeval(tv_sec: Int32(milliseconds / 1000), tv_usec: Int32(milliseconds % 1000 * 1000))
+        return select(0, &set, nil, nil, &limit) > 0
+    }
+
+    /// A server that is not TLS: it answers every connection with `greeting`
+    /// in the clear and closes. Returns its port and a way to stop it.
+    static func plainServer(greeting: String) throws -> (port: Int, stop: @Sendable () -> Void) {
+        let (listening, port) = try listenOnLoopback()
+        let stopped = Flag()
+        Thread {
+            while !stopped.isSet {
+                guard readable(listening, milliseconds: 50) else { continue }
+                let client = accept(listening, nil, nil)
+                guard client != INVALID_SOCKET else { continue }
+                let bytes = Array(greeting.utf8)
+                _ = bytes.withUnsafeBufferPointer { $0.withMemoryRebound(to: CChar.self) { send(client, $0.baseAddress, Int32($0.count), 0) } }
+                Thread.sleep(forTimeInterval: 0.05)
+                closesocket(client)
+            }
+            closesocket(listening)
+        }.start()
+        return (port, { stopped.set() })
+    }
+
+    /// A plain TCP connection as a `ByteStream`: the tests' end behind the
+    /// TLS proxy.
+    final class PlainStream: ByteStream, @unchecked Sendable {
+        private let s: SOCKET
+        private let lock = NSLock()
+        private var closed = false
+
+        init(_ s: SOCKET) { self.s = s }
+        deinit { close() }
+
+        func read(max: Int, timeout: Double) throws -> [UInt8] {
+            guard !isClosed else { throw StreamError.closed }
+            guard TestSockets.readable(s, milliseconds: Int(timeout * 1000)) else { return [] }
+            var buffer = [UInt8](repeating: 0, count: Swift.max(1, max))
+            let n = buffer.withUnsafeMutableBufferPointer { $0.withMemoryRebound(to: CChar.self) { recv(s, $0.baseAddress, Int32($0.count), 0) } }
+            guard n > 0 else { throw StreamError.closed }
+            return Array(buffer[0..<Int(n)])
+        }
+
+        func write(_ bytes: [UInt8], timeout: Double) throws {
+            guard !isClosed else { throw StreamError.closed }
+            var sent = 0
+            while sent < bytes.count {
+                let n = bytes[sent...].withUnsafeBufferPointer { $0.withMemoryRebound(to: CChar.self) { send(s, $0.baseAddress, Int32($0.count), 0) } }
+                guard n > 0 else { throw StreamError.closed }
+                sent += Int(n)
+            }
+        }
+
+        private var isClosed: Bool {
+            lock.lock()
+            defer { lock.unlock() }
+            return closed
+        }
+
+        func close() {
+            lock.lock()
+            let was = closed
+            closed = true
+            lock.unlock()
+            if !was {
+                shutdown(s, Int32(SD_SEND))
+                closesocket(s)
+            }
+        }
+    }
+
+    final class Flag: @unchecked Sendable {
+        private let lock = NSLock()
+        private var value = false
+        var isSet: Bool {
+            lock.lock()
+            defer { lock.unlock() }
+            return value
+        }
+        func set() {
+            lock.lock()
+            value = true
+            lock.unlock()
+        }
+    }
+
     /// Sends one UDP datagram to a port of this computer.
     static func sendDatagram(_ datagram: [UInt8], toLoopbackPort port: UInt16) {
         WinSock.start()

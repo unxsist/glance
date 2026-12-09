@@ -1,4 +1,5 @@
 import Foundation
+import XCTest
 
 #if canImport(Security) && !os(Linux)
 import Security
@@ -54,6 +55,17 @@ final class TestCertificate: @unchecked Sendable {
     /// Runs the system's `openssl` and returns what it printed.
     static func openssl(_ arguments: [String]) throws -> String {
         let process = Process()
+        #if os(Windows)
+        // Windows has none of its own; Git for Windows brings one (its
+        // native build, which takes `-subj /CN=…` as written).
+        let candidates = [HostSearchPathForTests.find("openssl.exe"),
+                          "C:\\Program Files\\Git\\mingw64\\bin\\openssl.exe", "C:\\Program Files\\Git\\usr\\bin\\openssl.exe"]
+        guard let found = candidates.compactMap({ $0 }).first(where: { FileManager.default.fileExists(atPath: $0) }) else {
+            throw XCTSkip("the openssl command (Git for Windows has one) is needed to make a test certificate")
+        }
+        process.executableURL = URL(fileURLWithPath: found)
+        process.arguments = arguments
+        #else
         // The system's own first: on macOS that is the one whose PKCS#12
         // files the Security framework reads.
         if FileManager.default.isExecutableFile(atPath: "/usr/bin/openssl") {
@@ -63,6 +75,7 @@ final class TestCertificate: @unchecked Sendable {
             process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
             process.arguments = ["openssl"] + arguments
         }
+        #endif
         let out = Pipe(), err = Pipe()
         process.standardOutput = out
         process.standardError = err

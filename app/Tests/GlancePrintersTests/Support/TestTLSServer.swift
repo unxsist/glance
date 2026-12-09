@@ -1,12 +1,164 @@
 import Foundation
+import XCTest
 
 @testable import GlancePrinters
 
 #if os(Linux)
 import COpenSSL
-#elseif !os(Windows)
+#elseif os(Windows)
+import GlanceCore
+import WinSDK
+#else
 import Network
 import Security
+#endif
+
+#if os(Windows)
+/// The printer's end of the TLS connection on Windows. Windows' own TLS
+/// cannot be a server with a key made on the spot (SChannel wants it in a
+/// certificate store), so the TLS end is Node's (OpenSSL inside), in front
+/// of a plain socket of the test: Node finishes the handshake, then relays
+/// the bytes both ways and passes on a hang-up. It reports each TCP
+/// connection and each finished handshake, so the counts mean what they
+/// mean on the other systems. Skips the test when Node is not installed.
+final class TestTLSServer: @unchecked Sendable {
+    let port: Int
+    private let state = State()
+    private let node: Process
+    private let input = Pipe()
+
+    var accepted: Int { state.locked { $0.tcp } }
+    var handshakes: Int { state.locked { $0.tls } }
+
+    /// What the reader and accepting threads share with the server.
+    private final class State: @unchecked Sendable {
+        private let lock = NSLock()
+        var tcp = 0, tls = 0, stopped = false
+        func locked<T>(_ body: (State) -> T) -> T {
+            lock.lock()
+            defer { lock.unlock() }
+            return body(self)
+        }
+    }
+
+    static let script = """
+        const tls = require('tls'), net = require('net'), fs = require('fs');
+        const [cert, key, backend] = process.argv.slice(2);
+        const say = (line) => process.stdout.write(line + '\\n');
+        const server = tls.createServer({ cert: fs.readFileSync(cert), key: fs.readFileSync(key), minVersion: 'TLSv1.2' }, (secure) => {
+          say('tls');
+          const plain = net.connect(Number(backend), '127.0.0.1');
+          secure.pipe(plain);
+          plain.pipe(secure);
+          plain.on('error', () => secure.destroy());
+          secure.on('error', () => plain.destroy());
+        });
+        server.on('connection', () => say('tcp'));
+        server.on('tlsClientError', () => {});
+        server.listen(0, '127.0.0.1', () => say('port ' + server.address().port));
+        process.stdin.on('end', () => process.exit(0));
+        process.stdin.resume();
+        """
+
+    static func nodePath() -> String? {
+        if let found = HostSearchPathForTests.find("node.exe") { return found }
+        let standard = "C:\\Program Files\\nodejs\\node.exe"
+        return FileManager.default.fileExists(atPath: standard) ? standard : nil
+    }
+
+    init(certificate: TestCertificate, serve: @escaping @Sendable (ByteStream) -> Void) throws {
+        guard let nodePath = TestTLSServer.nodePath() else {
+            throw XCTSkip("the Windows TLS tests need Node.js for the printer's end of the connection")
+        }
+        let (listening, backendPort) = try TestSockets.listenOnLoopback()
+        let state = self.state
+        let scriptFile = certificate.folder.appendingPathComponent("tls-peer.js")
+        try TestTLSServer.script.write(to: scriptFile, atomically: true, encoding: .utf8)
+        node = Process()
+        node.executableURL = URL(fileURLWithPath: nodePath)
+        node.arguments = [scriptFile.path, certificate.certificate.path, certificate.key.path, String(backendPort)]
+        let output = Pipe()
+        node.standardOutput = output
+        node.standardError = FileHandle.nullDevice
+        node.standardInput = input
+        try node.run()
+
+        let portFound = DispatchSemaphore(value: 0)
+        let reported = Box()
+        let reader = Thread {
+            let handle = output.fileHandleForReading
+            var pending = ""
+            while true {
+                let data = handle.availableData
+                if data.isEmpty { break }
+                pending += String(decoding: data, as: UTF8.self)
+                while let newline = pending.firstIndex(of: "\n") {
+                    let line = pending[..<newline].trimmingCharacters(in: .whitespacesAndNewlines)
+                    pending = String(pending[pending.index(after: newline)...])
+                    if line.hasPrefix("port "), let p = Int(line.dropFirst(5)) {
+                        reported.port = p
+                        portFound.signal()
+                    } else if line == "tcp" {
+                        state.locked { $0.tcp += 1 }
+                    } else if line == "tls" {
+                        state.locked { $0.tls += 1 }
+                    }
+                }
+            }
+        }
+        reader.start()
+        guard portFound.wait(timeout: .now() + 15) == .success, let p = reported.port else {
+            node.terminate()
+            closesocket(listening)
+            throw TestCertificate.Failure(description: "the Node TLS peer did not start")
+        }
+        port = p
+
+        let accepting = Thread {
+            while !state.locked({ $0.stopped }) {
+                guard TestSockets.readable(listening, milliseconds: 50) else { continue }
+                let client = accept(listening, nil, nil)
+                guard client != INVALID_SOCKET else { continue }
+                Thread {
+                    let stream = TestSockets.PlainStream(client)
+                    serve(stream)
+                    stream.close()
+                }.start()
+            }
+            closesocket(listening)
+        }
+        accepting.start()
+    }
+
+    func stop() {
+        let was = state.locked { s -> Bool in
+            defer { s.stopped = true }
+            return s.stopped
+        }
+        guard !was else { return }
+        try? input.fileHandleForWriting.close()
+        node.terminate()
+        node.waitUntilExit()
+    }
+
+    deinit { stop() }
+
+    private final class Box: @unchecked Sendable {
+        var port: Int?
+    }
+}
+
+/// `PATH` lookup for the tests (the engine's own needs GlanceScreens).
+enum HostSearchPathForTests {
+    static func find(_ program: String) -> String? {
+        let path = ProcessInfo.processInfo.environment.first { $0.key.uppercased() == "PATH" }?.value ?? ""
+        for dir in path.split(separator: ";") where !dir.isEmpty {
+            let candidate = String(dir) + "\\" + program
+            if FileManager.default.fileExists(atPath: candidate) { return candidate }
+        }
+        return nil
+    }
+}
 #endif
 
 #if !os(Windows)

@@ -73,10 +73,13 @@ public struct TLSTarget: Equatable, Sendable {
 
 public enum TLS {
     /// Connects, completes the handshake and checks the pin. The platform's
-    /// own TLS does the work: OpenSSL on Linux, Network.framework on macOS.
+    /// own TLS does the work: OpenSSL on Linux, Network.framework on macOS,
+    /// SChannel on Windows.
     public static func connect(_ target: TLSTarget) throws -> SecureStream {
         #if os(Linux)
         return try OpenSSLStream(target)
+        #elseif os(Windows)
+        return try SChannelStream(target)
         #elseif canImport(Network)
         return try NetworkStream(target)
         #else
