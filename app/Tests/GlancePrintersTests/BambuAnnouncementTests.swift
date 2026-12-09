@@ -89,9 +89,11 @@ final class BambuAnnouncementTests: XCTestCase {
 
     func testAPortThatCannotBeHadIsAProblemNotACrash() {
         var problems: [String] = []
-        // Port 1 needs privileges nobody runs tests with.
+        // Port 1 needs privileges nobody runs tests with (macOS lets anyone have it).
         let heard = BambuDiscovery.listen(seconds: 0.1, ports: [1], problems: &problems)
         XCTAssertEqual(heard, [])
+        #if os(Linux)
         if getuid() != 0 { XCTAssertEqual(problems, ["could not listen on UDP port 1"]) }
+        #endif
     }
 }

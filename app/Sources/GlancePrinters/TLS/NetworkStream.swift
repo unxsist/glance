@@ -184,6 +184,10 @@ final class NetworkStream: SecureStream {
         sec_protocol_options_set_min_tls_protocol_version(security, .TLSv12)
         if target.capAtTLS12 { sec_protocol_options_set_max_tls_protocol_version(security, .TLSv12) }
         if let name = target.serverName, !name.isEmpty { sec_protocol_options_set_tls_server_name(security, name) }
+        // A resumed session skips the certificate check below: the framework
+        // trusts what it checked last time. Every connection must show its
+        // certificate, so sessions are not resumed.
+        sec_protocol_options_set_tls_resumption_enabled(security, false)
         // No authority is consulted: the certificate is compared with the
         // remembered one, and the handshake fails when it differs, so
         // nothing is sent to a stranger. Set before the connection is
@@ -223,6 +227,11 @@ final class NetworkStream: SecureStream {
             default:
                 throw StreamError.unreachable("no answer in \(Int(target.connectTimeout)) s")
             }
+        }
+        // Connected without the check having run: do not go on unchecked.
+        if peerFingerprint.isEmpty {
+            pipe.close()
+            throw StreamError.handshake("the certificate was not shown")
         }
     }
 

@@ -121,7 +121,11 @@ final class ChimeTests: XCTestCase {
         XCTAssertEqual(played(), [], "starting a run is no news")
         report("a", .waiting, waitingFor: "approve in terminal")
         XCTAssertTrue(eventually { played() == ["needs-you.wav"] }, "\(played())")
+        #if os(macOS)
+        XCTAssertEqual(runner.played.current.first?.executable, "/usr/bin/afplay")
+        #else
         XCTAssertEqual(runner.played.current.first?.executable, "/usr/bin/pw-play")
+        #endif
 
         // Seconds later the run is done: too soon for another sound.
         report("a", .tool)
