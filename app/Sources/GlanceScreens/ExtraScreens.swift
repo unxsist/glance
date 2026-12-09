@@ -57,6 +57,9 @@ extension ScreenCatalog {
         ScreenFactory("pet", name: "Pet", summary: "A small character that is the face of your agents: works, sleeps, celebrates, and knocks when one needs you; tap to answer") { env in
             PetScreen(environment: env)
         },
+        ScreenFactory("overhead", name: "Overhead", summary: "The aircraft in the sky around you: who, from where to where, how high, where to look; off until you set a location") { _ in
+            OverheadScreen(source: ExtrasServices.overhead)
+        },
     ]
     static let extraDefaultPages: [String] = ["clock", "radar", "burn", "vitals", "pulse"]
 }
@@ -130,6 +133,6 @@ extension ScreensGallery {
                 screen.warmUp(90)
                 return screen
             },
-        ] + limitsGallery + petGallery
+        ] + limitsGallery + petGallery + overheadGallery
     }()
 }
