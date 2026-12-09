@@ -106,7 +106,7 @@ glancectl make "a slowly rotating wireframe cube with the time underneath"
 
 <img src="docs/img/readme/show-app.png" width="100%" alt="The Glance desktop app on its Agents page: a Claude Code request to run git push origin v0.9.0 with Allow, Deny and Always allow git push; an OpenCode question; the running sessions; and which agents report to Glance on which machines.">
 
-One app for macOS, Linux and Windows: your boards with their live pictures, what your agents need with Allow and Deny, the deck editor, flashing a board, the settings for every board and a tray icon. The engine runs on macOS and Linux; the desktop app runs on macOS, Linux and Windows, and on Windows it connects to Glance on another computer. It comes as a download from 0.7.0 on; until then it builds from [`desktop/`](desktop/).
+One app for macOS, Linux and Windows: your boards with their live pictures, what your agents need with Allow and Deny, the deck editor, flashing a board, the settings for every board and a tray icon. The engine runs on macOS, Linux and Windows, and the desktop app carries it on all three. It comes as a download from 0.7.0 on; until then it builds from [`desktop/`](desktop/).
 
 On an Apple Silicon Mac with macOS 26 or later there is also the menu bar app, installed with [one line](https://unxsist.github.io/glance/guide/mac-app/#install). On Linux, or headless on a Mac, `glanced run` is the same engine without a window. &nbsp;[Runtime →](https://unxsist.github.io/glance/guide/runtime/)
 
@@ -141,7 +141,7 @@ Each board has its own firmware image: the two wire the backlight and the touch 
 2. **Flash it from the browser.** Open [the flasher](https://unxsist.github.io/glance/flash/) in desktop Chrome or Edge, pick your board and click Install. It writes firmware 0.5.1, the same release for both boards.
 3. **Run Glance.** The [desktop app](#the-desktop-app), the [menu bar app](https://unxsist.github.io/glance/guide/mac-app/#install) on a Mac, or `glanced run` on Linux. Plug the board in and it shows up by itself.
 
-**Try it without a board.** Open the desktop app: on macOS and Linux its first screen has *Open a virtual one*, a board on screen that the engine drives like a real one; on Windows, *Look around with sample boards*. Or build it from source with a [Swift 6 toolchain](https://www.swift.org/install/) on macOS or Linux (on Linux also the headers of zlib and OpenSSL: `zlib1g-dev libssl-dev` on Debian and Ubuntu, `zlib-devel openssl-devel` on Fedora):
+**Try it without a board.** Open the desktop app: its first screen has *Open a virtual one*, a board on screen that the engine drives like a real one. Or build it from source with a [Swift 6 toolchain](https://www.swift.org/install/) on macOS, Linux or Windows (on Linux also the headers of zlib and OpenSSL: `zlib1g-dev libssl-dev` on Debian and Ubuntu, `zlib-devel openssl-devel` on Fedora):
 
 ```sh
 git clone https://github.com/unxsist/glance && cd glance/app

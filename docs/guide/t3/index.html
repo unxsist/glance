@@ -353,7 +353,7 @@
 <h2 id="good-to-know">Good to know <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#good-to-know">#</a></h2>
 <ul>
 <li><strong>The T3 desktop app on a Mac, with threads on remote servers.</strong> The desktop app's server writes <code>~/.t3/userdata/server-runtime.json</code>; Glance looks for the <code>t3</code> command in <code>PATH</code>, <code>~/.local/bin</code>, <code>~/bin</code> and <code>~/.t3/runtime/versions/*/</code>; and remote threads are visible only when the Mac's own server is <strong>linked</strong> to the remote ones, not when the app merely connects to them. <code>glance-watch t3</code> shows which of these fails.</li>
-<li><strong>Windows.</strong> The paths are handled: <code>%USERPROFILE%\.t3</code>, <code>t3.exe</code>, <code>;</code> in <code>PATH</code>.</li>
+<li><strong>Windows.</strong> The paths are handled: <code>%USERPROFILE%\.t3</code>, <code>t3.exe</code> and the <code>t3.cmd</code> that npm installs, <code>;</code> in <code>PATH</code>.</li>
 <li><strong>Newer T3 versions.</strong> T3 moves fast. A tool that goes missing shows as <code>error</code> with the server's message in <code>detail</code>.</li>
 </ul>
 <h2 id="code">Code <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#code">#</a></h2>
