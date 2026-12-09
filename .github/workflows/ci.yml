@@ -409,8 +409,11 @@ jobs:
           }
           if (-not ($files | Where-Object { $_.FullName -match '\\Firmware\\manifest\.json$' })) { throw 'no firmware in the .msi' }
           if (-not ($files | Where-Object { $_.FullName -match '\\Assets\\fonts\\' })) { throw 'no engine assets in the .msi' }
-          & $glanced.FullName pages | Select-Object -First 3
-          if ($LASTEXITCODE -ne 0) { throw "the bundled glanced did not run (exit $LASTEXITCODE)" }
+          # Output and exit code first: a pipeline cut short by Select-Object -First leaves $LASTEXITCODE empty.
+          $pages = & $glanced.FullName pages
+          $code = $LASTEXITCODE
+          $pages | Select-Object -First 3
+          if ($code -ne 0) { throw "the bundled glanced did not run (exit $code)" }
           "GLANCED_BUNDLED=$($glanced.FullName)" | Add-Content -Path $env:GITHUB_ENV -Encoding utf8
       - name: The bundled engine passes the engine test
         working-directory: desktop
