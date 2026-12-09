@@ -18,7 +18,9 @@ body{background:#0a0d12;overflow:hidden;user-select:none;-webkit-user-select:non
 .B .lnk:hover{text-decoration:underline;text-underline-offset:3px}
 .B .nav a{cursor:pointer;transition:color .12s}
 .B .nav a:hover{color:var(--txt)}
-.B .main{overflow:auto}
+.B .main{overflow:auto;scrollbar-width:thin;scrollbar-color:rgba(150,180,210,.18) transparent}
+/* A view is at most this wide and sits in the middle of what is left of a large window. */
+.B .main>.th,.B .main>.cols,.B .main>.wide{max-width:1180px;margin-left:auto;margin-right:auto}
 
 /* The columns under a view's title. At the mock-ups' 1280 they are exactly the mock-ups'
    (626 + 312 with 50 between; Boards 292 + 668 with 28 between); narrower and wider
@@ -28,8 +30,18 @@ body{background:#0a0d12;overflow:hidden;user-select:none;-webkit-user-select:non
 .B .cols.boards{grid-template-columns:minmax(232px,292fr) minmax(0,668fr);column-gap:28px}
 .B .cols>*{min-width:0}
 .B .bhead{display:flex;gap:32px}
-.B .bhead .board{flex:0 1 368px;min-width:0}
+.B .bhead .board{flex:1 1 368px;min-width:0;max-width:460px}
 .B .bset{flex:1 1 208px;min-width:176px;padding-top:4px}
+.B .bitem .board{width:min(118px,9.22vw)}
+.B .bitem .st{white-space:nowrap}
+.B .bitem>div:last-child{min-width:0}
+/* The smallest window (1040 wide): the list gives room to the board. */
+@media (max-width:1180px){
+  .B .bitem{gap:12px;padding:14px 12px}
+  .B .bdetail{padding-left:22px!important;padding-right:22px!important}
+  .B .bhead{gap:24px}
+  .B .editor [role=radiogroup]{gap:8px!important}
+}
 .B .pg{flex:0 1 110px;min-width:0}
 .B .pg .scr{width:100%}
 
@@ -105,7 +117,7 @@ body.popover .B.popB.needs{min-height:480px;padding-bottom:15px}
 .B .tabs button.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--acc)}
 .B .tabname{width:110px;height:22px;margin-bottom:9px;padding:0 6px;background:var(--well);border:0;outline:none;box-shadow:inset 0 0 0 1px rgba(150,180,210,.16);border-radius:2px;color:var(--txt);font:inherit;font-size:14.5px}
 .B .key{cursor:pointer;width:100%}
-.B .key small{display:block}
+.B .key small{display:block;max-width:min(118px,calc(100% - 18px))}
 .B .key.gap{color:var(--faint)}
 .B .key.gap::before{opacity:.45}
 .B .key.gap.sel::before{opacity:1}

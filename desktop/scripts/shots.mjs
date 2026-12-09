@@ -1,40 +1,73 @@
-// Renders each view with the sample engine to a PNG, at the size of the
-// mock-ups (1280x800, the tray popover 360x480), for looking at and for
-// comparing against the mock-ups' frames.
+// Stills of every view with the sample engine, for looking at: at the
+// mock-ups' size, at the smallest window, on a large one and at twice the
+// density.
 //
-//   npm run build && node scripts/shots.mjs [out-dir]
+//   npm run build && node scripts/shots.mjs [--out dir] [--only name] [--size 1920x1200] [--scale 2]
+//
+// Without --size and --scale it renders the whole set below.
 
 import fs from "node:fs";
 import path from "node:path";
 import puppeteer from "puppeteer-core";
 import { findBrowser, serveDist } from "./serve.mjs";
 
-const out = path.resolve(process.argv[2] ?? "test-out/shots");
+const args = process.argv.slice(2);
+const arg = (name) => {
+  const i = args.indexOf(name);
+  return i >= 0 ? args[i + 1] : undefined;
+};
+const out = path.resolve(arg("--out") ?? "test-out/shots");
 fs.mkdirSync(out, { recursive: true });
 
-const views = [
-  { name: "1-boards", page: "/?sample=boards#/boards", width: 1280, height: 800, wait: "[data-board] canvas" },
-  { name: "2-first-run", page: "/?sample=empty", width: 1280, height: 800, wait: ".pill" },
-  { name: "3-agents", page: "/?sample=boards#/agents", width: 1280, height: 800, wait: "[data-request]" },
-  { name: "5-tray", page: "/tray.html?sample=boards", width: 360, height: 480, wait: ".trow canvas" },
-  { name: "connect", page: "/", width: 1280, height: 800, wait: ".stage" },
+/** The views; `window` false for the popover, which has its own size. */
+export const views = [
+  { name: "boards", page: "/?sample=boards#/boards", wait: ".card canvas" },
+  { name: "first-run", page: "/?sample=empty#/boards", wait: ".pill" },
+  { name: "agents", page: "/?sample=boards#/agents", wait: "[data-request]" },
+  { name: "deck", page: "/?sample=deck#/deck?page=2&key=3", wait: ".keys .key" },
+  { name: "pages", page: "/?sample=boards#/pages", wait: ".th" },
+  { name: "wall", page: "/?sample=boards#/wall", wait: ".th" },
+  { name: "flash", page: "/?sample=boards#/flash", wait: ".th" },
+  { name: "settings", page: "/?sample=boards#/settings", wait: ".th" },
+  { name: "tray", page: "/tray.html?sample=boards", wait: ".trow canvas", window: false, width: 360, height: 480 },
+  { name: "tray-quiet", page: "/tray.html?sample=quiet", wait: ".trow canvas", window: false, width: 360, height: 314 },
+  { name: "connect", page: "/", wait: ".stage" },
 ];
 
+/** The window sizes worth a look: the mock-ups', the smallest, a large one, and the first again at 2x. */
+const sizes = [
+  { tag: "1280x800", width: 1280, height: 800, scale: 1 },
+  { tag: "1040x640-min", width: 1040, height: 640, scale: 1 },
+  { tag: "1920x1200", width: 1920, height: 1200, scale: 1 },
+  { tag: "1280x800@2x", width: 1280, height: 800, scale: 2 },
+];
+
+const size = arg("--size");
+const scale = Number(arg("--scale") ?? 1);
+const only = arg("--only");
+const chosen = size ? [{ tag: `${size}${scale === 1 ? "" : `@${scale}x`}`, width: Number(size.split("x")[0]), height: Number(size.split("x")[1]), scale }] : arg("--scale") ? [{ tag: `1280x800@${scale}x`, width: 1280, height: 800, scale }] : sizes;
+
 const server = await serveDist();
-const browser = await puppeteer.launch({ executablePath: findBrowser(), headless: true, args: ["--no-sandbox", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1"] });
+const browser = await puppeteer.launch({ executablePath: findBrowser(), headless: true, args: ["--no-sandbox", "--disable-gpu", "--hide-scrollbars"] });
 try {
-  for (const view of views) {
-    const page = await browser.newPage();
-    await page.setViewport({ width: view.width, height: view.height, deviceScaleFactor: 1 });
-    page.on("pageerror", (error) => console.error(`${view.name}: ${error.message}`));
-    await page.goto(server.url + view.page, { waitUntil: "networkidle0" });
-    await page.waitForSelector(view.wait, { timeout: 10000 });
-    await page.evaluate(() => document.fonts.ready);
-    await new Promise((r) => setTimeout(r, 400));
-    const file = path.join(out, `${view.name}.png`);
-    await page.screenshot({ path: file });
-    console.log(file);
-    await page.close();
+  for (const s of chosen) {
+    for (const view of views) {
+      if (only && view.name !== only) continue;
+      // The popover does not follow the window's size; one still per density is enough.
+      if (view.window === false && s.width !== 1280) continue;
+      const page = await browser.newPage();
+      await page.setViewport({ width: view.width ?? s.width, height: view.height ?? s.height, deviceScaleFactor: s.scale });
+      await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
+      page.on("pageerror", (error) => console.error(`${view.name}: ${error.message}`));
+      await page.goto(server.url + view.page, { waitUntil: "networkidle0" });
+      await page.waitForSelector(view.wait, { timeout: 10000 });
+      await page.evaluate(() => document.fonts.ready);
+      await new Promise((r) => setTimeout(r, 400));
+      const file = path.join(out, `${view.name}-${s.tag}.png`);
+      await page.screenshot({ path: file });
+      console.log(file);
+      await page.close();
+    }
   }
 } finally {
   await browser.close();

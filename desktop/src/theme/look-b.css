@@ -3,7 +3,10 @@
    on .B: --acc (the accent), --att (needs you), --txt, --dim, --faint, --line. */
 .look-b .frame{background:#0a0d12;color:#c9d4de;font:500 14px/1.45 "Chakra Petch"}
 .B{position:absolute;inset:0;--acc:#4fd8ee;--att:#f0b94a;--txt:#eef4f8;--dim:#7d8c9b;--faint:#536171;--line:rgba(150,180,210,.11);overflow:hidden}
-.B::before{content:"";position:absolute;right:-180px;top:-260px;width:1100px;height:760px;background:url(../assets/img/city-blur.jpg) center/cover;opacity:.3;
+/* The painted city, blurred, as light in the upper right. Its box is the mock-up's 1100x760 at
+   -180,-260 on a 1280x800 window, written as shares of the window so the light keeps its place
+   and reach on a large window and on the smallest one. */
+.B::before{content:"";position:absolute;right:-14.0625%;top:-32.5%;width:85.9375%;height:95%;background:url(../assets/img/city-blur.jpg) center/cover;opacity:.3;
   -webkit-mask:radial-gradient(closest-side,#000 10%,transparent 100%);mask:radial-gradient(closest-side,#000 10%,transparent 100%)}
 .B::after{content:"";position:absolute;inset:0;background:url(../assets/img/grain.png);opacity:.05;mix-blend-mode:overlay;pointer-events:none}
 .B>*{position:relative;z-index:1}

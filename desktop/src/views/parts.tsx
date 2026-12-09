@@ -116,7 +116,7 @@ export interface TouchPoint {
  * A board in its painted bezel. With `board` the screen is live; with `src`
  * it is a still picture. `onTouch` makes the screen a touch surface.
  */
-export function BoardPicture(props: { width: number; board?: string; src?: string; style?: string; pictureStyle?: string; onTouch?: (touch: TouchPoint) => void }) {
+export function BoardPicture(props: { width?: number; board?: string; src?: string; style?: string; pictureStyle?: string; onTouch?: (touch: TouchPoint) => void }) {
   const down = useRef(false);
   const touch = (phase: TouchPoint["phase"]) => (event: TargetedPointerEvent<HTMLDivElement>) => {
     if (!props.onTouch) return;
@@ -135,7 +135,7 @@ export function BoardPicture(props: { width: number; board?: string; src?: strin
     props.onTouch({ phase, x, y });
   };
   return (
-    <div class="board" style={`width:${props.width}px;max-width:100%;${props.style ?? ""}`}>
+    <div class="board" style={`${props.width ? `width:${props.width}px;max-width:100%;` : ""}${props.style ?? ""}`}>
       <img class="bz" src={bezel} alt="" draggable={false} />
       <div
         class={`sc${props.onTouch ? " touch" : ""}`}

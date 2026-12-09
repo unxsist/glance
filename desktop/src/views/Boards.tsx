@@ -35,7 +35,7 @@ export function Boards() {
             data-board={b.id}
             onClick={() => (selected.value = b.id)}
           >
-            <BoardPicture width={118} board={b.id} />
+            <BoardPicture board={b.id} />
             <div>
               <b>{b.name}</b>
               <div class="st">
@@ -93,7 +93,7 @@ function BoardDetail(props: { board: Board }) {
   return (
     <div class="card cut bdetail" style="padding:28px 30px 8px">
       <div class="bhead">
-        <BoardPicture width={368} board={board.id} onTouch={board.status === "live" ? touch : undefined} />
+        <BoardPicture board={board.id} onTouch={board.status === "live" ? touch : undefined} />
         <div class="bset">
           <h2 style="font:700 20px Orbitron;letter-spacing:.08em;text-transform:uppercase;color:var(--txt)">{board.name}</h2>
           <div style="display:flex;align-items:center;gap:8px;margin-top:6px;color:#c9d4de">
