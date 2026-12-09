@@ -72,7 +72,7 @@ The same files in both folders, already turned the way they print.
 | Cover | `link-cover.black.stl` | 1 | 76 × 45 × 6 | 88 × 52 × 7 | 1 per board. Outside down. |
 | Key | `link-key.black.stl` | 1 | 8 × 4 × 13 | 8 × 4 × 13 | 2 per joint. Standing. |
 | Key, tighter and looser | `link-key-tight.black.stl`, `link-key-loose.black.stl` | 1 | | | Instead of the key, if it rattles or will not go in. |
-| Foot | `link-foot.black.stl` | 1 | 61 × 24 × 12 | 61 × 24 × 12 | 4 for a row on a desk. On its side. |
+| Foot | `link-foot.black.stl` | 1 | 61 × 24 × 10 | 61 × 24 × 10 | 4 for a row on a desk. On its side. |
 
 Keys: a row of n links has n − 1 joints, so 2 (n − 1) keys. A grid of r rows
 and c columns needs 2 (r (c − 1) + c (r − 1)): 8 for 2 × 2, 14 for 3 × 2.

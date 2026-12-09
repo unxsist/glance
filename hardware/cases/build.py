@@ -8,7 +8,8 @@ case's print files to hardware/cases/<case>/print/ for the 2.4" board and to
 print/2.8in/ for the 2.8" one (one STL per colour, a STEP and a 3MF per part,
 turned the way they print, lowest point at z = 0). `--board 2432s024` or
 `--board 2432s028` does one board only. `--check` runs the CAD checks (needs
-trimesh for the wall thickness: add `--with trimesh`). `--scenes DIR` writes
+trimesh, rtree, shapely and networkx for the walls and the layers: add
+`--with trimesh --with rtree --with shapely --with networkx`). `--scenes DIR` writes
 the assembled parts and a scene description that common/render.py turns into
 pictures with Blender: DIR/<case>/ for the 2.4", DIR/<case>-2.8in/ for the 2.8".
 """

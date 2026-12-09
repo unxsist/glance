@@ -68,9 +68,12 @@ class Desk:
         self.to_seat = gc.to_location(gc.mat_inv(self.from_seat))
         self.size = (self.x1 - self.x0 + 2 * CHEEK, self.profile[3][0] + 2 * PROUD, top[1] + PROUD)
 
-    def side(self, grow: float = 0.0):
-        """The side view as a face in the desk frame's YZ plane."""
-        face = Plane.YZ * Polygon(*self.profile, align=None)
+    def side(self, grow: float = 0.0, below: float = 0.0):
+        """The side view as a face in the desk frame's YZ plane. `below`
+        carries the front and back edges on that far under the desk."""
+        (y0, _), lip, top, (y1, _) = self.profile
+        profile = [(y0, -below), lip, top, (y1 + below * math.tan(math.radians(BACK_RAKE)), -below)]
+        face = Plane.YZ * Polygon(*profile, align=None)
         face = fillet(face.vertices().sort_by(Axis.Z)[-2:], 3.0)        # the two upper corners
         return offset(face, grow) if grow else face
 
@@ -109,8 +112,9 @@ def body(d: Desk):
     p = d.seat
     width = d.x1 - d.x0
     outer = Pos(d.x0, 0, 0) * extrude(d.side(), width, dir=(1, 0, 0))
-    hollow = Pos(d.x0 + p.wall, 0, 0) * extrude(d.side(-p.wall), width - 2 * p.wall, dir=(1, 0, 0))
-    hollow += Pos(0, 0, -8) * hollow                                # open underneath
+    # Open underneath: the hollow runs on through the desk along the walls,
+    # so the raked back wall keeps its thickness down to its foot.
+    hollow = Pos(d.x0 + p.wall, 0, 0) * extrude(d.side(-p.wall, below=8.0), width - 2 * p.wall, dir=(1, 0, 0))
     shell = d.to_seat * (outer - hollow)
     shell = gc.seat_into(shell, p)
 
@@ -181,6 +185,17 @@ def build(board_key: str = "2432s024") -> Case:
         outline = d.to_seat * (Pos(d.x0 - 20, 0, 0) * extrude(d.side(), d.x1 - d.x0 + 40, dir=(1, 0, 0)))
         out = sum(gc.volume(rail(d, d.x0, y, -90, 0.0, RAIL_TOP) - d.below(0.0) - outline) for y in d.rails)
         rows.append(("the cheeks' rails stay inside the body's outline", out <= 0.01, f"{out:.3f} mm3 outside"))
+        # The front and back walls keep their thickness down to the desk: between
+        # the rails' ribs, nothing of the body in the 6 mm inside their faces.
+        xa, xb = d.x0 + seat.wall + 3.3, d.x1 - seat.wall - 3.3
+
+        def inner(grow):
+            return d.to_seat * (Pos(xa, 0, 0) * extrude(d.side(grow, below=8.0), xb - xa, dir=(1, 0, 0)))
+
+        skin = inner(-seat.wall) - inner(-seat.wall - 6.0)
+        ledge = checks.overlap(shell, (skin - d.below(LIFT)) & d.below(seat.wall + 1.0))
+        rows.append(("the walls keep their thickness down to the desk (no ledge inside)", ledge <= 0.01,
+                     f"{ledge:.3f} mm3 inside the walls' faces"))
         return rows
 
     case.extra_checks = rails

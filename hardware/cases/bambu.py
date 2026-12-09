@@ -75,14 +75,6 @@ TOWER_GAP = 3.0                                     # between that room and the 
 TOWER_HOME = (200.0, 200.0)                         # its corner when the back-right of the plate is free
 TOWER_MAX = (BED_SIZE - EDGE - TOWER_BOX[2], BED_SIZE - EDGE - TOWER_BOX[3])
 
-# Warnings Bambu Studio gives for a part's own shape, lying the way its
-# README says. Each is expected on every plate that holds the part; any other
-# warning, or one of these that stops appearing, fails the check.
-KNOWN = {
-    "link-foot": "floating regions",                # the key rail's lower flank starts 2 mm above the plate
-    "console-body": "floating cantilever",          # the step inside the foot of the back wall
-}
-
 
 @dataclass
 class Item:
@@ -504,7 +496,6 @@ class PlateResult:
     grams: dict                                     # filament slot -> grams (model, flush and tower)
     model_grams: dict                               # filament slot -> grams in the parts
     changes: int
-    warning: str
     problems: list
 
 
@@ -652,12 +643,9 @@ def check(path: Path, exe: Path, work: Path, plan: list[Plate], folder: Path, co
                 if ra[1] < rb[3] and rb[1] < ra[3] and ra[2] < rb[4] and rb[2] < ra[4]:
                     problems.append(f"{ra[0]} and {rb[0]} overlap")
         found = warnings.get(i, set()) | ({s["warning_message"]} if s.get("warning_message") else set())
-        expected = {f"It seems object {it.name} has {KNOWN[it.part]}. Please re-orient the object or enable support generation."
-                    for it in plate.items if it.part in KNOWN}
-        problems += [f"slicer warning: {w}" for w in sorted(found - expected)]
-        problems += [f"expected warning gone, take it out of KNOWN: {w}" for w in sorted(expected - found)]
+        problems += [f"slicer warning: {w}" for w in sorted(found)]
         results.append(PlateResult(i, plate.name, float(meta["prediction"]), grams, model,
-                                   int(s.get("filament_change_times", 0)), "; ".join(sorted(found & expected)), problems))
+                                   int(s.get("filament_change_times", 0)), problems))
     if len(results) != len(plan):
         raise RuntimeError(f"{len(plan)} plates in the project, {len(results)} sliced")
     return results
@@ -675,7 +663,6 @@ def report(results: list[PlateResult], colours: list[str]) -> str:
         purge = max(0.0, sum(r.grams.values()) - sum(r.model_grams.values()))
         lines.append(f"  plate {r.index} {r.name}: {hms(r.seconds)}, {sum(r.grams.values()):.1f} g ({used}); "
                      f"{r.changes} filament changes, {purge:.1f} g flush and tower")
-        lines += [f"    known warning: {r.warning}"] if r.warning else []
         lines += [f"    PROBLEM {p}" for p in r.problems]
     total_s = sum(r.seconds for r in results)
     total_g = sum(sum(r.grams.values()) for r in results)

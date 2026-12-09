@@ -27,7 +27,8 @@ KEY_CLEAR = 0.2                               # socket larger than key, each sid
 KEY_FRONT = 2.3                               # sockets stop this far behind the front
 LEAN = 18.0                                   # a row on its feet leans back this far
 TAIL = 45.0                                   # how far a foot reaches behind the row
-FOOT_W = 12.0
+FOOT_W = 12.0                                 # the foot across, before its bed side is cut to the rail
+FOOT_BED_IN = 0.4                             # bed side this far inside the rail's widest point: the rail's first layers are then a line (0.42 mm) wide
 ANGLED = 10.5                                 # how far an angled plug's head may reach from the board's edge, in the bay
 
 # Per board:
@@ -147,7 +148,10 @@ def key(k: Link, clear: float = 0.0):
 
 def foot(k: Link):
     """A foot for a row on a desk: slides into a bottom socket from behind
-    and leans the row back. Drawn in the left bottom socket. Prints on its side."""
+    and leans the row back. Drawn in the left bottom socket. Prints on its
+    side, on its +X face: that face cuts FOOT_BED_IN into the rail's widest
+    point, so the rail's lower flank starts on the plate, wide enough to
+    print, instead of in the air."""
     d, t = k.depth, math.tan(math.radians(LEAN))
     under = 3.0                                                        # under the row's back edge
     desk = lambda z: k.y0 - under + (-z - d) * t                       # the desk as the row sees it, at depth z
@@ -158,9 +162,11 @@ def foot(k: Link):
     # (z, y) pairs: the YZ plane's local axes are Y then Z, so turn it.
     side = Plane(origin=(0, 0, 0), x_dir=(0, 0, 1), z_dir=(-1, 0, 0)) * Polygon(*profile, align=None)
     x = k.cx - k.key_x
-    body = Pos(x, 0, 0) * extrude(side, FOOT_W / 2, both=True)
+    reach = gc.KEY_NECK / 2 + gc.KEY_DEPTH - FOOT_BED_IN               # the bed side, from the rail's middle
+    body = Pos(x + (reach - FOOT_W / 2) / 2, 0, 0) * extrude(side, (FOOT_W / 2 + reach) / 2, both=True)
     body = fillet(body.edges().filter_by(Axis.X).group_by(Axis.Z)[0], 2.0)
     body += Pos(x, k.y0, 0) * prism(gc.dovetail(0.0), -d + 0.2, -KEY_FRONT - 0.3)
+    body -= block(x + reach, x + FOOT_W, -200, 200, -200, 200)          # the rail's corner, level with the bed side
     return body
 
 

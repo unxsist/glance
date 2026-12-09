@@ -135,7 +135,7 @@ uv run --with build123d==0.14.0 python hardware/cases/build.py
 uv run --with build123d==0.14.0 python hardware/cases/build.py --board 2432s028
 
 # the same, plus the checks
-uv run --with build123d==0.14.0 --with trimesh --with rtree python hardware/cases/build.py --check
+uv run --with build123d==0.14.0 --with trimesh --with rtree --with shapely --with networkx python hardware/cases/build.py --check
 ```
 
 The checks, for every case and both boards:
@@ -144,6 +144,7 @@ The checks, for every case and both boards:
 |---|---|
 | Every part is one valid solid, and every colour of it meshes closed | OpenCascade; the 3MF writer refuses an open mesh. |
 | Every part lies on the bed and fits 256 × 256 mm | Bounding box of the part as it prints. |
+| Nothing starts in mid-air | Every part as it prints, sliced in the middle of every 0.2 mm layer the way Bambu Studio and OrcaSlicer look for floating regions: what is at least a line (0.42 mm) wide must touch what is kept of the layer below. |
 | No wall thinner than 1.2 mm | Rays through the mesh between opposite faces. The 0.6 mm inlays and 0.4 mm engraved lettering are left out on purpose. |
 | No part overlaps another part or the board | Boolean intersection of every pair, with the board as PCB, display and a box per connector, both revisions' connectors included. |
 | The covers hold | Moved 0.8 mm outwards, a cover must collide with its shell. |
@@ -153,7 +154,7 @@ The checks, for every case and both boards:
 | BOOT and RST can be pressed | A 1 mm pin 12 mm straight back from each button may touch nothing, with only the parts off that the case's README names. |
 | Pod: both pods in the two-pod dock take their plugs | As above, per pod. |
 | Link: neighbours interlock in both directions; keys go in from behind only; feet are keyed; an angled plug fits a middle link's bay | 0.8 mm moves that must collide; a 10.5 mm plug. |
-| Terminal: the foot is keyed under the head. Console: the cheeks come off downwards only, and their rails stay inside the body | The same. |
+| Terminal: the foot is keyed under the head. Console: the cheeks come off downwards only, their rails stay inside the body, and the front and back walls keep their thickness down to the desk | The same; nothing of the body in the 6 mm inside the walls' faces. |
 | Radio: room for the speaker, the cell and a straight plug in each socket | Boxes that may touch nothing. |
 
 All of them pass on the files in this folder, for both boards.
@@ -210,7 +211,8 @@ use the external spool) for the clear PETG plate.
 [`cases/bambu.py`](cases/bambu.py) makes the projects from the print STLs
 with Bambu Studio's own command line and the system presets that come with
 it, then opens each project again, slices every plate and prints its time
-and filament:
+and filament. A warning from the slicer on any plate (a floating region, a
+cantilever, anything) fails the run:
 
 ```sh
 python3 hardware/cases/bambu.py --studio /path/to/bambu-studio              # every case, both sizes

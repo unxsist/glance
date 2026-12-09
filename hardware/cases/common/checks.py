@@ -8,6 +8,8 @@ import glance_case as gc
 
 BED = 256.0
 MIN_WALL = 1.2
+LAYER = 0.2                                     # the layers the slicers print
+LINE = 0.42                                     # a line, 0.4 mm nozzle
 
 
 def volume(shape) -> float:
@@ -68,6 +70,35 @@ def min_wall(solid, thin_ok=(), samples: int = 6000, seed: int = 1):
     return float(d[i]), tuple(round(float(v), 2) for v in pts[ray][i])
 
 
+def floating_starts(solids, layer: float = LAYER, line: float = LINE):
+    """Where a printed part starts in mid-air, tested the way Bambu Studio
+    and OrcaSlicer find "floating regions": slice it in the middle of every
+    layer, keep what is at least a line wide (thinner slivers do not
+    print), and every piece of that must touch what is kept of the layer
+    below it or of the one below that. Returns [(z, area, (x, y))]."""
+    import trimesh
+    from shapely.ops import unary_union
+    mesh = trimesh.util.concatenate([mesh_of(s) for s in solids])
+    top = mesh.bounds[1][2]
+    heights = np.arange(layer / 2, top, layer)
+    sections = mesh.section_multiplane(plane_origin=(0, 0, 0), plane_normal=(0, 0, 1), heights=heights)
+    found, below = [], [None, None]
+    for z, sec in zip(heights, sections):
+        polys = list(sec.polygons_full) if sec is not None else []
+        here = unary_union(polys).buffer(0) if polys else None
+        kept = here.intersection(here.buffer(-line / 2).buffer(line)) if here is not None else None
+        if kept is not None and not kept.is_empty and below[0] is not None:
+            for piece in getattr(kept, "geoms", [kept]):
+                if piece.is_empty or piece.area < 1e-3:
+                    continue
+                grown = piece.buffer(0.1 * line)
+                if not any(b is not None and grown.intersects(b) for b in below):
+                    c = piece.representative_point()
+                    found.append((round(float(z), 2), round(piece.area, 2), (round(c.x, 1), round(c.y, 1))))
+        below = [kept if kept is not None and not kept.is_empty else None, below[0]]
+    return found
+
+
 def meshes_closed(solid) -> bool:
     """The solid meshed as write_3mf meshes it is closed and manifold (two
     cuts that share an edge exactly make a solid OpenCascade accepts but
@@ -103,6 +134,9 @@ def check_case(case: gc.Case, walls: bool = True):
                      f"{box.size.X:.1f} x {box.size.Y:.1f} x {box.size.Z:.1f}, z0={box.min.Z:.3f}"))
         bad = [colour for colour, solid in printed.items() if not meshes_closed(solid)]
         rows.append((f"{part.name}: every colour meshes closed (as the 3MF needs)", not bad, ", ".join(bad) or "yes"))
+        floating = floating_starts(list(printed.values()))
+        rows.append((f"{part.name}: every layer rests on the one below (nothing starts in mid-air)", not floating,
+                     "; ".join(f"z {z} mm, {a} mm2 at {xy}" for z, a, xy in floating[:3]) or "yes"))
         if walls:
             t, where = min_wall(body, part.thin_ok)
             rows.append((f"{part.name}: walls >= {MIN_WALL} mm", t >= MIN_WALL - 0.011, f"thinnest {t:.2f} mm at {where}"))
