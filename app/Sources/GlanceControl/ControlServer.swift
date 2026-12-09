@@ -122,6 +122,15 @@ public final class ControlServer {
     public let options: Options
     public private(set) var token = ""
     private var http: HTTPServer?
+    private var respond: (@Sendable (HTTPRequest) -> HTTPResponse)?
+
+    /// Answers `request` exactly as a request over the network would be
+    /// answered (routes, token, API), without a connection. The engine's
+    /// studio socket uses it to carry API calls for a client that cannot
+    /// open its own (the desktop app's web view). Nil before `start()`.
+    public func response(to request: HTTPRequest) -> HTTPResponse? {
+        respond?(request)
+    }
 
     public init(center: ControlCenter, options: Options = Options()) {
         self.center = center
@@ -138,7 +147,7 @@ public final class ControlServer {
         let center = self.center
         let log = options.log
         let routes = options.routes
-        let server = HTTPServer(host: options.host, port: options.port) { request in
+        let handler: @Sendable (HTTPRequest) -> HTTPResponse = { request in
             if let routes, let response = routes(request, ControlServer.hasToken(request, token: token)) {
                 log?("\(request.remote) \(request.method) \(request.path) -> \(response.status)")
                 return response
@@ -147,6 +156,8 @@ public final class ControlServer {
             log?("\(request.remote) \(request.method) \(request.path) -> \(response.status)")
             return response
         }
+        respond = handler
+        let server = HTTPServer(host: options.host, port: options.port, handler: handler)
         try server.start()
         http = server
         if let path = options.configPath {

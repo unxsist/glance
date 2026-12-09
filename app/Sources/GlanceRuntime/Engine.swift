@@ -108,6 +108,9 @@ public final class GlanceEngine: @unchecked Sendable {
     }
 
     public let options: Options
+    /// Frames for the screen mirror page from an app that captures the
+    /// screen itself (DesktopMirror.swift).
+    public let mirror = DesktopMirror()
     public let configURL: URL
     public let cockpit: CockpitStore
     public let system: SystemStatsSource
@@ -124,7 +127,7 @@ public final class GlanceEngine: @unchecked Sendable {
     private let ownsCockpit: Bool
     private let startUptime = Uptime.seconds
     private var hub: EngineHub!
-    private var studio: Studio?
+    private(set) var studio: Studio?
     let wallState = WallState()
     let limitsState = EngineLimits()
     /// Connections to the 3D printers of the configuration (EnginePrinters.swift).
@@ -333,7 +336,7 @@ public final class GlanceEngine: @unchecked Sendable {
     /// Every page a board can be given: catalog pages, the agent pages and
     /// the widgets.
     public var availablePages: [PageInfo] {
-        var pages = (ScreenCatalog.all + options.extraPages).map { PageInfo(id: $0.id, name: $0.name, summary: $0.summary, source: .catalog) }
+        var pages = (ScreenCatalog.all + hostPages).map { PageInfo(id: $0.id, name: $0.name, summary: $0.summary, source: .catalog) }
         pages.append(PageInfo(id: AgentFeedScreen.screenID, name: "Agent feed", summary: "Cards and questions from agents.", source: .agent))
         pages.append(PageInfo(id: AgentCanvasScreen.screenID, name: "Agent canvas", summary: "Drawings from agents.", source: .agent))
         for host in widgetManager.hosts {
@@ -343,6 +346,12 @@ public final class GlanceEngine: @unchecked Sendable {
     }
 
     public var widgets: [WidgetSnapshot] { widgetManager.hosts.map(\.snapshot) }
+
+    /// The host app's pages, and the screen mirror fed over the studio
+    /// socket unless the host app has its own.
+    var hostPages: [ScreenFactory] {
+        options.extraPages.contains { $0.id == DesktopMirror.pageID } ? options.extraPages : options.extraPages + [mirror.factory()]
+    }
 
     public var cockpitSummary: CockpitSummary {
         let agent = sync { controllers.values.reduce(0) { $0 + $1.agentPending } }
@@ -925,7 +934,7 @@ public final class GlanceEngine: @unchecked Sendable {
             } else if id.hasPrefix("make:") {
                 made = makeScreen(id, board: c.id)
             } else {
-                made = (options.extraPages.first { $0.id == id } ?? ScreenCatalog.factory(id))?.make(boardEnvironment(environment, board: c.id))
+                made = (hostPages.first { $0.id == id } ?? ScreenCatalog.factory(id))?.make(boardEnvironment(environment, board: c.id))
             }
         }
         if let made { c.screenCache[id] = made }
@@ -1108,6 +1117,13 @@ public final class GlanceEngine: @unchecked Sendable {
     }
 
     // MARK: Control server
+
+    /// The control API's answer to `request`, as if it had come over the
+    /// network (`ControlServer.response(to:)`). Nil while the API is off.
+    func controlResponse(_ request: HTTPRequest) -> HTTPResponse? {
+        let running = sync { server }
+        return running?.response(to: request)
+    }
 
     private func startControlServer() {
         guard options.controlServer, config.control.enabled else {
