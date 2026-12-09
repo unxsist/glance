@@ -37,8 +37,9 @@ a deck page 14 ms; a list's first picture 40 ms.
 
 - Transform and opacity only. Colour changes (`quick`) are the one exception,
   on text and small fills.
-- Nothing moves on its own except the backdrop and a light that asks for
-  something. Everything else answers a change.
+- Nothing moves on its own except the backdrop, a light that asks for
+  something, and a flash with nothing to count yet (a light running along its
+  track). Everything else answers a change.
 - A row that arrives waits about half a `move` when others have to make room,
   so it never fades in on top of a row still sliding away.
 - What the user answered stays for `hold`, in the accent, saying "Allowed" or
@@ -66,6 +67,8 @@ a deck page 14 ms; a list's first picture 40 ms.
 | Deck | Selecting a key: the lit frame crossfades in (`quick`), the old one fades out; hover lights a key to 40%; a press flashes the painted pressed face to 20% and presses the key to 98%. The editor comes up in place. | `::before` / `::after` / `.face`. |
 | Deck | Editing: the label being typed shows on the key at once. Two keys dragged onto each other travel to each other's place. Another page of keys comes in key by key; the tab marker travels. | `typed` signal, FLIP. |
 | Deck | A new key that waits: Allow presses, "Allowed" holds, the card leaves. | `useHold`, `useFlow`. |
+| Flash | Picking a board or a firmware: the picked one lights (`quick`), the option's radio presses. Flash asks first, in place. While it connects and erases a light runs along the track; writing, the fill travels with every step and the percentage and the stage roll over; the log follows its last line. | `.track`, `useTick`. |
+| Settings | Colours: the chip presses and the picked one lights (`quick`). The night's brightness slider and the switches move as on Boards. | CSS. |
 | Tray | Opening: header, request, boards and footer come in from the top, 28 ms apart. Answering works as on Agents; the next request takes the card's place. The quick page keys' marker travels. | `popoverOpened`, `useHold`, `useMarker`. |
 | Controls | Buttons: brightness up under the pointer (filled ones gain their glow), down 1 px and 98.5% under the finger. Links: the underline fades in. Swatches grow under the pointer. Menus open from their edge (`quick`). | CSS. |
 | Backdrop | The blurred city drifts 2.4% and grows 6% over 96 s and back, getting a little brighter, in 480 steps (five repaints a second, each far below a pixel). | `.B::before`. |
