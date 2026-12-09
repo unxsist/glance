@@ -176,6 +176,38 @@ final class SessionTests: XCTestCase {
         XCTAssertTrue(board.framebuffer == Pixels.rgb565(frames[frameIndex - 1]))
     }
 
+    /// The engine draws the page inside `nextFrame`, when the line is free.
+    /// However long that takes, the board's time starts when the frame is
+    /// written: a slow draw is not a lost frame.
+    func testASlowDrawDoesNotCountAgainstTheAck() {
+        makeSession()
+        session.start()
+        run(seconds: 1)
+        XCTAssertEqual(session.state, .ready)
+        XCTAssertEqual(session.stats.acks, session.stats.framesSent, "nothing in flight")
+        let clock = self.clock!
+        let picture = Screens.frames(Gallery.all[1], count: 1)[0]  // another page: most of the panel changes
+        var drawn = false
+        session.nextFrame = { _ in
+            guard !drawn else { return nil }
+            drawn = true
+            clock.advance(2)  // two seconds to draw this one
+            return picture
+        }
+        let sent = session.stats.framesSent
+        session.tick()
+        XCTAssertEqual(session.stats.framesSent, sent + 1)
+        // The frame left this instant; the board has had no time at all.
+        session.tick()
+        XCTAssertEqual(session.state, .ready, "no resync: \(logs.suffix(2))")
+        XCTAssertEqual(session.stats.timeouts, 0)
+        link.pump()
+        XCTAssertEqual(session.stats.acks, session.stats.framesSent)
+        XCTAssertTrue(board.framebuffer == Pixels.rgb565(picture))
+        // Nor is the draw part of what the link took to carry the frame.
+        XCTAssertLessThan(session.largeFrameSeconds ?? 0, 0.5)
+    }
+
     func testCorruptedFrameTriggersFullRepaint() {
         let corrupting = CorruptingTransport(link)
         makeSession(transport: corrupting)

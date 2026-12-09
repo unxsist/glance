@@ -902,7 +902,11 @@ public final class BoardSession {
         stats.bytesSent += frame.bytes.count
         // The deadline allows for a base rate below 921600.
         let transfer = frame.transferTime * Double(Wire.baudRate) / Double(min(lineRate, Wire.baudRate))
-        inFlight = (nextSeq, now + timing.ackMargin + transfer, wasFull, now, frame)
+        // The board's time starts when the bytes leave, not when the frame
+        // was asked for: `nextFrame` may have rendered it, and a slow render
+        // must not count against the ACK or as the board's decode time.
+        let sent = clock()
+        inFlight = (nextSeq, sent + timing.ackMargin + transfer, wasFull, sent, frame)
         transport.write(Data(frame.bytes))
     }
 
