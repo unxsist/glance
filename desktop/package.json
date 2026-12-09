@@ -13,7 +13,8 @@
     "test:engine": "node scripts/engine-test.mjs",
     "sidecar": "node scripts/prepare-sidecar.mjs",
     "tauri": "tauri",
-    "test:pixels": "node scripts/pixels.mjs"
+    "test:pixels": "node scripts/pixels.mjs",
+    "record": "node scripts/record.mjs"
   },
   "dependencies": {
     "@preact/signals": "^2.11.4",
@@ -26,6 +27,7 @@
     "puppeteer-core": "^26.0.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "webm-muxer": "^5.1.4"
   }
 }

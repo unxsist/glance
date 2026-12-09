@@ -170,7 +170,11 @@ const browserHost: Host = {
   showMain: () => {},
   hidePopover: () => {},
   sizePopover: () => {},
-  onPopover: (handler) => handler(true),
+  onPopover: (handler) => {
+    handler(true);
+    // A browser has no tray. A test or a recording closes and opens the popover with this.
+    (window as unknown as { __glancePopover?: (visible: boolean) => void }).__glancePopover = handler;
+  },
   quit: () => {},
 };
 

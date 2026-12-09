@@ -133,6 +133,8 @@ export function useSample(): void {
 
 function startSample(scenario: DemoScenario): void {
   sample = new DemoEngine(scenario, sampleScreens);
+  // For a test, a recording or the console: say what boards and agents would (see DemoEngine).
+  (window as unknown as { __glanceSample?: DemoEngine }).__glanceSample = sample;
   connect("sample", { url: "http://sample.invalid", token: "sample" }, sample.socket);
   seedPreviews(samplePreviews());
 }

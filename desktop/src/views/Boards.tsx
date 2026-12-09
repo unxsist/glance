@@ -3,57 +3,72 @@
 // is. Everything technical is folded into one closed row.
 
 import { signal } from "@preact/signals";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { E, T, enter, play, useFlow, useMarker, useTick } from "../app/motion";
 import knob from "../assets/img/art/b/knob-dim.png";
 import { engine, lastError, post, send } from "../app/session";
 import { pagePreviews } from "../app/surfaces";
 import { boardLine, boardsLine, pageName } from "../app/words";
 import type { Board } from "../engine/protocol";
 import { FirstRun } from "./FirstRun";
-import { BoardPicture, Dot, Icon, ScreenPicture, type TouchPoint } from "./parts";
+import { BoardPicture, Icon, ScreenPicture, StatusDot, Tick, type TouchPoint } from "./parts";
 
 /** The board whose detail is open; the first one until the user picks. */
 const selected = signal<string | null>(null);
 
 export function Boards() {
   const state = engine.value;
+  const board = state ? (state.boards.find((b) => b.id === selected.value) ?? state.boards[0]) : undefined;
+  const list = useFlow<HTMLDivElement>();
+  const marker = useMarker<HTMLDivElement>(board?.id);
+  const line = useTick<HTMLParagraphElement>(state ? boardsLine(state) : "");
   if (!state) return null;
-  if (state.boards.length === 0) return <FirstRun rail />;
-  const board = state.boards.find((b) => b.id === selected.value) ?? state.boards[0]!;
+  if (!board) return <FirstRun rail />;
   return (
     <>
       <div class="th">
         <h1>Boards</h1>
-        <p>{boardsLine(state)}</p>
+        <p ref={line}>{boardsLine(state)}</p>
       </div>
       <div class="cols boards">
-      <div class="blist">
+      <div
+        class="blist flow"
+        ref={(node) => {
+          list.current = node;
+          marker.current = node;
+        }}
+      >
         {state.boards.map((b, index) => (
-          <button
-            class={`bitem${b.id === board.id ? " on" : ""}`}
-            style={index > 0 ? "margin-top:6px" : undefined}
-            data-board={b.id}
-            onClick={() => (selected.value = b.id)}
-          >
-            <BoardPicture board={b.id} />
-            <div>
-              <b>{b.name}</b>
-              <div class="st">
-                <Dot tone={b.status === "live" ? undefined : b.status === "failed" ? "att" : "off"} />
-                {boardLine(b)}
-              </div>
-              <div class="st dim" style="margin-top:1px;padding-left:14px">
-                {pageName(b)}
-              </div>
-            </div>
-          </button>
+          <BoardItem key={b.id} board={b} on={b.id === board.id} first={index === 0} />
         ))}
-        <div class="hr" style="margin:16px 0 14px" />
+        <div class="hr" style="margin:16px 0 14px" data-flow="end" />
         <AddBoard />
       </div>
       <BoardDetail key={board.id} board={board} />
       </div>
     </>
+  );
+}
+
+/** A board in the list: its live picture, its state in a line, the page it shows. */
+function BoardItem(props: { board: Board; on: boolean; first: boolean }) {
+  const b = props.board;
+  const line = useTick<HTMLDivElement>(boardLine(b));
+  const page = useTick<HTMLDivElement>(pageName(b));
+  return (
+    <button class={`bitem${props.on ? " on" : ""}`} style={props.first ? undefined : "margin-top:6px"} data-flow={`board:${b.id}`} data-board={b.id} onClick={() => (selected.value = b.id)}>
+      <BoardPicture board={b.id} page={b.page} status={b.status} />
+      <div>
+        <b>{b.name}</b>
+        <div class="st" ref={line}>
+          <StatusDot status={b.status} />
+          {boardLine(b)}
+        </div>
+        <div class="st dim" style="margin-top:1px;padding-left:14px" ref={page}>
+          {pageName(b)}
+        </div>
+      </div>
+    </button>
   );
 }
 
@@ -63,12 +78,12 @@ function AddBoard() {
   const serial = engine.value?.serial ?? false;
   return (
     <>
-      <button class="addb" data-action="add" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button class="addb" data-flow="add" data-action="add" aria-expanded={open} onClick={() => setOpen(!open)}>
         <Icon name="plug" size={16} />
         Add a board
       </button>
       {open ? (
-        <div class="addhow">
+        <div class="addhow" ref={enter}>
           <p>{serial ? "A board on USB shows up here by itself, a few seconds after it is plugged in." : "This engine does not look for boards on USB."}</p>
           <button class="lnk" data-action="add-virtual" onClick={() => void send({ op: "addBoard" }).then(() => setOpen(false))}>
             Open a virtual one
@@ -90,14 +105,18 @@ function BoardDetail(props: { board: Board }) {
     else void send(command);
   };
   const pages = allPages ? board.pages : board.pages.slice(0, 5);
+  // Another board was picked: its card comes up in the same place.
+  const card = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => void play(card.current, [{ opacity: 0.25 }, { opacity: 1 }], { duration: T.move, easing: E.out }), []);
+  const line = useTick<HTMLDivElement>(boardLine(board));
   return (
-    <div class="card cut bdetail" style="padding:28px 30px 8px">
+    <div class="card cut bdetail" style="padding:28px 30px 8px" ref={card}>
       <div class="bhead">
-        <BoardPicture board={board.id} onTouch={board.status === "live" ? touch : undefined} />
+        <BoardPicture board={board.id} page={board.page} status={board.status} onTouch={board.status === "live" ? touch : undefined} />
         <div class="bset">
           <h2 style="font:700 20px Orbitron;letter-spacing:.08em;text-transform:uppercase;color:var(--txt)">{board.name}</h2>
-          <div style="display:flex;align-items:center;gap:8px;margin-top:6px;color:#c9d4de">
-            <Dot tone={board.status === "live" ? undefined : board.status === "failed" ? "att" : "off"} />
+          <div style="display:flex;align-items:center;gap:8px;margin-top:6px;color:#c9d4de" ref={line}>
+            <StatusDot status={board.status} />
             {boardLine(board)}
           </div>
           <Brightness board={board} />
@@ -130,7 +149,7 @@ function BoardDetail(props: { board: Board }) {
       <div class={`pgs${allPages ? " all" : ""}`}>
         {pages.map((page) => (
           <button class={`pg${page.id === board.page ? " on" : ""}`} data-page={page.id} onClick={() => void send({ op: "page", board: board.id, page: page.id })}>
-            {page.id === board.page ? <ScreenPicture board={board.id} /> : <ScreenPicture src={pagePreviews.value[page.id]} />}
+            {page.id === board.page ? <ScreenPicture board={board.id} status={board.status} /> : <ScreenPicture src={pagePreviews.value[page.id]} />}
             <span>{page.name}</span>
           </button>
         ))}
@@ -139,9 +158,7 @@ function BoardDetail(props: { board: Board }) {
       <div class="hr" style="margin-top:24px" />
       <button class="set fold" style="height:52px" aria-expanded={open} onClick={() => setOpen(!open)}>
         <span style="color:var(--txt)">Line and firmware</span>
-        <span class="mono dim" style="margin-left:auto">
-          {lineSummary(board)}
-        </span>
+        <Tick class="mono dim" style="margin-left:auto" value={lineSummary(board)} />
         <span style="color:var(--faint);display:flex">
           <Icon name="back" size={12} turn={open ? 270 : 180} />
         </span>
@@ -176,9 +193,7 @@ function Brightness(props: { board: Board }) {
     <>
       <div class="set" style="margin-top:34px;justify-content:space-between">
         <span class="lbl">Brightness</span>
-        <span class="mono" style="color:var(--txt)">
-          {percent}%
-        </span>
+        <span class="mono" style="color:var(--txt)">{`${percent}%`}</span>
       </div>
       <div class="sl" style="margin-top:16px">
         <div class="f" style={`width:${percent}%`} />
@@ -217,7 +232,7 @@ function LineAndFirmware(props: { board: Board }) {
     if (next !== "" && next !== board.name) void send({ op: "rename", board: board.id, name: next });
   };
   return (
-    <div class="details">
+    <div class="details" ref={enter}>
       <label class="fld">
         <span class="lbl">Name</span>
         <input class="inp" value={name} maxLength={40} onInput={(e) => setName(e.currentTarget.value)} onBlur={rename} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />

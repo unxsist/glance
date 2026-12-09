@@ -3,6 +3,7 @@
 
 import { sampleScreenURL } from "../app/sample";
 import { host } from "../app/host";
+import { useArrival } from "../app/motion";
 import { engine, send } from "../app/session";
 import { Brand } from "./Shell";
 import { BoardPicture, Dot } from "./parts";
@@ -11,13 +12,14 @@ const FLASHER = "https://unxsist.github.io/glance/flash/";
 
 export function FirstRun(props: { rail?: boolean }) {
   const state = engine.value;
+  const stage = useArrival<HTMLDivElement>("first");
   if (!state) return null;
   // A device that looks like a board is plugged in, yet no board answered on it.
   const silent = state.ports.find((p) => p.likely);
   return (
     <>
       {props.rail ? null : <Brand style="position:absolute;left:34px;top:28px;display:flex;align-items:center;gap:11px" />}
-      <div style="position:absolute;left:0;right:0;top:128px;display:flex;flex-direction:column;align-items:center">
+      <div style="position:absolute;left:0;right:0;top:128px;display:flex;flex-direction:column;align-items:center" ref={stage}>
         <div style="position:relative">
           <div style="position:absolute;left:-90px;right:-90px;top:60px;bottom:-50px;background:radial-gradient(closest-side,rgba(79,216,238,.13),transparent)" />
           <BoardPicture width={440} src={sampleScreenURL("boot") ?? undefined} style="filter:drop-shadow(0 26px 30px rgba(0,0,0,.6))" pictureStyle="opacity:.6" />
@@ -40,7 +42,7 @@ export function FirstRun(props: { rail?: boolean }) {
               Connect a Glance board with a USB-C cable that carries data. It shows up here by itself.
             </p>
             <div class="pill" style="margin-top:30px">
-              <Dot style="box-shadow:0 0 0 4px rgba(79,216,238,.16)" tone={state.serial ? undefined : "off"} />
+              <Dot style="box-shadow:0 0 0 4px rgba(79,216,238,.16)" tone={state.serial ? undefined : "off"} ping={state.serial} />
               {state.serial ? "Looking for boards on USB" : "This engine does not look for boards on USB"}
             </div>
             {state.serial ? <p style="font-size:13.5px;color:var(--dim);margin-top:14px">A new board gets its firmware here as soon as it is plugged in.</p> : null}

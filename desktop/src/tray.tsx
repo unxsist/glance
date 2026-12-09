@@ -5,9 +5,10 @@ import { render } from "preact";
 import "./theme/look-common.css";
 import "./theme/look-b.css";
 import "./theme/app.css";
+import "./theme/motion.css";
 import { host } from "./app/host";
 import { boot, disconnect } from "./app/session";
-import { Popover } from "./views/Popover";
+import { Popover, popoverOpened } from "./views/Popover";
 
 document.body.classList.add("look-b");
 render(
@@ -21,6 +22,7 @@ let showing = false;
 host.onPopover((visible) => {
   if (visible === showing) return;
   showing = visible;
+  if (visible) popoverOpened.value += 1;
   if (visible) void boot({ start: false });
   else disconnect();
 });

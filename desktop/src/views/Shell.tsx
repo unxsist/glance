@@ -2,6 +2,7 @@
 // right. With no board at all there is no rail, only the one next step.
 
 import emblem from "../assets/img/art/b/emblem-accent.png";
+import { useArrival, useMarker, useTick } from "../app/motion";
 import { go, places, view } from "../app/route";
 import { engine, info, leave, mode, sampleChosen, status, waitingCount } from "../app/session";
 import { boardsFoot } from "../app/words";
@@ -23,11 +24,15 @@ export function Brand(props: { style?: string }) {
 
 export function Shell() {
   const state = engine.value;
-  if (!state) return null;
   // The sample engine shows every place the mock-ups draw; a real one only what exists.
   const shown = places.filter((p) => p.built || mode.value === "sample");
   const current = shown.find((p) => p.id === view.value) ?? shown[0]!;
-  const empty = state.boards.length === 0 && state.agents.list.length === 0;
+  const empty = !state || (state.boards.length === 0 && state.agents.list.length === 0);
+  const rail = useMarker<HTMLElement>(current.id);
+  const main = useArrival<HTMLDivElement>(current.id);
+  const count = useTick<HTMLSpanElement>(waitingCount.value);
+  const foot = useTick<HTMLElement>(state ? boardsFoot(state) : "");
+  if (!state) return null;
   return (
     <div class="B">
       {empty ? (
@@ -36,7 +41,7 @@ export function Shell() {
         <>
           <div class="side">
             <Brand />
-            <nav class="nav">
+            <nav class="nav" ref={rail}>
               {shown.map((place) => (
                 <>
                   {place.gap ? <div style="height:18px" /> : null}
@@ -45,8 +50,8 @@ export function Shell() {
                     {place.name}
                     {place.id === "agents" && waitingCount.value > 0 ? (
                       <span class="n">
-                        <Dot tone="att" />
-                        {waitingCount.value}
+                        <Dot tone="att" ping />
+                        <span ref={count}>{waitingCount.value}</span>
                       </span>
                     ) : null}
                   </a>
@@ -55,11 +60,11 @@ export function Shell() {
             </nav>
             <div class="foot">
               <Dot tone={state.boards.some((b) => b.status === "live") ? undefined : "off"} />
-              {boardsFoot(state)}
+              <b ref={foot} style="font-weight:inherit">{boardsFoot(state)}</b>
               <span>{info.value?.version ?? ""}</span>
             </div>
           </div>
-          <div class="main">{current.id === "boards" ? <Boards /> : current.id === "agents" ? <Agents /> : current.id === "deck" ? <Deck /> : <NotYet place={current} />}</div>
+          <div class="main" ref={main}>{current.id === "boards" ? <Boards /> : current.id === "agents" ? <Agents /> : current.id === "deck" ? <Deck /> : <NotYet place={current} />}</div>
         </>
       )}
       {mode.value === "sample" && sampleChosen.value ? (

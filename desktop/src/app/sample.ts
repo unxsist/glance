@@ -19,6 +19,7 @@ const names: Record<string, string> = {
   "clock-orbital": "clock-orbital",
   life: "life",
   boot: "boot",
+  permission: "permission",
 };
 
 export function sampleScreenURL(page: string): string | null {

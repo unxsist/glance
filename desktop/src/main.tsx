@@ -2,6 +2,7 @@ import { render } from "preact";
 import "./theme/look-common.css";
 import "./theme/look-b.css";
 import "./theme/app.css";
+import "./theme/motion.css";
 import { boot } from "./app/session";
 import { startTray } from "./app/tray";
 import { App } from "./views/App";

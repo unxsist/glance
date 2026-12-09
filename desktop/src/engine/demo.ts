@@ -36,6 +36,9 @@ interface DemoBoard {
   brightness: number;
   flipped: boolean;
   baud: string;
+  status: "live" | "connecting" | "unplugged";
+  /** A request the board was asked to show in place of its page (the picture `permission`). */
+  showing?: string | null;
 }
 
 interface DemoWaiting {
@@ -98,8 +101,8 @@ const catalog: DemoPage[] = [
 
 function sampleBoards(): DemoBoard[] {
   return [
-    { id: "240ac4d35e01", name: "Desk", transport: "usb", path: "/dev/ttyUSB0", page: "cockpit", pages: [...catalog], brightness: 0.8, flipped: false, baud: "2.00 Mbaud" },
-    { id: "240ac4d35e02", name: "Shelf", transport: "wifi", path: "192.168.0.42", page: "playing", pages: [...catalog], brightness: 0.6, flipped: false, baud: "Wi-Fi" },
+    { id: "240ac4d35e01", name: "Desk", transport: "usb", path: "/dev/ttyUSB0", page: "cockpit", pages: [...catalog], brightness: 0.8, flipped: false, baud: "2.00 Mbaud", status: "live" },
+    { id: "240ac4d35e02", name: "Shelf", transport: "wifi", path: "192.168.0.42", page: "playing", pages: [...catalog], brightness: 0.6, flipped: false, baud: "Wi-Fi", status: "live" },
   ];
 }
 
@@ -190,6 +193,7 @@ export class DemoEngine {
   private sockets = new Set<DemoSocket>();
   private versions = new Map<string, number>();
   private nextVirtual = 1;
+  private nextRequest = 1;
 
   constructor(scenario: DemoScenario, screens: DemoScreens) {
     this.screens = screens;
@@ -218,7 +222,7 @@ export class DemoEngine {
       theme: "neon",
       boards: this.boards.map((b) => ({
         id: b.id, name: b.name, kind: b.transport === "virtual" ? "virtual" : "serial", transport: b.transport, path: b.path,
-        status: "live", statusLabel: "Live", error: null, page: b.page,
+        status: b.status, statusLabel: b.status === "live" ? "Live" : b.status === "connecting" ? "Connecting" : "Unplugged", error: null, page: b.page,
         pages: b.pages.map((p) => ({ id: p.id, name: p.name, summary: "", source: "catalog" })),
         brightness: b.brightness, flipped: b.flipped, autoDim: false, nightDim: false, attention: b.page === "cockpit" ? waiting : 0,
         identified: true,
@@ -280,6 +284,7 @@ export class DemoEngine {
       case "page": {
         if (!board!.pages.some((p) => p.id === command.page)) return { ok: false, error: `board has no page ${command.page}` };
         board!.page = command.page;
+        board!.showing = null;
         this.changed([board!.id]);
         return { ok: true };
       }
@@ -296,7 +301,7 @@ export class DemoEngine {
         const id = `02676c00000${this.nextVirtual}`;
         const name = command.name || `Virtual ${this.nextVirtual}`;
         this.nextVirtual += 1;
-        this.boards.push({ id, name, transport: "virtual", path: null, page: "clock", pages: [...catalog], brightness: 1, flipped: false, baud: "in memory" });
+        this.boards.push({ id, name, transport: "virtual", path: null, page: "clock", pages: [...catalog], brightness: 1, flipped: false, baud: "in memory", status: "live" });
         this.changed([id]);
         return { ok: true, board: id };
       }
@@ -307,11 +312,16 @@ export class DemoEngine {
       case "permission": {
         const session = this.sessions.find((s) => s.host === command.host && s.waiting.some((w) => w.id === command.request));
         if (!session) return { ok: false, error: "no such request; it may have been answered already" };
+        const asked = session.waiting.find((w) => w.id === command.request);
         session.waiting = session.waiting.filter((w) => w.id !== command.request);
-        session.status = "running";
-        session.statusLabel = "Running";
-        session.activity = command.decision === "reject" ? "was told no" : "shell: git push origin v0.9.0";
-        break;
+        session.status = session.waiting.length > 0 ? "blocked" : "running";
+        session.statusLabel = session.waiting.length > 0 ? "Needs you" : "Running";
+        session.activity = command.decision === "reject" ? "was told no" : `shell: ${asked?.shown ?? ""}`;
+        // A board that was showing the request goes back to its page.
+        const showed = this.boards.filter((b) => b.showing === command.request);
+        for (const b of showed) b.showing = null;
+        this.changed(showed.map((b) => b.id));
+        return { ok: true };
       }
       case "hookInstall": {
         const hook = this.hooks.find((h) => h.kind === command.agent);
@@ -357,13 +367,73 @@ export class DemoEngine {
         key.allowed = true;
         break;
       }
+      case "session": {
+        // The board shows that session's request, as the real one does. The sample has one picture of that.
+        const asked = this.sessions.find((x) => x.host === command.host && x.id === command.session)?.waiting.find((w) => w.kind === "permission" && w.shown === "git push origin v0.9.0");
+        if (!asked || board!.status !== "live") return { ok: true };
+        board!.page = "cockpit";
+        board!.showing = asked.id;
+        this.changed([board!.id]);
+        return { ok: true };
+      }
       case "touch":
       case "attention":
-      case "session":
         return { ok: true };
     }
     this.changed([]);
     return { ok: true };
+  }
+
+  // What a real engine is told by boards and agents; here a test, a recording or the console says it
+  // (`window.__glanceSample` in a page opened with `?sample=`).
+
+  /** A board goes away, starts answering, or is live again. */
+  setStatus(board: string, status: DemoBoard["status"]): void {
+    const found = this.boards.find((b) => b.id === board);
+    if (!found) return;
+    found.status = status;
+    this.changed(status === "live" ? [board] : []);
+  }
+
+  /** A running session stops and asks to run a command. Returns the request's id. */
+  ask(session: string, shown: string, patterns: string[] = []): string | null {
+    const found = this.sessions.find((s) => s.id === session);
+    if (!found) return null;
+    const id = `req-${this.nextRequest++}`;
+    found.waiting = [...found.waiting, { kind: "permission", id, title: "Run command", shown, patterns, since: 0 }];
+    found.status = "blocked";
+    found.statusLabel = "Needs you";
+    found.activity = "wants to run a command";
+    this.changed([]);
+    return id;
+  }
+
+  /** A new session starts running. */
+  begin(session: { id: string; title: string; kind: "claude" | "codex" | "opencode"; project: string; machine?: string | null; activity?: string; avatar?: number }): void {
+    const names = { claude: "Claude Code", codex: "Codex", opencode: "OpenCode" };
+    this.sessions = this.sessions.filter((s) => s.id !== session.id);
+    // New work goes ahead of what has been running, as the engine lists it.
+    const at = this.sessions.findIndex((s) => s.waiting.length === 0);
+    this.sessions.splice(at < 0 ? this.sessions.length : at, 0, {
+      host: session.kind === "opencode" ? "local" : session.kind, id: session.id, title: session.title, project: session.project, kind: session.kind, kindName: names[session.kind],
+      machine: session.machine ?? null, status: "running", statusLabel: "Running", activity: session.activity ?? "", avatar: session.avatar ?? 2, waiting: [],
+    });
+    this.changed([]);
+  }
+
+  /** A session does something else, or with `activity` null finishes. */
+  tell(session: string, activity: string | null): void {
+    const found = this.sessions.find((s) => s.id === session);
+    if (!found) return;
+    if (activity === null) {
+      found.status = "idle";
+      found.statusLabel = "Done";
+      found.activity = "";
+      found.waiting = [];
+    } else {
+      found.activity = activity;
+    }
+    this.changed([]);
   }
 
   /** A socket to this engine, for a client. */
@@ -379,7 +449,7 @@ export class DemoEngine {
 
   /** The whole screen of a board as a frame message. */
   async frame(board: DemoBoard): Promise<ArrayBuffer | null> {
-    const png = await this.screens(board.page);
+    const png = await this.screens(board.showing ? "permission" : board.page);
     if (!png) return null;
     const version = (this.versions.get(board.id) ?? 0) + 1;
     this.versions.set(board.id, version);

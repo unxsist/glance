@@ -2,9 +2,11 @@
 // theme/look-b.css): painted icons, a board in its bezel, a screen picture.
 
 import type { TargetedPointerEvent } from "preact";
-import { useEffect, useRef } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import bezel from "../assets/img/bezel.png";
+import { E, T, usePulse, useTick } from "../app/motion";
 import { surfaceCanvas, watchSurface } from "../app/surfaces";
+import type { Board } from "../engine/protocol";
 
 /** A painted icon, tinted with the text colour: `<Icon name="usb" size={16} />`. */
 export function Icon(props: { name: string; size?: 12 | 14 | 16 | 20 | 24; turn?: 90 | 180 | 270 }) {
@@ -43,8 +45,42 @@ export function TextLink(props: { class?: string; title?: string; action?: strin
   );
 }
 
-export function Dot(props: { tone?: "att" | "off"; style?: string }) {
-  return <i class={`dot${props.tone ? ` ${props.tone}` : ""}`} style={props.style} />;
+/** A number or a short line that rolls over when it changes. */
+export function Tick(props: { value: string | number; class?: string; style?: string }) {
+  const ref = useTick<HTMLSpanElement>(props.value);
+  return (
+    <span ref={ref} class={props.class} style={props.style}>
+      {props.value}
+    </span>
+  );
+}
+
+/** A light. `ping` lets one ring leave it every few seconds: it asks for something. */
+export function Dot(props: { tone?: "att" | "off"; style?: string; ping?: boolean }) {
+  return <i class={`dot${props.tone ? ` ${props.tone}` : ""}${props.ping ? " ping" : ""}`} style={props.style} />;
+}
+
+/** The light of a board: lit when it is live, hollow when it is away, amber when it is broken. One ring leaves it when it comes to life. */
+export function StatusDot(props: { status: Board["status"]; style?: string }) {
+  const { status } = props;
+  const [ring, setRing] = useState(false);
+  const last = useRef(status);
+  useEffect(() => {
+    const was = last.current;
+    last.current = status;
+    if (was === status || status !== "live") return;
+    setRing(true);
+    const timer = setTimeout(() => setRing(false), T.slow);
+    return () => clearTimeout(timer);
+  }, [status]);
+  const tone = status === "live" ? "" : status === "failed" ? " att" : " off";
+  return <i class={`dot${tone}${status === "connecting" || status === "flashing" ? " ping" : ring ? " ring" : ""}`} style={props.style} />;
+}
+
+/** The class that dims a screen whose board is away or not there yet. */
+export function screenClass(status?: Board["status"]): string {
+  if (!status || status === "live") return "";
+  return status === "connecting" || status === "flashing" ? " wait" : " away";
 }
 
 /**
@@ -53,8 +89,9 @@ export function Dot(props: { tone?: "att" | "off"; style?: string }) {
  * scaled into it with the browser's best filter, so a small mirror is as
  * clean as a scaled image would be, at any window size and display scale.
  */
-export function LiveCanvas(props: { board: string }) {
-  const ref = useRef<HTMLCanvasElement>(null);
+export function LiveCanvas(props: { board: string; page?: string | null }) {
+  // A board that turns to another page: its picture comes up again, like the panel does.
+  const ref = usePulse<HTMLCanvasElement>(props.page, [{ opacity: 0.3 }, { opacity: 1 }], { duration: T.move, easing: E.out });
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
@@ -116,7 +153,7 @@ export interface TouchPoint {
  * A board in its painted bezel. With `board` the screen is live; with `src`
  * it is a still picture. `onTouch` makes the screen a touch surface.
  */
-export function BoardPicture(props: { width?: number; board?: string; src?: string; style?: string; pictureStyle?: string; onTouch?: (touch: TouchPoint) => void }) {
+export function BoardPicture(props: { width?: number; board?: string; page?: string | null; status?: Board["status"]; src?: string; style?: string; pictureStyle?: string; onTouch?: (touch: TouchPoint) => void }) {
   const down = useRef(false);
   const touch = (phase: TouchPoint["phase"]) => (event: TargetedPointerEvent<HTMLDivElement>) => {
     if (!props.onTouch) return;
@@ -135,7 +172,7 @@ export function BoardPicture(props: { width?: number; board?: string; src?: stri
     props.onTouch({ phase, x, y });
   };
   return (
-    <div class="board" style={`${props.width ? `width:${props.width}px;max-width:100%;` : ""}${props.style ?? ""}`}>
+    <div class={`board${screenClass(props.status)}`} style={`${props.width ? `width:${props.width}px;max-width:100%;` : ""}${props.style ?? ""}`}>
       <img class="bz" src={bezel} alt="" draggable={false} />
       <div
         class={`sc${props.onTouch ? " touch" : ""}`}
@@ -144,17 +181,17 @@ export function BoardPicture(props: { width?: number; board?: string; src?: stri
         onPointerUp={touch("up")}
         onPointerCancel={touch("up")}
       >
-        {props.board ? <LiveCanvas board={props.board} /> : props.src ? <img src={props.src} alt="" style={props.pictureStyle} draggable={false} /> : null}
+        {props.board ? <LiveCanvas board={props.board} page={props.page} /> : props.src ? <img src={props.src} alt="" style={props.pictureStyle} draggable={false} /> : null}
       </div>
     </div>
   );
 }
 
 /** A screen without its bezel, as in the page picker and the tray. */
-export function ScreenPicture(props: { width?: number; board?: string; src?: string | null }) {
+export function ScreenPicture(props: { width?: number; board?: string; page?: string | null; status?: Board["status"]; src?: string | null }) {
   return (
-    <div class="scr" style={props.width ? `width:${props.width}px` : undefined}>
-      {props.board ? <LiveCanvas board={props.board} /> : props.src ? <img src={props.src} alt="" draggable={false} /> : null}
+    <div class={`scr${screenClass(props.status)}`} style={props.width ? `width:${props.width}px` : undefined}>
+      {props.board ? <LiveCanvas board={props.board} page={props.page} /> : props.src ? <img src={props.src} alt="" draggable={false} /> : null}
     </div>
   );
 }

@@ -3,7 +3,8 @@
 // that runs something new waits for one Allow before the board will run it.
 
 import { signal } from "@preact/signals";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { E, T, enter, play, useFlow, useHold, useMarker } from "../app/motion";
 import { hashParam } from "../app/route";
 import { engine, lastError, send } from "../app/session";
 import { pagePreviews } from "../app/surfaces";
@@ -14,6 +15,9 @@ import { BoardPicture, Icon } from "./parts";
 /** The deck page and key that are open; the address can name them (`#/deck?page=2&key=3`). */
 const openPage = signal(Math.max(0, (hashParam("page") ?? 1) - 1));
 const openSlot = signal(Math.max(0, (hashParam("key") ?? 1) - 1));
+
+/** What is being typed into the open key, shown on the key itself before the engine has it. */
+const typed = signal<{ page: number; slot: number; label: string; icon: string | null } | null>(null);
 
 /** The six tones a key can have, in the board's own names, and how they look here. */
 export const tones: { id: string; name: string; colour: string }[] = [
@@ -106,8 +110,9 @@ function Tabs(props: { deck: DeckModel; page: number }) {
       openSlot.value = 0;
     }
   };
+  const marker = useMarker<HTMLDivElement>(props.page, ".on", ["::after"]);
   return (
-    <div class="tabs" role="tablist">
+    <div class="tabs" role="tablist" ref={marker}>
       {props.deck.pages.map((page, index) => (
         <button
           role="tab"
@@ -155,8 +160,31 @@ function Keys(props: { page: DeckPage; pageIndex: number }) {
   const [drag, setDrag] = useState<number | null>(null);
   const [over, setOver] = useState<number | null>(null);
   const selected = Math.min(openSlot.value, page.keys.length - 1);
+  const grid = useRef<HTMLDivElement>(null);
+  const slotBox = (slot: number) => grid.current?.children[slot]?.getBoundingClientRect() ?? null;
+  // Another page of keys: they come in one after the other.
+  const lastPage = useRef(pageIndex);
+  useLayoutEffect(() => {
+    if (lastPage.current === pageIndex || !grid.current) return;
+    lastPage.current = pageIndex;
+    Array.from(grid.current.children).forEach((key, index) => enter(key, 14 * index));
+  }, [pageIndex]);
+  // Two keys that changed places travel to where the other was.
+  const swapped = useRef<{ a: number; b: number; boxA: DOMRect; boxB: DOMRect } | null>(null);
+  useLayoutEffect(() => {
+    const swap = swapped.current;
+    if (!swap) return;
+    swapped.current = null;
+    const move = (slot: number, from: DOMRect) => {
+      const to = slotBox(slot);
+      if (to) play(grid.current?.children[slot], [{ transform: `translate(${from.left - to.left}px,${from.top - to.top}px)` }, { transform: "none" }], { duration: T.move, easing: E.travel });
+    };
+    move(swap.a, swap.boxB);
+    move(swap.b, swap.boxA);
+  }, [page.keys]);
+  const draft = typed.value && typed.value.page === pageIndex ? typed.value : null;
   return (
-    <div class="keys" style={page.columns === 4 ? undefined : `grid-template-columns:repeat(${page.columns},1fr)`} role="listbox" aria-label={`Keys of ${page.name}`}>
+    <div class="keys" ref={grid} style={page.columns === 4 ? undefined : `grid-template-columns:repeat(${page.columns},1fr)`} role="listbox" aria-label={`Keys of ${page.name}`}>
       {page.keys.map((key, slot) => (
         <button
           role="option"
@@ -183,6 +211,9 @@ function Keys(props: { page: DeckPage; pageIndex: number }) {
           onDrop={(e) => {
             e.preventDefault();
             if (drag !== null && drag !== slot) {
+              const boxA = slotBox(drag);
+              const boxB = slotBox(slot);
+              if (boxA && boxB) swapped.current = { a: drag, b: slot, boxA, boxB };
               void send({ op: "deckSwap", page: pageIndex, a: drag, b: slot });
               openSlot.value = slot;
             }
@@ -190,13 +221,19 @@ function Keys(props: { page: DeckPage; pageIndex: number }) {
             setOver(null);
           }}
         >
+          <i class="face" />
           {key ? (
             <>
               {key.lit ? <i class="dot on" /> : null}
               {key.waits ? <span class="tag">new</span> : null}
-              <Icon name={key.icon ?? "sparkle"} size={24} />
-              <b>{key.label}</b>
+              <Icon name={(draft?.slot === slot ? draft.icon : key.icon) ?? "sparkle"} size={24} />
+              <b>{draft?.slot === slot ? draft.label : key.label}</b>
               <small>{key.summary}</small>
+            </>
+          ) : draft?.slot === slot && draft.label !== "" ? (
+            <>
+              <Icon name={draft.icon ?? "sparkle"} size={24} />
+              <b>{draft.label}</b>
             </>
           ) : (
             <span class="plus" aria-label="Empty key">
@@ -209,14 +246,27 @@ function Keys(props: { page: DeckPage; pageIndex: number }) {
   );
 }
 
-/** The keys that wait for the user, each with its one Allow. */
+/** The keys that wait for the user, each with its one Allow. One that was just allowed says so before it closes. */
 function Waiting(props: { page: DeckPage; pageIndex: number }) {
   const waiting = props.page.keys.map((key, slot) => ({ key, slot })).filter((e): e is { key: DeckKey; slot: number } => e.key !== null && e.key.waits);
+  const { list, hold, release } = useHold<{ key: DeckKey; slot: number }, true>(waiting, (e) => `${props.pageIndex}/${e.slot}`);
+  const flow = useFlow<HTMLDivElement>();
+  const allow = async (slot: number) => {
+    const key = `${props.pageIndex}/${slot}`;
+    hold(key, true);
+    if (!(await send({ op: "deckAllow", page: props.pageIndex, slot }))) release(key);
+  };
   return (
-    <>
-      {waiting.map(({ key, slot }, index) => (
-        <div class="card askkey" style={`display:flex;align-items:center;gap:13px;margin-top:${index === 0 ? 22 : 10}px;padding:13px 18px;border-left:2px solid var(--att)`} data-waiting-key={slot}>
-          <span style="color:var(--att);display:flex">
+    <div class="flow" ref={flow}>
+      {list.map(({ item: { key, slot }, mark }, index) => (
+        <div
+          class={`card askkey${mark ? " done" : ""}`}
+          style={`display:flex;align-items:center;gap:13px;margin-top:${index === 0 ? 22 : 10}px;padding:13px 18px;border-left:2px solid ${mark ? "var(--acc)" : "var(--att)"}`}
+          key={`${props.pageIndex}/${slot}`}
+          data-flow={`${props.pageIndex}/${slot}`}
+          data-waiting-key={slot}
+        >
+          <span style={`color:${mark ? "var(--acc)" : "var(--att)"};display:flex`}>
             <Icon name={key.icon ?? "sparkle"} size={20} />
           </span>
           <div style="flex:1;min-width:0">
@@ -225,12 +275,19 @@ function Waiting(props: { page: DeckPage; pageIndex: number }) {
               {key.runs}
             </span>
           </div>
-          <button class={`btn sm${index === 0 ? " pri" : ""}`} data-action="allow-key" onClick={() => void send({ op: "deckAllow", page: props.pageIndex, slot })}>
-            Allow
-          </button>
+          {mark ? (
+            <div class="answered" style="height:30px;margin-top:0;font-size:13px" ref={enter} data-answered="once">
+              <Icon name="allow" size={16} />
+              Allowed
+            </div>
+          ) : (
+            <button class={`btn sm${index === 0 ? " pri" : ""}`} data-action="allow-key" onClick={() => void allow(slot)}>
+              Allow
+            </button>
+          )}
         </div>
       ))}
-    </>
+    </div>
   );
 }
 
@@ -248,7 +305,7 @@ function Mirror(props: { board: Board }) {
           </button>
         ) : null}
       </div>
-      <BoardPicture width={312} board={live ? board.id : undefined} src={live ? undefined : (still ?? undefined)} />
+      <BoardPicture width={312} board={live ? board.id : undefined} status={live ? board.status : undefined} src={live ? undefined : (still ?? undefined)} />
       <div class="hr" style="margin-top:24px" />
     </>
   );
@@ -279,6 +336,7 @@ function Editor(props: { page: DeckPage; pageIndex: number; slot: number; flush:
   const change = (patch: Partial<DeckKeyEdit>, now = false) => {
     const next = { ...draft, ...patch };
     setDraft(next);
+    typed.value = { page: pageIndex, slot, label: next.label, icon: next.icon ?? null };
     if (now) {
       write(next);
     } else {
@@ -288,7 +346,16 @@ function Editor(props: { page: DeckPage; pageIndex: number; slot: number; flush:
     }
   };
   // Leaving the key writes what was still being typed.
-  useEffect(() => () => void (pending.current && write(pending.current)), []);
+  useEffect(
+    () => () => {
+      if (pending.current) write(pending.current);
+      typed.value = null;
+    },
+    [],
+  );
+  // Another key was picked: its fields come up in the same place.
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => void play(box.current, [{ opacity: 0.25 }, { opacity: 1 }], { duration: T.move, easing: E.out }), []);
 
   const action = actions.find((a) => a.kind === draft.kind) ?? null;
   const editable = key?.editable ?? true;
@@ -297,12 +364,10 @@ function Editor(props: { page: DeckPage; pageIndex: number; slot: number; flush:
   const count = page.keys.length;
 
   return (
-    <div class="editor" data-editor={slot}>
+    <div class="editor" data-editor={slot} ref={box}>
       <div style={`display:flex;justify-content:space-between;align-items:baseline;margin-top:${props.flush ? 0 : 20}px`}>
         <span style="font:700 17px 'Chakra Petch';color:var(--txt)">{draft.label || (key ? "Key" : "Empty key")}</span>
-        <span class="mono dim">
-          {`key ${slot + 1} of ${count}`}
-        </span>
+        <span class="mono dim">{`key ${slot + 1} of ${count}`}</span>
       </div>
       <label class="fld" style="display:block">
         <span class="lbl">Label</span>

@@ -1,6 +1,7 @@
 /* What the mock-ups do not draw, in the look's own tokens: the window itself, real controls
    under the drawn ones (buttons, a range input, text fields), hover and focus, and the
-   screens before an engine answers. Anything a mock-up does draw belongs in look-b.css. */
+   screens before an engine answers. Anything a mock-up does draw belongs in look-b.css;
+   how any of it moves is in motion.css. */
 
 html,body,#app{height:100%}
 body{background:#0a0d12;overflow:hidden;user-select:none;-webkit-user-select:none;cursor:default}
@@ -11,12 +12,11 @@ body{background:#0a0d12;overflow:hidden;user-select:none;-webkit-user-select:non
 .B button{font:inherit;color:inherit;background:none;border:0;text-align:left;cursor:pointer}
 .B button:disabled{opacity:.5;cursor:default}
 .B button:focus-visible,.B a:focus-visible,.B input:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
-.B .btn{text-align:center;cursor:pointer;transition:filter .12s}
+.B .btn{text-align:center;cursor:pointer}
 .B .btn:hover:not(:disabled){filter:brightness(1.12)}
 .B .btn:active:not(:disabled){filter:brightness(.92)}
 .B .lnk{cursor:pointer}
-.B .lnk:hover{text-decoration:underline;text-underline-offset:3px}
-.B .nav a{cursor:pointer;transition:color .12s}
+.B .nav a{cursor:pointer}
 .B .nav a:hover{color:var(--txt)}
 .B .main{overflow:auto;scrollbar-width:thin;scrollbar-color:rgba(150,180,210,.18) transparent}
 /* A view is at most this wide and sits in the middle of what is left of a large window. */
@@ -57,8 +57,7 @@ body{background:#0a0d12;overflow:hidden;user-select:none;-webkit-user-select:non
 .B .addb:hover{color:var(--txt)}
 .B .addhow{padding:10px 16px 0 43px;font-size:13px;color:var(--dim)}
 .B .addhow .lnk{display:block;margin-top:6px}
-.B .tg{cursor:pointer;transition:background .15s}
-.B .tg::after{transition:left .15s,background .15s}
+.B .tg{cursor:pointer}
 .B .sl input{position:absolute;left:-13px;top:-13px;width:calc(100% + 26px);height:30px;margin:0;opacity:0;cursor:pointer}
 .B .sl .k{pointer-events:none}
 .B .pgs.all{flex-wrap:wrap;row-gap:14px}
@@ -77,7 +76,7 @@ body{background:#0a0d12;overflow:hidden;user-select:none;-webkit-user-select:non
 
 /* Agents */
 .B a.quiet{cursor:pointer}
-.B a.quiet:hover{color:var(--txt);text-decoration:underline;text-underline-offset:3px}
+.B a.quiet:hover{color:var(--txt)}
 .B .srow b,.B h4{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .B .srow .do{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .B .srow .who{flex:none;padding-left:14px}
@@ -120,7 +119,7 @@ body.popover .B.popB.needs{min-height:480px;padding-bottom:15px}
 .B .key small{display:block;max-width:min(118px,calc(100% - 18px))}
 .B .key.gap{color:var(--faint)}
 .B .key.gap::before{opacity:.45}
-.B .key.gap.sel::before{opacity:1}
+.B .key.gap.sel::before{opacity:0}
 .B .key .plus{font:500 20px "Chakra Petch";line-height:1;opacity:0}
 .B .key.gap:hover .plus,.B .key.gap.sel .plus,.B .key.gap:focus-visible .plus{opacity:1}
 .B .sw{cursor:pointer;padding:0}

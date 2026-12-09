@@ -1,0 +1,130 @@
+/* How the look moves (MOTION.md). The numbers here and in app/motion.ts are the same small
+   set: press 90, quick 140, move 240, enter 320, leave 200, slow 600 ms; three curves.
+   Everything at rest is exactly the still picture: a layer that only exists to move is
+   invisible until it does, and with "reduce motion" none of this plays (last rule). */
+
+.B{--t-press:90ms;--t-quick:140ms;--t-move:240ms;--t-enter:320ms;--t-leave:200ms;--t-slow:600ms;
+  --e-out:cubic-bezier(.2,.8,.2,1);--e-in:cubic-bezier(.5,0,.9,.4);--e-travel:cubic-bezier(.6,0,.2,1)}
+
+/* ---- the backdrop: the light behind everything breathes, very slowly ---- */
+/* In steps, five a second: each is far below a pixel, and a window that is only looked at
+   repaints five times a second instead of sixty. */
+.B::before{animation:drift 96s steps(480) infinite alternate}
+@keyframes drift{from{transform:none;opacity:.3}to{transform:translate3d(-2.4%,1.8%,0) scale(1.06);opacity:.37}}
+.B.popB::before{animation:none}
+
+/* ---- lists the engine rewrites (useFlow): leaving rows are placed against their list ---- */
+.B .flow{position:relative}
+
+/* ---- a marker that travels to what was picked (useMarker): rail, board list, tabs, quick keys ---- */
+.B .nav a{isolation:isolate;transition:color var(--t-quick)}
+.B .nav a .ic{transition:color var(--t-quick),transform var(--t-quick) var(--e-out)}
+.B .nav a:active .ic{transform:scale(.9);transition-duration:var(--t-press)}
+.B .nav a.on{background:none}
+.B .nav a.on::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:3px;background:linear-gradient(90deg,rgba(79,216,238,.11),rgba(79,216,238,0));transform-origin:0 0}
+.B .nav a.on::before{transform-origin:0 0}
+.B .bitem{isolation:isolate;transition:background-color var(--t-quick)}
+.B .bitem.on{background:none;box-shadow:none}
+.B .bitem.on::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:3px;background:linear-gradient(90deg,rgba(79,216,238,.09),rgba(79,216,238,.02));box-shadow:inset 0 0 0 1px var(--line);transform-origin:0 0}
+.B .bitem.on::before{transform-origin:0 0}
+.B .bitem .board{transition:transform var(--t-quick) var(--e-out)}
+.B .bitem:active .board{transform:scale(.985);transition-duration:var(--t-press)}
+.B .tabs button{transition:color var(--t-quick)}
+.B .tabs button.on::after{transform-origin:0 0}
+.B .qp button{transition:color var(--t-quick),background-color var(--t-move)}
+.B .qp button.on::after{transform-origin:0 0}
+.B .qp button .ic{transition:transform var(--t-quick) var(--e-out)}
+.B .qp button:active .ic{transform:scale(.86);transition-duration:var(--t-press)}
+
+/* ---- buttons: a little more light under the pointer, down one pixel under the finger ---- */
+.B .btn{position:relative;transition:filter var(--t-quick) var(--e-out),transform var(--t-quick) var(--e-out),opacity var(--t-quick)}
+.B .btn:active:not(:disabled){transform:translateY(1px) scale(.985);transition-duration:var(--t-press)}
+.B .btn.pri::after{content:"";position:absolute;inset:0;border-radius:3px;box-shadow:0 6px 24px rgba(79,216,238,.42);opacity:0;transition:opacity var(--t-quick) var(--e-out);pointer-events:none}
+.B .btn.pri:hover:not(:disabled)::after{opacity:1}
+.B .btn.pri:active:not(:disabled)::after{opacity:.3;transition-duration:var(--t-press)}
+
+/* ---- links: the line under the words fades in ---- */
+.B .lnk,.B a.quiet{text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px;transition:text-decoration-color var(--t-quick),color var(--t-quick),opacity var(--t-quick)}
+.B .lnk:hover{text-decoration-color:currentColor}
+.B a.quiet:hover{text-decoration-color:currentColor}
+.B .lnk:active,.B a.quiet:active{opacity:.65;transition-duration:var(--t-press)}
+.B .addb{transition:color var(--t-quick)}
+.B .quit{transition:color var(--t-quick)}
+
+/* ---- switch and slider ---- */
+.B .tg{transition:background-color var(--t-move) var(--e-travel),box-shadow var(--t-move)}
+.B .tg::after{transition:transform var(--t-move) var(--e-travel),background-color var(--t-move)}
+.B .tg.on::after{left:3px;transform:translateX(16px)}
+.B .tg:active::after{transform:scale(.86)}
+.B .tg.on:active::after{transform:translateX(16px) scale(.86)}
+.B .sl .k{transition:transform var(--t-quick) var(--e-out)}
+.B .sl:hover .k{transform:scale(1.08)}
+.B .sl:active .k{transform:scale(.95);transition-duration:var(--t-press)}
+.B .sl:has(input:focus-visible) .k{outline:2px solid var(--ring);outline-offset:1px;border-radius:50%}
+
+/* ---- the pages a board can show ---- */
+.B .pg .scr{transition:opacity var(--t-quick),box-shadow var(--t-quick),transform var(--t-quick) var(--e-out)}
+.B .pg:active .scr{transform:scale(.97);transition-duration:var(--t-press)}
+.B .fold .ic{transition:transform var(--t-move) var(--e-travel)}
+
+/* ---- a board's screen: dark when the board is away, coming up when it answers ---- */
+.board .sc>*,.scr>*{transition:opacity var(--t-slow) var(--e-out)}
+.board.away .sc>*,.scr.away>*{opacity:.2}
+.board.wait .sc>*,.scr.wait>*{opacity:.5}
+
+/* ---- lights ---- */
+/* One ring leaves a dot that asks for something, every few seconds (`ping`), or once when a
+   board comes to life (`ring`). The layer exists only on a dot that has one of the two. */
+.B .dot.ping,.B .dot.ring{position:relative}
+.B .dot.ping::after,.B .dot.ring::after{content:"";position:absolute;inset:0;border-radius:50%;background:inherit;opacity:0;pointer-events:none}
+.B .dot.ping::after{animation:ping 2.8s var(--e-out) infinite}
+.B .dot.ring::after{animation:ring var(--t-slow) var(--e-out)}
+@keyframes ping{0%{transform:none;opacity:.5}55%,100%{transform:scale(3.6);opacity:0}}
+@keyframes ring{from{transform:none;opacity:.6}to{transform:scale(4);opacity:0}}
+/* A request that just arrived: its edge is struck once. */
+.B .strike{position:absolute;left:-2px;top:0;bottom:0;width:2px;background:var(--att);box-shadow:0 0 14px 1px var(--att);opacity:0;pointer-events:none}
+.B .strike.ok{background:var(--acc);box-shadow:0 0 14px 1px var(--acc)}
+/* What was answered, said for a moment in the request's own place. */
+.B .answered{display:flex;align-items:center;gap:9px;height:36px;margin-top:15px;color:var(--txt);font-weight:700;letter-spacing:.03em}
+.B .answered.no{color:var(--soft)}
+.B .answered .ic{color:var(--acc)}
+.B .answered.no .ic{color:var(--dim)}
+.B .card.done{transition:border-color var(--t-move)}
+
+/* ---- deck keys: the frame lights by crossfade; the face flashes under the finger ---- */
+.B .key{transition:color var(--t-quick),transform var(--t-quick) var(--e-out),opacity var(--t-quick)}
+.B .key::before{transition:opacity var(--t-press) linear}
+.B .key::after{content:"";position:absolute;inset:0;z-index:-1;border:15px solid transparent;border-image:url(../assets/img/art/b/key-lit-accent.png) 30 fill / 15px;opacity:0;transition:opacity var(--t-quick) var(--e-out) 60ms}
+.B .key.sel::before{border-image-source:url(../assets/img/art/b/key-dim.png);opacity:0;transition:opacity 60ms linear var(--t-quick)}
+.B .key.sel::after{opacity:1;transition:opacity var(--t-quick) var(--e-out)}
+.B .key:hover:not(.sel)::after,.B .key:focus-visible:not(.sel)::after{opacity:.4;transition-delay:0s}
+.B .key .face{position:absolute;inset:0;z-index:-1;border:15px solid transparent;border-image:url(../assets/img/art/b/key-pressed-accent.png) 30 fill / 15px;opacity:0;transition:opacity var(--t-move) var(--e-out);pointer-events:none}
+.B .key:active .face{opacity:.2;transition-duration:var(--t-press)}
+.B .key:active{transform:scale(.98);transition-duration:var(--t-press)}
+.B .key.lift{opacity:.35}
+.B .key.drop:not(.sel)::after{opacity:.8;transition-delay:0s}
+.B .key .ic{transition:color var(--t-quick)}
+.B .key .plus{transition:opacity var(--t-quick)}
+.B .key .tag{transition:opacity var(--t-move)}
+.B .sw{transition:transform var(--t-quick) var(--e-out),box-shadow var(--t-quick)}
+.B .sw:hover{transform:scale(1.16)}
+.B .sw:active{transform:scale(.92);transition-duration:var(--t-press)}
+.B .keytools{transition:opacity var(--t-quick)}
+
+/* ---- fields: the edge lights when the caret is in it ---- */
+.B .inp,.B .tabname{transition:box-shadow var(--t-quick)}
+.B .inp.pick:hover:not(:disabled){box-shadow:inset 0 0 0 1px rgba(150,180,210,.3)}
+.B input.inp:focus,.B .tabname:focus,.B .inp.pick:focus-visible{box-shadow:inset 0 0 0 1px var(--ring),0 0 0 3px rgba(79,216,238,.1);outline:none}
+.B .menu{animation:menu var(--t-quick) var(--e-out);transform-origin:50% 0}
+.B .menu.icons{transform-origin:50% 100%}
+@keyframes menu{from{opacity:0;transform:scaleY(.96)}}
+.B .menu button{transition:background-color var(--t-press),color var(--t-press)}
+
+/* ---- things said over the window ---- */
+.B .veil{animation:fade var(--t-move) var(--e-out)}
+.B .notice{animation:fade var(--t-enter) var(--e-out)}
+@keyframes fade{from{opacity:0}}
+
+@media (prefers-reduced-motion:reduce){
+  .B,.B *,.B::before,.B::after,.B *::before,.B *::after,.board .sc>*,.scr>*{transition-duration:0s!important;transition-delay:0s!important;animation:none!important}
+}

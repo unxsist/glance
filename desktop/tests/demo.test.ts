@@ -157,6 +157,52 @@ describe("the sample engine", () => {
     client.disconnect();
   });
 
+  it("is told what boards and agents would say: a request arrives, sessions start and finish, a board drops and comes back", async () => {
+    const { engine, client, states, frames } = await connected("quiet");
+    await until(() => frames.length === 2);
+    const waiting = () => states.at(-1)!.agents.list.flatMap((s) => s.waiting);
+    expect(waiting()).toEqual([]);
+
+    const id = engine.ask("s-webhook", "cargo publish --dry-run", ["cargo publish"]);
+    await until(() => waiting().length === 1);
+    expect(waiting()[0]).toMatchObject({ kind: "permission", id, shown: "cargo publish --dry-run", since: 0 });
+    await client.command({ op: "permission", host: "claude", request: id!, decision: "once" });
+    await until(() => waiting().length === 0);
+    expect(states.at(-1)!.agents.list.find((s) => s.id === "s-webhook")).toMatchObject({ status: "running", activity: "shell: cargo publish --dry-run" });
+
+    const before = states.at(-1)!.agents.list.length;
+    engine.begin({ id: "s-new", title: "Cache the thumbnails", kind: "codex", project: "storefront", machine: "buildbox", activity: "read: src/thumbs.ts" });
+    await until(() => states.at(-1)!.agents.list.length === before + 1);
+    expect(states.at(-1)!.agents.list.find((s) => s.id === "s-new")).toMatchObject({ status: "running", kindName: "Codex", machine: "buildbox" });
+    engine.tell("s-new", null);
+    await until(() => states.at(-1)!.agents.list.find((s) => s.id === "s-new")?.status === "idle");
+
+    const shelf = states.at(-1)!.boards[1]!.id;
+    engine.setStatus(shelf, "unplugged");
+    await until(() => states.at(-1)!.boards[1]!.status === "unplugged");
+    engine.setStatus(shelf, "connecting");
+    await until(() => states.at(-1)!.boards[1]!.status === "connecting");
+    const sent = frames.length;
+    engine.setStatus(shelf, "live");
+    await until(() => states.at(-1)!.boards[1]!.status === "live" && frames.length === sent + 1);
+    client.disconnect();
+  });
+
+  it("shows a request on a board when asked, and the page again once it is answered", async () => {
+    const { client, frames } = await connected();
+    await until(() => frames.length === 2);
+    const desk = client.state!.boards[0]!.id;
+    const permission = client.state!.agents.list.flatMap((s) => s.waiting)[0]!;
+    const shown = () => new TextDecoder().decode(frames.at(-1)!.png);
+    await client.command({ op: "session", board: desk, host: permission.host, session: permission.session });
+    await until(() => frames.length === 3);
+    expect(shown()).toBe("permission");
+    await client.command({ op: "permission", host: permission.host, request: permission.id!, decision: "reject" });
+    await until(() => frames.length === 4);
+    expect(shown()).toBe("cockpit");
+    client.disconnect();
+  });
+
   it("refuses a wrong token like the engine does", async () => {
     const engine = new DemoEngine("boards", png);
     const client = new EngineClient({ socket: () => engine.socket({ url: address.url, token: "" }) });
