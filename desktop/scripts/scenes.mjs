@@ -161,6 +161,44 @@ export const scenes = [
     },
   },
   {
+    name: "flash",
+    title: "A board flashed: chosen, asked, written, done",
+    page: "/?sample=flash#/flash",
+    ready: ".opt",
+    async play(s) {
+      await s.wait(400);
+      await s.click('[data-port="/dev/ttyUSB1"]', { after: 700 });
+      await s.click('[data-channel="preview"]', { after: 700 });
+      await s.click('[data-channel="stable"]', { after: 700 });
+      await s.click('[data-action="flash"]', { after: 900 });
+      await s.click('[data-action="flash-confirm"]', { after: 400 });
+      await s.move({ x: 1080, y: 560 }, 500);
+      await s.wait(13800);
+    },
+  },
+  {
+    name: "settings",
+    title: "Settings: colours, the night's brightness, a switch",
+    page: "/?sample=boards#/settings",
+    ready: ".theme",
+    async play(s) {
+      await s.wait(400);
+      await s.click('.theme[data-theme="amber"]', { after: 700 });
+      await s.click('.theme[data-theme="matrix"]', { after: 700 });
+      await s.click('.theme[data-theme="neon"]', { after: 700 });
+      // The night's brightness, dragged down and up.
+      await s.move({ x: 408, y: 381 }, 500);
+      await s.drag({ x: 318, y: 381 }, 600);
+      await s.wait(200);
+      await s.drag({ x: 560, y: 381 }, 700);
+      await s.wait(400);
+      await s.click(`[data-board="${SHELF}"] .tg`, { after: 700 });
+      await s.click(`[data-board="${SHELF}"] .tg`, { after: 600 });
+      await s.click('[data-action="lan"]', { after: 900 });
+      await s.click('[data-action="lan"]', { after: 700 });
+    },
+  },
+  {
     name: "tray",
     title: "The tray popover opens; a request is answered there",
     page: "/tray.html?sample=boards",

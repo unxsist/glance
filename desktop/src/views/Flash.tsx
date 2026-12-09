@@ -2,7 +2,7 @@
 // firmware, one confirm; then the engine writes it and says how far it is,
 // with the flasher's own lines underneath.
 
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { go } from "../app/route";
 import { useTick } from "../app/motion";
 import { host } from "../app/host";
@@ -153,7 +153,7 @@ function Job(props: { state: EngineState; port: SerialPortInfo; board?: Board; c
             <Icon name="allow" size={20} />
             <h4>Done</h4>
           </div>
-          <p class="dim" style="margin-top:6px;font-size:13.5px">{`${ended.chip ? `${ended.chip} now runs ${what}. ` : ""}The board starts again and shows up under Boards in a few seconds.`}</p>
+          <p class="dim" style="margin-top:6px;font-size:13.5px">{`It now runs ${what}. It starts again and shows up under Boards in a few seconds.`}</p>
           <div style="display:flex;gap:18px;align-items:center;margin-top:18px">
             <button class="btn sm" data-action="to-boards" onClick={() => go("boards")}>
               Go to Boards
@@ -190,7 +190,7 @@ function Job(props: { state: EngineState; port: SerialPortInfo; board?: Board; c
           {asking ? (
             <div class="confirm" style="display:flex;gap:16px;align-items:center;margin-top:18px">
               <button class={`btn ${channel === "preview" ? "warnb" : "pri"}`} data-action="flash-confirm" onClick={() => void start()}>
-                {`Replace everything on ${board?.name ?? "it"}`}
+                Erase and flash
               </button>
               <button class="lnk" style="color:var(--dim)" onClick={() => setAsking(false)}>
                 Cancel
@@ -239,12 +239,14 @@ function Progress(props: { job: FlashJob }) {
 /** The flasher's own lines, newest at the bottom. */
 function Log(props: { lines: string[] }) {
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  // Before paint, so a log that comes up (the job ended) already shows its end.
+  const shown = props.lines.slice(-40);
+  useLayoutEffect(() => {
     if (ref.current) ref.current.scrollTop = ref.current.scrollHeight;
-  }, [props.lines.length]);
+  }, [shown.length, shown.at(-1)]);
   return (
     <div class="code flashlog" ref={ref} aria-label="What the flasher says">
-      {props.lines.slice(-40).join("\n")}
+      {shown.join("\n")}
     </div>
   );
 }
