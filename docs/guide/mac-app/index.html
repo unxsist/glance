@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Mac app · Glance</title>
-<meta name="description" content="The Mac app: Glance documentation.">
+<title>The Mac menu bar app · Glance</title>
+<meta name="description" content="The Mac menu bar app: Glance documentation.">
 <meta name="theme-color" content="#0a0d12">
 <link rel="icon" href="../../site/img/favicon.png">
 <link rel="apple-touch-icon" href="../../site/img/touch-icon.png">
@@ -38,18 +38,20 @@
   <div class="wrap doc-grid">
     <aside class="doc-side">
     <details class="side" open>
-      <summary><span class="lbl">Documents</span><span class="here">The Mac app</span></summary>
-      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="./" aria-current="page">The Mac app</a><ol><li><a href="#install">Install</a></li><li><a href="#menu-bar">Menu bar</a></li><li><a href="#the-studio">The studio</a></li><li><a href="#screen-mirror">Screen mirror</a></li><li><a href="#self-test">Self-test</a></li><li><a href="#building">Building</a></li><li><a href="#releasing">Releasing</a></li><li><a href="#screenshots">Screenshots</a></li></ol></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="../wireless/">Boards on Wi-Fi</a></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="../t3/">T3 Code</a></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
+      <summary><span class="lbl">Documents</span><span class="here">The Mac menu bar app</span></summary>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../desktop-app/">The desktop app</a></li><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="./" aria-current="page">The Mac menu bar app</a><ol><li><a href="#install">Install</a></li><li><a href="#menu-bar">Menu bar</a></li><li><a href="#the-studio">The studio</a></li><li><a href="#screen-mirror">Screen mirror</a></li><li><a href="#self-test">Self-test</a></li><li><a href="#building">Building</a></li><li><a href="#releasing">Releasing</a></li><li><a href="#screenshots">Screenshots</a></li></ol></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="../wireless/">Boards on Wi-Fi</a></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="../t3/">T3 Code</a></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
     </details>
     </aside>
     <article class="prose">
-<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-monitor"></i>Running Glance</p><h1>The Mac app</h1></header><p><code>Glance.app</code> is a menu bar app with a studio window, built on the same engine as <code>glanced</code> (<code>GlanceEngine</code>). The engine starts with the app and runs until you quit. It finds boards on USB, drives their pages, serves the control API that <code>glancectl</code> and the MCP server use, and runs your widgets. The app adds a window onto all of that.</p>
-<p>It needs an Apple Silicon Mac running macOS 26 or later. The <a href="../../">desktop app</a> does the same on macOS, Linux and Windows: every tab below, the screen mirror and the self-test, with a tray icon for the menu bar panel and the same engine inside.</p>
+<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-monitor"></i>Running Glance</p><h1>The Mac menu bar app</h1></header><p>On a Mac, Glance comes two ways: the <a href="../desktop-app/">desktop app</a>, the same app as on Linux and Windows, and this menu bar app. Both are called <code>Glance.app</code> and run the same engine on the same files, so you use one of the two and can switch at any time.</p>
+<p>This <code>Glance.app</code> is a menu bar app with a studio window, built on the same engine as <code>glanced</code> (<code>GlanceEngine</code>). The engine starts with the app and runs until you quit. It finds boards on USB, drives their pages, serves the control API that <code>glancectl</code> and the MCP server use, and runs your widgets. The app adds a window onto all of that.</p>
+<p>It needs an Apple Silicon Mac running macOS 26 or later, as the desktop app does. The desktop app has every tab below, the screen mirror and the self-test, with a tray icon for the menu bar panel.</p>
 <p><img src="../../img/mac/studio-boards.png" alt="The studio, Boards tab" loading="lazy" decoding="async" width="1360" height="712"></p>
 <h2 id="install">Install <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#install">#</a></h2>
-<div class="pre"><span class="lang">sh</span><pre><code>curl -fsSL https://raw.githubusercontent.com/unxsist/glance/main/install.sh | bash
+<div class="pre"><span class="lang">sh</span><pre><code>curl -fsSL https://raw.githubusercontent.com/unxsist/glance/main/install.sh | GLANCE_APP=menu-bar bash
 </code></pre></div>
-<p>The script downloads the latest release to <code>~/Applications</code>, signs it on your Mac (ad hoc), runs the self-test, prints the result and starts the app. Glance is not notarized; signing it locally is what lets it run.</p>
+<p>The script downloads the latest release of the menu bar app to <code>~/Applications</code> (or updates the copy in <code>/Applications</code>), signs it on your Mac (ad hoc), runs the self-test, prints the result and starts the app. Glance is not notarized; signing it locally is what lets it run. Run the same line again to update.</p>
+<p>The same line without <code>GLANCE_APP=menu-bar</code> installs the desktop app instead, in the same place: your settings, deck and Wi-Fi pairings stay as they are.</p>
 <h2 id="menu-bar">Menu bar <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#menu-bar">#</a></h2>
 <p>The icon shows how many agents are running. When an agent is waiting on you (a permission or a question), it changes to a bell with that count; while a page is being made it shows a wand. Click the icon to open the panel:</p>
 <ul>
@@ -169,7 +171,7 @@
 </code></pre></div>
 </li>
 <li>
-<p>CI runs both jobs on the tag. If they pass, the <code>release</code> job publishes the bundle the macOS job built and tested as the release for that tag, and <code>install.sh</code> picks it up as the latest release.</p>
+<p>CI runs every job on the tag. If they pass, the <code>release</code> job publishes the bundle the macOS job built and tested as the release for that tag, and <code>desktop-release</code> attaches the desktop app for all three systems. <code>install.sh</code> picks both up as the latest release: the desktop app by default, this app with <code>GLANCE_APP=menu-bar</code>.</p>
 </li>
 </ol>
 <p>To release by hand instead, download the <code>Glance.app</code> artifact from a green run (<code>gh run download &lt;run&gt; -n Glance.app</code>), or build it with <code>scripts/build-app.sh</code>. Then publish it:</p>
@@ -204,7 +206,8 @@
       <ul>
         <li><a href="../../flash/">Flash a board</a></li>
         <li><a href="../../#try">Try it without a board</a></li>
-        <li><a href="../../guide/mac-app/#install">Mac app</a></li>
+        <li><a href="../../guide/desktop-app/">Desktop app</a></li>
+        <li><a href="../../guide/mac-app/#install">Menu bar app (Mac)</a></li>
         <li><a href="../../cases/">Printable cases</a></li>
       </ul>
     </div>

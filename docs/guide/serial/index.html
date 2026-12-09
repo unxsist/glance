@@ -39,11 +39,11 @@
     <aside class="doc-side">
     <details class="side" open>
       <summary><span class="lbl">Documents</span><span class="here">Serial and flashing</span></summary>
-      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="../mac-app/">The Mac app</a></li><li><a href="./" aria-current="page">Serial and flashing</a><ol><li><a href="#the-boards">The boards</a></li><li><a href="#the-link">The link</a></li><li><a href="#serialport">SerialPort</a></li><li><a href="#auto-reset">Auto-reset</a></li><li><a href="#discovery-and-hot-plug">Discovery and hot-plug</a></li><li><a href="#flasher">Flasher</a></li><li><a href="#notes-from-the-boards">Notes from the boards</a></li><li><a href="#trying-it-on-a-real-board">Trying it on a real board</a></li></ol></li><li><a href="../wireless/">Boards on Wi-Fi</a></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="../t3/">T3 Code</a></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../desktop-app/">The desktop app</a></li><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="../mac-app/">The Mac menu bar app</a></li><li><a href="./" aria-current="page">Serial and flashing</a><ol><li><a href="#the-boards">The boards</a></li><li><a href="#the-link">The link</a></li><li><a href="#serialport">SerialPort</a></li><li><a href="#auto-reset">Auto-reset</a></li><li><a href="#discovery-and-hot-plug">Discovery and hot-plug</a></li><li><a href="#flasher">Flasher</a></li><li><a href="#notes-from-the-boards">Notes from the boards</a></li><li><a href="#trying-it-on-a-real-board">Trying it on a real board</a></li></ol></li><li><a href="../wireless/">Boards on Wi-Fi</a></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="../t3/">T3 Code</a></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
     </details>
     </aside>
     <article class="prose">
-<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-monitor"></i>Running Glance</p><h1>Serial ports and flashing</h1></header><p><code>GlanceSerial</code> is how the Mac app reaches the boards: it opens and configures
+<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-monitor"></i>Running Glance</p><h1>Serial ports and flashing</h1></header><p><code>GlanceSerial</code> is how the engine reaches the boards: it opens and configures
 USB serial ports, finds boards and notices them coming and going, and flashes
 the ESP32 without esptool. Code: <code>app/Sources/GlanceSerial/</code>. Tests:
 <code>app/Tests/GlanceSerialTests/</code>.</p>
@@ -94,7 +94,7 @@ the same panel bus, and both come with either panel controller, so nothing
 tells them apart without driving a pin of the other board's touch
 controller. The 2.4&quot; image sends the <code>INFO</code> it always has; the 2.8&quot; image
 adds its board to it (<a href="../protocol/#device-to-host">Wire protocol</a>), which is how the
-Mac app and <code>glanced flash</code> pick the image for a board that runs Glance.</p>
+apps and <code>glanced flash</code> pick the image for a board that runs Glance.</p>
 <p>The 2.8&quot; pins come from the vendor's schematic (ESP32-2432S028 V0.1) and
 agree with the ESP32-Cheap-Yellow-Display community repository, LovyanGFX's
 autodetect entries for the board and rzeldent's PlatformIO board
@@ -109,7 +109,7 @@ BOOT step on the splash, or with <code>CONFIG</code> key 3; red and blue swapped
 <ul>
 <li>USB (USB-C on the 2.4&quot;, micro-USB on the 2.8&quot;) to a WCH <strong>CH340</strong> bridge (USB <code>1a86:7523</code>). macOS names it
 <code>/dev/cu.usbserial-&lt;location&gt;</code> with Apple's driver, <code>/dev/cu.wchusbserial&lt;location&gt;</code>
-with WCH's; Linux names it <code>/dev/ttyUSB&lt;n&gt;</code>.</li>
+with WCH's; Linux names it <code>/dev/ttyUSB&lt;n&gt;</code>; Windows gives it a COM port (<code>COM3</code>).</li>
 <li><strong>921600 baud, 8N1, no flow control</strong> for the Glance protocol
 (<a href="../protocol/">Wire protocol</a>), optionally faster after the handshake (see
 &quot;A faster line&quot;), and 460800, 230400 or 115200 on a port that cannot do
@@ -139,6 +139,10 @@ Bytes that arrive before <code>onReceive</code> is set are kept and delivered on
 <li>The port stays open until <code>close()</code> or an unplug; dropping the last
 reference does not close it (the I/O thread holds one).</li>
 </ul>
+<p>On Windows <code>SerialPort</code> is the same type over <code>CreateFile</code> (<code>\\.\COM3</code>, which
+every port from COM10 on needs), with overlapped <code>ReadFile</code> and <code>WriteFile</code> on
+one background thread and <code>SetCommState</code> for the line. Windows opens a COM
+port for one program at a time, so it is always exclusive.</p>
 <h3 id="baud-rates">Baud rates <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#baud-rates">#</a></h3>
 <p>Any rate, standard or not (115200, 921600, 2000000, 250000 all work):</p>
 <ul>
@@ -149,6 +153,8 @@ hands over received bytes promptly instead of batching them.</li>
 <li><strong>Linux:</strong> <code>termios2</code> with <code>BOTHER</code> (<code>TCGETS2</code>/<code>TCSETS2</code>) for every rate, so
 nothing depends on which <code>Bxxx</code> constants or which glibc <code>speed_t</code> encoding
 the system has.</li>
+<li><strong>Windows:</strong> the rate goes into the port's <code>DCB</code> through <code>SetCommState</code>; a
+rate the driver cannot do is refused there.</li>
 </ul>
 <p><code>setBaudRate</code> can be called on an open port (the flasher does). <code>driverBaudRate()</code>
 reads back what the driver reports.</p>
@@ -162,8 +168,9 @@ matters most on a Mac whose driver cannot do 921600 and sits at 460800.</p>
 <ul>
 <li><strong>glanced / the app:</strong> <code>&quot;link&quot;: { &quot;fasterLine&quot;: false }</code> in the config
 (runtime.md) turns it off. The log shows <code>asking the board for 2000000 baud</code>, then <code>line now at 2000000 baud</code> or why it fell back, and
-the app's board details show a &quot;Line&quot; row (rate, fallbacks, KB sent as
-JPEG; <code>LinkStatistics.lineRate</code> and friends for other tools).</li>
+a board's details in the apps show the line rate (the Mac app's &quot;Line&quot; row
+also the fallbacks and the KB sent as JPEG; <code>LinkStatistics.lineRate</code> and
+friends for other tools).</li>
 <li><strong>On its own:</strong> <code>glance-proto monitor PORT --fast</code> (prints the line rate in
 its <code>STATS</code> lines).</li>
 <li><strong>A board on another machine:</strong> <code>firmware/tools/bridge.py</code> follows the rate
@@ -391,6 +398,10 @@ are skipped), and searches parent entries for <code>idVendor</code>, <code>idPro
 directory with <code>idVendor</code>. Only USB ttys are listed. The location is the
 sysfs bus path (<code>1-3.4</code>). The roots are parameters, which is how the tests
 run it against a fixture tree.</li>
+<li><strong>Windows:</strong> SetupAPI. Lists the present devices of the Ports class, takes
+each COM port's <code>PortName</code> from its registry key, and finds the USB device
+behind it (the port itself, or its nearest USB ancestor) for the vendor and
+product id.</li>
 </ul>
 <p><code>PortWatcher</code> rescans once a second and reports <code>PortChanges</code> (added,
 removed) on its queue; the initial scan reports everything present as added.
@@ -591,7 +602,7 @@ uncompressed flashing verifies; compressed flashing verifies; the firmware
 starts after the hard reset; opening the port for the Glance protocol does not
 reset the board.</p>
 
-<nav class="prevnext" aria-label="Next and previous"><a class="card pn prev" href="../mac-app/"><span class="lbl">Previous</span><b>The Mac app</b></a><a class="card pn next" href="../wireless/"><span class="lbl">Next</span><b>Boards on Wi-Fi</b></a></nav>
+<nav class="prevnext" aria-label="Next and previous"><a class="card pn prev" href="../mac-app/"><span class="lbl">Previous</span><b>The Mac menu bar app</b></a><a class="card pn next" href="../wireless/"><span class="lbl">Next</span><b>Boards on Wi-Fi</b></a></nav>
     </article>
   </div>
 </main>
@@ -617,7 +628,8 @@ reset the board.</p>
       <ul>
         <li><a href="../../flash/">Flash a board</a></li>
         <li><a href="../../#try">Try it without a board</a></li>
-        <li><a href="../../guide/mac-app/#install">Mac app</a></li>
+        <li><a href="../../guide/desktop-app/">Desktop app</a></li>
+        <li><a href="../../guide/mac-app/#install">Menu bar app (Mac)</a></li>
         <li><a href="../../cases/">Printable cases</a></li>
       </ul>
     </div>

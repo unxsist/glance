@@ -39,7 +39,7 @@
     <aside class="doc-side">
     <details class="side" open>
       <summary><span class="lbl">Documents</span><span class="here">T3 Code</span></summary>
-      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="../mac-app/">The Mac app</a></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="../wireless/">Boards on Wi-Fi</a></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="./" aria-current="page">T3 Code</a><ol><li><a href="#what-the-board-shows">What the board shows</a></li><li><a href="#setting-it-up">Setting it up</a></li><li><a href="#if-the-board-shows-no-t3-threads">If the board shows no T3 threads</a></li><li><a href="#the-api">The API</a></li><li><a href="#how-glance-reads-t3">How Glance reads T3</a></li><li><a href="#good-to-know">Good to know</a></li><li><a href="#code">Code</a></li></ol></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../desktop-app/">The desktop app</a></li><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="../mac-app/">The Mac menu bar app</a></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="../wireless/">Boards on Wi-Fi</a></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="./" aria-current="page">T3 Code</a><ol><li><a href="#what-the-board-shows">What the board shows</a></li><li><a href="#setting-it-up">Setting it up</a></li><li><a href="#if-the-board-shows-no-t3-threads">If the board shows no T3 threads</a></li><li><a href="#the-api">The API</a></li><li><a href="#how-glance-reads-t3">How Glance reads T3</a></li><li><a href="#good-to-know">Good to know</a></li><li><a href="#code">Code</a></li></ol></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
     </details>
     </aside>
     <article class="prose">
@@ -136,13 +136,13 @@
 </li>
 </ol>
 <h3 id="t3json">t3.json <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#t3json">#</a></h3>
-<p>In Glance's config folder (<code>~/.config/glance/</code>, or <code>$XDG_CONFIG_HOME/glance/</code>), next to <code>hosts.json</code>. Every field is optional, and so is the file.</p>
+<p>In Glance's config folder (<code>~/.config/glance/</code>, or <code>$XDG_CONFIG_HOME/glance/</code>; on Windows <code>%LOCALAPPDATA%\Glance\</code>), next to <code>hosts.json</code>. Every field is optional, and so is the file.</p>
 <div class="pre"><span class="lang">json</span><pre><code>{
   &quot;enabled&quot;: true,
   &quot;home&quot;: &quot;~/.t3&quot;,
   &quot;command&quot;: &quot;~/.local/bin/t3&quot;,
   &quot;servers&quot;: [
-    { &quot;url&quot;: &quot;https://devbox.example.ts.net&quot;, &quot;name&quot;: &quot;devbox&quot;, &quot;pairingCode&quot;: &quot;XXXX-XXXX&quot; }
+    { &quot;url&quot;: &quot;https://buildbox.example.ts.net&quot;, &quot;name&quot;: &quot;buildbox&quot;, &quot;pairingCode&quot;: &quot;XXXX-XXXX&quot; }
   ]
 }
 </code></pre></div>
@@ -273,7 +273,7 @@
   &quot;servers&quot;: [{ &quot;host&quot;: &quot;t3code&quot;, &quot;name&quot;: &quot;T3 Code&quot;, &quot;url&quot;: &quot;http://127.0.0.1:3773&quot;, &quot;local&quot;: true, &quot;version&quot;: &quot;0.1.8&quot;, &quot;state&quot;: &quot;live&quot;, &quot;detail&quot;: null }],
   &quot;machines&quot;: [
     { &quot;id&quot;: &quot;…&quot;, &quot;name&quot;: &quot;studio&quot;, &quot;server&quot;: &quot;t3code&quot;, &quot;linked&quot;: false, &quot;status&quot;: &quot;reachable&quot;, &quot;threads&quot;: 3, &quot;running&quot;: 1, &quot;needsYou&quot;: 0 },
-    { &quot;id&quot;: &quot;…&quot;, &quot;name&quot;: &quot;devbox&quot;, &quot;server&quot;: &quot;t3code&quot;, &quot;linked&quot;: true, &quot;status&quot;: &quot;reachable&quot;, &quot;threads&quot;: 2, &quot;running&quot;: 1, &quot;needsYou&quot;: 1 }
+    { &quot;id&quot;: &quot;…&quot;, &quot;name&quot;: &quot;buildbox&quot;, &quot;server&quot;: &quot;t3code&quot;, &quot;linked&quot;: true, &quot;status&quot;: &quot;reachable&quot;, &quot;threads&quot;: 2, &quot;running&quot;: 1, &quot;needsYou&quot;: 1 }
   ]
 }
 </code></pre></div>
@@ -426,7 +426,8 @@
       <ul>
         <li><a href="../../flash/">Flash a board</a></li>
         <li><a href="../../#try">Try it without a board</a></li>
-        <li><a href="../../guide/mac-app/#install">Mac app</a></li>
+        <li><a href="../../guide/desktop-app/">Desktop app</a></li>
+        <li><a href="../../guide/mac-app/#install">Menu bar app (Mac)</a></li>
         <li><a href="../../cases/">Printable cases</a></li>
       </ul>
     </div>

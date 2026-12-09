@@ -39,7 +39,7 @@
     <aside class="doc-side">
     <details class="side" open>
       <summary><span class="lbl">Documents</span><span class="here">Boards on Wi-Fi</span></summary>
-      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="../mac-app/">The Mac app</a></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="./" aria-current="page">Boards on Wi-Fi</a><ol><li><a href="#setting-a-board-up">Setting a board up</a></li><li><a href="#how-it-works">How it works</a></li><li><a href="#threat-model">Threat model</a></li><li><a href="#cryptography">Cryptography</a></li><li><a href="#host-settings">Host settings</a></li><li><a href="#api">API</a></li><li><a href="#testing-without-a-board">Testing without a board</a></li><li><a href="#measurements">Measurements</a></li><li><a href="#firmware-cost">Firmware cost</a></li><li><a href="#troubleshooting">Troubleshooting</a></li><li><a href="#checklist-a-board-on-wi-fi-step-by-step">Checklist: a board on Wi-Fi, step by step</a></li></ol></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="../t3/">T3 Code</a></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../desktop-app/">The desktop app</a></li><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="../mac-app/">The Mac menu bar app</a></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="./" aria-current="page">Boards on Wi-Fi</a><ol><li><a href="#setting-a-board-up">Setting a board up</a></li><li><a href="#how-it-works">How it works</a></li><li><a href="#threat-model">Threat model</a></li><li><a href="#cryptography">Cryptography</a></li><li><a href="#host-settings">Host settings</a></li><li><a href="#api">API</a></li><li><a href="#testing-without-a-board">Testing without a board</a></li><li><a href="#measurements">Measurements</a></li><li><a href="#firmware-cost">Firmware cost</a></li><li><a href="#troubleshooting">Troubleshooting</a></li><li><a href="#checklist-a-board-on-wi-fi-step-by-step">Checklist: a board on Wi-Fi, step by step</a></li></ol></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="../t3/">T3 Code</a></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
     </details>
     </aside>
     <article class="prose">
@@ -63,7 +63,9 @@ authenticated, encrypted TCP connection that the board opens to the host.</p>
 </ul>
 <h2 id="setting-a-board-up">Setting a board up <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#setting-a-board-up">#</a></h2>
 <p>The board must be on USB, running firmware 0.3.0 or later, and seen by the
-host (the Mac app, or <code>glanced</code>). Then:</p>
+host (the desktop app, the Mac menu bar app, or <code>glanced</code>). In the
+<a href="../desktop-app/">desktop app</a> it is <strong>Boards</strong>, <strong>Wi-Fi</strong>: pick the board, type
+the network name and password, and press <strong>Send to board</strong>. From a terminal:</p>
 <div class="pre"><span class="lang">sh</span><pre><code>glancectl wifi setup --ssid ExampleNet<span class="c">            # asks for the password</span>
 glancectl wifi setup --ssid ExampleNet --password-stdin &lt; password.txt
 GLANCE_WIFI_PASSWORD=... glancectl wifi setup --ssid ExampleNet
@@ -367,8 +369,8 @@ failed, 7 the host speaks another version (UPDATE NEEDED). INFO flag bit 5 says 
 firmware has Wi-Fi, bit 6 that it is set up. <code>SPEED</code> arriving over Wi-Fi is
 answered &quot;not offered&quot;.</p>
 <h2 id="threat-model">Threat model <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#threat-model">#</a></h2>
-<p>The setting: a home or office network where the host (a Mac or Linux
-machine) and the boards share a Wi-Fi network with other devices.</p>
+<p>The setting: a home or office network where the host (a Mac, Linux or
+Windows computer) and the boards share a Wi-Fi network with other devices.</p>
 <p><strong>Assume an attacker on the same network</strong> (a guest, a compromised device,
 anyone with the Wi-Fi password, which on WPA2-personal is enough to read
 other clients' traffic). They can see, drop, delay, reorder, replay and
@@ -451,8 +453,10 @@ the control API token next to it. On macOS and Linux it is written to a
 temporary file created with mode 0600 by <code>open(2)</code> and renamed into place,
 so it is never readable by other users, not even while it is written; a
 keys file found readable by others (copied, restored from a backup) is
-made private again when Glance loads it. On Windows it lives in your
-profile folder, which other standard users cannot read.</li>
+made private again when Glance loads it. On Windows it lives in
+<code>%LOCALAPPDATA%\Glance\State\</code> with an access list of its own (your
+account, SYSTEM and Administrators), and a copied file that others could
+read is made private again in the same way.</li>
 <li><strong>The control API</strong>: with <code>--lan</code>, a token holder elsewhere can forget or
 unpair boards, but not set one up (setup needs the request to come from
 the same machine, since it carries the Wi-Fi password).</li>
@@ -502,7 +506,7 @@ tags with the library's constant-time comparison. The calls are in
 Before it listens for boards or pairs one, the computer checks its library
 against known answers (RFC 4231, RFC 5869 and RFC 8439 vectors). If the
 library lacks an algorithm (Windows 10) or gives a wrong answer, Glance does
-not offer Wi-Fi and says why in <code>glancectl wifi</code> and the Wireless tab.</p>
+not offer Wi-Fi and says why in <code>glancectl wifi</code> and in the apps' Wi-Fi views.</p>
 <p>Both sides are tested against the RFC vectors, against Python's <code>hmac</code> and
 OpenSSL on random inputs (<code>firmware/host/crosscheck.py</code>), and against a
 recorded transcript of a whole connection, which pins every byte on the
@@ -570,13 +574,14 @@ broadcasts only reach a wildcard socket.</li>
 closed (1 to 120).</li>
 </ul>
 <p>Pairing keys live in <code>$XDG_STATE_HOME/glance/wireless-keys.json</code>
-(<code>~/.local/state/glance/</code> by default), or next to the config file when
+(<code>~/.local/state/glance/</code> by default; on Windows
+<code>%LOCALAPPDATA%\Glance\State\wireless-keys.json</code>), or next to the config file when
 <code>--config</code> is given, or at <code>$GLANCE_WIRELESS_KEYS</code>. Mode 0600; Glance makes
 the file private again if it finds it readable by others.</p>
 <p>If the port is taken, the host logs it, <code>glancectl wifi</code> shows the error,
 and it tries again every 5 s.</p>
 <h2 id="api">API <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#api">#</a></h2>
-<p>Engine (<code>GlanceEngine</code>, for the Mac app and the studio):</p>
+<p>Engine (<code>GlanceEngine</code>, for the apps and the studio):</p>
 <div class="pre"><span class="lang">swift</span><pre><code>engine.wirelessHostStatus                 // WirelessHostStatus: running, port, bind, error, pairedBoards, stats
 engine.wirelessBoards                     // [BoardWirelessInfo]: link (usb/wifi/virtual/none), firmwareSupportsWireless,
 engine.wirelessInfo(boardID)              //   pairedHere, status (WirelessStatus), keyMatches, address
@@ -751,7 +756,7 @@ error. The host logs every connection, failed handshake and refusal.</p>
 <tr>
 <td>LOOKING FOR HOST, forever</td>
 <td>the host is not running or not listening (<code>glancectl wifi</code>: <code>host: not listening</code>); a firewall drops UDP or TCP 47478; the access point isolates clients (guest networks often do); broadcasts are filtered (some mesh and enterprise access points)</td>
-<td>start the host; allow the port (macOS: allow incoming connections for Glance, and Local Network access in System Settings &gt; Privacy &amp; Security); use a network without isolation; set up again with <code>--hint</code> set to the host's address</td>
+<td>start the host; allow the port (macOS: allow incoming connections for Glance, and Local Network access in System Settings &gt; Privacy &amp; Security; Windows: allow Glance on private networks when Windows asks); use a network without isolation; set up again with <code>--hint</code> set to the host's address</td>
 </tr>
 <tr>
 <td>HOST REJECTED BOARD</td>
@@ -804,7 +809,8 @@ DIAGNOSTICS page (HEAP row) or INFO's <code>resetReason</code> says 9
 <li><strong>Unplug, power from a charger.</strong> LOOKING FOR HOST, then ONLINE within a
 few seconds; <code>glancectl wifi</code> shows <code>link wifi, ONLINE</code>. If it stays
 LOOKING FOR HOST: on macOS allow the firewall prompt and Local Network
-access for Glance; check for client isolation.</li>
+access for Glance, on Windows allow it on private networks; check for
+client isolation.</li>
 <li><strong>Frames and touch.</strong> The cockpit appears; taps work; the studio shows
 the link rate. Play a video (<code>glancectl play</code>) and read the board's
 <code>jpeg: 100 draws</code> LOG lines for decode and panel time.</li>
@@ -844,7 +850,8 @@ client list does not show it).</li>
       <ul>
         <li><a href="../../flash/">Flash a board</a></li>
         <li><a href="../../#try">Try it without a board</a></li>
-        <li><a href="../../guide/mac-app/#install">Mac app</a></li>
+        <li><a href="../../guide/desktop-app/">Desktop app</a></li>
+        <li><a href="../../guide/mac-app/#install">Menu bar app (Mac)</a></li>
         <li><a href="../../cases/">Printable cases</a></li>
       </ul>
     </div>

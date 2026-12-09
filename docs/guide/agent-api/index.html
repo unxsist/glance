@@ -39,7 +39,7 @@
     <aside class="doc-side">
     <details class="side" open>
       <summary><span class="lbl">Documents</span><span class="here">Agent API</span></summary>
-      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="../mac-app/">The Mac app</a></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="../wireless/">Boards on Wi-Fi</a></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="../t3/">T3 Code</a></li><li><a href="./" aria-current="page">Agent API</a><ol><li><a href="#what-agents-can-put-up">What agents can put up</a></li><li><a href="#connecting">Connecting</a></li><li><a href="#mcp-setup">MCP setup</a></li><li><a href="#cli">CLI</a></li><li><a href="#http-api">HTTP API</a></li><li><a href="#draw-commands">Draw commands</a></li><li><a href="#png-support">PNG support</a></li><li><a href="#for-the-mac-app-controlhub">For the Mac app: ControlHub</a></li></ol></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../desktop-app/">The desktop app</a></li><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="../mac-app/">The Mac menu bar app</a></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="../wireless/">Boards on Wi-Fi</a></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="../t3/">T3 Code</a></li><li><a href="./" aria-current="page">Agent API</a><ol><li><a href="#what-agents-can-put-up">What agents can put up</a></li><li><a href="#connecting">Connecting</a></li><li><a href="#mcp-setup">MCP setup</a></li><li><a href="#cli">CLI</a></li><li><a href="#http-api">HTTP API</a></li><li><a href="#draw-commands">Draw commands</a></li><li><a href="#png-support">PNG support</a></li><li><a href="#embedding-the-server-controlhub">Embedding the server: ControlHub</a></li></ol></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
     </details>
     </aside>
     <article class="prose">
@@ -147,6 +147,7 @@ env_vars = [&quot;GLANCE_HOST&quot;, &quot;GLANCE_TOKEN&quot;]   # forwarded whe
 tool_timeout_sec = 3600                       # glance_ask waits for the user
 </code></pre></div>
 <p>Or run <code>codex mcp add glance -- glancectl mcp</code>.</p>
+<p>The <a href="../desktop-app/">desktop app</a> shows these set-ups ready to copy under <strong>Settings</strong>, <strong>Agent access</strong>, links <code>glancectl</code> into a folder on your PATH, and sends a test card.</p>
 <h3 id="tools">Tools <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#tools">#</a></h3>
 <div class="tbl"><table>
 <thead>
@@ -198,13 +199,13 @@ tool_timeout_sec = 3600                       # glance_ask waits for the user
 </tr>
 </tbody>
 </table></div>
-<p>Tool failures (a bad board name, an unreadable file, an unreachable Mac) come back as results with <code>isError: true</code> and a sentence the model can act on.</p>
+<p>Tool failures (a bad board name, an unreadable file, an engine out of reach) come back as results with <code>isError: true</code> and a sentence the model can act on.</p>
 <h2 id="cli">CLI <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#cli">#</a></h2>
 <div class="pre"><span class="lang">text</span><pre><code>glancectl [--host HOST[:PORT]] [--token TOKEN] [--board BOARD] &lt;command&gt;
 
 boards                                list boards, pages and waiting questions
 notify TITLE [BODY] [--tone T] [--source S] [--icon NAME] [--id ID] [--focus]
-progress ID [VALUE] [--title T] [--detail D] [--indeterminate] [--done] [--remove]
+progress ID [VALUE] [--title T] [--detail D] [--tone T] [--indeterminate] [--done] [--remove]
 metric TITLE 12,15,11 [--unit ms] [--chart bars] [--id ID] [--append]
 ask PROMPT [OPTION ...] [--detail D] [--timeout S] [--no-focus] [--json]
 draw [FILE|-] [--no-focus]
@@ -494,8 +495,8 @@ faster than <code>linkFPS</code>, stop while <code>visible</code> is false, <cod
 <p>The full examples behind the gallery images are <code>ControlGallery.sampleDrawing</code>, <code>ControlGallery.samplePixelArt</code> and <a href="../../img/agent-api/architecture.json">architecture.json</a>.</p>
 <h2 id="png-support">PNG support <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#png-support">#</a></h2>
 <p><code>Bitmap(png:)</code> is a pure-Swift decoder (inflate included). It reads greyscale, greyscale+alpha, RGB, RGBA and palette PNGs at 1, 2, 4, 8 and 16 bits per sample, with <code>tRNS</code> transparency. Interlaced PNGs are refused with a clear error; re-save the image without interlacing. Images above 4096x4096 are refused before any decoding. Larger images are scaled down to fit the screen when they arrive, and the scaling averages pixels.</p>
-<h2 id="for-the-mac-app-controlhub">For the Mac app: <code>ControlHub</code> <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#for-the-mac-app-controlhub">#</a></h2>
-<p>The control layer reaches the app only through this protocol (<code>app/Sources/GlanceControl/ControlHub.swift</code>):</p>
+<h2 id="embedding-the-server-controlhub">Embedding the server: <code>ControlHub</code> <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#embedding-the-server-controlhub">#</a></h2>
+<p>The control layer reaches the rest of the program only through this protocol (<code>app/Sources/GlanceControl/ControlHub.swift</code>):</p>
 <div class="pre"><span class="lang">swift</span><pre><code>public protocol ControlHub: AnyObject {
     func boards() -&gt; [BoardInfo]                                   // stable order; first is the default
     func withDeck&lt;T&gt;(_ board: String, _ body: (Deck) throws -&gt; T) rethrows -&gt; T?
@@ -505,7 +506,7 @@ faster than <code>linkFPS</code>, stop while <code>visible</code> is false, <cod
     func pendingQuestionsChanged(_ board: String, count: Int)      // optional, fold into Deck.attention
 }
 </code></pre></div>
-<p>To embed the server, make <code>ControlCenter(hub: yourHub)</code> and start <code>ControlServer(center:options:)</code>. Everything is called from server threads. <code>withDeck</code> and <code>currentFrame</code> must hop to whatever thread owns the decks, for example with <code>DispatchQueue.main.sync</code>. <code>pendingQuestionsChanged</code> is always called asynchronously, never from inside <code>withDeck</code>. The agent pages are installed into a deck the first time an agent uses that board. The app can also place them itself, using <code>center.screens(for: boardID).screens</code>. <code>InMemoryHub</code> is the reference implementation and also drives <code>serve --sim</code>.</p>
+<p>To embed the server, make <code>ControlCenter(hub: yourHub)</code> and start <code>ControlServer(center:options:)</code>. Everything is called from server threads. <code>withDeck</code> and <code>currentFrame</code> must hop to whatever thread owns the decks, for example with <code>DispatchQueue.main.sync</code>. <code>pendingQuestionsChanged</code> is always called asynchronously, never from inside <code>withDeck</code>. The agent pages are installed into a deck the first time an agent uses that board. The app can also place them itself, using <code>center.screens(for: boardID).screens</code>. The engine (<code>GlanceEngine</code>) implements it over its real and virtual boards; <code>InMemoryHub</code> is the small reference implementation and also drives <code>serve --sim</code>.</p>
 
 <nav class="prevnext" aria-label="Next and previous"><a class="card pn prev" href="../t3/"><span class="lbl">Previous</span><b>T3 Code</b></a><a class="card pn next" href="../screens/"><span class="lbl">Next</span><b>Desk pages</b></a></nav>
     </article>
@@ -533,7 +534,8 @@ faster than <code>linkFPS</code>, stop while <code>visible</code> is false, <cod
       <ul>
         <li><a href="../../flash/">Flash a board</a></li>
         <li><a href="../../#try">Try it without a board</a></li>
-        <li><a href="../../guide/mac-app/#install">Mac app</a></li>
+        <li><a href="../../guide/desktop-app/">Desktop app</a></li>
+        <li><a href="../../guide/mac-app/#install">Menu bar app (Mac)</a></li>
         <li><a href="../../cases/">Printable cases</a></li>
       </ul>
     </div>

@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The desktop app · Glance</title>
+<meta name="description" content="The desktop app: Glance documentation.">
+<meta name="theme-color" content="#0a0d12">
+<link rel="icon" href="../../site/img/favicon.png">
+<link rel="apple-touch-icon" href="../../site/img/touch-icon.png">
+<link rel="preload" href="../../site/fonts/Orbitron.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../site/fonts/ChakraPetch-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../site/css/site.css">
+<link rel="stylesheet" href="../../site/css/docs.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="bg quiet" aria-hidden="true"><div class="drift"><i class="city"></i><i class="sky"></i></div><i class="grain"></i></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Glance, home"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+    <nav aria-label="Site">
+      <a href="../../">Home</a>
+      <a href="../../#cases">Live cases</a>
+      <a href="../../guide/" aria-current="true">Docs</a>
+      <a href="../../cases/">Cases</a>
+      <a href="../../flash/">Flasher</a>
+    </nav>
+    <div class="tools">
+      <a class="btn sm" href="../../flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
+      <a class="btn sm gh" href="https://github.com/unxsist/glance"><i class="ic s16 i-git"></i>GitHub</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="docs-main is-guide">
+  <div class="wrap doc-grid">
+    <aside class="doc-side">
+    <details class="side" open>
+      <summary><span class="lbl">Documents</span><span class="here">The desktop app</span></summary>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="./" aria-current="page">The desktop app</a><ol><li><a href="#install">Install</a></li><li><a href="#the-engine">The engine</a></li><li><a href="#first-run">First run</a></li><li><a href="#boards">Boards</a></li><li><a href="#wall">Wall</a></li><li><a href="#agents">Agents</a></li><li><a href="#pages">Pages</a></li><li><a href="#deck">Deck</a></li><li><a href="#flash">Flash</a></li><li><a href="#settings">Settings</a></li><li><a href="#the-tray">The tray</a></li><li><a href="#building-it">Building it</a></li></ol></li><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="../mac-app/">The Mac menu bar app</a></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="../wireless/">Boards on Wi-Fi</a></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="../t3/">T3 Code</a></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
+    </details>
+    </aside>
+    <article class="prose">
+<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-monitor"></i>Running Glance</p><h1>The desktop app</h1></header><p>One app for macOS, Linux and Windows. It carries the engine (<code>glanced</code>) and the firmware for both boards: install it, open it and plug in a board. Everything Glance does is in its window: your boards with their live pictures, a wall of boards, what your agents need, making pages, the deck, flashing, and the settings, with a tray icon for what needs you.</p>
+<p>On a Mac there is also the <a href="../mac-app/">menu bar app</a>, which does the same in a menu bar panel and a studio window. Use one of the two.</p>
+<p><img src="../../img/desktop/boards.png" alt="The Boards view" loading="lazy" decoding="async" width="1280" height="752"></p>
+<h2 id="install">Install <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#install">#</a></h2>
+<p>The downloads are on the <a href="https://github.com/unxsist/glance/releases/latest">releases page</a>.</p>
+<p><strong>macOS.</strong> It needs an Apple Silicon Mac with macOS 26 or later. In a terminal:</p>
+<div class="pre"><span class="lang">sh</span><pre><code>curl -fsSL https://raw.githubusercontent.com/unxsist/glance/main/install.sh | bash
+</code></pre></div>
+<p>The script puts <code>Glance.app</code> in <code>~/Applications</code> (or updates the copy in <code>/Applications</code> when there is one) and opens it. By hand: download <a href="https://github.com/unxsist/glance/releases/latest/download/Glance-desktop-macos.tar.gz"><code>Glance-desktop-macos.tar.gz</code></a>, unpack it and move <code>Glance.app</code> to Applications. A browser download is quarantined; clear that once:</p>
+<div class="pre"><span class="lang">sh</span><pre><code>xattr -dr com.apple.quarantine /Applications/Glance.app
+</code></pre></div>
+<p>The menu bar app is also <code>Glance.app</code>, so either one replaces the other. Its line is <code>curl -fsSL https://raw.githubusercontent.com/unxsist/glance/main/install.sh | GLANCE_APP=menu-bar bash</code>.</p>
+<p><strong>Windows.</strong> Download <a href="https://github.com/unxsist/glance/releases/latest/download/Glance-desktop-windows-x64-setup.exe"><code>Glance-desktop-windows-x64-setup.exe</code></a> or <a href="https://github.com/unxsist/glance/releases/latest/download/Glance-desktop-windows-x64.msi"><code>Glance-desktop-windows-x64.msi</code></a> and run it. Both install into <code>C:\Program Files\Glance</code> for every account, so Windows asks for an administrator once. If SmartScreen stops it, choose <strong>More info</strong>, then <strong>Run anyway</strong>. Boards on Wi-Fi need Windows 11 or Windows Server 2022.</p>
+<p><strong>Linux</strong> (Debian, Ubuntu and their relatives, 64-bit). Download <a href="https://github.com/unxsist/glance/releases/latest/download/Glance-desktop-linux-amd64.deb"><code>Glance-desktop-linux-amd64.deb</code></a>, then:</p>
+<div class="pre"><span class="lang">sh</span><pre><code>sudo apt install ./Glance-desktop-linux-amd64.deb
+sudo usermod -aG dialout &quot;$USER&quot;<span class="c">     # uucp on Arch and Fedora; log out and in once</span>
+</code></pre></div>
+<p>Your user needs to be in the <code>dialout</code> (or <code>uucp</code>) group to open the boards' serial ports. Sharing your screen with a board goes through the desktop portal: it needs <code>xdg-desktop-portal</code> with your desktop's backend, PipeWire, and GStreamer's PipeWire element (<code>gstreamer1.0-pipewire</code> on Debian and Ubuntu, <code>gst-plugin-pipewire</code> on Arch).</p>
+<h3 id="updating">Updating <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#updating">#</a></h3>
+<p>On a Mac, run the install line again. On Windows and Linux, install the new download over the old one. Your boards, pages, deck, hooks and pairings stay: they live in Glance's own folders, not in the app.</p>
+<h3 id="where-it-keeps-things">Where it keeps things <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#where-it-keeps-things">#</a></h3>
+<p>What you set is kept by the engine, in the same files <code>glanced</code> uses (<a href="../runtime/#configuration">Runtime</a>):</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th></th>
+<th>macOS and Linux</th>
+<th>Windows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Settings: <code>config.json</code>, <code>control.json</code>, <code>deck.json</code>, <code>hosts.json</code>, <code>make.json</code>, the widgets</td>
+<td><code>~/.config/glance/</code></td>
+<td><code>%LOCALAPPDATA%\Glance\</code></td>
+</tr>
+<tr>
+<td>What it remembers: deck approvals, Wi-Fi board keys, plan limits, pages being made</td>
+<td><code>~/.local/state/glance/</code></td>
+<td><code>%LOCALAPPDATA%\Glance\State\</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Settings</strong>, <strong>General</strong> shows the media and widget folders and opens the engine's log.</p>
+<h2 id="the-engine">The engine <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#the-engine">#</a></h2>
+<p>When the app opens it looks for an engine that already runs (<code>glanced run</code>, or the Mac menu bar app) and uses it. When none runs it starts its own, and stops that one, and only that one, when you quit. <strong>Settings</strong>, <strong>General</strong>, <strong>Restart the engine</strong> restarts it.</p>
+<p>Closing the window keeps Glance in the tray; <strong>Quit Glance</strong> in the tray ends it. With <strong>Open at login</strong> on, it starts in the tray.</p>
+<p>If the engine does not start, the window says so with <strong>Start the engine</strong>. <strong>Use another engine</strong> connects to one on another computer by its address and token (<code>control.json</code> there); the token crosses the network unencrypted, so do that on a network you trust.</p>
+<h2 id="first-run">First run <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#first-run">#</a></h2>
+<p>With no board yet, the window shows one next step: <strong>Plug in a board</strong>. Connect a board with a USB cable that carries data and it shows up by itself. A board that does not answer as a Glance board needs the firmware once: the window says so and offers the <a href="https://unxsist.github.io/glance/flash/">browser flasher</a>, and the <strong>Flash</strong> view does the same from the app.</p>
+<p>No board to hand? <strong>Open a virtual one</strong> adds a board on screen that the engine drives like a real one.</p>
+<h2 id="boards">Boards <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#boards">#</a></h2>
+<p>Every board, with how it is connected (USB, Wi-Fi or virtual) and what it shows. Select one for its details:</p>
+<ul>
+<li><strong>Its live picture.</strong> Click it to tap the board, drag across it to swipe.</li>
+<li><strong>Brightness</strong> and <strong>Upside down</strong>.</li>
+<li><strong>Shows</strong>: its pages. Click one to show it. <strong>Edit</strong> adds, removes and reorders them, or puts the board back on the default list.</li>
+<li><strong>Line and firmware</strong>: rename the board, its port or address, the firmware, the panel, frames a second and trouble on the line, and <strong>Remove this virtual board</strong> for a virtual one.</li>
+<li><strong>Look, light and pictures</strong>: its own colours (or the global ones), <strong>Follow the room's light</strong> (the board's light sensor), <strong>Dim at night</strong>, <strong>Dim while you are away</strong> (while this computer is locked or idle; a request still lights it), and <strong>LED for what waits</strong> (amber while something waits for you, red for ten seconds after a run failed). A virtual board has its BOOT button here: <strong>Press</strong> shows the next page, <strong>Hold</strong> turns the picture round.</li>
+</ul>
+<p><strong>A picture or a video.</strong> Drop one on a board's picture, or <strong>Choose a file…</strong>. <strong>Colour</strong> sends it as a full-colour photo; <strong>Holo</strong> posterises it into the theme's colours, which costs the link least. It stays on the board's canvas page until something else draws there; <strong>Clear</strong> (or <strong>Stop</strong> for a video) gives the page back.</p>
+<p><strong>Add a board</strong> adds a virtual one. Boards on USB add themselves.</p>
+<p><strong>Wi-Fi.</strong> A board set up once over USB runs from any charger on the same network (<a href="../wireless/">Boards on Wi-Fi</a>). Pick the board, type the network name and the password, and press <strong>Send to board</strong>: the password goes over the cable to the board and is not kept on the computer. The boards on Wi-Fi are listed with their signal, state, network, address and pairing, with <strong>Refresh</strong>, <strong>Forget network</strong> (the board turns Wi-Fi off) and <strong>Unpair</strong> (for a lost board: this computer stops accepting it). <strong>This computer</strong> shows the port it listens on and what it has seen. If your system asks whether Glance may use the network, allow it on private networks.</p>
+<h2 id="wall">Wall <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#wall">#</a></h2>
+<p>Two to four boards next to each other act as one screen (<a href="../wall/">A wall of boards</a>). Without a wall, pick the boards and make one. With one, the view shows the wall as the boards draw it:</p>
+<ul>
+<li><strong>Spacing</strong> with the <strong>Test card</strong>: move the slider until the card's lines run straight across the bezels.</li>
+<li><strong>Arrange by tapping</strong>: every board shows TAP; tap them left to right, top row first. <strong>Use this order</strong> hangs them as listed, without tapping. <strong>Identify</strong> shows each board's name and place.</li>
+<li><strong>Wall pages</strong>: the pages a swipe goes through, from <strong>Each board its own</strong> to the panoramic clock, the wall pulse, wall rain and wall media.</li>
+<li>Per board: <strong>Upright</strong> or <strong>Turned</strong>, and <strong>Pin</strong> to keep its own pages.</li>
+<li><strong>Together</strong>: a session's detail on the board next door, a permission request on a free board, and one sweep across the wall when an agent waits.</li>
+</ul>
+<p><strong>Take the wall apart</strong> ends it.</p>
+<p><img src="../../img/desktop/wall.png" alt="The Wall view" loading="lazy" decoding="async" width="1280" height="752"></p>
+<h2 id="agents">Agents <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#agents">#</a></h2>
+<p>What your coding agents are doing and what they need (<a href="../agents/">Agents</a>):</p>
+<ul>
+<li><strong>Needs you</strong>: each waiting request in full, with <strong>Allow</strong>, <strong>Deny</strong> and, where the agent offers one, an always-allow rule. A request that hides characters (shown as <code>?</code>) can only be denied here, as on the board. A question is answered on a board, or in the agent's own window.</li>
+<li><strong>Running</strong>: the agent sessions Glance sees, with the machine they run on.</li>
+<li><strong>Reporting to Glance</strong>: which agents report. <strong>Install</strong>, <strong>Update</strong> and <strong>Remove</strong> show the exact change to the agent's settings as a diff first, leave the rest of your settings alone and keep a backup next to each file.</li>
+<li><strong>Machines</strong>: this computer and the others. <strong>Pair another machine</strong> follows OpenCode on another computer (<a href="../opencode/#pairing-another-machine">OpenCode</a>): let its server listen on the network, get a pairing code there, and enter its address and the code here.</li>
+</ul>
+<p><img src="../../img/desktop/agents.png" alt="The Agents view, adding Glance's hooks to Codex" loading="lazy" decoding="async" width="1280" height="752"></p>
+<h2 id="pages">Pages <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#pages">#</a></h2>
+<p>Three tabs:</p>
+<ul>
+<li><strong>Make a page.</strong> Describe a page and your own coding agent (Claude Code or Codex, with your own sign-in) writes it (<a href="../make/">Make a page</a>). Choose the agent and the board and press <strong>Make it</strong>. While it works you see its steps and its latest draft; when it is ready, the page in all three themes, what the code does and the code itself. Nothing runs as a page until you press <strong>Install</strong>, which approves exactly that code; code that needs care asks you to tick that you read it. <strong>Discard</strong> throws it away. Under <strong>Made pages</strong>, <strong>Change</strong> asks for a change and <strong>Show</strong> puts the page on a board.</li>
+<li><strong>Widgets.</strong> Every script in the widget folder is a page (<a href="../widgets/">Widgets</a>). Each widget with its state and last error, <strong>Show on a board</strong> and <strong>Reveal</strong>; the folder (<strong>Open folder</strong>), the runtimes found, and <strong>Install examples</strong>, which copies the bundled examples into your folder.</li>
+<li><strong>The default list.</strong> The pages a board without a list of its own goes through, in order. A board gets a list of its own under <strong>Boards</strong>, <strong>Edit</strong>.</li>
+</ul>
+<p><img src="../../img/desktop/pages-make.png" alt="A page waiting to be installed" loading="lazy" decoding="async" width="1280" height="752"></p>
+<h2 id="deck">Deck <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#deck">#</a></h2>
+<p>The keys of the deck page (<a href="../deck/">Deck</a>), a tab per deck page, with a live board that shows the deck. Select a key to change its label, colour and icon, what a tap does (run a command, show a page, go to another deck page, open a link, file or folder, start an app, press keys, type text, a media key, call a web address, launch an agent, or several steps), and what lights it up: the result of its own command, or a check of its own. Drag keys to swap them; <strong>+ Page</strong> adds a page. Changes are written to <code>deck.json</code> and show on your boards at once.</p>
+<p>A key that runs something waits for your <strong>Allow</strong> before a board will run it, here or on the board. The view shows exactly what it runs. A key you change asks again.</p>
+<p><img src="../../img/desktop/deck.png" alt="The Deck view" loading="lazy" decoding="async" width="1280" height="752"></p>
+<h2 id="flash">Flash <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#flash">#</a></h2>
+<p>Puts the Glance firmware on a board (<a href="../serial/">Serial and flashing</a>). Every board on USB is listed: one that already runs Glance says which board it is, and gets new firmware the same way. For a board that runs something else, choose the 2.4&quot; ESP32-2432S024 or the 2.8&quot; ESP32-2432S028; the model is printed on the back. The firmware comes with the app: <strong>Stable</strong>, what most boards run, and <strong>Preview</strong>, the newest, when the app carries one. <strong>Erase and flash</strong> writes it and shows the progress and what the flasher says. If the board does not connect: hold BOOT, tap RST, let go of BOOT, and try again.</p>
+<h2 id="settings">Settings <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#settings">#</a></h2>
+<p><strong>General.</strong> The boards' colours (neon, amber or matrix, for every board without its own), the night (from, until and how bright), <strong>Open at login</strong>, the media and widget folders, <strong>Open to this network</strong> for the control API and the studio (the token still guards it, but it travels unencrypted), the engine's version, <strong>Show the engine's log</strong> and <strong>Restart the engine</strong>.</p>
+<p><strong>Agent access.</strong> How agents and scripts reach the boards (<a href="../agent-api/">Agent API</a>):</p>
+<ul>
+<li>the control API's address, and where <code>glancectl</code> finds it and the token;</li>
+<li><code>glancectl</code> and <code>glanced</code>, linked into a folder on your PATH with <strong>Link here</strong>, or the line to do it by hand (on Windows, the folder to add to your PATH);</li>
+<li>the MCP set-ups for OpenCode, Claude Code and Codex, ready to copy;</li>
+<li><strong>Send a test card</strong>.</li>
+</ul>
+<p><img src="../../img/desktop/settings-access.png" alt="Agent access" loading="lazy" decoding="async" width="1280" height="752"></p>
+<p><strong>Screen mirror.</strong> The <code>screen-mirror</code> page shows a screen or a window of this computer on a board. <strong>Share a screen</strong>: on Linux and Windows the system asks which screen or window; on macOS it is the main display, after you allow Screen Recording. Choose <strong>Holo</strong> (posterised into the theme's colours, and it keeps up) or <strong>Colour</strong> (a full-colour photo, about a second each over USB), the rate, and which boards show it. Tapping the page on the board switches between the two looks. <strong>Stop sharing</strong> ends it.</p>
+<p><strong>Self-test.</strong> The engine's checks, line by line: the system, the config, the assets and firmware, the command-line tools, serial ports and boards, Wi-Fi, the control API, the agents and the widgets. <strong>Copy the report</strong> puts it on the clipboard, to send along with what you saw.</p>
+<h2 id="the-tray">The tray <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#the-tray">#</a></h2>
+<p>Glance keeps an icon in the tray (the menu bar on macOS) while it runs. Its menu, on all three systems: what is going on, what needs you, each board with its pages, <strong>Open Glance</strong> and <strong>Quit Glance</strong>. On macOS and Windows a click opens a small window instead: the waiting request with <strong>Allow</strong> and <strong>Deny</strong>, a page being made or waiting to be installed, machines that are not reached, and every board with its quick pages. On Linux a click shows the menu.</p>
+<p><img src="../../img/desktop/tray.png" alt="The tray window" loading="lazy" decoding="async" width="360" height="480"></p>
+<h2 id="building-it">Building it <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#building-it">#</a></h2>
+<p>How the app is built and tested, and how it fits together with the engine, is in the <a href="https://github.com/unxsist/glance/tree/main/desktop"><code>desktop/</code></a> folder of the repository.</p>
+
+<nav class="prevnext" aria-label="Next and previous"><span></span><a class="card pn next" href="../runtime/"><span class="lbl">Next</span><b>Runtime</b></a></nav>
+    </article>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="../../" style="margin-bottom:16px"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+      <p>Desk displays for your computer and your AI coding agents, on 2.4″ and 2.8″ touch boards that cost a few euros.</p>
+      <p>This site sets no cookies and loads nothing from other sites: its fonts, scripts and 3D library are served from here.</p>
+    </div>
+    <div>
+      <span class="lbl">Project</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance">Source on GitHub</a></li>
+        <li><a href="../../guide/">Documentation</a></li>
+        <li><a href="https://github.com/unxsist/glance/releases">Changelog</a></li>
+        <li><a href="https://github.com/unxsist/glance/issues">Issues</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Get going</span>
+      <ul>
+        <li><a href="../../flash/">Flash a board</a></li>
+        <li><a href="../../#try">Try it without a board</a></li>
+        <li><a href="../../guide/desktop-app/">Desktop app</a></li>
+        <li><a href="../../guide/mac-app/#install">Menu bar app (Mac)</a></li>
+        <li><a href="../../cases/">Printable cases</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Licences</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance/blob/main/LICENSE">Code: MIT</a></li>
+        <li><a href="https://github.com/unxsist/glance/blob/main/hardware/LICENSE">Cases: CC BY-NC 4.0</a></li>
+        <li><a href="../../credits/">Fonts and libraries</a></li>
+      </ul>
+    </div>
+    <div class="fine">
+      <span>Backdrops and icons are painted for the project.</span>
+    </div>
+  </div>
+</footer>
+<script src="../../site/js/docs.js" defer></script>
+</body>
+</html>

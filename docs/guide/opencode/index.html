@@ -39,13 +39,13 @@
     <aside class="doc-side">
     <details class="side" open>
       <summary><span class="lbl">Documents</span><span class="here">OpenCode</span></summary>
-      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="../mac-app/">The Mac app</a></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="../wireless/">Boards on Wi-Fi</a></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="./" aria-current="page">OpenCode</a><ol><li><a href="#layers">Layers</a></li><li><a href="#using-the-store">Using the store</a></li><li><a href="#configuration-files">Configuration files</a></li><li><a href="#glance-watch">glance-watch</a></li><li><a href="#opencode-245-as-observed">OpenCode 2.4.5 as observed</a></li></ol></li><li><a href="../t3/">T3 Code</a></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../desktop-app/">The desktop app</a></li><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="../mac-app/">The Mac menu bar app</a></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="../wireless/">Boards on Wi-Fi</a></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="./" aria-current="page">OpenCode</a><ol><li><a href="#layers">Layers</a></li><li><a href="#using-the-store">Using the store</a></li><li><a href="#configuration-files">Configuration files</a></li><li><a href="#glance-watch">glance-watch</a></li><li><a href="#opencode-245-as-observed">OpenCode 2.4.5 as observed</a></li></ol></li><li><a href="../t3/">T3 Code</a></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
     </details>
     </aside>
     <article class="prose">
 <header class="doc-head"><p class="eyebrow"><i class="ic s16 i-agent"></i>Agents</p><h1>OpenCode cockpit engine</h1></header><p><code>GlanceCockpit</code> turns one or more OpenCode 2 servers into a single live model (<code>CockpitStore</code>) that the cockpit screens render and control. It is pure Foundation and builds and tests on Linux. <code>glance-watch</code> is its terminal front end.</p>
 <p>Written against OpenCode 2.4.5 (<code>opencode serve</code>).</p>
-<p>An OpenCode that this engine cannot follow over its server (on another machine without pairing, or not registered in <code>service.json</code>) can report through a plugin instead, the way Claude Code and Codex do through hooks: see <a href="../agents/#opencode-through-its-plugin-checked-with-245">Agents</a>. A session that arrives both ways shows once, as the server copy described here.</p>
+<p>An OpenCode that this engine cannot follow over its server (on another machine without pairing, or not registered in <code>service.json</code>) can report through a plugin instead, the way Claude Code and Codex do through hooks: see <a href="../agents/#opencode-through-its-plugin-245">Agents</a>. A session that arrives both ways shows once, as the server copy described here.</p>
 <h2 id="layers">Layers <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#layers">#</a></h2>
 <div class="tbl"><table>
 <thead>
@@ -169,12 +169,12 @@ store.advanceSample(by: 0.5)             // or store.startSampleAnimation(speed:
 </code></pre></div>
 <p>Four hosts (Studio and Buildbox live, Laptop unreachable, Pi with an expired token) and ten sessions in every status, a subagent, one pending permission (<code>git push</code>) and one question (chart library) at t = 0, a second permission arriving about 17 s in, an hour of cost history and live token throughput. Same seed and time give the same state. The epoch is 2026-12-07 14:30 UTC.</p>
 <h2 id="configuration-files">Configuration files <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#configuration-files">#</a></h2>
-<p>All live in <code>~/.config/glance/</code> (or <code>$XDG_CONFIG_HOME/glance/</code>). Missing files mean defaults; a file may also be a bare JSON array instead of the wrapping object.</p>
+<p>All live in <code>~/.config/glance/</code> (or <code>$XDG_CONFIG_HOME/glance/</code>; on Windows <code>%LOCALAPPDATA%\Glance\</code>). Missing files mean defaults; a file may also be a bare JSON array instead of the wrapping object.</p>
 <h3 id="hostsjson">hosts.json <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#hostsjson">#</a></h3>
 <p>Remote OpenCode servers. The local server is found through its registration file and is always host <code>local</code>.</p>
 <div class="pre"><span class="lang">json</span><pre><code>{
   &quot;hosts&quot;: [
-    { &quot;id&quot;: &quot;beast&quot;, &quot;name&quot;: &quot;Beast&quot;, &quot;url&quot;: &quot;http://192.168.1.20:49374&quot;, &quot;password&quot;: &quot;1799261011.N6Mm...&quot;, &quot;expiresAt&quot;: &quot;2027-01-06T19:03:45Z&quot; },
+    { &quot;id&quot;: &quot;desk&quot;, &quot;name&quot;: &quot;Desk&quot;, &quot;url&quot;: &quot;http://192.0.2.20:49374&quot;, &quot;password&quot;: &quot;1799261011.N6Mm...&quot;, &quot;expiresAt&quot;: &quot;2027-01-06T19:03:45Z&quot; },
     { &quot;id&quot;: &quot;studio&quot;, &quot;url&quot;: &quot;http://studio.local:49374&quot;, &quot;password&quot;: &quot;server password&quot;, &quot;enabled&quot;: false }
   ]
 }
@@ -190,13 +190,13 @@ store.advanceSample(by: 0.5)             // or store.startSampleAnimation(speed:
 <ol>
 <li>On the remote machine, expose its server on the LAN: <code>opencode service set hostname 0.0.0.0</code>.</li>
 <li>There, get a pairing code (valid 5 minutes, single use): <code>glance-watch pair-code</code>, or <code>POST /api/pair</code> with its password.</li>
-<li>Here: <code>glance-watch pair http://&lt;remote&gt;:49374 &lt;code&gt; --id beast --name Beast</code>. This calls <code>GET /auth/connect/&lt;code&gt;</code> (no password needed), gets a token valid for 30 days and stores it in <code>hosts.json</code>. In code: <code>HostPairing.pair(url:code:id:name:)</code>.</li>
+<li>Here: <code>glance-watch pair http://&lt;remote&gt;:49374 &lt;code&gt; --id desk --name Desk</code>, or enter the address and the code in the <a href="../desktop-app/">desktop app</a> under <strong>Agents</strong>, <strong>Pair another machine</strong>. This calls <code>GET /auth/connect/&lt;code&gt;</code> (no password needed), gets a token valid for 30 days and stores it in <code>hosts.json</code>. In code: <code>HostPairing.pair(url:code:id:name:)</code>.</li>
 </ol>
 <h3 id="presetsjson">presets.json <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#presetsjson">#</a></h3>
 <p>One-touch agent launches.</p>
 <div class="pre"><span class="lang">json</span><pre><code>{
   &quot;presets&quot;: [
-    { &quot;name&quot;: &quot;Fix CI&quot;, &quot;host&quot;: &quot;beast&quot;, &quot;directory&quot;: &quot;/srv/app&quot;, &quot;agent&quot;: &quot;build&quot;,
+    { &quot;name&quot;: &quot;Fix CI&quot;, &quot;host&quot;: &quot;desk&quot;, &quot;directory&quot;: &quot;/srv/app&quot;, &quot;agent&quot;: &quot;build&quot;,
       &quot;model&quot;: &quot;anthropic/claude-sonnet-5.5&quot;, &quot;prompt&quot;: &quot;CI is red on main. Find out why and fix it.&quot; },
     { &quot;name&quot;: &quot;Plan&quot;, &quot;directory&quot;: &quot;/Users/me/code/glance&quot;, &quot;agent&quot;: &quot;plan&quot; }
   ]
@@ -286,7 +286,8 @@ glance-watch hosts | presets | replies
       <ul>
         <li><a href="../../flash/">Flash a board</a></li>
         <li><a href="../../#try">Try it without a board</a></li>
-        <li><a href="../../guide/mac-app/#install">Mac app</a></li>
+        <li><a href="../../guide/desktop-app/">Desktop app</a></li>
+        <li><a href="../../guide/mac-app/#install">Menu bar app (Mac)</a></li>
         <li><a href="../../cases/">Printable cases</a></li>
       </ul>
     </div>

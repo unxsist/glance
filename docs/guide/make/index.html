@@ -39,7 +39,7 @@
     <aside class="doc-side">
     <details class="side" open>
       <summary><span class="lbl">Documents</span><span class="here">Make a page</span></summary>
-      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="../mac-app/">The Mac app</a></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="../wireless/">Boards on Wi-Fi</a></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="../t3/">T3 Code</a></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="./" aria-current="page">Make a page</a><ol><li><a href="#making-one">Making one</a></li><li><a href="#what-happens">What happens</a></li><li><a href="#trust">Trust</a></li><li><a href="#the-check">The check</a></li><li><a href="#where-made-pages-live">Where made pages live</a></li><li><a href="#settings">Settings</a></li><li><a href="#api">API</a></li><li><a href="#results">Results</a></li></ol></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../desktop-app/">The desktop app</a></li><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="../mac-app/">The Mac menu bar app</a></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="../wireless/">Boards on Wi-Fi</a></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="../t3/">T3 Code</a></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="./" aria-current="page">Make a page</a><ol><li><a href="#making-one">Making one</a></li><li><a href="#what-happens">What happens</a></li><li><a href="#trust">Trust</a></li><li><a href="#the-check">The check</a></li><li><a href="#where-made-pages-live">Where made pages live</a></li><li><a href="#settings">Settings</a></li><li><a href="#api">API</a></li><li><a href="#results">Results</a></li></ol></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
     </details>
     </aside>
     <article class="prose">
@@ -63,7 +63,8 @@
 <p>Pages it has made (more under <a href="#results">Results</a>):</p>
 <div class="gallery" style="--n:3"><figure><img src="../../img/make/page-git.png" width="300" alt="Git branch and uncommitted files, made from one sentence" loading="lazy" decoding="async" height="225"></figure><figure><img src="../../img/make/page-weather.png" width="300" alt="Weather in Amsterdam, made from one sentence" loading="lazy" decoding="async" height="225"></figure><figure><img src="../../img/make/page-cube.png" width="300" alt="A rotating wireframe cube with the time, made from one sentence" loading="lazy" decoding="async" height="225"></figure></div>
 <h2 id="making-one">Making one <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#making-one">#</a></h2>
-<p><strong>In the studio</strong> (<code>glanced</code>, or the Mac app's studio): open <strong>Make a page</strong> in the right-hand column, describe the page, press <strong>MAKE IT</strong>. The selected board shows the &quot;being made&quot; page while the agent works; the panel shows the same steps, the agent's latest draft and what it is doing. When it is ready you see it in all three themes, what the code does, and the code itself; <strong>INSTALL</strong> puts it on the board, <strong>DISCARD</strong> throws it away. Under <strong>MADE PAGES</strong>, <strong>CHANGE</strong> asks for a change to a page made earlier.</p>
+<p><strong>In the <a href="../desktop-app/">desktop app</a>:</strong> open <strong>Pages</strong>, <strong>Make a page</strong>, describe the page, choose the agent and the board, and press <strong>Make it</strong>. While it works you see its steps and its latest draft; when it is ready, the page in all three themes, what the code does and the code itself, with <strong>Install</strong> and <strong>Discard</strong>. <strong>Change</strong> on a made page asks for a change. The <a href="../mac-app/">Mac menu bar app</a> has the same in its <strong>Make a page</strong> tab.</p>
+<p><strong>In the browser studio</strong> (<code>glanced</code>): open <strong>Make a page</strong> in the right-hand column, describe the page, press <strong>MAKE IT</strong>. The selected board shows the &quot;being made&quot; page while the agent works; the panel shows the same steps, the agent's latest draft and what it is doing. When it is ready you see it in all three themes, what the code does, and the code itself; <strong>INSTALL</strong> puts it on the board, <strong>DISCARD</strong> throws it away. Under <strong>MADE PAGES</strong>, <strong>CHANGE</strong> asks for a change to a page made earlier.</p>
 <p><strong>From a terminal:</strong></p>
 <div class="pre"><span class="lang">sh</span><pre><code>glancectl make &quot;my open pull requests and whether their checks pass&quot;
 glancectl make &quot;a calm clock with the week number&quot; --agent codex --model gpt-6-luna
@@ -258,7 +259,7 @@ glancectl make approve JOB<span class="c">       # install one that is ready</sp
 </table></div>
 <p>Job folders are kept until a job is discarded, and finished jobs are forgotten an hour after they end or when the engine restarts. <code>GLANCE_MAKE_DIR</code> moves the job folders; <code>GLANCE_MAKE_TRACE=DIR</code> saves each agent's raw output there.</p>
 <h2 id="api">API <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#api">#</a></h2>
-<p>For the Mac app and other clients; all under the control API with the bearer token.</p>
+<p>For the apps and other clients; all under the control API with the bearer token.</p>
 <div class="tbl"><table>
 <thead>
 <tr>
@@ -327,7 +328,7 @@ glancectl make approve JOB<span class="c">       # install one that is ready</sp
 </table></div>
 <p>In Swift, <code>engine.maker</code> (<code>PageMaker</code>) offers the same: <code>start(MakeRequest)</code>, <code>cancel</code>, <code>approve</code>, <code>discard</code>, <code>job(id)</code>, <code>jobs</code>, <code>observe</code>, <code>madeWidgets()</code>, <code>picture</code>, <code>source</code>, <code>settings</code>, <code>agents</code>.</p>
 <h2 id="results">Results <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#results">#</a></h2>
-<p>Real runs while building this, December 2026, with Claude Code 2.1.339 on <code>claude-haiku</code> and Codex 0.174.0 on <code>gpt-6-luna</code> (both the cheap end). Every page that came back ready passed Glance's check on the first attempt. Codex reports tokens, not dollars.</p>
+<p>Requests and what came of them, with Claude Code 2.1.339 on <code>claude-haiku</code> and Codex 0.174.0 on <code>gpt-6-luna</code> (both the cheap end). Codex reports tokens, not dollars.</p>
 <div class="tbl"><table>
 <thead>
 <tr>
@@ -465,16 +466,9 @@ glancectl make approve JOB<span class="c">       # install one that is ready</sp
 <td></td>
 <td>ready, good</td>
 </tr>
-<tr>
-<td>Hacker News top 5 (before a sandbox fix)</td>
-<td>Codex</td>
-<td>3 attempts</td>
-<td></td>
-<td>declined: Glance's own bug, fixed since</td>
-</tr>
 </tbody>
 </table></div>
-<p>18 of 19 runs gave the right outcome (16 working pages, 2 honest refusals); the one miss was a bug in Glance's check, not the agent. Typical time is one to three minutes; Claude on haiku cost one to four cents a page.</p>
+<p>A page typically takes one to three minutes; Claude on haiku costs one to four cents a page. A request that cannot be done honestly (a bank balance with no API) comes back declined, with the reason.</p>
 
 <nav class="prevnext" aria-label="Next and previous"><a class="card pn prev" href="../widgets/"><span class="lbl">Previous</span><b>Widgets</b></a><a class="card pn next" href="../widget-brief/"><span class="lbl">Next</span><b>The widget brief</b></a></nav>
     </article>
@@ -502,7 +496,8 @@ glancectl make approve JOB<span class="c">       # install one that is ready</sp
       <ul>
         <li><a href="../../flash/">Flash a board</a></li>
         <li><a href="../../#try">Try it without a board</a></li>
-        <li><a href="../../guide/mac-app/#install">Mac app</a></li>
+        <li><a href="../../guide/desktop-app/">Desktop app</a></li>
+        <li><a href="../../guide/mac-app/#install">Menu bar app (Mac)</a></li>
         <li><a href="../../cases/">Printable cases</a></li>
       </ul>
     </div>
