@@ -19,7 +19,7 @@ export function FirstRun(props: { rail?: boolean }) {
   return (
     <>
       {props.rail ? null : <Brand style="position:absolute;left:34px;top:28px;display:flex;align-items:center;gap:11px" />}
-      <div style="position:absolute;left:0;right:0;top:128px;display:flex;flex-direction:column;align-items:center" ref={stage}>
+      <div class="frstage" style="position:absolute;left:0;right:0;display:flex;flex-direction:column;align-items:center" ref={stage}>
         <div style="position:relative">
           <div style="position:absolute;left:-90px;right:-90px;top:60px;bottom:-50px;background:radial-gradient(closest-side,rgba(79,216,238,.13),transparent)" />
           <BoardPicture width={440} src={sampleScreenURL("boot") ?? undefined} style="filter:drop-shadow(0 26px 30px rgba(0,0,0,.6))" pictureStyle="opacity:.6" />
