@@ -368,6 +368,7 @@ private struct BoardInspector: View {
                 if case .serial(let path) = board.kind { Fact(key: "Port", value: path, mono: true) }
                 Fact(key: "Id", value: board.id, mono: true)
                 if let fw = board.firmware {
+                    if board.kind != .virtual { Fact(key: "Board", value: fw.board) }
                     Fact(key: "Firmware", value: "\(fw.version) · \(fw.panel) · touch \(fw.touch)")
                 }
                 if board.status == .live {

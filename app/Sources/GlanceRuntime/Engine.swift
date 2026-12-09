@@ -714,7 +714,8 @@ public final class GlanceEngine: @unchecked Sendable {
         if let flipped = c.settings.flipped { link.session.setFlipped(flipped) }
         updateBacklight(c, force: true)
         updateLED(c, force: true)
-        log("board \(c.name) (\(id)) \(link.place), firmware \(info.firmwareString)")
+        let model = c.isVirtual ? "" : " for the \(info.boardModel?.displayName ?? "board \(info.board)")"
+        log("board \(c.name) (\(id)) \(link.place), firmware \(info.firmwareString)\(model)")
         emit(.boards)
     }
 

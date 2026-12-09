@@ -84,6 +84,11 @@ public struct FirmwareInfo: Equatable, Sendable {
     public var uid: String
     public var uptime: TimeInterval
     public var freeHeap: Int
+    /// The board the firmware is built for (INFO's board byte); nil for an
+    /// id this host does not know.
+    public var boardModel: BoardModel? = .esp32_2432S024
+    /// `ESP32-2432S028 (2.8")`, or `board 7` for an unknown id.
+    public var board: String = BoardModel.esp32_2432S024.displayName
 }
 
 /// A board as a UI shows it. A value: take a fresh one after `.boards` changes.

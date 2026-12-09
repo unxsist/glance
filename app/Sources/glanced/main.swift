@@ -2,6 +2,7 @@ import Foundation
 import GlanceCockpit
 import GlanceControl
 import GlanceCore
+import GlanceProtocol
 import GlanceRuntime
 import GlanceScreens
 import GlanceSerial
@@ -62,6 +63,11 @@ let usage = """
                                        start an engine with one virtual board, show each page, save PNGs
       glanced flash PORT IMAGE [--offset 0x0] [--compress] [--baud N]
                                        write a firmware image (merged images go to offset 0)
+      glanced flash PORT [--board 2432s024|2432s028] [--channel stable|preview] [--firmware DIR]
+                                       write Glance for that board (ESP32-2432S024, 2.4";
+                                       ESP32-2432S028, 2.8"); without --board, the board
+                                       running Glance on PORT is asked which it is. Images
+                                       come from DIR, $GLANCE_FIRMWARE, the app or docs/flash
       glanced pages                    list the pages a board can show
       glanced ports                    list serial ports and which look like boards
 
@@ -495,11 +501,54 @@ case "flash":
     let offsetText = option("--offset") ?? "0"
     let compress = flag("--compress")
     let baud = option("--baud").flatMap(Int.init)
+    let boardName = option("--board")
+    let channelName = option("--channel")
+    let firmwareDir = option("--firmware")
     let portPath = positional("PORT")
-    let imagePath = positional("IMAGE")
+    let imagePath = args.contains { !$0.hasPrefix("--") } ? positional("IMAGE") : nil
     finishArgs()
     let cleaned = offsetText.lowercased().hasPrefix("0x") ? String(offsetText.dropFirst(2)) : offsetText
     guard let offset = UInt32(cleaned, radix: offsetText.lowercased().hasPrefix("0x") ? 16 : 10) else { fail("bad --offset") }
+    let image: URL
+    if let imagePath {
+        if boardName != nil || channelName != nil || firmwareDir != nil { fail("give an IMAGE, or --board/--channel/--firmware to pick one, not both") }
+        image = expand(imagePath)
+    } else {
+        guard let channel = FirmwareImages.Channel(rawValue: channelName ?? "stable") else { fail("--channel is stable or preview") }
+        var requested: BoardModel?
+        if let boardName {
+            guard let b = BoardModel(name: boardName) else {
+                fail("unknown board \(boardName): \(BoardModel.allCases.map { "\($0.slug) (\($0.screenSize))" }.joined(separator: " or "))")
+            }
+            requested = b
+        }
+        let checkout = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        guard let folder = FirmwareImages.locate(explicit: firmwareDir, environment: ProcessInfo.processInfo.environment,
+                                                 executable: Bundle.main.executableURL, checkout: checkout) else {
+            fail(firmwareDir.map { "no Glance firmware images in \($0)" } ?? "no firmware images found: give an IMAGE, --firmware DIR or GLANCE_FIRMWARE")
+        }
+        var reported: BoardModel?
+        if requested == nil {
+            FileHandle.standardError.write(Data("asking the board on \(portPath) which board it is\n".utf8))
+            do {
+                if let info = try BoardProbe.info(port: portPath) {
+                    guard let model = info.boardModel else { fail("the board on \(portPath) runs firmware for a board this glanced does not know (\(info.board)); say --board") }
+                    reported = model
+                    FileHandle.standardError.write(Data("it runs Glance \(info.firmwareString) for the \(model.displayName)\n".utf8))
+                }
+            } catch {
+                fail("cannot open \(portPath): \(error)")
+            }
+        }
+        guard let board = FirmwareImages.board(requested: requested, reported: reported) else {
+            fail("no Glance firmware answered on \(portPath), so which board it is is not known. Say it with --board 2432s024 (the 2.4\" ESP32-2432S024) or --board 2432s028 (the 2.8\" ESP32-2432S028). The screen tells them apart: about 61 mm corner to corner on the 2.4\", 71 mm on the 2.8\"")
+        }
+        let images = FirmwareImages(folder: folder)
+        guard let found = images.image(channel, board) else { fail("no \(channel.rawValue) image for the \(board.displayName) in \(folder.path)") }
+        FileHandle.standardError.write(Data("\(channel.rawValue) firmware \(images.version(channel, board) ?? "?") for the \(board.displayName): \(found.path)\n".utf8))
+        image = found
+    }
     var o = GlanceEngine.Options()
     o.saveConfig = false
     o.configURL = FileManager.default.temporaryDirectory.appendingPathComponent("glanced-flash-\(getpid()).json")
@@ -515,7 +564,7 @@ case "flash":
     var exitCode: Int32 = 0
     var lastLine = ""
     let callbacks = DispatchQueue(label: "glanced.flash")
-    engine.flash(port: portPath, image: expand(imagePath), offset: offset, options: flashOptions, callbackQueue: callbacks,
+    engine.flash(port: portPath, image: image, offset: offset, options: flashOptions, callbackQueue: callbacks,
                  progress: { p in
                      let line = "\(p.stage.rawValue) \(Int(p.fraction * 100))%"
                      if line != lastLine {

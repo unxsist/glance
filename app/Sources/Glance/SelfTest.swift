@@ -124,15 +124,18 @@ final class SelfTest {
 
     private func checkFirmware() {
         for channel in AppPaths.FirmwareChannel.allCases {
-            guard let url = AppPaths.firmware(channel), let data = try? Data(contentsOf: url) else {
-                line(channel == .stable ? .fail : .warn, "firmware", "\(channel.rawValue): bundled image glance-esp32-2432s024.bin not found")
-                continue
+            for board in BoardModel.allCases {
+                guard let url = AppPaths.firmware(channel, board: board), let data = try? Data(contentsOf: url) else {
+                    let missing = channel == .stable && board == .esp32_2432S024 ? Level.fail : .warn
+                    line(missing, "firmware", "\(channel.rawValue) \(board.screenSize): bundled image \(FirmwareImages.relativePath(for: board)) not found")
+                    continue
+                }
+                // A merged ESP32 image has the bootloader at 0x1000, starting with 0xE9.
+                let magic = data.count > 0x1000 && data[data.startIndex + 0x1000] == 0xE9
+                let version = AppPaths.firmwareVersion(channel, board: board)
+                line(magic && version != nil ? .ok : .fail, "firmware",
+                     "\(channel.rawValue) \(board.screenSize) \(version ?? "(no manifest)"): \(url.lastPathComponent), \(data.count / 1024) KB\(magic ? "" : ", no ESP32 image header at 0x1000")")
             }
-            // A merged ESP32 image has the bootloader at 0x1000, starting with 0xE9.
-            let magic = data.count > 0x1000 && data[data.startIndex + 0x1000] == 0xE9
-            let version = AppPaths.firmwareVersion(channel)
-            line(magic && version != nil ? .ok : .fail, "firmware",
-                 "\(channel.rawValue) \(version ?? "(no manifest)"): \(url.lastPathComponent), \(data.count / 1024) KB\(magic ? "" : ", no ESP32 image header at 0x1000")")
         }
     }
 

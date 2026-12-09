@@ -424,7 +424,8 @@ final class Studio: @unchecked Sendable {
                 ("nightDim", .bool(s.nightDim)), ("attentionLED", .bool(s.attentionLED)), ("awayDim", .bool(s.awayDim)), ("backlight", StudioJSON(b.backlight)), ("light", b.light.map { StudioJSON($0) }),
                 ("attention", StudioJSON(b.attention)), ("identified", .bool(b.identified)),
                 ("firmware", b.firmware.map { f in
-                    .object([("version", .string(f.version)), ("panel", .string(f.panel)), ("touch", .string(f.touch)), ("uid", .string(f.uid))])
+                    .object([("version", .string(f.version)), ("panel", .string(f.panel)), ("touch", .string(f.touch)), ("uid", .string(f.uid)),
+                             ("model", .string(f.boardModel?.model ?? f.board)), ("modelId", StudioJSON(f.boardModel?.slug)), ("screen", StudioJSON(f.boardModel?.screenSize))])
                 }),
                 ("link", .object([("fps", .number((b.link.framesPerSecond * 10).rounded() / 10)), ("bps", .number(b.link.bytesPerSecond.rounded())),
                                   ("frames", StudioJSON(b.link.framesSent)), ("bytes", StudioJSON(b.link.bytesSent)),

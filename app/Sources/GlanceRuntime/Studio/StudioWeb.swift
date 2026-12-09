@@ -687,6 +687,7 @@ enum StudioWeb {
     s.info.replaceChildren(...[
       ['ID', b.id], ['KIND', b.kind === 'virtual' ? 'virtual (inside the engine)' : 'USB ' + (b.path || '')],
       ['STATUS', b.statusLabel + (b.error ? ' · ' + b.error : '')],
+      ['BOARD', b.firmware && b.kind !== 'virtual' ? `${b.firmware.model}${b.firmware.screen ? ' · ' + b.firmware.screen : ''}` : '-'],
       ['FIRMWARE', b.firmware ? `${b.firmware.version} · ${b.firmware.panel} · touch ${b.firmware.touch}` : '-'],
       ['LINK', `${b.link.fps} fps · ${kb(b.link.bps)}/s · ${b.link.frames} frames · ${b.link.timeouts} timeouts`],
       ['BACKLIGHT', `${b.backlight}/255${b.light != null ? ' · light ' + b.light : ''}`],

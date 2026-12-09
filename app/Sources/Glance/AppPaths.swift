@@ -1,4 +1,5 @@
 import Foundation
+import GlanceProtocol
 import GlanceRuntime
 
 /// Where the app finds what `scripts/build-app.sh` bundles, with the source
@@ -19,24 +20,19 @@ enum AppPaths {
 
     static var firmware: URL? { firmware(.stable) }
 
-    /// The bundled image of a channel: stable in `Firmware/`, preview in
-    /// `Firmware/preview/`.
-    static func firmware(_ channel: FirmwareChannel) -> URL? {
-        let dir = channel == .stable ? "" : "preview/"
-        return resource("Firmware/\(dir)glance-esp32-2432s024.bin", source: "docs/flash/\(dir)glance-esp32-2432s024.bin")
+    /// The bundled image of a channel and board, laid out as `docs/flash/`
+    /// (`FirmwareImages`): stable in `Firmware/`, preview in
+    /// `Firmware/preview/`, the 2.8" board's in a `2432s028/` folder of each.
+    static func firmware(_ channel: FirmwareChannel, board: BoardModel = .esp32_2432S024) -> URL? {
+        let path = FirmwareImages.relativePath(channel, board)
+        return resource("Firmware/\(path)", source: "docs/flash/\(path)")
     }
 
-    /// The version in the channel's `manifest.json`.
-    static func firmwareVersion(_ channel: FirmwareChannel) -> String? {
-        guard let image = firmware(channel),
-              let data = try? Data(contentsOf: image.deletingLastPathComponent().appendingPathComponent("manifest.json")),
-              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
-        return json["version"] as? String
+    /// The version in the `manifest.json` next to that image.
+    static func firmwareVersion(_ channel: FirmwareChannel, board: BoardModel = .esp32_2432S024) -> String? {
+        firmware(channel, board: board).flatMap(FirmwareImages.manifestVersion(nextTo:))
     }
-    enum FirmwareChannel: String, CaseIterable, Identifiable {
-        case stable, preview
-        var id: String { rawValue }
-    }
+    typealias FirmwareChannel = FirmwareImages.Channel
 
     /// The photo the demo drops on a board.
     static var demoPhoto: URL? { resource("Demo/photo.png", source: "docs/img/screens/sample-media/01-hero.png") }

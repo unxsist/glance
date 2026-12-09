@@ -1,6 +1,7 @@
 #if canImport(AppKit) && canImport(SwiftUI)
 import AppKit
 import GlanceCore
+import GlanceProtocol
 import GlanceRuntime
 import GlanceSerial
 import SwiftUI
@@ -78,31 +79,41 @@ struct FlashTab: View {
     @State private var selected: String?
     @State private var confirming = false
     private var channel: AppPaths.FirmwareChannel { model.flashChannel }
+    /// What the board on the chosen port said it is, when it runs Glance.
+    private var reported: BoardModel? { selected.flatMap { FirmwareImages.reportedBoard(onPort: $0, in: model.boards) } }
+    /// The board picked, else the one that answered, else the 2.4".
+    private var board: BoardModel { FirmwareImages.board(requested: model.flashBoard, reported: reported) ?? .esp32_2432S024 }
 
     var body: some View {
-        let image = AppPaths.firmware(channel)
+        let image = AppPaths.firmware(channel, board: board)
+        let version = AppPaths.firmwareVersion(channel, board: board)
         HStack(alignment: .top, spacing: 18) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     HUDPanel(title: "1 · Pick the port", trailing: "\(model.ports.count) found") {
                         if model.ports.isEmpty {
-                            Text("No serial ports. Plug the board in with a USB-C cable that carries data (charge-only cables show nothing). The CYD's CH340 appears as /dev/cu.usbserial-… or /dev/cu.wchusbserial….")
+                            Text("No serial ports. Plug the board in with a USB cable that carries data (charge-only cables show nothing). The CYD's CH340 appears as /dev/cu.usbserial-… or /dev/cu.wchusbserial….")
                                 .font(HUDFont.label(12)).foregroundStyle(palette.dim)
                         }
                         ForEach(model.ports) { port in
                             PortRow(port: port, selected: selected == port.path, board: boardName(port.path)) { selected = port.path }
                         }
                     }
-                    ChannelPanel(channel: $model.flashChannel)
-                    HUDPanel(title: "3 · Flash", tone: channel == .preview ? .warn : .accent) {
+                    BoardPanel(choice: $model.flashBoard, board: board, reported: reported, channel: channel)
+                    ChannelPanel(channel: $model.flashChannel, board: board)
+                    HUDPanel(title: "4 · Flash", tone: channel == .preview ? .warn : .accent) {
                         if let image {
-                            Fact(key: "Firmware", value: "\(channel == .stable ? "Stable" : "Preview") \(AppPaths.firmwareVersion(channel) ?? "")",
+                            Fact(key: "Board", value: board.displayName)
+                            Fact(key: "Firmware", value: "\(channel == .stable ? "Stable" : "Preview") \(version ?? "")",
                                  tone: channel == .preview ? .warn : nil)
                             Fact(key: "Image", value: image.lastPathComponent, mono: true)
                             Fact(key: "Size", value: fileSize(image))
                             Fact(key: "Offset", value: "0x0 (bootloader, partitions and app)", mono: true)
                         } else {
-                            Text("The firmware image is missing from this build.").foregroundStyle(palette.danger)
+                            Text("This build has no \(channel.rawValue) firmware for the \(board.displayName).").foregroundStyle(palette.danger)
+                        }
+                        if let warning = FirmwareImages.mismatchWarning(chosen: board, reported: reported) {
+                            Text(warning).font(HUDFont.label(11)).foregroundStyle(palette.warn)
                         }
                         HStack(spacing: 10) {
                             Button(channel == .stable ? "Flash Glance firmware" : "Flash preview firmware") { confirming = true }
@@ -117,7 +128,7 @@ struct FlashTab: View {
                                 if let selected, let image { session.start(engine: model.engine, port: selected, image: image) }
                             }
                         } message: {
-                            Text("Everything on the board is replaced by the Glance \(channel == .stable ? "" : "preview ")firmware \(AppPaths.firmwareVersion(channel) ?? ""). This takes about a minute; do not unplug it.")
+                            Text("Everything on the board is replaced by the Glance \(channel == .stable ? "" : "preview ")firmware \(version ?? "") for the \(board.displayName). This takes about a minute; do not unplug it.")
                         }
                         Text("If it cannot connect: hold BOOT on the board, tap RST, release BOOT, and try again.")
                             .font(HUDFont.label(11)).foregroundStyle(palette.dim)
@@ -147,13 +158,57 @@ struct FlashTab: View {
     }
 }
 
-/// Stable or preview, with what the difference means.
-private struct ChannelPanel: View {
-    @Binding var channel: AppPaths.FirmwareChannel
+/// Which board: the 2.4" or the 2.8". Follows what the board on the port
+/// reports until someone picks.
+private struct BoardPanel: View {
+    @Binding var choice: BoardModel?
+    let board: BoardModel
+    let reported: BoardModel?
+    let channel: AppPaths.FirmwareChannel
     @Environment(\.palette) private var palette
 
     var body: some View {
-        HUDPanel(title: "2 · Choose the firmware") {
+        HUDPanel(title: "2 · Choose the board", trailing: reported.map { "This board: \($0.screenSize)" }) {
+            HStack(alignment: .top, spacing: 12) {
+                option(.esp32_2432S024, text: "The 2.4\" board, ESP32-2432S024 (printed on it as ESP32-024). USB-C.")
+                option(.esp32_2432S028, text: "The 2.8\" board, ESP32-2432S028, the Cheap Yellow Display. Micro-USB, some also USB-C.")
+            }
+            if reported == nil {
+                Text("The screen tells them apart: about 61 mm corner to corner on the 2.4\", 71 mm on the 2.8\".").font(HUDFont.label(11)).foregroundStyle(palette.dim)
+            }
+        }
+    }
+
+    private func option(_ b: BoardModel, text: String) -> some View {
+        let on = board == b
+        let available = AppPaths.firmware(channel, board: b) != nil
+        return Button { choice = b } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Image(systemName: on ? "largecircle.fill.circle" : "circle").foregroundStyle(on ? palette.accent : palette.dim)
+                    Text(b.screenSize).font(HUDFont.display(13, .heavy)).tracking(1.2).foregroundStyle(on ? palette.accent : palette.text)
+                    Spacer()
+                    Text(available ? b.model : "missing").font(HUDFont.mono(11)).foregroundStyle(palette.dim)
+                }
+                Text(text).font(HUDFont.label(11)).foregroundStyle(palette.dim).fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .background(PaintedFrame(name: on ? "panel-hi" : "row", tone: on ? .accent : .dim))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// Stable or preview, with what the difference means.
+private struct ChannelPanel: View {
+    @Binding var channel: AppPaths.FirmwareChannel
+    let board: BoardModel
+    @Environment(\.palette) private var palette
+
+    var body: some View {
+        HUDPanel(title: "3 · Choose the firmware") {
             HStack(alignment: .top, spacing: 12) {
                 option(.stable, title: "Stable", text: "What most boards run. Pages, touch, agents and the deck, over USB.")
                 option(.preview, title: "Preview", text: "Adds full-colour photos and video (JPEG), a faster line and Wi-Fi. Passes the test suites, but has not run on a real board yet.")
@@ -167,14 +222,14 @@ private struct ChannelPanel: View {
 
     private func option(_ c: AppPaths.FirmwareChannel, title: String, text: String) -> some View {
         let on = channel == c
-        let available = AppPaths.firmware(c) != nil
+        let available = AppPaths.firmware(c, board: board) != nil
         return Button { channel = c } label: {
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     Image(systemName: on ? "largecircle.fill.circle" : "circle").foregroundStyle(on ? palette.accent : palette.dim)
                     Text(title.uppercased()).font(HUDFont.display(13, .heavy)).tracking(1.2).foregroundStyle(on ? palette.accent : palette.text)
                     Spacer()
-                    Text(available ? (AppPaths.firmwareVersion(c) ?? "") : "missing").font(HUDFont.mono(11)).foregroundStyle(palette.dim)
+                    Text(available ? (AppPaths.firmwareVersion(c, board: board) ?? "") : "missing").font(HUDFont.mono(11)).foregroundStyle(palette.dim)
                 }
                 Text(text).font(HUDFont.label(11)).foregroundStyle(palette.dim).fixedSize(horizontal: false, vertical: true)
             }

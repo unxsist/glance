@@ -20,8 +20,10 @@ import Darwin
 //   glance-proto monitor PORT [--seconds N] [--screen ID]
 //                                                   handshake with a board, show a test screen,
 //                                                   print INFO, logs, touches and buttons
-//   glance-proto virtual PORT                       act as a board on a serial port (VirtualBoard),
-//                                                   e.g. one end of a socat pty pair or a USB-serial loop
+//   glance-proto virtual PORT [--board 2432s024|2432s028]
+//                                                   act as a board on a serial port (VirtualBoard),
+//                                                   e.g. one end of a socat pty pair or a USB-serial loop;
+//                                                   --board: the board its INFO names (default the 2.4")
 //   glance-proto send PORT <packet...>              one-off packets for bring-up:
 //       config KEY VALUE | reboot | rotate 0|1 | backlight N | led R G B | cal AX BX CX AY BY CY | bye
 //   glance-proto wifi-board [options]               a stand-in board on Wi-Fi (docs/wireless.md)
@@ -145,8 +147,13 @@ case "monitor":
     Monitor.run(port: path, seconds: seconds, screenID: screenID, fast: fast)
 
 case "virtual":
-    guard let path = arguments.first else { fail("usage: glance-proto virtual PORT") }
-    Monitor.virtualBoard(port: path)
+    var board = BoardModel.esp32_2432S024
+    if let name = option("--board") {
+        guard let b = BoardModel(name: name) else { fail("unknown board \(name): 2432s024 (2.4\") or 2432s028 (2.8\")") }
+        board = b
+    }
+    guard let path = arguments.first else { fail("usage: glance-proto virtual PORT [--board 2432s024|2432s028]") }
+    Monitor.virtualBoard(port: path, board: board)
 
 case "wifi-board":
     WifiBoardTool.run(&arguments)
@@ -167,7 +174,7 @@ default:
       glance-proto conformance --out DIR
       glance-proto replay STREAM OUT.fb
       glance-proto monitor PORT [--seconds N] [--screen ID]
-      glance-proto virtual PORT
+      glance-proto virtual PORT [--board 2432s024|2432s028]
       glance-proto send PORT config KEY VALUE | reboot | rotate 0|1 | backlight N | led R G B | cal AX BX CX AY BY CY | bye
       glance-proto wifi-board [--help]           a stand-in board on Wi-Fi
       glance-proto crypto                        crypto oracle for firmware/host/crosscheck.py
@@ -898,7 +905,7 @@ enum Monitor {
             return TestPattern.draw(info: session.info, touches: touches)
         }
         session.onInfo = { info in
-            print("INFO protocol \(info.protocolVersion) firmware \(info.firmwareString) panel \(info.panelKind.map { "\($0)" } ?? "\(info.panel)") id \(String(format: "%06x", info.panelID)) touch \(info.touchKind.map { "\($0)" } ?? "\(info.touch)") uid \(info.uidString) flags \(String(info.flags.rawValue, radix: 2)) heap \(info.freeHeap) uptime \(info.uptimeMs) ms reset \(info.resetReason)")
+            print("INFO protocol \(info.protocolVersion) firmware \(info.firmwareString) board \(info.boardModel?.model ?? "\(info.board)") panel \(info.panelKind.map { "\($0)" } ?? "\(info.panel)") id \(String(format: "%06x", info.panelID)) touch \(info.touchKind.map { "\($0)" } ?? "\(info.touch)") uid \(info.uidString) flags \(String(info.flags.rawValue, radix: 2)) heap \(info.freeHeap) uptime \(info.uptimeMs) ms reset \(info.resetReason)")
             dirty = true
         }
         session.onLog = { print("LOG \($0)") }
@@ -925,11 +932,12 @@ enum Monitor {
         dispatchMain()
     }
 
-    static func virtualBoard(port: String) {
+    static func virtualBoard(port: String, board model: BoardModel) {
         let queue = DispatchQueue(label: "glance-proto.virtual")
         let serial: SerialPort
         do { serial = try SerialPort(path: port, queue: queue) } catch { fail("cannot open \(port): \(error)") }
         let board = VirtualBoard()
+        board.reportedBoard = model
         board.onSend = { serial.write($0) }
         serial.onReceive = { board.receive($0) }
         var lastStats = board.stats
@@ -945,7 +953,7 @@ enum Monitor {
         }
         timer.resume()
         queue.async { board.boot() }
-        print("virtual board on \(port)")
+        print("virtual \(model.displayName) on \(port)")
         withExtendedLifetime(timer) { dispatchMain() }
     }
 

@@ -1,5 +1,6 @@
 import Foundation
 import GlanceControl
+import GlanceProtocol
 import GlanceScreens
 import GlanceSerial
 
@@ -18,7 +19,8 @@ import Darwin
 ///   (`DeckApprovals`, the same approval a board asks for);
 /// - which agents report: `cockpit.reporting` in the state, filled by
 ///   `hookCheck`; `hookInstall`;
-/// - flashing: `firmware` and `flash` in the state; `flash`, `flashCancel`;
+/// - flashing: `firmware` and `flash` in the state; `flash` (port, channel,
+///   model), `flashCancel`;
 /// - global settings: `night`, `control` (the state already has them).
 ///
 /// The token is what guards all of it, as it guards answering an agent's
@@ -44,11 +46,10 @@ final class StudioApp: @unchecked Sendable {
     /// Which agent programs exist; nil looks for them. For tests.
     nonisolated(unsafe) static var hookPrograms: [HookInstaller.Agent]?
     /// Where the firmware images are: `$GLANCE_FIRMWARE` (the desktop app
-    /// sets it to its bundled folder), holding the stable image and its
-    /// `manifest.json`, and `preview/` with the same two.
+    /// sets it to its bundled folder), laid out as `docs/flash/` is
+    /// (`FirmwareImages`): each board's image and `manifest.json`, and
+    /// `preview/` with the same.
     nonisolated(unsafe) static var firmwareFolder: URL? = ProcessInfo.processInfo.environment["GLANCE_FIRMWARE"].flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0) }
-
-    static let image = "glance-esp32-2432s024.bin"
 }
 
 extension Studio {
@@ -342,15 +343,26 @@ extension Studio {
 
     // MARK: - Flash
 
-    /// `{stable: {version}, preview: {version}}`; a channel without an image is null.
+    /// `{stable: {version, models}, preview: {version, models}, models: [{id, model, screen}]}`.
+    /// A channel's `version` is its ESP32-2432S024 image's (null when it has
+    /// none); its `models` maps each board model id (`2432s024`, `2432s028`)
+    /// to `{version}`, or null where this build has no image for that
+    /// model. A channel without any image is null.
     func firmwareState() -> StudioJSON {
-        func channel(_ dir: URL?) -> StudioJSON {
-            guard let dir, FileManager.default.fileExists(atPath: dir.appendingPathComponent(StudioApp.image).path) else { return .null }
-            let manifest = (try? Data(contentsOf: dir.appendingPathComponent("manifest.json"))).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
-            return .object([("version", StudioJSON(manifest?["version"] as? String))])
+        let models = StudioJSON.array(BoardModel.allCases.map { b in
+            .object([("id", .string(b.slug)), ("model", .string(b.model)), ("screen", .string(b.screenSize))])
+        })
+        guard let folder = StudioApp.firmwareFolder else { return .object([("stable", .null), ("preview", .null), ("models", models)]) }
+        let images = FirmwareImages(folder: folder)
+        func channel(_ c: FirmwareImages.Channel) -> StudioJSON {
+            let any = BoardModel.allCases.contains { images.image(c, $0) != nil }
+            guard any else { return .null }
+            let perBoard = BoardModel.allCases.map { b -> (String, StudioJSON?) in
+                (b.slug, images.image(c, b) == nil ? .null : .object([("version", StudioJSON(images.version(c, b)))]))
+            }
+            return .object([("version", StudioJSON(images.version(c, .esp32_2432S024))), ("models", .object(perBoard))])
         }
-        let folder = StudioApp.firmwareFolder
-        return .object([("stable", channel(folder)), ("preview", channel(folder?.appendingPathComponent("preview")))])
+        return .object([("stable", channel(.stable)), ("preview", channel(.preview)), ("models", models)])
     }
 
     /// The flash jobs: `[{port, image, phase, stage, fraction, chip, error, log}]`.
@@ -381,9 +393,19 @@ extension Studio {
             guard engine.serialPorts.contains(where: { $0.path == port }) else { throw StudioError("nothing is plugged in on \(port)") }
             let channel = json["channel"]?.string ?? "stable"
             guard channel == "stable" || channel == "preview" else { throw StudioError("channel is stable or preview") }
+            // The board: as asked, else what the board on that port said it
+            // is, else the 2.4" (what this command flashed before there was
+            // a choice).
+            var requested: BoardModel?
+            if let name = json["model"]?.string, !name.isEmpty {
+                guard let b = BoardModel(name: name) else { throw StudioError("unknown board model \(name); models are \(BoardModel.allCases.map(\.slug).joined(separator: ", "))") }
+                requested = b
+            }
+            let board = FirmwareImages.board(requested: requested, reported: engine.reportedBoard(onPort: port)) ?? .esp32_2432S024
             guard let folder = StudioApp.firmwareFolder else { throw StudioError("this engine has no firmware images (GLANCE_FIRMWARE)") }
-            let image = (channel == "stable" ? folder : folder.appendingPathComponent("preview")).appendingPathComponent(StudioApp.image)
-            guard FileManager.default.fileExists(atPath: image.path) else { throw StudioError("no \(channel) firmware image in this build") }
+            guard let image = FirmwareImages(folder: folder).image(channel == "stable" ? .stable : .preview, board) else {
+                throw StudioError("no \(channel) firmware image for the \(board.displayName) in this build")
+            }
             app.lock.lock()
             let busy = app.flashJobs[port] != nil
             if !busy { app.flashLog[port] = [] }

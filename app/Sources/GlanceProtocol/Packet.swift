@@ -74,6 +74,63 @@ public enum TouchKind: UInt8, Sendable {
     case none = 0, xpt2046 = 1, cst820 = 2, virtual = 255
 }
 
+/// The board a firmware image is built for: INFO's `board` byte
+/// (docs/protocol.md, section 3). Images for the ESP32-2432S024 leave the
+/// byte off, and every firmware before the ESP32-2432S028 was supported is
+/// such an image, so an INFO without it reads as `.esp32_2432S024`.
+public enum BoardModel: UInt8, Sendable, CaseIterable, Identifiable {
+    /// The 2.4" board, ESP32-2432S024 (R, C and N variants).
+    case esp32_2432S024 = 0
+    /// The 2.8" board, ESP32-2432S028 ("Cheap Yellow Display").
+    case esp32_2432S028 = 1
+
+    public var id: UInt8 { rawValue }
+
+    /// The vendor's name: "ESP32-2432S024".
+    public var model: String {
+        switch self {
+        case .esp32_2432S024: return "ESP32-2432S024"
+        case .esp32_2432S028: return "ESP32-2432S028"
+        }
+    }
+
+    /// The screen's diagonal: `2.4"`.
+    public var screenSize: String {
+        switch self {
+        case .esp32_2432S024: return "2.4\""
+        case .esp32_2432S028: return "2.8\""
+        }
+    }
+
+    /// `ESP32-2432S028 (2.8")`, for logs and lists.
+    public var displayName: String { "\(model) (\(screenSize))" }
+
+    /// `2432s028`: the firmware's build environment, image and folder names
+    /// (`esp32-2432s028`, `glance-esp32-2432s028.bin`, `docs/flash/2432s028/`)
+    /// and what `--board` takes.
+    public var slug: String {
+        switch self {
+        case .esp32_2432S024: return "2432s024"
+        case .esp32_2432S028: return "2432s028"
+        }
+    }
+
+    /// Reads what a person types for a board: the slug, the model name in
+    /// any case, with or without `esp32-`, or the screen size (`2.8`, `2.8"`,
+    /// `28`).
+    public init?(name: String) {
+        var n = name.trimmingCharacters(in: .whitespaces).lowercased()
+        if n.hasPrefix("esp32-") { n.removeFirst(6) }
+        if n.hasSuffix("r") && n.count == 9 { n.removeLast() }  // 2432s028r: the resistive variant's full name
+        if n.hasSuffix("\"") { n.removeLast() }
+        switch n {
+        case "2432s024", "s024", "024", "2.4", "24": self = .esp32_2432S024
+        case "2432s028", "s028", "028", "2.8", "28", "cyd": self = .esp32_2432S028
+        default: return nil
+        }
+    }
+}
+
 /// What a board says about itself in INFO.
 public struct BoardInfo: Equatable, Sendable {
     public struct Flags: OptionSet, Hashable, Sendable {
@@ -120,9 +177,14 @@ public struct BoardInfo: Equatable, Sendable {
     /// Fastest line rate the board may be switched to with SPEED; 0 when it
     /// cannot switch (firmware before 0.2, whose INFO ends before this field).
     public var maxBaud: UInt32 = 0
+    /// Raw byte; see `boardModel`. 0 (ESP32-2432S024) when INFO ends before it.
+    public var board: UInt8 = 0
 
     public init() {}
 
+    /// The board the firmware is built for; nil for a board id this host
+    /// does not know (newer firmware).
+    public var boardModel: BoardModel? { BoardModel(rawValue: board) }
     public var panelKind: PanelKind? { PanelKind(rawValue: panel) }
     public var touchKind: TouchKind? { TouchKind(rawValue: touch) }
     public var firmwareString: String { "\(firmwareVersion.0).\(firmwareVersion.1).\(firmwareVersion.2)" }
@@ -149,7 +211,11 @@ public struct BoardInfo: Equatable, Sendable {
         w.u32(panelID)
         w.u8(resetReason); w.u8(features.rawValue)
         w.u32(uptimeMs); w.u32(freeHeap)
-        if maxBaud != 0 { w.u32(maxBaud) }
+        // Trailing fields are left off while they are zero, as the firmware
+        // does: maxBaud from 0.2, the board byte on images for other boards
+        // than the ESP32-2432S024 (which needs maxBaud in front of it).
+        if maxBaud != 0 || board != 0 { w.u32(maxBaud) }
+        if board != 0 { w.u8(board) }
         return w.bytes
     }
 
@@ -174,6 +240,7 @@ public struct BoardInfo: Equatable, Sendable {
         uptimeMs = uptime
         freeHeap = heap
         maxBaud = r.u32() ?? 0
+        board = r.u8() ?? 0
     }
 }
 

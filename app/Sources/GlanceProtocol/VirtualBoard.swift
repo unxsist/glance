@@ -64,6 +64,9 @@ public final class VirtualBoard: @unchecked Sendable {
     /// Flags added to every INFO, and the firmware version it reports.
     public var extraInfoFlags: BoardInfo.Flags = []
     public var reportedFirmware: (UInt8, UInt8, UInt8) = VirtualBoard.firmwareVersion
+    /// The board INFO names, as a firmware image for it would: an
+    /// ESP32-2432S028 image appends the board byte, a 2.4" one leaves it off.
+    public var reportedBoard: BoardModel = .esp32_2432S024
 
     private let lock = NSLock()
     private let clock: () -> Double
@@ -502,6 +505,7 @@ public final class VirtualBoard: @unchecked Sendable {
         info.encodings = 0b0011 | (supportsJPEG ? 0b0100 : 0) | (supportsDeflate ? 0b1000 : 0)
         info.features = supportsScroll ? [.scroll] : []
         info.maxBaud = UInt32(max(0, maxBaud))
+        info.board = reportedBoard.rawValue
         var flags = extra.union(extraInfoFlags)
         if _isIdle { flags.insert(.idle) }
         if bootFlagPending { flags.insert(.boot) }

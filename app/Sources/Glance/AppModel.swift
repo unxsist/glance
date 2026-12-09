@@ -4,6 +4,7 @@ import Combine
 import GlanceCockpit
 import GlanceControl
 import GlanceCore
+import GlanceProtocol
 import GlanceRuntime
 import GlanceScreens
 import GlanceSerial
@@ -35,6 +36,9 @@ final class AppModel: ObservableObject {
     @Published var sent: [String: SentMedia] = [:]
     /// The Flash tab's firmware choice; stable unless someone picks preview.
     @Published var flashChannel = AppPaths.FirmwareChannel.stable
+    /// The Flash tab's board, once someone picks one; until then the tab
+    /// follows what the board on the chosen port reports.
+    @Published var flashBoard: BoardModel?
     @Published var selectedBoard: String?
     @Published var tab: StudioTab = .boards
 

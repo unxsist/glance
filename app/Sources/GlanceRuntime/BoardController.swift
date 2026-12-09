@@ -241,6 +241,7 @@ extension GlanceProtocol.BoardInfo {
         default: touchName = "unknown"
         }
         return FirmwareInfo(version: firmwareString, panel: panelName, touch: touchName, uid: uidString,
-                            uptime: Double(uptimeMs) / 1000, freeHeap: Int(freeHeap))
+                            uptime: Double(uptimeMs) / 1000, freeHeap: Int(freeHeap),
+                            boardModel: boardModel, board: boardModel?.displayName ?? "board \(board)")
     }
 }

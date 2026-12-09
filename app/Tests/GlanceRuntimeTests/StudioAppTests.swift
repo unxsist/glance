@@ -184,11 +184,25 @@ final class StudioAppTests: XCTestCase {
         XCTAssertEqual(try command(["op": "flash", "port": "/dev/ttyUSB9"])["ok"]?.bool, false)
         let folder = dir.appendingPathComponent("firmware")
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("preview"), withIntermediateDirectories: true)
-        try Data([0xE9]).write(to: folder.appendingPathComponent(StudioApp.image))
+        try Data([0xE9]).write(to: folder.appendingPathComponent("glance-esp32-2432s024.bin"))
         try #"{"version": "0.4.0"}"#.write(to: folder.appendingPathComponent("manifest.json"), atomically: true, encoding: .utf8)
         StudioApp.firmwareFolder = folder
         XCTAssertEqual(try state()["firmware"]?["stable"]?["version"]?.string, "0.4.0")
+        XCTAssertEqual(try state()["firmware"]?["stable"]?["models"]?["2432s024"]?["version"]?.string, "0.4.0")
+        XCTAssertEqual(try state()["firmware"]?["stable"]?["models"]?["2432s028"], .null, "no 2.8\" image yet")
         XCTAssertEqual(try state()["firmware"]?["preview"], .null, "no preview image")
+        XCTAssertEqual(try state()["firmware"]?["models"]?.array?.map { $0["id"]?.string ?? "" }, ["2432s024", "2432s028"])
+        XCTAssertEqual(try state()["firmware"]?["models"]?.array?.last?["screen"]?.string, "2.8\"")
+
+        // The 2.8" image in its own folder, and a preview channel with only that.
+        for sub in ["2432s028", "preview/2432s028"] {
+            try FileManager.default.createDirectory(at: folder.appendingPathComponent(sub), withIntermediateDirectories: true)
+            try Data([0xE9]).write(to: folder.appendingPathComponent("\(sub)/glance-esp32-2432s028.bin"))
+            try #"{"version": "0.5.0"}"#.write(to: folder.appendingPathComponent("\(sub)/manifest.json"), atomically: true, encoding: .utf8)
+        }
+        XCTAssertEqual(try state()["firmware"]?["stable"]?["models"]?["2432s028"]?["version"]?.string, "0.5.0")
+        XCTAssertEqual(try state()["firmware"]?["preview"]?["version"], .null, "the preview has no 2.4\" image")
+        XCTAssertEqual(try state()["firmware"]?["preview"]?["models"]?["2432s028"]?["version"]?.string, "0.5.0")
         XCTAssertEqual(try state()["flash"]?.array?.count, 0)
         let reply = try command(["op": "flash", "port": "/dev/ttyUSB9", "channel": "stable"])
         XCTAssertTrue(reply["error"]?.string?.contains("nothing is plugged in") == true, "\(reply)")
