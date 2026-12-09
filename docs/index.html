@@ -36,7 +36,7 @@
     <div class="tools">
       <button class="iconbtn" type="button" id="motion" aria-pressed="false" aria-label="Pause all motion on this page" title="Pause all motion"><i class="ic i-pause"></i></button>
       <a class="btn sm gh" href="https://github.com/unxsist/glance"><i class="ic s16 i-git"></i>GitHub</a>
-      <a class="btn sm pri" href="flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
+      <a class="btn sm pri" href="#get" data-get><i class="ic s16 i-deploy"></i>Download</a>
     </div>
   </div>
 </header>
@@ -51,8 +51,8 @@
       <h1 id="h-hero" class="rv" style="--d:1">Desk displays for your <em>coding agents</em></h1>
       <p class="lead rv" style="--d:2">Glance turns Cheap Yellow Display touch boards, the 2.4″ ESP32-2432S024 and the 2.8″ ESP32-2432S028R, screens that cost a few euros, into small displays beside your keyboard. Your computer draws every page and streams it; the board sends touches back. One board is a cockpit for every agent you run. Three side by side are one screen.</p>
       <div class="ctas rv" style="--d:3">
-        <a class="btn lg pri" href="flash/"><i class="ic i-bolt"></i>Flash a board</a>
-        <a class="btn lg" href="#cases">Turn the cases</a>
+        <a class="btn lg pri" href="#get" data-get><i class="ic i-deploy"></i><span data-get-label>Download the app</span></a>
+        <a class="btn lg" href="flash/"><i class="ic i-bolt"></i>Flash a board</a>
         <a class="lnk" href="#try">Or try it without a board</a>
       </div>
     </div>
@@ -69,6 +69,37 @@
       <div class="card rv"><i class="ic s28 i-allow"></i><h3>Approve any coding agent by touch</h3><p>Claude Code, Codex and OpenCode sessions in one list. Permission requests and questions are answered on the board.</p></div>
       <div class="card rv" style="--d:1"><i class="ic s28 i-monitor"></i><h3>Several boards as one screen</h3><p>Pages, clocks and video run across two to four boards, lined up across the bezels.</p></div>
       <div class="card rv" style="--d:2"><i class="ic s28 i-sparkle"></i><h3>Pages made from a sentence</h3><p>Your own coding agent writes the page, Glance checks what it draws, and you approve the code.</p></div>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="getapp card cut rv" id="get">
+      <div class="getapp-head">
+        <span class="lbl acc">Install</span>
+        <h2 id="h-get">Get the app</h2>
+        <p>One free app for macOS, Windows and Linux. It carries the engine and the firmware: install it, plug in a board, and the board shows up. A board that still needs Glance gets it from the app's Flash view.</p>
+      </div>
+      <div class="os-grid">
+        <div class="os" data-os="mac">
+          <h3>macOS</h3>
+          <p class="req">Apple Silicon, macOS 26 or later</p>
+          <p>Paste this line into Terminal:</p>
+          <div class="cmd"><code class="code" tabindex="0">curl -fsSL https://raw.githubusercontent.com/unxsist/glance/main/install.sh | bash</code><button class="btn sm cp" type="button" data-copy="curl -fsSL https://raw.githubusercontent.com/unxsist/glance/main/install.sh | bash">Copy</button></div>
+          <p class="alt">It puts Glance.app in <code>~/Applications</code> and opens it. Or <a href="https://github.com/unxsist/glance/releases/latest/download/Glance-desktop-macos.tar.gz">download the .tar.gz</a>.</p>
+        </div>
+        <div class="os" data-os="windows">
+          <h3>Windows</h3>
+          <p class="req">64-bit Windows</p>
+          <a class="btn pri" href="https://github.com/unxsist/glance/releases/latest/download/Glance-desktop-windows-x64-setup.exe"><i class="ic s16 i-deploy"></i>Download for Windows</a>
+          <p class="alt">Run it. If Windows asks, choose <b>More info</b>, then <b>Run anyway</b>. Also as an <a href="https://github.com/unxsist/glance/releases/latest/download/Glance-desktop-windows-x64.msi">.msi</a>. Wi-Fi boards need Windows 11.</p>
+        </div>
+        <div class="os" data-os="linux">
+          <h3>Linux</h3>
+          <p class="req">Debian, Ubuntu and their relatives, 64-bit</p>
+          <a class="btn pri" href="https://github.com/unxsist/glance/releases/latest/download/Glance-desktop-linux-amd64.deb"><i class="ic s16 i-deploy"></i>Download the .deb</a>
+          <p class="alt">Install it with <code>sudo apt install ./Glance-desktop-linux-amd64.deb</code>. For the board on USB, your user needs to be in the <code>dialout</code> group.</p>
+        </div>
+      </div>
+      <p class="getapp-foot"><a href="guide/desktop-app/">How the app works</a>. On a Mac there is also a <a href="guide/mac-app/#install">menu bar app</a>. Without a window, <code>glanced run</code> is the same engine on all three (<a href="guide/runtime/">Runtime</a>). <a class="lnk" href="https://github.com/unxsist/glance/releases/latest">Every file of the latest release</a></p>
     </div>
   </div>
 </section>
@@ -361,7 +392,7 @@
         <figcaption>Deck: the keys, live on the board as you edit them.</figcaption>
       </figure>
     </div>
-    <p class="rv" style="margin-top:20px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center"><a class="btn pri" href="https://github.com/unxsist/glance/releases/latest"><i class="ic s16 i-deploy"></i>Download for macOS, Linux and Windows</a><a class="lnk" href="https://github.com/unxsist/glance/tree/main/desktop">The desktop app in the repository</a></p>
+    <p class="rv" style="margin-top:20px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center"><a class="btn pri" href="#get"><i class="ic s16 i-deploy"></i>Download for macOS, Windows and Linux</a><a class="lnk" href="guide/desktop-app/">How the app works</a></p>
   </div>
 </section>
 
@@ -439,22 +470,16 @@
         <p>Bring a cable that carries data. Other Cheap Yellow Display sizes, such as the 3.5″, are not supported.</p>
       </div>
       <div class="step card cut rv" style="--d:1">
-        <i class="ic s28 i-bolt"></i>
-        <h3>Flash it from the browser</h3>
-        <p>Open the flasher in desktop Chrome or Edge, pick your board and click Install. It writes firmware 0.5.1, the same for both boards.</p>
-        <a class="btn pri" href="flash/"><i class="ic s16 i-bolt"></i>Open the flasher</a>
-      </div>
-      <div class="step card cut rv" style="--d:2">
         <i class="ic s28 i-monitor"></i>
         <h3>Install the app</h3>
-        <p>The desktop app carries the engine and the firmware. Download it for your system, open it and plug in the board:</p>
-        <ul class="boards">
-          <li><b>macOS</b>: <code>Glance-desktop-macos.tar.gz</code>. Move <code>Glance.app</code> to Applications.</li>
-          <li><b>Linux</b>: the <code>.deb</code>, installed with <code>sudo apt install</code>.</li>
-          <li><b>Windows</b>: the <code>.msi</code> or the setup <code>.exe</code>.</li>
-        </ul>
-        <p>On a Mac there is also the menu bar app (Apple Silicon, macOS 26 or later), <a href="guide/mac-app/#install">installed with one line</a>; use one of the two. Without a window, <code>glanced run</code> is the same engine on all three. <a href="guide/runtime/">Runtime</a></p>
-        <a class="btn pri" href="https://github.com/unxsist/glance/releases/latest"><i class="ic s16 i-deploy"></i>Download the app</a>
+        <p>One app for macOS, Windows and Linux, with the engine and the firmware inside. On a Mac it is one line in Terminal; on Windows and Linux an installer.</p>
+        <a class="btn pri" href="#get"><i class="ic s16 i-deploy"></i>Get the app</a>
+      </div>
+      <div class="step card cut rv" style="--d:2">
+        <i class="ic s28 i-bolt"></i>
+        <h3>Plug in the board</h3>
+        <p>The app finds it. A new board gets its firmware from the app's Flash view, or from the browser flasher in desktop Chrome or Edge: pick your board and click Install. It writes firmware 0.5.1, the same for both boards.</p>
+        <a class="btn" href="flash/"><i class="ic s16 i-bolt"></i>Open the flasher</a>
       </div>
     </div>
     <div class="try card pad rv" id="try">
@@ -491,8 +516,8 @@ swift build -c release &amp;&amp; .build/release/glanced demo --wall</code>
       <ul>
         <li><a href="flash/">Flash a board</a></li>
         <li><a href="#try">Try it without a board</a></li>
-        <li><a href="https://github.com/unxsist/glance/releases/latest">Desktop app</a></li>
-        <li><a href="guide/mac-app/#install">Mac app</a></li>
+        <li><a href="#get">Desktop app</a></li>
+        <li><a href="guide/mac-app/#install">Menu bar app (Mac)</a></li>
         <li><a href="cases/">Printable cases</a></li>
       </ul>
     </div>

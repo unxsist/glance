@@ -338,6 +338,10 @@ jobs:
           "$app/Contents/MacOS/glanced" pages | head -3
           codesign --verify --deep --strict --verbose=2 "$app"
           tar -czf Glance-desktop-macos.tar.gz -C "$(dirname "$app")" Glance.app
+      - name: install.sh installs it
+        run: |
+          GLANCE_ARCHIVE="$PWD/Glance-desktop-macos.tar.gz" GLANCE_DEST="$RUNNER_TEMP/apps" GLANCE_NO_OPEN=1 bash install.sh
+          codesign --verify --deep --strict "$RUNNER_TEMP/apps/Glance.app"
       - uses: actions/upload-artifact@v7
         with:
           name: glance-desktop-macos
@@ -440,6 +444,18 @@ jobs:
           pattern: glance-desktop-*
           path: assets
           merge-multiple: true
+      # Names without the version, so releases/latest/download/<name> always
+      # points at the newest app (the website's download buttons use them).
+      - name: Name the files
+        run: |
+          cd assets
+          ls -la
+          mv -v *_amd64.deb Glance-desktop-linux-amd64.deb
+          mv -v *_x64_en-US.msi Glance-desktop-windows-x64.msi
+          mv -v *_x64-setup.exe Glance-desktop-windows-x64-setup.exe
+          for f in Glance-desktop-macos.tar.gz Glance-desktop-linux-amd64.deb Glance-desktop-windows-x64.msi Glance-desktop-windows-x64-setup.exe; do
+            test -f "$f" || { echo "missing $f"; exit 1; }
+          done
       - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}

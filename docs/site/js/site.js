@@ -39,6 +39,36 @@ if (links.size) {
   if (hero) new IntersectionObserver((es) => { if (es[0].isIntersecting) for (const a of links.values()) a.removeAttribute("aria-current"); }, { rootMargin: "-40% 0px -55% 0px" }).observe(hero);
 }
 
+// ---- get the app: light the visitor's own system, and name it on the buttons
+{
+  const ua = navigator.userAgent;
+  const plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "";
+  const touchMac = /Mac/i.test(plat) && navigator.maxTouchPoints > 1;          // an iPad asking for the desktop site
+  const os = /Android|iPhone|iPad/i.test(ua) || touchMac ? null
+    : /Win/i.test(plat) || /Windows/i.test(ua) ? "windows"
+    : /Mac/i.test(plat) || /Macintosh/i.test(ua) ? "mac"
+    : /Linux|X11|CrOS/i.test(plat + " " + ua) ? "linux" : null;
+  const names = { mac: "macOS", windows: "Windows", linux: "Linux" };
+  if (os) {
+    const card = document.querySelector(`.os[data-os="${os}"]`);
+    if (card) card.classList.add("mine");
+    for (const l of $$("[data-get-label]")) l.textContent = `Get Glance for ${names[os]}`;
+  }
+  for (const b of $$("button[data-copy]")) {
+    b.addEventListener("click", async () => {
+      const text = b.dataset.copy;
+      let ok = false;
+      try { await navigator.clipboard.writeText(text); ok = true; } catch {
+        const code = b.parentElement && b.parentElement.querySelector("code");
+        if (code) { const r = document.createRange(); r.selectNodeContents(code); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }
+      }
+      b.textContent = ok ? "Copied" : "Selected: copy it";
+      clearTimeout(b._t);
+      b._t = setTimeout(() => { b.textContent = "Copy"; }, 1800);
+    });
+  }
+}
+
 // ---- the pointer is a lamp: each card is lit from where it is
 let lampAt = null, lampQueued = false;
 document.addEventListener("pointermove", (e) => {

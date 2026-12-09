@@ -48,7 +48,7 @@ LIVE = {"terminal", "console", "radio"}  # the three cases on the home page
 
 # Short names for the sidebar and for links whose text is a file name.
 SHORT = {
-    "runtime": "Runtime", "web-studio": "Web studio", "mac-app": "The Mac app",
+    "runtime": "Runtime", "web-studio": "Web studio", "mac-app": "The Mac menu bar app",
     "serial": "Serial and flashing", "wireless": "Boards on Wi-Fi", "wall": "A wall of boards",
     "cockpit": "Agent cockpit", "agents": "Agents", "opencode": "OpenCode", "t3": "T3 Code",
     "agent-api": "Agent API", "screens": "Desk pages", "deck": "Deck", "printer": "Printer",
@@ -680,7 +680,8 @@ def footer(root: str) -> str:
       <ul>
         <li><a href="{root}flash/">Flash a board</a></li>
         <li><a href="{root}#try">Try it without a board</a></li>
-        <li><a href="{root}guide/mac-app/#install">Mac app</a></li>
+        <li><a href="{root}guide/desktop-app/">Desktop app</a></li>
+        <li><a href="{root}guide/mac-app/#install">Menu bar app (Mac)</a></li>
         <li><a href="{root}cases/">Printable cases</a></li>
       </ul>
     </div>

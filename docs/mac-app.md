@@ -1,18 +1,22 @@
-# The Mac app
+# The Mac menu bar app
 
-`Glance.app` is a menu bar app with a studio window, built on the same engine as `glanced` (`GlanceEngine`). The engine starts with the app and runs until you quit. It finds boards on USB, drives their pages, serves the control API that `glancectl` and the MCP server use, and runs your widgets. The app adds a window onto all of that.
+On a Mac, Glance comes two ways: the [desktop app](../README.md#the-desktop-app), the same app as on Linux and Windows, and this menu bar app. Both are called `Glance.app` and run the same engine on the same files, so you use one of the two and can switch at any time.
 
-It needs an Apple Silicon Mac running macOS 26 or later. The [desktop app](../README.md#the-desktop-app) does the same on macOS, Linux and Windows: every tab below, the screen mirror and the self-test, with a tray icon for the menu bar panel and the same engine inside.
+This `Glance.app` is a menu bar app with a studio window, built on the same engine as `glanced` (`GlanceEngine`). The engine starts with the app and runs until you quit. It finds boards on USB, drives their pages, serves the control API that `glancectl` and the MCP server use, and runs your widgets. The app adds a window onto all of that.
+
+It needs an Apple Silicon Mac running macOS 26 or later, as the desktop app does. The desktop app has every tab below, the screen mirror and the self-test, with a tray icon for the menu bar panel.
 
 ![The studio, Boards tab](img/mac/studio-boards.png)
 
 ## Install
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/unxsist/glance/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/unxsist/glance/main/install.sh | GLANCE_APP=menu-bar bash
 ```
 
-The script downloads the latest release to `~/Applications`, signs it on your Mac (ad hoc), runs the self-test, prints the result and starts the app. Glance is not notarized; signing it locally is what lets it run.
+The script downloads the latest release of the menu bar app to `~/Applications` (or updates the copy in `/Applications`), signs it on your Mac (ad hoc), runs the self-test, prints the result and starts the app. Glance is not notarized; signing it locally is what lets it run. Run the same line again to update.
+
+The same line without `GLANCE_APP=menu-bar` installs the desktop app instead, in the same place: your settings, deck and Wi-Fi pairings stay as they are.
 
 ## Menu bar
 
@@ -173,7 +177,7 @@ CI (`.github/workflows/ci.yml`) runs on every push:
    git tag v0.2.0 && git push origin v0.2.0
    ```
 
-3. CI runs both jobs on the tag. If they pass, the `release` job publishes the bundle the macOS job built and tested as the release for that tag, and `install.sh` picks it up as the latest release.
+3. CI runs every job on the tag. If they pass, the `release` job publishes the bundle the macOS job built and tested as the release for that tag, and `desktop-release` attaches the desktop app for all three systems. `install.sh` picks both up as the latest release: the desktop app by default, this app with `GLANCE_APP=menu-bar`.
 
 To release by hand instead, download the `Glance.app` artifact from a green run (`gh run download <run> -n Glance.app`), or build it with `scripts/build-app.sh`. Then publish it:
 

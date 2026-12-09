@@ -11,8 +11,8 @@
 
 <p align="center">
   <a href="https://unxsist.github.io/glance/"><b>Website</b></a>&nbsp;&nbsp;·
+  <a href="#the-desktop-app"><b>Install the app</b></a>&nbsp;&nbsp;·
   <a href="https://unxsist.github.io/glance/flash/"><b>Flash a board</b></a>&nbsp;&nbsp;·
-  <a href="https://github.com/unxsist/glance/releases"><b>Download</b></a>&nbsp;&nbsp;·
   <a href="https://unxsist.github.io/glance/guide/"><b>Docs</b></a>&nbsp;&nbsp;·
   <a href="https://unxsist.github.io/glance/cases/"><b>Cases</b></a>
 </p>
@@ -108,13 +108,19 @@ glancectl make "a slowly rotating wireframe cube with the time underneath"
 
 One app for macOS, Linux and Windows: your boards with their live pictures, their own colours and pages, Wi-Fi and the wall; what your agents need with Allow and Deny, their hooks and your other machines; making a page and widgets; the deck editor, flashing a board, sharing your screen to a board, a self-test, the settings for every board and a tray icon. It carries the engine and the firmware on all three: [download it](https://github.com/unxsist/glance/releases/latest), open it and plug in a board.
 
+**macOS** (Apple Silicon, macOS 26 or later): paste this into Terminal. It puts `Glance.app` in `~/Applications` and opens it.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/unxsist/glance/main/install.sh | bash
+```
+
 | System | Download | Install |
 |---|---|---|
-| **macOS** | `Glance-desktop-macos.tar.gz` | Unpack it and move `Glance.app` to Applications. It has the same name as the menu bar app, so use one of the two. A browser download is quarantined: clear that once with `xattr -dr com.apple.quarantine /Applications/Glance.app`. |
-| **Linux** | `Glance_<version>_amd64.deb` | `sudo apt install ./Glance_<version>_amd64.deb`; your user needs to be in the `dialout` or `uucp` group. |
-| **Windows** | `Glance_<version>_x64_en-US.msi` or `Glance_<version>_x64-setup.exe` | Run it. Wi-Fi boards need Windows 11 or Windows Server 2022. |
+| **Windows** | [`Glance-desktop-windows-x64-setup.exe`](https://github.com/unxsist/glance/releases/latest/download/Glance-desktop-windows-x64-setup.exe) or [`.msi`](https://github.com/unxsist/glance/releases/latest/download/Glance-desktop-windows-x64.msi) | Run it. If Windows asks, choose **More info**, then **Run anyway**. Wi-Fi boards need Windows 11 or Windows Server 2022. |
+| **Linux** | [`Glance-desktop-linux-amd64.deb`](https://github.com/unxsist/glance/releases/latest/download/Glance-desktop-linux-amd64.deb) | `sudo apt install ./Glance-desktop-linux-amd64.deb`; your user needs to be in the `dialout` or `uucp` group. |
+| **macOS**, by hand | [`Glance-desktop-macos.tar.gz`](https://github.com/unxsist/glance/releases/latest/download/Glance-desktop-macos.tar.gz) | Unpack it and move `Glance.app` to Applications. A browser download is quarantined: clear that once with `xattr -dr com.apple.quarantine /Applications/Glance.app`. |
 
-On an Apple Silicon Mac with macOS 26 or later there is also the menu bar app, installed with [one line](https://unxsist.github.io/glance/guide/mac-app/#install). On any of the three systems, `glanced run` is the same engine without a window. &nbsp;[Runtime →](https://unxsist.github.io/glance/guide/runtime/)
+On a Mac there is also the menu bar app, with the same name: `curl -fsSL https://raw.githubusercontent.com/unxsist/glance/main/install.sh | GLANCE_APP=menu-bar bash` installs it in place of the desktop app ([guide](https://unxsist.github.io/glance/guide/mac-app/)). On any of the three systems, `glanced run` is the same engine without a window. &nbsp;[The desktop app →](https://unxsist.github.io/glance/guide/desktop-app/) &nbsp;[Runtime →](https://unxsist.github.io/glance/guide/runtime/)
 
 ## Five cases, both boards
 
@@ -139,13 +145,13 @@ Glance runs on two Cheap Yellow Display boards. Both have a 320x240 touchscreen,
 - **ESP32-2432S024**, 2.4″, printed `ESP32-024` on the board: the C (capacitive touch), R (resistive) and N (no touch) variants, with an ILI9341 or an ST7789 panel. USB-C, with a cable that carries data.
 - **ESP32-2432S028R**, 2.8″, the most common Cheap Yellow Display, with an ILI9341 or an ST7789 panel. Micro-USB; on the revision that also has a USB-C port, that port only works with a USB-A to USB-C cable.
 
-Each board has its own firmware image: the two wire the backlight and the touch controller to different pins. In the browser flasher you pick your board; the Mac app and `glanced flash` read it from the firmware a board already runs, and let you choose when it runs something else.
+Each board has its own firmware image: the two wire the backlight and the touch controller to different pins. In the browser flasher you pick your board; the apps and `glanced flash` read it from the firmware a board already runs, and let you choose when it runs something else.
 
 ## Get started
 
 1. **Get a board.** Either of the two above; they cost a few euros.
 2. **Flash it from the browser.** Open [the flasher](https://unxsist.github.io/glance/flash/) in desktop Chrome or Edge, pick your board and click Install. It writes firmware 0.5.1, the same release for both boards.
-3. **Run Glance.** The [desktop app](#the-desktop-app) on macOS, Linux or Windows, the [menu bar app](https://unxsist.github.io/glance/guide/mac-app/#install) on a Mac, or `glanced run` without a window. Plug the board in and it shows up by itself.
+3. **Run Glance.** The [desktop app](#the-desktop-app) on macOS, Linux or Windows (on a Mac, one line in Terminal), or `glanced run` without a window. Plug the board in and it shows up by itself.
 
 **Try it without a board.** Open the desktop app: its first screen has *Open a virtual one*, a board on screen that the engine drives like a real one. Or build it from source with a [Swift 6 toolchain](https://www.swift.org/install/) on macOS, Linux or Windows (on Linux also the headers of zlib and OpenSSL: `zlib1g-dev libssl-dev` on Debian and Ubuntu, `zlib-devel openssl-devel` on Fedora):
 
