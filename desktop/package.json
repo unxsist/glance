@@ -12,7 +12,8 @@
     "test": "vitest run",
     "test:engine": "node scripts/engine-test.mjs",
     "sidecar": "node scripts/prepare-sidecar.mjs",
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "test:pixels": "node scripts/pixels.mjs"
   },
   "dependencies": {
     "@preact/signals": "^2.11.4",

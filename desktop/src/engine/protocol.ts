@@ -37,7 +37,8 @@ export interface Board {
   /** False until the board has told the engine who it is. */
   identified: boolean;
   firmware: { version: string; panel: string; touch: string; uid: string } | null;
-  link: { fps: number; bps: number; frames: number; bytes: number; timeouts: number; errors: number };
+  /** `rate` is the line's speed in words ("2.00 Mbaud"), when the engine says it. */
+  link: { fps: number; bps: number; frames: number; bytes: number; timeouts: number; errors: number; rate: string | null };
 }
 
 export type Decision = "once" | "always" | "reject";
@@ -89,6 +90,62 @@ export interface AgentSession {
   /** Which of the painted portraits it has, 1 to 8. */
   avatar: number;
   waiting: Waiting[];
+  /** Where the agent's own window opens (OpenCode's web page), when it has one. */
+  url: string | null;
+}
+
+/**
+ * An agent program found on this computer and whether it reports to Glance:
+ * - `reporting`: its hook is in place.
+ * - `self`: it reports through its own server; there is nothing to install.
+ * - `silent`: found, but without the hook; the app offers to install it.
+ */
+export interface AgentHook {
+  kind: string;
+  name: string;
+  state: "reporting" | "self" | "silent";
+}
+
+/** One key of the deck, as far as the app edits it (the engine keeps every other field of the file). */
+export interface DeckKey {
+  label: string;
+  icon: string | null;
+  /** `accent`, `accent2`, `ok`, `warn`, `danger` or `dim`. */
+  tone: string;
+  /** What a tap does: `run`, `open`, `app`, `keys`, `text`, `media`, `http`, `page`, `deck`, `launch`, `steps`; null for none. */
+  kind: string | null;
+  /** The command, address, chord, page ... of that action. */
+  value: string;
+  /** False when the action is more than one plain value (steps, a request with headers); it is then edited in the file. */
+  editable: boolean;
+  /** The command that lights the key up, when it has one. */
+  check: string | null;
+  /** One short line for under the label; the engine's words when it sends them. */
+  summary: string;
+  /** It runs code and has not been allowed yet. */
+  waits: boolean;
+  /** It runs code and was allowed. */
+  allowed: boolean;
+  /** Lit right now. */
+  lit: boolean;
+  /** Everything the key does, for the approval: the command or address in full. */
+  runs: string;
+}
+
+export interface DeckPage {
+  name: string;
+  columns: number;
+  rows: number;
+  /** In reading order; null is a gap. */
+  keys: (DeckKey | null)[];
+}
+
+export interface Deck {
+  pages: DeckPage[];
+  /** False while the board shows the built-in deck and no file exists yet. */
+  custom: boolean;
+  /** Why the file runs nothing (owned by someone else, writable by others), or why it could not be read. */
+  problem: string | null;
 }
 
 export interface SerialPortInfo {
@@ -108,7 +165,11 @@ export interface EngineState {
     /** Things waiting for the user, over all agents. */
     attention: number;
     list: AgentSession[];
+    /** The agent programs on this computer; empty with an engine that does not say. */
+    reporting: AgentHook[];
   };
+  /** The deck's keys; null with an engine that does not send them. */
+  deck: Deck | null;
   ports: SerialPortInfo[];
   /** Whether the engine looks for boards on serial ports at all. */
   serial: boolean;
@@ -130,7 +191,25 @@ export type Command =
   | { op: "addBoard"; name?: string }
   | { op: "removeBoard"; board: string }
   /** `request` is the waiting entry's id; a command's own `id` names its reply on the socket. */
-  | { op: "permission"; host: string; request: string; decision: Decision };
+  | { op: "permission"; host: string; request: string; decision: Decision }
+  /** Puts Glance's hook into an agent's own settings. */
+  | { op: "hookInstall"; agent: string }
+  /** Writes the fields of one key (making it when the slot is empty). `check`: null removes it, absent leaves it. */
+  | { op: "deckKey"; page: number; slot: number; key: DeckKeyEdit }
+  | { op: "deckClear"; page: number; slot: number }
+  | { op: "deckSwap"; page: number; a: number; b: number }
+  | { op: "deckAddPage"; name: string }
+  /** Allows a key that waits, as it is now. */
+  | { op: "deckAllow"; page: number; slot: number };
+
+export interface DeckKeyEdit {
+  label: string;
+  icon: string | null;
+  tone: string;
+  kind: string | null;
+  value: string;
+  check?: string | null;
+}
 
 export interface Reply {
   ok: boolean;
@@ -207,6 +286,7 @@ function parseBoard(v: unknown): Board {
       bytes: num(link.bytes),
       timeouts: num(link.timeouts),
       errors: num(link.errors),
+      rate: strOrNull(link.rate),
     },
   };
 }
@@ -236,7 +316,7 @@ function parseWaiting(v: unknown, session: { host: string; id: string }): Waitin
   };
 }
 
-function parseSession(v: unknown): AgentSession {
+function parseSession(v: unknown, hosts: Map<string, string>): AgentSession {
   const s = obj(v);
   const ref = { host: str(s.host), id: str(s.id) };
   return {
@@ -251,6 +331,78 @@ function parseSession(v: unknown): AgentSession {
     activity: str(s.activity),
     avatar: Math.max(1, Math.min(8, Math.round(num(s.avatar, 1)))),
     waiting: arr(s.waiting).map((w) => parseWaiting(w, ref)),
+    url: hosts.get(ref.host) ?? null,
+  };
+}
+
+function parseHook(v: unknown): AgentHook | null {
+  const h = obj(v);
+  const state = str(h.state);
+  if (str(h.kind) === "" || (state !== "reporting" && state !== "self" && state !== "silent")) return null;
+  return { kind: str(h.kind), name: str(h.name) || str(h.kind), state };
+}
+
+const tones = ["accent", "accent2", "ok", "warn", "danger", "dim"];
+
+/** One line for under a key's label, from what the key does. */
+export function keySummary(kind: string | null, value: string): string {
+  const text = value.trim();
+  switch (kind) {
+    case null:
+      return "";
+    case "run":
+      return text;
+    case "http":
+      return `webhook ${text.replace(/^[a-z]+:\/\//i, "")}`;
+    case "open":
+      return `open ${text.replace(/^[a-z]+:\/\//i, "")}`;
+    case "launch":
+      return text === "" ? "launch agent" : `launch ${text}`;
+    case "steps":
+      return "several steps";
+    case "text":
+      return `types ${text}`;
+    default:
+      return `${kind} ${text}`.trim();
+  }
+}
+
+function parseDeckKey(v: unknown): DeckKey | null {
+  if (v === null || typeof v !== "object") return null;
+  const k = obj(v);
+  const kind = strOrNull(k.kind);
+  const value = str(k.value);
+  const tone = str(k.tone);
+  return {
+    label: str(k.label),
+    icon: strOrNull(k.icon),
+    tone: tones.includes(tone) ? tone : "accent",
+    kind,
+    value,
+    editable: bool(k.editable, true),
+    check: strOrNull(k.check),
+    summary: str(k.summary) || keySummary(kind, value),
+    waits: bool(k.waits),
+    allowed: bool(k.allowed),
+    lit: bool(k.lit),
+    runs: str(k.runs) || value,
+  };
+}
+
+function parseDeck(v: unknown): Deck | null {
+  if (v === null || typeof v !== "object") return null;
+  const d = obj(v);
+  return {
+    pages: arr(d.pages).map((p, index) => {
+      const page = obj(p);
+      const columns = Math.max(1, Math.min(5, Math.round(num(page.columns, 4))));
+      const rows = Math.max(1, Math.min(4, Math.round(num(page.rows, 3))));
+      const keys = arr(page.keys).slice(0, columns * rows).map(parseDeckKey);
+      while (keys.length < columns * rows) keys.push(null);
+      return { name: str(page.name) || `Page ${index + 1}`, columns, rows, keys };
+    }),
+    custom: bool(d.custom, true),
+    problem: strOrNull(d.problem),
   };
 }
 
@@ -258,6 +410,12 @@ function parseSession(v: unknown): AgentSession {
 export function parseState(v: unknown): EngineState {
   const s = obj(v);
   const cockpit = obj(s.cockpit);
+  // Where each host's own page is, for "open it in ...".
+  const hosts = new Map<string, string>();
+  for (const h of arr(cockpit.hosts)) {
+    const host = obj(h);
+    if (typeof host.url === "string" && /^https?:\/\//.test(host.url)) hosts.set(str(host.id), host.url);
+  }
   return {
     // A board that has not said who it is yet has no name or pages to show.
     boards: arr(s.boards).map(parseBoard).filter((b) => b.id !== "" && b.identified),
@@ -266,8 +424,10 @@ export function parseState(v: unknown): EngineState {
       sessions: num(cockpit.sessions),
       running: num(cockpit.running),
       attention: num(cockpit.attention) + num(cockpit.agentQuestions),
-      list: arr(cockpit.list).map(parseSession),
+      list: arr(cockpit.list).map((v) => parseSession(v, hosts)),
+      reporting: arr(cockpit.reporting).map(parseHook).filter((h): h is AgentHook => h !== null),
     },
+    deck: parseDeck(s.deck),
     ports: arr(s.ports).map((p) => {
       const port = obj(p);
       return { path: str(port.path), product: strOrNull(port.product), likely: bool(port.likely) };

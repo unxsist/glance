@@ -131,8 +131,10 @@ try {
     return counts.every((n) => n > 8) && counts;
   });
   check("every board shows its live picture", true, `${live.join(" and ")} colours sampled`);
-  const size = await page.$eval(".card .board canvas", (c) => `${c.width}x${c.height}`);
-  check("the large mirror is the board's own 320x240", size === "320x240", size);
+  // The mirror is drawn from the board's own 320x240 picture, into as many pixels as its box has on this screen.
+  const size = await page.$eval(".card .board canvas", (c) => ({ picture: c.dataset.picture, drawn: `${c.width}x${c.height}`, box: [c.clientWidth, c.clientHeight] }));
+  check("the large mirror shows the board's own 320x240", size.picture === "320x240", `${size.picture} drawn at ${size.drawn}`);
+  check("at one pixel per screen pixel", Math.abs(Number(size.drawn.split("x")[0]) - size.box[0]) <= 1, `box ${size.box.join("x")}`);
 
   // Page picker
   const first = before.boards[0].id;

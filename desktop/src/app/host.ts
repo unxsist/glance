@@ -46,6 +46,8 @@ export interface Host {
   /** From the tray popover: bring the main window up, at a view. */
   showMain(view: string): void;
   hidePopover(): void;
+  /** From the tray popover: how tall its content is, so the window can fit it. */
+  sizePopover(height: number): void;
   /** Tells `handler` when the popover is shown or hidden. */
   onPopover(handler: (visible: boolean) => void): void;
   quit(): void;
@@ -118,6 +120,14 @@ const appHost: Host = {
   onTrayAction: (handler) => void listen<TrayAction>("tray-action", (event) => handler(event.payload)),
   showMain: (view) => void invoke("show_main", { view }).catch(() => {}),
   hidePopover: () => void invoke("hide_popover").catch(() => {}),
+  sizePopover: (() => {
+    let last = 0;
+    return (height: number) => {
+      if (height === last) return;
+      last = height;
+      void invoke("size_popover", { height }).catch(() => {});
+    };
+  })(),
   onPopover: (handler) => {
     void listen<boolean>("popover-visible", (event) => handler(event.payload));
     // The window may have been shown before this page was listening.
@@ -159,6 +169,7 @@ const browserHost: Host = {
   onTrayAction: () => {},
   showMain: () => {},
   hidePopover: () => {},
+  sizePopover: () => {},
   onPopover: (handler) => handler(true),
   quit: () => {},
 };

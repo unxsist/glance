@@ -3,6 +3,7 @@
 
 import emblem from "../assets/img/art/b/emblem-accent.png";
 import { host } from "../app/host";
+import { useLayoutEffect, useRef } from "preact/hooks";
 import { connected, engine, send } from "../app/session";
 import { boardTransport, boardsFoot, sessionWho, waitingItems, waitingLine } from "../app/words";
 import type { Board, PageInfo } from "../engine/protocol";
@@ -42,9 +43,15 @@ export function Popover() {
       void send({ op: "permission", host: first.item.host, request: first.item.id, decision });
     }
   };
+  // The window is as tall as what there is to show: shorter with nothing waiting.
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (box.current) host.sizePopover(Math.ceil(box.current.getBoundingClientRect().height));
+  });
+  const running = state ? state.agents.list.filter((s) => s.waiting.length === 0 && s.status === "running").length : 0;
   return (
-    <div class="B popB">
-      <div style="display:flex;align-items:center;gap:10px;height:30px">
+    <div class={`B popB${first ? " needs" : ""}`} ref={box}>
+      <div style="display:flex;align-items:center;gap:10px;height:30px;flex:none">
         <img src={emblem} alt="" style="width:24px" />
         <b style="font:700 13px Orbitron;letter-spacing:.22em;color:var(--txt)">GLANCE</b>
         <span style="margin-left:auto;font-size:13px;display:flex;align-items:center;gap:7px">
@@ -58,7 +65,7 @@ export function Popover() {
           ) : state ? (
             <>
               <Dot />
-              <span class="dim">{boardsFoot(state)}</span>
+              <span class="dim">{running > 0 ? `${running} running` : boardsFoot(state)}</span>
             </>
           ) : (
             <>
@@ -72,7 +79,7 @@ export function Popover() {
         <div class="card" style="margin-top:14px;padding:14px 16px 15px;border-left:2px solid var(--att)">
           <h4 style="font-size:14.5px">{first.session.title}</h4>
           <div class="dim" style="font-size:12.5px;margin-top:1px">
-            {sessionWho(first.session)} &middot; {waitingLine(first.item)}
+            {`${sessionWho(first.session)} \u00b7 ${waitingLine(first.item, true)}`}
           </div>
           {first.item.kind === "permission" ? (
             <>
@@ -106,7 +113,7 @@ export function Popover() {
           <Dot tone="att" style="opacity:.6" />
           {session.title}
           <span class="dim" style="margin-left:auto;font-size:12.5px">
-            {item.kind} &middot; {session.kindName}
+            {`${item.kind} \u00b7 ${session.kindName}`}
           </span>
         </button>
       ))}
@@ -117,7 +124,7 @@ export function Popover() {
           </div>
           {state.boards.map((board) => (
             <div class="trow" data-board={board.id}>
-              <ScreenPicture width={64} board={board.id} />
+              <ScreenPicture width={first ? 64 : 88} board={board.id} />
               <div>
                 <b style="font:700 15px 'Chakra Petch';color:var(--txt)">{board.name}</b>
                 <div class="dim" style="font-size:12.5px">
@@ -135,7 +142,7 @@ export function Popover() {
           ))}
         </>
       ) : null}
-      <div style="position:absolute;left:18px;right:18px;bottom:15px;display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:13px">
+      <div class="popfoot">
         <button class="lnk" onClick={() => host.showMain("boards")}>
           Open Glance
         </button>

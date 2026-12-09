@@ -20,6 +20,19 @@ body{background:#0a0d12;overflow:hidden;user-select:none;-webkit-user-select:non
 .B .nav a:hover{color:var(--txt)}
 .B .main{overflow:auto}
 
+/* The columns under a view's title. At the mock-ups' 1280 they are exactly the mock-ups'
+   (626 + 312 with 50 between; Boards 292 + 668 with 28 between); narrower and wider
+   windows keep the proportions. */
+.B .cols{display:grid;align-items:start;padding-bottom:34px}
+.B .cols.two{grid-template-columns:minmax(0,626fr) minmax(0,312fr);column-gap:50px}
+.B .cols.boards{grid-template-columns:minmax(232px,292fr) minmax(0,668fr);column-gap:28px}
+.B .cols>*{min-width:0}
+.B .bhead{display:flex;gap:32px}
+.B .bhead .board{flex:0 1 368px;min-width:0}
+.B .bset{flex:1 1 208px;min-width:176px;padding-top:4px}
+.B .pg{flex:0 1 110px;min-width:0}
+.B .pg .scr{width:100%}
+
 /* Pictures: a live board is a canvas where the mock-ups have an image. */
 .board .sc canvas,.scr canvas{display:block;width:100%;height:100%}
 .board .sc.touch{cursor:pointer;touch-action:none}
@@ -30,6 +43,8 @@ body{background:#0a0d12;overflow:hidden;user-select:none;-webkit-user-select:non
 .B .bitem:hover:not(.on){background:rgba(255,255,255,.025)}
 .B .addb{display:flex;align-items:center;gap:11px;padding:0 16px;color:var(--dim);font-size:14px}
 .B .addb:hover{color:var(--txt)}
+.B .addhow{padding:10px 16px 0 43px;font-size:13px;color:var(--dim)}
+.B .addhow .lnk{display:block;margin-top:6px}
 .B .tg{cursor:pointer;transition:background .15s}
 .B .tg::after{transition:left .15s,background .15s}
 .B .sl input{position:absolute;left:-13px;top:-13px;width:calc(100% + 26px);height:30px;margin:0;opacity:0;cursor:pointer}
@@ -43,12 +58,14 @@ body{background:#0a0d12;overflow:hidden;user-select:none;-webkit-user-select:non
 .B .details dl{display:grid;grid-template-columns:96px 1fr;gap:9px 14px;align-items:baseline}
 .B .details dd{color:var(--body);user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
 .B .details .lnk{grid-column:1/-1;justify-self:start;margin-top:8px}
-.B input.inp{width:100%;border:0;outline:none;font-family:"Chakra Petch",sans-serif}
+.B input.inp{width:100%;border:0;outline:none;font-family:"Chakra Petch",sans-serif;line-height:1.45;padding-bottom:1px}
 .B input.inp.mono{font-family:"Share Tech Mono",monospace}
 .B input.inp::placeholder{color:var(--faint)}
 .B .code{user-select:text;-webkit-user-select:text;white-space:pre-wrap;overflow-wrap:anywhere}
 
 /* Agents */
+.B a.quiet{cursor:pointer}
+.B a.quiet:hover{color:var(--txt);text-decoration:underline;text-underline-offset:3px}
 .B .srow b,.B h4{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .B .srow .do{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .B .srow .who{flex:none;padding-left:14px}
@@ -71,10 +88,39 @@ body{background:#0a0d12;overflow:hidden;user-select:none;-webkit-user-select:non
 
 /* The tray popover fills its own small window. */
 body.popover{background:#0c1016}
-body.popover .B.popB{border-radius:0;box-shadow:none}
+body.popover .B.popB{border-radius:0;box-shadow:none;height:auto;display:flex;flex-direction:column}
+body.popover .B.popB.needs{min-height:480px;padding-bottom:15px}
+.B .popfoot{display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:13px;margin-top:auto;flex:none}
 .B .more{display:flex;align-items:center;gap:9px;width:100%;padding:13px 2px 14px;font-size:13.5px;color:var(--body)}
 .B .qp button{width:30px;height:30px;display:grid;place-items:center;color:#536171;border-radius:3px;position:relative}
 .B .qp button:hover{color:var(--soft)}
 .B .qp button.on{color:var(--acc);background:rgba(79,216,238,.09)}
 .B .qp button.on::after{content:"";position:absolute;left:8px;right:8px;bottom:2px;height:2px;background:var(--acc)}
 .B .quit:hover{color:var(--txt)}
+
+/* Deck */
+.B .tabs button{padding:0 0 10px;font-size:14.5px;color:var(--dim);position:relative}
+.B .tabs button:hover{color:var(--soft)}
+.B .tabs button.on{color:var(--txt)}
+.B .tabs button.on::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--acc)}
+.B .tabname{width:110px;height:22px;margin-bottom:9px;padding:0 6px;background:var(--well);border:0;outline:none;box-shadow:inset 0 0 0 1px rgba(150,180,210,.16);border-radius:2px;color:var(--txt);font:inherit;font-size:14.5px}
+.B .key{cursor:pointer;width:100%}
+.B .key small{display:block}
+.B .key.gap{color:var(--faint)}
+.B .key.gap::before{opacity:.45}
+.B .key.gap.sel::before{opacity:1}
+.B .key .plus{font:500 20px "Chakra Petch";line-height:1;opacity:0}
+.B .key.gap:hover .plus,.B .key.gap.sel .plus,.B .key.gap:focus-visible .plus{opacity:1}
+.B .sw{cursor:pointer;padding:0}
+.B .inp.pick{cursor:pointer}
+.B .menu{position:absolute;left:0;right:0;top:100%;margin-top:4px;z-index:5;padding:5px;background:#0d1218;border-radius:3px;box-shadow:0 0 0 1px rgba(150,180,210,.2),0 18px 40px rgba(0,0,0,.55);max-height:264px;overflow:auto}
+.B .menu button{display:flex;align-items:center;width:100%;height:32px;padding:0 10px;border-radius:2px;font-size:14px;color:var(--body)}
+.B .menu button:hover{background:rgba(255,255,255,.05);color:var(--txt)}
+.B .menu button.on{color:var(--acc)}
+.B .menu.icons{left:auto;right:auto;width:292px;top:auto;bottom:100%;margin:0 0 6px;display:grid;grid-template-columns:repeat(8,1fr);gap:2px}
+.B .menu.icons button{height:34px;justify-content:center;padding:0;color:var(--soft)}
+/* The key's lesser tools: there when the hand or the keyboard is in the editor. */
+.B .keytools{display:flex;gap:22px;margin-top:14px;opacity:0}
+.B .editor:hover .keytools,.B .editor:focus-within .keytools{opacity:1}
+.B .lnk.dimmer{color:var(--dim)}
+.B .lnk.dimmer:hover{color:var(--att)}

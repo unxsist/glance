@@ -13,30 +13,94 @@ export function Icon(props: { name: string; size?: 12 | 14 | 16 | 20 | 24; turn?
   return <i class={`ic i-${props.name}${size}${turn}`} />;
 }
 
+/**
+ * A link inside a sentence. It is an inline element, not a button, so the
+ * words around it are set exactly as running text; it still works from the
+ * keyboard like a button.
+ */
+export function TextLink(props: { class?: string; title?: string; action?: string; onClick: () => void; children: preact.ComponentChildren }) {
+  return (
+    <a
+      class={props.class ?? "lnk"}
+      href="#"
+      role="button"
+      title={props.title}
+      data-action={props.action}
+      draggable={false}
+      onClick={(event) => {
+        event.preventDefault();
+        props.onClick();
+      }}
+      onKeyDown={(event) => {
+        if (event.key === " ") {
+          event.preventDefault();
+          props.onClick();
+        }
+      }}
+    >
+      {props.children}
+    </a>
+  );
+}
+
 export function Dot(props: { tone?: "att" | "off"; style?: string }) {
   return <i class={`dot${props.tone ? ` ${props.tone}` : ""}`} style={props.style} />;
 }
 
-/** The live picture of a board, copied from its surface whenever that changes. */
+/**
+ * The live picture of a board, copied from its surface whenever that changes.
+ * The canvas has one pixel per device pixel of its box and the picture is
+ * scaled into it with the browser's best filter, so a small mirror is as
+ * clean as a scaled image would be, at any window size and display scale.
+ */
 export function LiveCanvas(props: { board: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) return;
+    let width = 0;
+    let height = 0;
     const paint = () => {
-      const canvas = ref.current;
       const source = surfaceCanvas(props.board);
-      if (!canvas) return;
-      if (!source) {
+      if (!source || width === 0) {
         canvas.width = 0;
+        canvas.classList.remove("has");
         return;
       }
-      if (canvas.width !== source.width || canvas.height !== source.height) {
-        canvas.width = source.width;
-        canvas.height = source.height;
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
       }
-      canvas.getContext("2d")?.drawImage(source, 0, 0);
+      const context = canvas.getContext("2d");
+      if (!context) return;
+      context.imageSmoothingEnabled = true;
+      context.imageSmoothingQuality = "high";
+      context.drawImage(source, 0, 0, source.width, source.height, 0, 0, width, height);
+      canvas.dataset.picture = `${source.width}x${source.height}`;
+      canvas.classList.add("has");
     };
-    paint();
-    return watchSurface(props.board, paint);
+    const sized = new ResizeObserver((entries) => {
+      const entry = entries[entries.length - 1];
+      const box = entry?.devicePixelContentBoxSize?.[0];
+      const ratio = window.devicePixelRatio || 1;
+      const w = Math.max(1, Math.round(box ? box.inlineSize : (entry?.contentRect.width ?? 0) * ratio));
+      const h = Math.max(1, Math.round(box ? box.blockSize : (entry?.contentRect.height ?? 0) * ratio));
+      if (w === width && h === height) return;
+      width = w;
+      height = h;
+      paint();
+    });
+    try {
+      sized.observe(canvas, { box: "device-pixel-content-box" });
+    } catch {
+      // WebKit has no device-pixel box; the content box times the scale is close enough.
+      sized.observe(canvas);
+    }
+    const stop = watchSurface(props.board, paint);
+    return () => {
+      sized.disconnect();
+      stop();
+    };
   }, [props.board]);
   return <canvas ref={ref} data-board={props.board} />;
 }
@@ -52,7 +116,7 @@ export interface TouchPoint {
  * A board in its painted bezel. With `board` the screen is live; with `src`
  * it is a still picture. `onTouch` makes the screen a touch surface.
  */
-export function BoardPicture(props: { width: number; board?: string; src?: string; style?: string; screenStyle?: string; onTouch?: (touch: TouchPoint) => void }) {
+export function BoardPicture(props: { width: number; board?: string; src?: string; style?: string; pictureStyle?: string; onTouch?: (touch: TouchPoint) => void }) {
   const down = useRef(false);
   const touch = (phase: TouchPoint["phase"]) => (event: TargetedPointerEvent<HTMLDivElement>) => {
     if (!props.onTouch) return;
@@ -71,26 +135,25 @@ export function BoardPicture(props: { width: number; board?: string; src?: strin
     props.onTouch({ phase, x, y });
   };
   return (
-    <div class="board" style={`width:${props.width}px;${props.style ?? ""}`}>
+    <div class="board" style={`width:${props.width}px;max-width:100%;${props.style ?? ""}`}>
       <img class="bz" src={bezel} alt="" draggable={false} />
       <div
         class={`sc${props.onTouch ? " touch" : ""}`}
-        style={props.screenStyle}
         onPointerDown={touch("down")}
         onPointerMove={touch("move")}
         onPointerUp={touch("up")}
         onPointerCancel={touch("up")}
       >
-        {props.board ? <LiveCanvas board={props.board} /> : props.src ? <img src={props.src} alt="" draggable={false} /> : null}
+        {props.board ? <LiveCanvas board={props.board} /> : props.src ? <img src={props.src} alt="" style={props.pictureStyle} draggable={false} /> : null}
       </div>
     </div>
   );
 }
 
 /** A screen without its bezel, as in the page picker and the tray. */
-export function ScreenPicture(props: { width: number; board?: string; src?: string | null }) {
+export function ScreenPicture(props: { width?: number; board?: string; src?: string | null }) {
   return (
-    <div class="scr" style={`width:${props.width}px`}>
+    <div class="scr" style={props.width ? `width:${props.width}px` : undefined}>
       {props.board ? <LiveCanvas board={props.board} /> : props.src ? <img src={props.src} alt="" draggable={false} /> : null}
     </div>
   );

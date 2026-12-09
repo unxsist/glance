@@ -12,8 +12,8 @@ desktop/
   src/views/      Boards, first run, Agents, connect states, the tray popover
   src/theme/      the look ("Instrument"): tokens, fonts, painted parts
   src-tauri/      the Rust side: the engine process, the socket pipe, the tray
-  scripts/        the engine test, screenshots, the side-binary step
-  tests/          unit tests for the client
+  scripts/        the engine test, the pixel check, screenshots, the side-binary step
+  tests/          unit tests for the client; frames/ holds the mock-ups' frames for the pixel check
 ```
 
 ## Run it
@@ -96,23 +96,44 @@ Look B, "Instrument", from the UI mock-ups: its tokens, fonts and painted parts 
 `src/assets`, and the views use the mock-up's class names so its markup ports nearly as is. The default
 window is 1280 by 800, like the frames.
 
-For comparing against the frames there is a route per view and a sample engine that holds exactly the
-mock-up's data:
+The sample engine holds exactly the mock-ups' data, and there is an address per frame:
 
 | Frame | Address |
 | --- | --- |
 | `b-1-boards` | `index.html?sample=boards#/boards` |
 | `b-2-first-run` | `index.html?sample=empty#/boards` |
 | `b-3-agents` | `index.html?sample=boards#/agents` |
-| `b-4-deck` | `index.html?sample=boards#/deck` (not built yet) |
-| `b-5-tray` | `tray.html?sample=boards` |
+| `b-4-deck` | `index.html?sample=deck#/deck?page=2&key=3` |
+| `b-5-tray` | `tray.html?sample=boards`, and `tray.html?sample=quiet` with nothing waiting |
 
-`node scripts/shots.mjs` (after `npm run build`) writes them to `test-out/shots`.
+**The pixel check.** `npm run test:pixels` (after `npm run build`) renders each of them in headless
+Chromium at the frame's size and compares it with the frame in `tests/frames`. Per view it prints the
+average difference per colour channel, the share of pixels that differ visibly, and that share again
+without the board screens; it writes the result, the reference and a diff picture to
+`test-out/pixels`, and fails when a view is over its budget. `--where` names the places that differ,
+`--only b-3-agents` runs one view, `--scale 2` renders at twice the density (no budget there: the
+frames are 1x). What is left after the exact pass:
 
-In place: the backdrop, grain, rail, cut cards, hairlines and glows; Boards, first run, Agents (needs
-you, running, machines) and the popover. Not yet: the Deck, Pages, Wall, Flash and Settings views; the
-"Reporting to Glance" block on Agents; pictures of pages a board has not shown yet; the animations; a
-see-through, round-cornered popover window; and the pixel-for-pixel pass against the frames.
+| View | Mean | Visibly off | Without screens | What it is |
+| --- | --- | --- | --- | --- |
+| Boards | 0.05% | 0.10% | 0.00% | The three board screens: a live canvas here, a scaled `<img>` in the mock-up. |
+| First run | 0.00% | 0.00% | 0.00% | Nothing. |
+| Agents | 0.00% | 0.00% | 0.00% | Nothing above 8 of 255 in a channel. |
+| Deck | 0.02% | 0.01% | 0.00% | The board screen. |
+| Tray, a request waiting | 0.06% | 0.01% | 0.00% | The two board screens. |
+| Tray, nothing waiting | 0.26% | 0.95% | 0.00% | The two board screens, larger in this state. |
+
+The popover is compared inside its own box; the six pixels at each round corner are left out, since
+the desktop shows through there. Three things the check taught, kept as rules: a sentence is one text
+node (two nodes are shaped apart and land a fraction of a pixel off), a link inside a sentence is an
+inline `<a>` (`TextLink`), not a button, and a board's picture is drawn into a canvas with one pixel
+per screen pixel of its box.
+
+Where the mock-up and the engine disagree the engine wins, and the sample follows the mock-up: the
+mock-up's "Add a board" opens a line saying USB boards add themselves plus "Open a virtual one"; a
+question is answered "on Desk, or open it in OpenCode" only when that agent has a page to open; the
+deck editor's "Light up from the result" is a key whose check is its own command, and any other check
+gets its own field.
 
 ## Tests
 
@@ -120,6 +141,7 @@ see-through, round-cornered popover window; and the pixel-for-pixel pass against
 npm run typecheck      # tsc
 npm test               # the client, the protocol and the sample engine (Vitest)
 npm run build          # type check, then the bundle in dist/
+npm run test:pixels    # every mock-up view against its frame (see "The pixel check")
 npm run test:engine    # the built front end against a real glanced, in headless Chromium
 ```
 

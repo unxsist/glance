@@ -74,7 +74,9 @@ function savedRemote(): EngineAddress | null {
 export async function boot(options: { start: boolean } = { start: true }): Promise<void> {
   const scenario = new URLSearchParams(location.search).get("sample");
   if (scenario !== null) {
-    startSample(scenario === "empty" ? "empty" : "boards");
+    // By address the sample is the mock-ups' own, version and all (for looking and for the pixel check).
+    info.value = { os: "browser", version: "0.4.0", bundled: false, running: null, managed: false, problem: null };
+    startSample(scenario === "empty" || scenario === "quiet" || scenario === "deck" ? scenario : "boards");
     return;
   }
   mode.value = "finding";

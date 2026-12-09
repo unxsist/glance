@@ -9,7 +9,7 @@ import type { EngineState, FramePatch } from "../src/engine/protocol";
 const address = { url: "http://sample.invalid", token: "sample" };
 const png = async (page: string) => new TextEncoder().encode(page);
 
-async function connected(scenario: "boards" | "empty" = "boards") {
+async function connected(scenario: "boards" | "empty" | "quiet" | "deck" = "boards") {
   const engine = new DemoEngine(scenario, png);
   const frames: FramePatch[] = [];
   const states: EngineState[] = [];
@@ -86,6 +86,74 @@ describe("the sample engine", () => {
     expect(states.at(-1)?.boards[0]).toMatchObject({ id: reply.board, transport: "virtual", status: "live" });
     await client.command({ op: "removeBoard", board: reply.board! });
     await until(() => states.at(-1)?.boards.length === 0);
+    client.disconnect();
+  });
+
+  it("holds the mock-ups' counts: six running, two finished, four sessions here and six on the other machine", async () => {
+    const { client } = await connected();
+    const list = client.state!.agents.list;
+    const quiet = list.filter((s) => s.waiting.length === 0);
+    expect(quiet.filter((s) => s.status === "running")).toHaveLength(6);
+    expect(quiet.filter((s) => s.status !== "running")).toHaveLength(2);
+    expect(list.filter((s) => s.machine === null)).toHaveLength(4);
+    expect(list.filter((s) => s.machine === "buildbox")).toHaveLength(6);
+    // The question can be opened in the agent's own page.
+    expect(list.find((s) => s.kind === "opencode" && s.waiting.length > 0)?.url).toMatch(/^http:/);
+    client.disconnect();
+  });
+
+  it("has a sample with nothing waiting and one with the deck on Desk", async () => {
+    const quiet = await connected("quiet");
+    expect(quiet.client.state!.agents.list.flatMap((s) => s.waiting)).toEqual([]);
+    expect(quiet.client.state!.agents.list.filter((s) => s.status === "running")).toHaveLength(6);
+    quiet.client.disconnect();
+    const deck = await connected("deck");
+    expect(deck.client.state!.boards[0]!.page).toBe("deck");
+    deck.client.disconnect();
+  });
+
+  it("says which agents report, and installs the hook of one that does not", async () => {
+    const { client, states } = await connected();
+    expect(client.state!.agents.reporting.map((h) => [h.name, h.state])).toEqual([
+      ["Claude Code", "reporting"],
+      ["OpenCode", "self"],
+      ["Codex", "silent"],
+    ]);
+    await client.command({ op: "hookInstall", agent: "codex" });
+    await until(() => states.at(-1)?.agents.reporting[2]?.state === "reporting");
+    await expect(client.command({ op: "hookInstall", agent: "nope" })).rejects.toThrow("not on this computer");
+    client.disconnect();
+  });
+
+  it("hands out the deck, takes edits and one Allow", async () => {
+    const { client, states } = await connected();
+    const deck = client.state!.deck!;
+    expect(deck.pages.map((p) => p.name)).toEqual(["Desk", "Studio"]);
+    const studio = deck.pages[1]!;
+    expect(studio.keys).toHaveLength(12);
+    expect(studio.keys[2]).toMatchObject({ label: "Tests", kind: "run", value: "cargo test 2>&1 | tail -1", summary: "cargo test", allowed: true, waits: false });
+    expect(studio.keys[9]).toMatchObject({ label: "Fan", waits: true, allowed: false, runs: "curl -s http://fan.local/toggle" });
+    expect(studio.keys[11]).toMatchObject({ label: "Focus", summary: "page focus", waits: false, allowed: false });
+
+    await client.command({ op: "deckAllow", page: 1, slot: 9 });
+    await until(() => states.at(-1)?.deck?.pages[1]?.keys[9]?.allowed === true);
+
+    // A new colour keeps the approval; a new command asks again.
+    const tests = studio.keys[2]!;
+    await client.command({ op: "deckKey", page: 1, slot: 2, key: { label: tests.label, icon: tests.icon, tone: "ok", kind: tests.kind, value: tests.value } });
+    await until(() => states.at(-1)?.deck?.pages[1]?.keys[2]?.tone === "ok");
+    expect(states.at(-1)?.deck?.pages[1]?.keys[2]).toMatchObject({ allowed: true, check: "cargo test 2>&1 | tail -1" });
+    await client.command({ op: "deckKey", page: 1, slot: 2, key: { label: tests.label, icon: tests.icon, tone: "ok", kind: "run", value: "cargo test --release", check: null } });
+    await until(() => states.at(-1)?.deck?.pages[1]?.keys[2]?.waits === true);
+    expect(states.at(-1)?.deck?.pages[1]?.keys[2]).toMatchObject({ summary: "cargo test --release", check: null });
+
+    await client.command({ op: "deckSwap", page: 1, a: 0, b: 1 });
+    await until(() => states.at(-1)?.deck?.pages[1]?.keys[0]?.label === "Build");
+    await client.command({ op: "deckClear", page: 1, slot: 0 });
+    await until(() => states.at(-1)?.deck?.pages[1]?.keys[0] === null);
+    await client.command({ op: "deckAddPage", name: "Home" });
+    await until(() => states.at(-1)?.deck?.pages.length === 3);
+    expect(states.at(-1)?.deck?.pages[2]).toMatchObject({ name: "Home", columns: 4, rows: 3 });
     client.disconnect();
   });
 

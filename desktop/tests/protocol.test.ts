@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { encodeFrame, parseFrame, parseState } from "../src/engine/protocol";
+import { encodeFrame, keySummary, parseFrame, parseState } from "../src/engine/protocol";
 
 // What a real engine (0.4.1 with the studio API additions, two virtual
 // boards, the sample cockpit) answered to GET /v1/studio/state.
@@ -110,5 +110,60 @@ describe("frames", () => {
     expect(parseFrame(new Uint8Array([2, 0]).buffer)).toBeNull();
     expect(parseFrame(new Uint8Array([1, 4, 97]).buffer)).toBeNull();
     expect(parseFrame(new ArrayBuffer(0))).toBeNull();
+  });
+});
+
+describe("what a newer engine adds", () => {
+  it("is absent, not broken, with an engine that does not send it", () => {
+    const state = parseState(recorded);
+    expect(state.deck).toBeNull();
+    expect(state.agents.reporting).toEqual([]);
+    expect(state.boards[0]!.link.rate).toBeNull();
+    expect(state.agents.list.every((s) => s.url === null || s.url.startsWith("http"))).toBe(true);
+  });
+
+  it("reads the deck with gaps, clamps the grid and fills in a summary", () => {
+    const state = parseState({
+      deck: {
+        custom: false,
+        problem: "deck file is writable by others (chmod go-w)",
+        pages: [
+          { name: "Desk", columns: 9, rows: 1, keys: [{ label: "Mute", icon: "mute", tone: "nope", kind: "media", value: "mute" }, null, {}, { label: "Lamp", kind: "http", value: "http://lamp.local/toggle", waits: true }] },
+          { keys: "nonsense" },
+        ],
+      },
+    });
+    const deck = state.deck!;
+    expect(deck).toMatchObject({ custom: false, problem: "deck file is writable by others (chmod go-w)" });
+    expect(deck.pages[0]).toMatchObject({ name: "Desk", columns: 5, rows: 1 });
+    expect(deck.pages[0]!.keys).toHaveLength(5);
+    expect(deck.pages[0]!.keys[0]).toMatchObject({ label: "Mute", tone: "accent", summary: "media mute", editable: true, check: null, waits: false });
+    expect(deck.pages[0]!.keys[1]).toBeNull();
+    expect(deck.pages[0]!.keys[3]).toMatchObject({ summary: "webhook lamp.local/toggle", waits: true, runs: "http://lamp.local/toggle" });
+    expect(deck.pages[1]).toMatchObject({ name: "Page 2", columns: 4, rows: 3 });
+    expect(deck.pages[1]!.keys).toHaveLength(12);
+  });
+
+  it("words a key's action in one short line", () => {
+    expect(keySummary("run", " make -j8 ")).toBe("make -j8");
+    expect(keySummary("open", "https://example.com/pulls")).toBe("open example.com/pulls");
+    expect(keySummary("launch", "")).toBe("launch agent");
+    expect(keySummary("keys", "ctrl+shift+c")).toBe("keys ctrl+shift+c");
+    expect(keySummary(null, "anything")).toBe("");
+  });
+
+  it("keeps only the agent rows it understands and only web addresses to open", () => {
+    const state = parseState({
+      cockpit: {
+        hosts: [{ id: "local", url: "http://127.0.0.1:4096" }, { id: "odd", url: "file:///etc/passwd" }],
+        reporting: [{ kind: "claude", name: "Claude Code", state: "reporting" }, { kind: "codex", state: "silent" }, { kind: "x", state: "weird" }, "junk"],
+        list: [{ host: "local", id: "a" }, { host: "odd", id: "b" }],
+      },
+    });
+    expect(state.agents.reporting).toEqual([
+      { kind: "claude", name: "Claude Code", state: "reporting" },
+      { kind: "codex", name: "codex", state: "silent" },
+    ]);
+    expect(state.agents.list.map((s) => s.url)).toEqual(["http://127.0.0.1:4096", null]);
   });
 });

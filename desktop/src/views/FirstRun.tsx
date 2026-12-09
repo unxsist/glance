@@ -20,7 +20,7 @@ export function FirstRun(props: { rail?: boolean }) {
       <div style="position:absolute;left:0;right:0;top:128px;display:flex;flex-direction:column;align-items:center">
         <div style="position:relative">
           <div style="position:absolute;left:-90px;right:-90px;top:60px;bottom:-50px;background:radial-gradient(closest-side,rgba(79,216,238,.13),transparent)" />
-          <BoardPicture width={440} src={sampleScreenURL("boot") ?? undefined} style="filter:drop-shadow(0 26px 30px rgba(0,0,0,.6))" screenStyle="opacity:.6" />
+          <BoardPicture width={440} src={sampleScreenURL("boot") ?? undefined} style="filter:drop-shadow(0 26px 30px rgba(0,0,0,.6))" pictureStyle="opacity:.6" />
         </div>
         {silent ? (
           <>
@@ -43,6 +43,7 @@ export function FirstRun(props: { rail?: boolean }) {
               <Dot style="box-shadow:0 0 0 4px rgba(79,216,238,.16)" tone={state.serial ? undefined : "off"} />
               {state.serial ? "Looking for boards on USB" : "This engine does not look for boards on USB"}
             </div>
+            {state.serial ? <p style="font-size:13.5px;color:var(--dim);margin-top:14px">A new board gets its firmware here as soon as it is plugged in.</p> : null}
           </>
         )}
       </div>

@@ -9,8 +9,14 @@
 import { type Command, encodeFrame } from "./protocol";
 import type { EngineSocket, SocketFactory } from "./socket";
 
-/** Which sample to show. */
-export type DemoScenario = "boards" | "empty";
+/**
+ * Which sample to show:
+ * - `boards`: the mock-ups' data, two requests waiting.
+ * - `quiet`: the same boards and sessions with nothing waiting.
+ * - `deck`: as `boards`, with Desk showing its deck page.
+ * - `empty`: nothing plugged in, no agents.
+ */
+export type DemoScenario = "boards" | "quiet" | "deck" | "empty";
 
 /** The PNG of a page's screen, by page id. */
 export type DemoScreens = (page: string) => Promise<Uint8Array | null>;
@@ -39,6 +45,26 @@ interface DemoWaiting {
   shown?: string;
   patterns?: string[];
   since: number;
+}
+
+interface DemoKey {
+  label: string;
+  icon: string;
+  tone?: string;
+  kind: string;
+  value: string;
+  /** The mock-up's own short line, where a rule would not arrive at it. */
+  summary?: string;
+  check?: string | null;
+  lit?: boolean;
+  /** Runs code; `allowed` false means it waits for the user. */
+  code?: boolean;
+  allowed?: boolean;
+}
+
+interface DemoDeckPage {
+  name: string;
+  keys: (DemoKey | null)[];
 }
 
 interface DemoSession {
@@ -95,9 +121,61 @@ function sampleSessions(): DemoSession[] {
     running("s-extract", "Speed up feature extraction", "codex", "Codex", "ml-pipeline", "buildbox", "shell: python bench.py --runs 5", 6),
     running("s-webhook", "Webhook retries on the job queue", "claude", "Claude Code", "api-server", null, "bash: cargo test webhook_retry", 2),
     running("s-wishlist", "Wishlist on the product page", "opencode", "OpenCode", "storefront", null, "edit: src/pages/product.tsx", 3),
-    running("s-search", "Search suggestions as you type", "claude", "Claude Code", "storefront", null, "edit: src/search/suggest.ts", 1),
+    running("s-search", "Search suggestions as you type", "claude", "Claude Code", "storefront", "buildbox", "edit: src/search/suggest.ts", 1),
     running("s-migrate", "Move the reports to the new schema", "codex", "Codex", "ml-pipeline", "buildbox", "shell: alembic upgrade head", 4),
-    running("s-flaky", "Find the flaky upload test", "opencode", "OpenCode", "api-server", "buildbox", "bash: pytest tests/upload -x", 7),
+    running("s-flaky", "Find the flaky upload test", "claude", "Claude Code", "api-server", "buildbox", "bash: pytest tests/upload -x", 7),
+    { ...running("s-readme", "Rewrite the install notes", "codex", "Codex", "docs", "buildbox", "", 8), status: "idle", statusLabel: "Done" },
+    { ...running("s-lint", "Turn on the stricter lint rules", "claude", "Claude Code", "api-server", "buildbox", "", 1), status: "idle", statusLabel: "Done" },
+  ];
+}
+
+/** The deck of the mock-up: a page for the desk and the "Studio" page the editor shows. */
+function sampleDeck(): DemoDeckPage[] {
+  const code = (key: DemoKey): DemoKey => ({ code: true, allowed: true, ...key });
+  return [
+    {
+      name: "Desk",
+      keys: [
+        { label: "Mute", icon: "mute", kind: "media", value: "mute" },
+        { label: "Mic", icon: "mic", kind: "media", value: "mic-mute" },
+        { label: "Play", icon: "play", kind: "media", value: "play-pause" },
+        { label: "Next", icon: "next", kind: "media", value: "next" },
+        { label: "Agents", icon: "agent", kind: "page", value: "cockpit" },
+        { label: "Clock", icon: "clock", kind: "page", value: "clock" },
+        { label: "Music", icon: "music", kind: "page", value: "playing" },
+        code({ label: "Lock", icon: "lock", tone: "dim", kind: "keys", value: "super+l" }),
+        null,
+        null,
+        null,
+        null,
+      ],
+    },
+    {
+      name: "Studio",
+      keys: [
+        code({ label: "Lamp", icon: "lamp", tone: "warn", kind: "http", value: "http://lamp.local/toggle", summary: "webhook lamp/toggle", lit: true }),
+        code({ label: "Build", icon: "code", tone: "ok", kind: "run", value: "make -j8", lit: true }),
+        code({ label: "Tests", icon: "test", kind: "run", value: "cargo test 2>&1 | tail -1", summary: "cargo test", check: "cargo test 2>&1 | tail -1" }),
+        code({ label: "Deploy", icon: "deploy", tone: "danger", kind: "run", value: "./deploy.sh staging", summary: "deploy.sh staging" }),
+        { label: "Fix CI", icon: "agent", tone: "accent2", kind: "launch", value: "fix-ci", summary: "launch agent" },
+        { label: "PRs", icon: "git", kind: "open", value: "https://git.example/pulls", summary: "open pull requests" },
+        code({ label: "Camera", icon: "camera", kind: "keys", value: "ctrl+shift+c" }),
+        { label: "Standup", icon: "calendar", kind: "open", value: "https://calendar.example/today", summary: "open calendar" },
+        code({ label: "Coffee", icon: "coffee", tone: "warn", kind: "http", value: "http://machine.local/on", summary: "webhook machine/on" }),
+        code({ label: "Fan", icon: "fan", kind: "run", value: "curl -s http://fan.local/toggle", summary: "curl fan.local/toggle", allowed: false }),
+        { label: "Logs", icon: "bug", kind: "open", value: "https://logs.example", summary: "open log viewer" },
+        { label: "Focus", icon: "timer", tone: "ok", kind: "page", value: "focus" },
+      ],
+    },
+  ];
+}
+
+/** Which agent programs the sample computer has, as the mock-up lists them. */
+function sampleHooks(): { kind: string; name: string; state: string }[] {
+  return [
+    { kind: "claude", name: "Claude Code", state: "reporting" },
+    { kind: "opencode", name: "OpenCode", state: "self" },
+    { kind: "codex", name: "Codex", state: "silent" },
   ];
 }
 
@@ -105,6 +183,9 @@ function sampleSessions(): DemoSession[] {
 export class DemoEngine {
   boards: DemoBoard[];
   sessions: DemoSession[];
+  deck: DemoDeckPage[];
+  hooks: { kind: string; name: string; state: string }[];
+  private readonly empty: boolean;
   private readonly screens: DemoScreens;
   private sockets = new Set<DemoSocket>();
   private versions = new Map<string, number>();
@@ -112,8 +193,22 @@ export class DemoEngine {
 
   constructor(scenario: DemoScenario, screens: DemoScreens) {
     this.screens = screens;
-    this.boards = scenario === "empty" ? [] : sampleBoards();
-    this.sessions = scenario === "empty" ? [] : sampleSessions();
+    this.empty = scenario === "empty";
+    this.boards = this.empty ? [] : sampleBoards();
+    this.sessions = this.empty ? [] : sampleSessions();
+    this.deck = sampleDeck();
+    this.hooks = this.empty ? [] : sampleHooks();
+    if (scenario === "deck") this.boards[0]!.page = "deck";
+    if (scenario === "quiet") {
+      // Both requests were answered; the two sessions carry on.
+      for (const session of this.sessions) {
+        if (session.waiting.length === 0) continue;
+        session.waiting = [];
+        session.status = "idle";
+        session.statusLabel = "Done";
+        session.activity = "";
+      }
+    }
   }
 
   /** What `GET /v1/studio/state` would return, in the engine's own field names. */
@@ -137,7 +232,8 @@ export class DemoEngine {
         running: this.sessions.filter((s) => s.status === "running").length,
         attention: waiting,
         agentQuestions: 0,
-        hosts: [],
+        hosts: this.empty ? [] : [{ id: "local", name: "OpenCode", connection: "Live", live: true, detail: null, url: "http://127.0.0.1:4096" }],
+        reporting: this.hooks,
         list: this.sessions.map((s) => ({
           host: s.host, id: s.id, title: s.title, project: s.project, kind: s.kind, kindName: s.kindName, machine: s.machine,
           status: s.status, statusLabel: s.statusLabel, activity: s.activity, avatar: s.avatar,
@@ -150,7 +246,25 @@ export class DemoEngine {
       },
       widgets: [],
       ports: [],
-      serial: false,
+      // The sample looks for boards the way a real engine does; it just never finds one.
+      serial: true,
+      deck: {
+        custom: true,
+        problem: null,
+        pages: this.deck.map((page) => ({
+          name: page.name,
+          columns: 4,
+          rows: 3,
+          keys: page.keys.map(
+            (k) =>
+              k && {
+                label: k.label, icon: k.icon, tone: k.tone ?? "accent", kind: k.kind, value: k.value, editable: true, check: k.check ?? null,
+                summary: k.summary ?? "", waits: k.code === true && k.allowed === false, allowed: k.code === true && k.allowed !== false,
+                lit: k.lit === true, runs: k.value,
+              },
+          ),
+        })),
+      },
     };
   }
 
@@ -197,6 +311,50 @@ export class DemoEngine {
         session.status = "running";
         session.statusLabel = "Running";
         session.activity = command.decision === "reject" ? "was told no" : "shell: git push origin v0.9.0";
+        break;
+      }
+      case "hookInstall": {
+        const hook = this.hooks.find((h) => h.kind === command.agent);
+        if (!hook) return { ok: false, error: `${command.agent} is not on this computer` };
+        hook.state = "reporting";
+        break;
+      }
+      case "deckKey": {
+        const page = this.deck[command.page];
+        if (!page || command.slot < 0 || command.slot >= 12) return { ok: false, error: "no such key" };
+        const old = page.keys[command.slot] ?? null;
+        const edit = command.key;
+        const code = ["run", "http", "app", "keys", "text", "open"].includes(edit.kind ?? "");
+        const check = edit.check === undefined ? (old?.check ?? null) : edit.check;
+        // As on the board: the label, the action and the check are what was allowed; the icon and colour are not.
+        const same = old !== null && old.label === edit.label && old.kind === edit.kind && old.value === edit.value && (old.check ?? null) === check;
+        page.keys[command.slot] = {
+          label: edit.label, icon: edit.icon ?? "sparkle", tone: edit.tone, kind: edit.kind ?? "run", value: edit.value, check,
+          summary: same ? old.summary : undefined, lit: same ? old.lit : false, code, allowed: code ? same && old.allowed !== false : undefined,
+        };
+        break;
+      }
+      case "deckClear": {
+        const page = this.deck[command.page];
+        if (!page) return { ok: false, error: "no such page" };
+        page.keys[command.slot] = null;
+        break;
+      }
+      case "deckSwap": {
+        const page = this.deck[command.page];
+        if (!page) return { ok: false, error: "no such page" };
+        const a = page.keys[command.a] ?? null;
+        page.keys[command.a] = page.keys[command.b] ?? null;
+        page.keys[command.b] = a;
+        break;
+      }
+      case "deckAddPage":
+        this.deck.push({ name: command.name.slice(0, 24) || `Page ${this.deck.length + 1}`, keys: new Array<DemoKey | null>(12).fill(null) });
+        break;
+      case "deckAllow": {
+        const key = this.deck[command.page]?.keys[command.slot];
+        if (!key) return { ok: false, error: "no such key" };
+        key.allowed = true;
         break;
       }
       case "touch":

@@ -26,7 +26,8 @@ export function Boards() {
         <h1>Boards</h1>
         <p>{boardsLine(state)}</p>
       </div>
-      <div class="blist" style="position:absolute;left:40px;top:94px;width:292px">
+      <div class="cols boards">
+      <div class="blist">
         {state.boards.map((b, index) => (
           <button
             class={`bitem${b.id === board.id ? " on" : ""}`}
@@ -48,12 +49,32 @@ export function Boards() {
           </button>
         ))}
         <div class="hr" style="margin:16px 0 14px" />
-        <button class="addb" data-action="add-virtual" onClick={() => void send({ op: "addBoard" })}>
-          <Icon name="plug" size={16} />
-          Add a virtual board
-        </button>
+        <AddBoard />
       </div>
       <BoardDetail key={board.id} board={board} />
+      </div>
+    </>
+  );
+}
+
+/** A board on USB adds itself; what can be asked for is one that only lives in this computer. */
+function AddBoard() {
+  const [open, setOpen] = useState(false);
+  const serial = engine.value?.serial ?? false;
+  return (
+    <>
+      <button class="addb" data-action="add" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Icon name="plug" size={16} />
+        Add a board
+      </button>
+      {open ? (
+        <div class="addhow">
+          <p>{serial ? "A board on USB shows up here by itself, a few seconds after it is plugged in." : "This engine does not look for boards on USB."}</p>
+          <button class="lnk" data-action="add-virtual" onClick={() => void send({ op: "addBoard" }).then(() => setOpen(false))}>
+            Open a virtual one
+          </button>
+        </div>
+      ) : null}
     </>
   );
 }
@@ -70,10 +91,10 @@ function BoardDetail(props: { board: Board }) {
   };
   const pages = allPages ? board.pages : board.pages.slice(0, 5);
   return (
-    <div class="card cut" style="position:absolute;left:360px;top:94px;right:40px;padding:28px 30px 8px">
-      <div style="display:flex;gap:32px">
+    <div class="card cut bdetail" style="padding:28px 30px 8px">
+      <div class="bhead">
         <BoardPicture width={368} board={board.id} onTouch={board.status === "live" ? touch : undefined} />
-        <div style="flex:1;padding-top:4px;min-width:0">
+        <div class="bset">
           <h2 style="font:700 20px Orbitron;letter-spacing:.08em;text-transform:uppercase;color:var(--txt)">{board.name}</h2>
           <div style="display:flex;align-items:center;gap:8px;margin-top:6px;color:#c9d4de">
             <Dot tone={board.status === "live" ? undefined : board.status === "failed" ? "att" : "off"} />
@@ -109,7 +130,7 @@ function BoardDetail(props: { board: Board }) {
       <div class={`pgs${allPages ? " all" : ""}`}>
         {pages.map((page) => (
           <button class={`pg${page.id === board.page ? " on" : ""}`} data-page={page.id} onClick={() => void send({ op: "page", board: board.id, page: page.id })}>
-            {page.id === board.page ? <ScreenPicture width={110} board={board.id} /> : <ScreenPicture width={110} src={pagePreviews.value[page.id]} />}
+            {page.id === board.page ? <ScreenPicture board={board.id} /> : <ScreenPicture src={pagePreviews.value[page.id]} />}
             <span>{page.name}</span>
           </button>
         ))}
@@ -133,6 +154,7 @@ function BoardDetail(props: { board: Board }) {
 /** "USB · firmware 0.4.0", plus the trouble when there is any. */
 function lineSummary(board: Board): string {
   const parts: string[] = [board.transport === "usb" ? "USB" : board.transport === "wifi" ? "Wi-Fi" : "in this computer"];
+  if (board.link.rate && board.link.rate !== parts[0]) parts.push(board.link.rate);
   if (board.firmware) parts.push(`firmware ${board.firmware.version}`);
   const trouble = board.link.errors + board.link.timeouts;
   if (trouble > 0) parts.push(`${trouble} hiccup${trouble === 1 ? "" : "s"}`);

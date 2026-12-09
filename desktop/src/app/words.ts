@@ -55,17 +55,17 @@ export function agentsLine(state: EngineState): string {
   return parts.length > 0 ? parts.join(" · ") : "Nothing running";
 }
 
-/** "wants to run a command", "asks: ..." */
-export function waitingLine(item: Waiting): string {
-  if (item.kind === "question") return `asks: ${item.title.charAt(0).toLowerCase()}${item.title.slice(1)}`;
-  const what: Record<string, string> = {
-    "Run command": "wants to run a command",
-    "Edit file": "wants to change a file",
-    "Read file": "wants to read a file",
-    "Fetch URL": "wants to open a web address",
-    "Search web": "wants to search the web",
+/** "wants to run a command", "asks: ..."; `short` is the tray's form, "wants to run". */
+export function waitingLine(item: Waiting, short = false): string {
+  if (item.kind === "question") return short ? "asks a question" : `asks: ${item.title.charAt(0).toLowerCase()}${item.title.slice(1)}`;
+  const what: Record<string, [string, string]> = {
+    "Run command": ["wants to run a command", "wants to run"],
+    "Edit file": ["wants to change a file", "wants to change"],
+    "Read file": ["wants to read a file", "wants to read"],
+    "Fetch URL": ["wants to open a web address", "wants to open"],
+    "Search web": ["wants to search the web", "wants to search"],
   };
-  return what[item.title] ?? `asks permission: ${item.title.toLowerCase()}`;
+  return what[item.title]?.[short ? 1 : 0] ?? `asks permission: ${item.title.toLowerCase()}`;
 }
 
 /** "Claude Code · glance" */

@@ -16,7 +16,7 @@ export interface Place {
 export const places: Place[] = [
   { id: "boards", name: "Boards", icon: "usb", built: true },
   { id: "agents", name: "Agents", icon: "agent", built: true },
-  { id: "deck", name: "Deck", icon: "keyboard", built: false },
+  { id: "deck", name: "Deck", icon: "keyboard", built: true },
   { id: "pages", name: "Pages", icon: "sparkle", built: false },
   { id: "wall", name: "Wall", icon: "monitor", built: false },
   { id: "flash", name: "Flash", icon: "bolt", built: false, gap: true },
@@ -26,6 +26,13 @@ export const places: Place[] = [
 function fromHash(): string {
   const id = location.hash.replace(/^#\/?/, "").split(/[?&]/)[0] ?? "";
   return places.some((p) => p.id === id) ? id : "boards";
+}
+
+/** A whole number after the view in the address: `#/deck?page=2&key=3`. */
+export function hashParam(name: string): number | null {
+  const query = location.hash.split("?")[1] ?? "";
+  const value = Number(new URLSearchParams(query).get(name) ?? "");
+  return Number.isInteger(value) && value > 0 ? value : null;
 }
 
 export const view = signal(fromHash());
