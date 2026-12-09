@@ -98,6 +98,8 @@ public final class GlanceEngine: @unchecked Sendable {
         public var codexLimits = false
         /// Reads Codex's limits instead of running `codex` (tests).
         var codexLimitsReader: CodexLimitsPoller.Reader?
+        /// Answers the overhead page's requests instead of the network (tests).
+        public var overheadTransport: OverheadTransport?
         public init() {}
     }
 
@@ -123,6 +125,8 @@ public final class GlanceEngine: @unchecked Sendable {
     let limitsState = EngineLimits()
     /// Connections to the 3D printers of the configuration (EnginePrinters.swift).
     let printerHub = PrinterHub()
+    /// Aircraft for the overhead page (Overhead/EngineOverhead.swift).
+    private(set) lazy var overheadFeed = OverheadFeed(transport: options.overheadTransport ?? URLSessionOverheadTransport())
 
     // Engine-queue state.
     var config: GlanceConfig
@@ -246,6 +250,7 @@ public final class GlanceEngine: @unchecked Sendable {
             cockpitChanged(cockpit.state)
             startLimits()
             startPrinters()
+            startOverhead()
             for id in config.virtualBoards { createVirtualBoard(id: id) }
             if options.widgets { widgetManager.start() }
             studio?.start()
@@ -977,6 +982,7 @@ public final class GlanceEngine: @unchecked Sendable {
         }
         if old.night != new.night { PetServices.night = (new.night.start, new.night.end) }
         if old.limits != new.limits { updateCodexPoll() }
+        if old.overhead != new.overhead { overheadFeed.configure(new.overhead) }
     }
 
     // MARK: Attention
@@ -1102,6 +1108,7 @@ public final class GlanceEngine: @unchecked Sendable {
         var studioRoutes: (@Sendable (HTTPRequest, Bool) -> HTTPResponse?)?
         if let studio { studioRoutes = { [weak studio] request, authorized in studio?.route(request, authorized: authorized) } }
         o.routes = wallRoutes(then: panelRoutes(then: agentRoutes(then: printerRoutes(then: wirelessRoutes(then: makeRoutes(then: studioRoutes))))))
+        o.routes = overheadRoutes(then: o.routes)
         let s = ControlServer(center: control, options: o)
         do {
             try s.start()
