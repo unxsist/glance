@@ -13,10 +13,18 @@ public enum HostPaths {
         }
     }
 
-    /// `path` as such a word: itself when it is one, else `shortForm(path)`
-    /// (Windows' 8.3 name) when that is one. Nil when neither is.
+    /// `path` as such a word: itself when it is one, else with the short
+    /// form (Windows' 8.3 name) of its folder and its own file name, else
+    /// `shortForm(path)` whole. Nil when none is. The file name is kept
+    /// where it can be: `glancectl.exe` is short-named `GLANCE~1.EXE`, which
+    /// no longer says whose command it is.
     public static func commandWord(_ path: String, shortForm: (String) -> String?) -> String? {
         if isPlainCommandWord(path) { return path }
+        if let cut = path.lastIndex(where: { $0 == "/" || $0 == "\\" }), cut > path.startIndex,
+           isPlainCommandWord(String(path[path.index(after: cut)...])),
+           let folder = shortForm(String(path[..<cut])), isPlainCommandWord(folder) {
+            return folder + String(path[cut...])
+        }
         guard let short = shortForm(path), isPlainCommandWord(short) else { return nil }
         return short
     }

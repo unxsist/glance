@@ -362,6 +362,18 @@ final class StatusLineTests: XCTestCase {
         #endif
     }
 
+    func testAShortWindowsPathIsStillOurs() throws {
+        // GetShortPathNameW names a folder with spaces like this; a `~`
+        // inside a word is plain to sh and PowerShell.
+        let theirs = "echo hi"
+        let command = "C:/PROGRA~1/Glance/glancectl.exe statusline --chain-base64 " + Data(theirs.utf8).base64EncodedString()
+        XCTAssertEqual(StatusLineInstaller.words(command)?.first, "C:/PROGRA~1/Glance/glancectl.exe")
+        let setting = OrderedJSON.object([("statusLine", .object([("type", .string("command")), ("command", .string(command))]))])
+        XCTAssertEqual(try StatusLineInstaller.state(of: setting, path: "x"), .chained(theirs))
+        // At the start of a word, sh reads it as a home folder: not one of ours.
+        XCTAssertNil(StatusLineInstaller.words("~/bin/glancectl statusline"))
+    }
+
     func testFilesItCannotUnderstandAreRefused() throws {
         let path = file("settings.json")
         for text in ["[1, 2]", "\"text\"", "{ not json"] {

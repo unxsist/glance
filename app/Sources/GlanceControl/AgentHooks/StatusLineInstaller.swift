@@ -165,7 +165,9 @@ public struct StatusLineInstaller {
 
     /// Splits a command into words the way `sh` would, for commands made of
     /// plain words, single quotes and backslash escapes only. Nil for
-    /// anything else (double quotes, `$`, pipes, ...): not one of ours.
+    /// anything else (double quotes, `$`, pipes, a leading `~`, ...): not
+    /// one of ours. A `~` inside a word is plain to `sh` and PowerShell alike,
+    /// and Windows' short names have one (`C:/PROGRA~1/Glance/...`).
     static func words(_ command: String) -> [String]? {
         var out: [String] = []
         var current = ""
@@ -188,6 +190,8 @@ public struct StatusLineInstaller {
                 chars = chars.dropFirst()
                 current.append(next)
                 inWord = true
+            case "~" where inWord:
+                current.append(c)
             case "\"", "$", "`", "|", "&", ";", "<", ">", "(", ")", "\n", "*", "?", "~", "#", "!", "{", "}", "[", "]":
                 return nil
             default:
