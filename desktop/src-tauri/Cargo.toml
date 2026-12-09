@@ -1,6 +1,6 @@
 [package]
 name = "glance-desktop"
-version = "0.4.1"
+version = "0.8.0"
 description = "The Glance desktop app: boards, agents and a tray icon"
 license = "MIT"
 edition = "2021"
