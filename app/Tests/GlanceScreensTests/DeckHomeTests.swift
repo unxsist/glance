@@ -984,7 +984,8 @@ final class DeckHomeStubTests: XCTestCase {
         XCTAssertEqual(doc.pages.map(\.name), ["Desk", "Home"])
         XCTAssertEqual(doc.pages[0].keys[0]?.action, .media(.mute), "what was in the file stays")
         XCTAssertEqual(doc.pages[1].keys.compactMap { $0?.entity?.id }, ["light.desk_lamp", "scene.movie", "sensor.office_temperature", "light.ceiling"])
-        XCTAssertTrue(once.contains(#"{ "entity": "light.desk_lamp" }"#) || once.contains("\"entity\": \"light.desk_lamp\""))
+        XCTAssertTrue(once.contains("\n        { \"entity\": \"light.desk_lamp\" },\n"), "one line per key: \(once)")
+        XCTAssertTrue(once.contains("  \"homeAssistant\": { \"url\": \"\(stub.url)\", \"token\": \"\(reference)\" },\n"), once)
         XCTAssertTrue(try String(contentsOf: deckFile, encoding: .utf8).contains("\"note\": \"mine\""))
         XCTAssertEqual(mode(deckFile), 0o640, "an existing file keeps its mode")
 

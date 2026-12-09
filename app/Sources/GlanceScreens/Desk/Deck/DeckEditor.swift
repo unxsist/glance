@@ -56,8 +56,50 @@ public struct DeckFileEditor: Equatable {
         (try? DeckFileEditor(text: DeckDefaults.json(for: platform))) ?? (try! DeckFileEditor(text: #"{"pages": []}"#))
     }
 
-    /// The file's text: two-space indents, key order kept.
-    public var text: String { root.pretty() + "\n" }
+    /// The file's text: two-space indents, key order kept, and a key (or
+    /// any other small object) on one line, the way a deck is written by hand.
+    public var text: String { Self.write(root, level: 0) + "\n" }
+
+    static let lineWidth = 110
+
+    static func write(_ json: OrderedJSON, level: Int) -> String {
+        let pad = String(repeating: "  ", count: level + 1), close = String(repeating: "  ", count: level)
+        switch json {
+        case .array(let items) where !items.isEmpty:
+            if level > 1, let line = oneLine(json), line.count + pad.count <= lineWidth { return line }
+            return "[\n" + items.map { pad + write($0, level: level + 1) }.joined(separator: ",\n") + "\n" + close + "]"
+        case .object(let pairs) where !pairs.isEmpty:
+            if level > 0, let line = oneLine(json), line.count + pad.count <= lineWidth { return line }
+            return "{\n" + pairs.map { pad + OrderedJSON.string($0.0).pretty() + ": " + write($0.1, level: level + 1) }.joined(separator: ",\n") + "\n" + close + "}"
+        default:
+            return json.pretty()
+        }
+    }
+
+    /// `{ "entity": "light.desk_lamp" }`; nil for anything that holds a list of objects.
+    static func oneLine(_ json: OrderedJSON) -> String? {
+        switch json {
+        case .array(let items):
+            if items.isEmpty { return "[]" }
+            var parts: [String] = []
+            for item in items {
+                if case .object = item { return nil }
+                guard let part = oneLine(item) else { return nil }
+                parts.append(part)
+            }
+            return "[" + parts.joined(separator: ", ") + "]"
+        case .object(let pairs):
+            if pairs.isEmpty { return "{}" }
+            var parts: [String] = []
+            for (key, value) in pairs {
+                guard let part = oneLine(value) else { return nil }
+                parts.append(OrderedJSON.string(key).pretty() + ": " + part)
+            }
+            return "{ " + parts.joined(separator: ", ") + " }"
+        default:
+            return json.pretty()
+        }
+    }
 
     // MARK: Pages
 
