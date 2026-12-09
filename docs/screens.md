@@ -194,7 +194,7 @@ Two pages that act on the computer rather than only show things. They live in `a
 
 ### Deck
 
-A programmable key deck configured in `~/.config/glance/deck.json`. See [deck.md](deck.md) for the file format, every action, live state and the trust rules.
+A programmable key deck configured in `~/.config/glance/deck.json`. See [deck.md](deck.md) for the file format, every action, live state and the trust rules. A key can also be a Home Assistant entity (`{ "entity": "light.desk_lamp" }`): it shows the entity's state and switches it, see [Home Assistant](deck.md#home-assistant).
 
 ### Now playing
 

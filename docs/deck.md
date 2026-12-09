@@ -1,6 +1,6 @@
 # Deck
 
-A page of big painted keys, like a stream deck: tap a key to run a command, open something, press a key chord, change the volume, call a webhook, show another page or launch an agent. Keys can light up from live state (a lamp that is on, a muted microphone, a failing build) and show a short value (`45%`, `3 PRs`, `PASS`).
+A page of big painted keys, like a stream deck: tap a key to run a command, open something, press a key chord, change the volume, call a webhook, show another page or launch an agent. Keys can light up from live state (a lamp that is on, a muted microphone, a failing build) and show a short value (`45%`, `3 PRs`, `PASS`). A key can also be a thing in your home: name a [Home Assistant](#home-assistant) entity and the key shows its state and switches it.
 
 ![The built-in deck](img/screens/deck.png) ![A developer's own deck](img/screens/deck-custom.png)
 
@@ -43,7 +43,7 @@ A page of big painted keys, like a stream deck: tap a key to run a command, open
 | `icon` | An icon name (list below). |
 | `iconLit` | The icon while the key is lit, e.g. `mic-off` on a microphone key. |
 | `tone` | `accent` (cyan, default), `accent2` (magenta), `ok` (green), `warn` (yellow), `danger` (red), `dim` (grey). The theme decides the actual colours. |
-| *one action* | Exactly one of the action fields below. |
+| *one action* | Exactly one of the action fields below, or `entity` (see [Home Assistant](#home-assistant)). |
 | `hold` | Another action, run on a long press: `"hold": { "open": "http://homeassistant.local:8123" }`. |
 | `state` | Where the key's live state comes from (see State). A key may have only `state` and no action: it shows a value and a tap refreshes it. |
 | `confirm` | `true` asks with a sheet every time, `"hold"` fires only on a long press (a tap says so), `false` never asks. Default: `false`, except `launch`. |
@@ -86,24 +86,103 @@ A page of big painted keys, like a stream deck: tap a key to run a command, open
 - `interval` in seconds, default 10 (probes: 5); `timeout` default 5. State is polled only while the page is visible, and every key's state is read again right after any key is pressed (so a toggle shows its new state at once).
 - The probes: `muted` (output muted; with `show`, the volume or `MUTED`), `mic-muted`, `volume` (lit unless muted, shows the level), `playing` (something plays on the Now playing page; costs nothing extra).
 
-## Trust
+## Home Assistant
 
-![Approving a new key](img/screens/deck-approve.png)
+![A home on the deck](img/screens/deck-home.png) ![Every other kind of entity](img/screens/deck-home-kinds.png)
 
-A deck file can run anything as you, and boards will later be reachable over the network. So:
+A key for something in your home is one line: the entity's id.
 
-- **Keys from the file that run code ask once, on the board.** That means `run`, `http`, `app`, `keys`, `text`, `open` of anything but an `http(s)` URL, a `steps` list containing one of those, and `run` or `http` state. The first tap shows a sheet with everything the key does (the command, directory, timeout, URL, headers, state command, hold action). Long commands page; Allow works only after the last page has been shown. Allow and Cancel swap sides so that the button under your finger is never Allow.
-- **The approval is the whole key.** Its label, action, hold action and state source together are its fingerprint. Change any of them (a different command, a new header) and the key asks again. Its icon, colour and position do not count.
-- Approvals are stored in `~/.local/state/glance/deck-approved.json` (`$XDG_STATE_HOME`), outside the config folder and mode 0600, so a tool that may only write in the config folder (a sync client, an editor confined to it, a page Glance made, which cannot read the config folder at all) cannot approve its own keys by writing the approvals next to it. It is a list of plain fingerprints, not a signature: **any program running as you** (a shell, or a coding agent with one) can write both files, and then a new key runs on the first tap without asking. The approval protects you from a deck file you did not expect to change, not from code that already runs as you.
-- **Unsafe files are locked.** If `deck.json` is owned by another user or writable by others, or its folder is writable by others (without the sticky bit) or owned by another user, every code-running key shows LOCKED and does not run (media, page and deck keys still work). `chmod go-w ~/.config/glance/deck.json` fixes it.
-- Keys marked NEW are waiting for approval; their state commands do not run until then.
-- `media`, `page`, `deck` and `launch` need no approval: they cannot run arbitrary code. `launch` asks every time by default, because it starts an agent that runs with your permissions.
-- The built-in deck is trusted (it is part of Glance).
-- `"confirm": true` adds a sheet every time (deploys); `"confirm": "hold"` makes a key fire only on a long press (lock screen, sleep), so a brush of the screen does nothing.
+```json
+{
+  "homeAssistant": { "url": "http://homeassistant.local:8123", "token": "${file:~/.config/glance/ha-token}" },
+  "pages": [
+    { "name": "Home", "columns": 3, "rows": 2, "keys": [
+      { "entity": "light.desk_lamp" },
+      { "entity": "light.ceiling" },
+      { "entity": "scene.movie" },
+      { "entity": "sensor.office_temperature" },
+      { "entity": "media_player.living_room" },
+      { "entity": "switch.printer_plug" }
+    ] }
+  ]
+}
+```
 
-## Recipes
+The key takes the entity's name from Home Assistant, an icon from its kind, and its state from Home Assistant every three seconds while the key is on screen. A tap does the obvious thing:
 
-A desk lamp through Home Assistant: lit when it is on, toggled on tap, the HA page on a long press.
+| Entity | The key shows | A tap |
+|---|---|---|
+| `light`, `switch`, `fan`, `input_boolean` (and `siren`, `humidifier`, `automation`, `remote`) | lit when on; a dimmed lamp's brightness, a fan's speed | toggles it |
+| `scene`, `script`, `button`, `input_button` | its name (a script is lit while it runs) | turns it on, or presses it |
+| `cover` | `OPEN`, `CLOSED`, or how far open (`40%`); lit unless closed | toggles it |
+| `media_player` | `PLAYING`, `PAUSED`, `IDLE`; lit while playing | play or pause |
+| `sensor` | the number, large, with its unit small beside it | nothing (a tap asks again) |
+| `binary_sensor` | a word for its kind: `OPEN`/`CLOSED` for a door, `MOTION`/`CLEAR`, `WET`/`DRY`, `ALERT`/`OK` for smoke and the like, else `ON`/`OFF`; lit when on, amber when on is bad news (a leak, smoke) | nothing |
+| `climate` | the room's temperature, the target small (`SET 21.0`); lit while it heats or cools | nothing in this version |
+| `lock` | `LOCKED`, `UNLOCKED`, `JAMMED`; lit when not locked | **only on a hold**: unlocks when locked, locks otherwise |
+| `alarm_control_panel` | `DISARMED`, `HOME`, `AWAY`, `TRIGGERED`; lit when armed | **only on a hold**: arms (away) when disarmed, disarms otherwise |
+| `person`, `device_tracker` | `HOME`, `AWAY`, or the zone | nothing |
+| anything else | its state as text | nothing, unless the key names a `service` |
+
+Beside `entity` a key takes the usual `label`, `icon`, `tone`, `hold` and `confirm`, and two fields of its own:
+
+| Field | Meaning |
+|---|---|
+| `entity` | The entity id, as Home Assistant shows it: `light.desk_lamp`. |
+| `label`, `icon` | Your own name and icon instead of the entity's. |
+| `service` | What a tap calls instead of the default: `"turn_on"` (the entity's own kind) or `"light.turn_on"`. This is how a key gets a tap for a kind that has none: `{ "entity": "vacuum.robot", "service": "start" }`. |
+| `data` | Service data sent beside the entity id: `"data": { "brightness": 180 }`. A code for an alarm goes here as a file reference, `"data": { "code": "${file:~/.config/glance/alarm-code}" }`, never as the code itself. |
+| `confirm` | A lock or an alarm acts only on a one-second hold (`"confirm": "hold"`) unless the key says `true` (a sheet asks) or `false` (a tap acts). Other entities act on a tap unless the key says otherwise. |
+| `hold` | A second action on a long press, any action: `"hold": { "deck": "Lights" }`. |
+
+An entity key has no `run`, `http` or `state` of its own.
+
+### Setting it up
+
+```sh
+glancectl home connect http://homeassistant.local:8123
+glancectl home entities light
+glancectl home add light.desk_lamp scene.movie sensor.office_temperature
+```
+
+- **`connect`** asks for a long-lived access token (in Home Assistant: your profile, Security, Long-lived access tokens, Create token). You paste it and it is not shown. Glance asks the address whether the token is right (`GET /api/`), and only then writes the token to `~/.config/glance/ha-token`, readable by you alone (mode 0600), and the `homeAssistant` object to `deck.json`. The token is never an argument, is never printed, and is not in `deck.json`: that names the file. For a script, `--token-file FILE` or `--token-stdin`.
+- **`entities`** lists what the instance has, with the state and name of each; a word after it narrows the list to ids and names that contain it.
+- **`add`** writes one key per entity to the deck page `Home`, at the end (`--page NAME` for another page). An entity that already has a key gets no second one. It asks the instance whether each entity exists first; `--no-check` skips that.
+- **`glancectl home`** by itself says which instance the deck uses, whether its token is still accepted, and which entities have a key.
+
+If there was no `deck.json` yet, `connect` starts it from the built-in deck, so the keys the board had are still there. The board picks the file up within two seconds. The Home page is the last one: swipe up on the deck, or give a key `"deck": "Home"`.
+
+The address is the one you open Home Assistant at, with its port. Glance does not look for the instance on your network.
+
+### The first press
+
+![The board asks before a key's first use](img/screens/deck-home-approve.png) ![Keys in trouble](img/screens/deck-home-trouble.png)
+
+A new entity key is marked `NEW`, and until you have tapped it once and allowed it on the board it sends nothing, not even the request for its state. The sheet shows the four things the permission is tied to: the address the token goes to, the file the token comes from, what a press calls, and which entity is read. Change any of them in the file and the key asks again. This is the same rule as for `http` keys, and for the same reason: whoever can write `deck.json` could otherwise point your token at another address, or send another file in its place.
+
+It does mean one tap and one Allow for every key you add.
+
+### When something is wrong
+
+| On the key | What it means |
+|---|---|
+| dimmed, `OFFLINE` or `--` | Home Assistant says the entity is `unavailable`: it cannot reach the device. |
+| dimmed, `TOKEN?` | Home Assistant answered and refused the token (it was deleted, or the file is gone). Run `glancectl home connect` again. |
+| dimmed, `NO REPLY` | Home Assistant did not answer. The key keeps showing the last state it knew, dimmed, and asks again every three seconds. |
+| dimmed, `NO ENTITY` | Home Assistant has no entity of that id (it was renamed or removed). |
+| a red cross and a banner after a press | The call failed; the banner says why (`Home Assistant refused the token`, `Home Assistant: HTTP 400`). |
+| a red broken key | The key cannot be read: tap it, or the header, for the reason (no `homeAssistant` object, an id that is not one, a token written into the file). |
+
+A token written into `deck.json` itself is refused: `"token"` has to be a `${file:…}` (or `${env:…}`) reference.
+
+### What a key does, in full
+
+An entity key is two requests of Home Assistant's [REST API](https://developers.home-assistant.io/docs/api/rest/), both with `Authorization: Bearer <token>`:
+
+- its state: `GET <url>/api/states/<entity_id>`, every three seconds while its deck page is on screen. Only the keys you can see ask, each for itself; the whole list of states is never fetched.
+- its action: `POST <url>/api/services/<domain>/<service>` with `{"entity_id": "…"}` and your `data`. A third of a second later the key asks for its state again and shows that, so a lamp's key ends in the lamp's new state. A lock or an alarm is asked for its state first and gets the opposite.
+
+Written out by hand with the deck's general `http` action and `http` state, the lamp above is this key, which still works and is what to reach for when a hub is not Home Assistant:
 
 ```json
 { "label": "Lamp", "icon": "lamp", "iconLit": "bulb", "tone": "warn",
@@ -114,6 +193,47 @@ A desk lamp through Home Assistant: lit when it is on, toggled on tap, the HA pa
              "headers": { "Authorization": "Bearer ${file:~/.config/glance/ha-token}" },
              "field": "state", "on": "^on$", "interval": 5 },
   "hold": { "open": "http://homeassistant.local:8123" } }
+```
+
+### What is not verified
+
+**No Home Assistant was used to build this.** The keys were built against Home Assistant's REST documentation, hand-written answers in its shape, and a stand-in server that speaks those four requests. Open, until someone tries it on a real instance:
+
+- everything against a real Home Assistant: the token as its profile page hands it out, how long a toggle takes, whether a third of a second is long enough for a slow device's new state (if not, the key shows the old state for up to three seconds), what a real instance answers to a call it refuses;
+- the state words of real devices. The words in the table are those of Home Assistant's documentation; an integration that reports something else is shown as it reports it;
+- `https://` instances with a certificate your computer does not trust (a self-signed one): the request is refused and the key says `NO REPLY`. A certificate your computer trusts, or `http://` on your own network, works;
+- alarms: many need a code to disarm, and some to arm. Without `data.code` such a call fails and the banner says so;
+- the Mac app's deck editor keeps entity keys and the `homeAssistant` object through an edit (tested), but it shows such a key's action as text and does not edit it;
+- with the computer asleep the keys are dead: the engine that asks Home Assistant runs on your computer, not on the board.
+
+## Trust
+
+![Approving a new key](img/screens/deck-approve.png)
+
+A deck file can run anything as you, and boards will later be reachable over the network. So:
+
+- **Keys from the file that run code ask once, on the board.** That means `run`, `http`, `entity`, `app`, `keys`, `text`, `open` of anything but an `http(s)` URL, a `steps` list containing one of those, and `run` or `http` state. The first tap shows a sheet with everything the key does (the command, directory, timeout, URL, headers, state command, hold action). Long commands page; Allow works only after the last page has been shown. Allow and Cancel swap sides so that the button under your finger is never Allow.
+- **The approval is the whole key.** Its label, action, hold action and state source together are its fingerprint. Change any of them (a different command, a new header) and the key asks again. Its icon, colour and position do not count.
+- Approvals are stored in `~/.local/state/glance/deck-approved.json` (`$XDG_STATE_HOME`), outside the config folder and mode 0600, so a tool that may only write in the config folder (a sync client, an editor confined to it, a page Glance made, which cannot read the config folder at all) cannot approve its own keys by writing the approvals next to it. It is a list of plain fingerprints, not a signature: **any program running as you** (a shell, or a coding agent with one) can write both files, and then a new key runs on the first tap without asking. The approval protects you from a deck file you did not expect to change, not from code that already runs as you.
+- **Unsafe files are locked.** If `deck.json` is owned by another user or writable by others, or its folder is writable by others (without the sticky bit) or owned by another user, every code-running key shows LOCKED and does not run (media, page and deck keys still work). `chmod go-w ~/.config/glance/deck.json` fixes it.
+- Keys marked NEW are waiting for approval; their state commands do not run until then.
+- `media`, `page`, `deck` and `launch` need no approval: they cannot run arbitrary code. `launch` asks every time by default, because it starts an agent that runs with your permissions.
+- The built-in deck is trusted (it is part of Glance).
+- `"confirm": true` adds a sheet every time (deploys); `"confirm": "hold"` makes a key fire only on a long press (lock screen, sleep), so a brush of the screen does nothing.
+
+## Recipes
+
+A desk lamp through Home Assistant: lit when it is on, toggled on tap, the Home Assistant page on a long press. The address and the token are in the `homeAssistant` object at the top of the file ([Home Assistant](#home-assistant) has the rest, and the same key written out as requests).
+
+```json
+{ "entity": "light.desk_lamp", "hold": { "open": "http://homeassistant.local:8123" } }
+```
+
+A lamp that always comes on at a third of its brightness, and a robot vacuum, which has no tap of its own:
+
+```json
+{ "entity": "light.desk_lamp", "service": "turn_on", "data": { "brightness_pct": 33 } }
+{ "entity": "vacuum.robot", "label": "Clean", "service": "start" }
 ```
 
 A lamp on a smart plug with a local HTTP API (a Shelly here) needs no token. Note the `on`: without it the key would be lit whenever the plug answers.
@@ -149,7 +269,7 @@ More:
 
 ## Icons
 
-`play pause next previous volume mute mic mic-off camera camera-off music shuffle repeat record headphones lamp bulb power plug fan home browser git deploy code test bug keyboard monitor brightness timer folder coffee chat mail calendar` and the kit's `running idle needs-you done failed retrying shell edit read search web think task allow deny stop send launch back more cpu memory network disk clock usb bolt cost agent settings lock bell temperature battery link sparkle`. An unknown name is listed as a problem in the header (the key still works, without an icon). `glance-sim render kit-icons-deck` shows the deck icons.
+`play pause next previous volume mute mic mic-off camera camera-off music shuffle repeat record headphones lamp bulb power plug fan home browser git deploy code test bug keyboard monitor brightness timer folder coffee chat mail calendar` and the kit's `running idle needs-you done failed retrying shell edit read search web think task allow deny stop send launch back more cpu memory network disk clock usb bolt cost agent settings lock bell temperature battery link sparkle`, and for the home `blinds garage thermostat unlock shield door motion drop tv`. An unknown name is listed as a problem in the header (the key still works, without an icon). `glance-sim render kit-icons-deck` shows the deck icons.
 
 ## Built-in deck
 
@@ -170,4 +290,4 @@ Everything that touches the host goes through `DeskPlatform` (`app/Sources/Glanc
 
 ## Costs
 
-A full repaint of the deck is 42 KB (budget 45 KB); key presses, results and value changes repaint only the keys involved (under 10 KB), and a running key's sweep averages under 1 KB/s.
+A full repaint of the deck is 42 KB (budget 45 KB); key presses, results and value changes repaint only the keys involved (under 10 KB), and a running key's sweep averages under 1 KB/s. A page of six Home Assistant keys is 32 KB. Twelve of them with seven lit, each with an icon, a value and a name, is 47 KB as RLE (`glance-sim cost deck-home-kinds`): 2 KB over the budget on boards with firmware before 0.4, and 14 KB on the others, which take DEFLATE.

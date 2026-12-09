@@ -28,7 +28,7 @@ Start with the [project README](../README.md) for what Glance is, how to try it 
 | Document | What it covers |
 |---|---|
 | [screens.md](screens.md) | The desk pages: clock faces, burn, vitals, matrix, life, focus, media (photos and video), radar, pulse, deck and now playing |
-| [deck.md](deck.md) | The key deck: `deck.json`, every action, live key state, what needs approval and why, recipes |
+| [deck.md](deck.md) | The key deck: `deck.json`, every action, live key state, Home Assistant keys, what needs approval and why, recipes |
 | [printer.md](printer.md) | The printer page: a Bambu Lab printer's job, temperatures and filament; `glancectl printer`, how Glance connects and what it trusts, the `/v1/printers` API, what is not verified |
 | [overhead.md](overhead.md) | The overhead page: the aircraft in the sky around you; `glancectl overhead`, what is sent to which service and how often, how the location is rounded, the `/v1/overhead` API, what is not verified |
 | [widgets.md](widgets.md) | Writing your own pages as scripts: the output contract, the header, touches, environment, the TypeScript helper |
