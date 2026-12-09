@@ -16,7 +16,7 @@ authenticated, encrypted TCP connection that the board opens to the host.
 - [Testing without a board](#testing-without-a-board) and [measurements](#measurements)
 - [Firmware cost](#firmware-cost)
 - [Troubleshooting](#troubleshooting)
-- [First real board: checklist](#first-real-board-checklist)
+- [Checklist: a board on Wi-Fi, step by step](#checklist-a-board-on-wi-fi-step-by-step)
 
 ## Setting a board up
 
@@ -304,6 +304,8 @@ OpenSSL on random inputs, and against a Poly1305 written with Python's
 integers on the edge cases where limb carries go wrong; the board's
 wireless state machine and its DRAW and JPEG decoders are fuzzed under
 ASan/UBSan, by mutation and with libFuzzer (`firmware/host/fuzz_*.c`).
+These are Glance's own implementations, checked against the RFC test
+vectors and OpenSSL; they have not had an independent security review.
 ChaCha20-Poly1305 was chosen over AES-GCM because it is
 constant-time in plain C without table lookups and needs no hardware: the
 ESP32's AES unit would still leave GHASH in software, and the Swift side
@@ -475,12 +477,13 @@ On the host:
 - `cannot listen on ...: Address already in use`: another Glance (app and
   `glanced` at once?) has the port. It retries every 5 s.
 
-## First real board: checklist
+## Checklist: a board on Wi-Fi, step by step
 
 In order, most likely failure first:
 
-1. **Flash 0.3.0 over USB** (`cd firmware && pio run -t upload`). The splash
-   says `firmware 0.3.0`; `glancectl wifi` lists the board as `link usb, OFF`.
+1. **Flash firmware 0.3.0 or later over USB** (the flasher, or
+   `cd firmware && pio run -t upload`). The splash shows the firmware
+   version; `glancectl wifi` lists the board as `link usb, OFF`.
 2. **Set it up** on a 2.4 GHz network: `glancectl wifi setup --ssid NAME`.
    Within 20 s the NETWORK page shows STANDBY (USB) with an address and a
    signal. If it shows NO NETWORK, see above (band and password are the
@@ -504,5 +507,3 @@ In order, most likely failure first:
    WI-FI OFF and `glancectl wifi` shows it not set up.
 10. **Power-cycle the forgotten board**: the radio stays off (the router's
     client list does not show it).
-11. **Look at the idle screens**: the Wi-Fi rows on the waiting page and the
-    NETWORK page were laid out without a panel to look at.

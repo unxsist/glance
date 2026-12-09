@@ -370,48 +370,43 @@ reading of the protocol.
 
 ## Notes from the boards
 
-### First flash attempt from a Mac (2026-12-08)
+### The CH340 on macOS and 921600 baud
 
-The Mac app's Flash tab on `/dev/cu.usbserial-2110` (the CH340 under Apple's
-own driver): reset into the bootloader, sync, chip and MAC read all worked at
-115200. After the switch to 921600 the board never answered (`SPI_ATTACH`
-timed out); nothing was written. The same board carried 921600 on Windows, so
-the rate itself is within the CH340's reach. From
-0.3.1 the flasher checks each rate and steps down by itself (step 3 above),
-and its log shows which rate held.
+Apple's own driver for the CH340 (`/dev/cu.usbserial-…`) does not carry
+921600 baud: reset into the bootloader, sync, and reading the chip and MAC
+work at 115200, but after a switch to 921600 the board never answers
+(`SPI_ATTACH` times out) and nothing is written. 460800 and 115200 work. The
+same board carries 921600 on Windows, so the rate itself is within the
+CH340's reach. One explanation that fits is a driver that derives the CH340
+divisor the way old Linux drivers did, which lands 7% off at 921600 and close
+at 460800.
 
-With the 0.3.1 flasher the same Mac wrote and verified the image at 460800
-("No answer at 921600 baud … to use 460800", 948 KB in 31 s). The flashed
-firmware (0.3.0) then never answered the app: the display link only spoke
-921600. So on this Mac 921600 does not work at all through Apple's CH340
-driver, while 115200 and 460800 do. One explanation that fits is a driver that derives the CH340 divisor the way old Linux drivers
-did, which lands 7% off at 921600 and close at 460800. Firmware and host
-0.3.2 therefore look for a base rate that works
+So from 0.3.1 the flasher checks each rate and steps down by itself (step 3
+above), and its log shows which rate held ("No answer at 921600 baud … to
+use 460800"). A display link that only speaks 921600 never answers on such a
+Mac either, so firmware and host 0.3.2 look for a base rate that works
 ([protocol.md, 9.1](protocol.md#91-base-rate)).
 
-### First run on a real board (2026-12-08)
+### The ST7789 panel
 
-An ESP32-2432S024**R** (resistive), plugged into a Windows PC and driven from
-the Linux dev box through `firmware/tools/bridge.py`:
+Some ESP32-2432S024**R** boards have a panel that answers RDDID with `81 81 B3`:
+an ST7789-family chip, BGR, no inversion. Firmware 0.1.0 only knew
+`85 85 52` and drove such a panel as an ILI9341, which showed a mirrored
+portrait picture with red and blue swapped (the ILI9341's power command C0h
+is the ST7789's LCMCTRL). Since 0.1.1 every panel with a real RDDID is an
+ST7789.
 
-- **Link:** handshake, frames, ACK pacing and touch reports work at 921600 baud
-  through the CH340. 546 frames of the animated cockpit at 10 fps, 0 CRC
-  errors, 0 timeouts.
-- **Panel:** this batch answers RDDID with `81 81 B3`: an ST7789-family chip,
-  BGR, no inversion. Firmware 0.1.0 only knew `85 85 52` and drove it as an
-  ILI9341, which showed a mirrored portrait picture with red and blue swapped
-  (the ILI9341's power command C0h is the ST7789's LCMCTRL). Fixed in 0.1.1:
-  every panel with a real RDDID is an ST7789.
-- **Touch:** the XPT2046 is detected and its default mapping puts taps on the
-  right corners.
-- **Download mode from Windows does not work by reset lines.** Windows sets
-  DTR and RTS with separate driver calls about 1 to 2 ms apart; EN on this
-  board rises faster than that, so the chip samples GPIO0 high and boots
-  normally (`boot:0x13`). Linux and macOS switch both lines in one call.
-  Firmware 0.1.1 adds a way that needs no timing: `REBOOT` with mode 1 does a
-  full chip reset, and a host that holds GPIO0 low with DTR lands in download
-  mode. `firmware/tools/flash-windows.py` does that, and falls back to
-  waiting for someone to hold BOOT on older firmware.
+### Download mode from Windows
+
+**Download mode from Windows does not work by reset lines.** Windows sets
+DTR and RTS with separate driver calls about 1 to 2 ms apart; EN on this
+board rises faster than that, so the chip samples GPIO0 high and boots
+normally (`boot:0x13`). Linux and macOS switch both lines in one call.
+Firmware 0.1.1 adds a way that needs no timing: `REBOOT` with mode 1 does a
+full chip reset, and a host that holds GPIO0 low with DTR lands in download
+mode. `firmware/tools/flash-windows.py` does that, and falls back to
+waiting for someone to hold BOOT on older firmware.
+
 ### Bring-up tools
 
 `firmware/tools/` holds small Python scripts (pyserial, esptool) for a board

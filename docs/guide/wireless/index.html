@@ -39,7 +39,7 @@
     <aside class="doc-side">
     <details class="side" open>
       <summary><span class="lbl">Documents</span><span class="here">Boards on Wi-Fi</span></summary>
-      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="../mac-app/">The Mac app</a></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="./" aria-current="page">Boards on Wi-Fi</a><ol><li><a href="#setting-a-board-up">Setting a board up</a></li><li><a href="#how-it-works">How it works</a></li><li><a href="#threat-model">Threat model</a></li><li><a href="#host-settings">Host settings</a></li><li><a href="#api">API</a></li><li><a href="#testing-without-a-board">Testing without a board</a></li><li><a href="#measurements">Measurements</a></li><li><a href="#firmware-cost">Firmware cost</a></li><li><a href="#troubleshooting">Troubleshooting</a></li><li><a href="#first-real-board-checklist">First real board: checklist</a></li></ol></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="../t3/">T3 Code</a></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="../mac-app/">The Mac app</a></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="./" aria-current="page">Boards on Wi-Fi</a><ol><li><a href="#setting-a-board-up">Setting a board up</a></li><li><a href="#how-it-works">How it works</a></li><li><a href="#threat-model">Threat model</a></li><li><a href="#host-settings">Host settings</a></li><li><a href="#api">API</a></li><li><a href="#testing-without-a-board">Testing without a board</a></li><li><a href="#measurements">Measurements</a></li><li><a href="#firmware-cost">Firmware cost</a></li><li><a href="#troubleshooting">Troubleshooting</a></li><li><a href="#checklist-a-board-on-wi-fi-step-by-step">Checklist: a board on Wi-Fi, step by step</a></li></ol></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="../t3/">T3 Code</a></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
     </details>
     </aside>
     <article class="prose">
@@ -58,7 +58,7 @@ authenticated, encrypted TCP connection that the board opens to the host.</p>
 <li><a href="#testing-without-a-board">Testing without a board</a> and <a href="#measurements">measurements</a></li>
 <li><a href="#firmware-cost">Firmware cost</a></li>
 <li><a href="#troubleshooting">Troubleshooting</a></li>
-<li><a href="#first-real-board-checklist">First real board: checklist</a></li>
+<li><a href="#checklist-a-board-on-wi-fi-step-by-step">Checklist: a board on Wi-Fi, step by step</a></li>
 </ul>
 <h2 id="setting-a-board-up">Setting a board up <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#setting-a-board-up">#</a></h2>
 <p>The board must be on USB, running firmware 0.3.0 or later, and seen by the
@@ -432,6 +432,8 @@ OpenSSL on random inputs, and against a Poly1305 written with Python's
 integers on the edge cases where limb carries go wrong; the board's
 wireless state machine and its DRAW and JPEG decoders are fuzzed under
 ASan/UBSan, by mutation and with libFuzzer (<code>firmware/host/fuzz_*.c</code>).
+These are Glance's own implementations, checked against the RFC test
+vectors and OpenSSL; they have not had an independent security review.
 ChaCha20-Poly1305 was chosen over AES-GCM because it is
 constant-time in plain C without table lookups and needs no hardware: the
 ESP32's AES unit would still leave GHASH in software, and the Swift side
@@ -653,11 +655,12 @@ the board once, but it was set up with another host (or again) since.</li>
 <li><code>cannot listen on ...: Address already in use</code>: another Glance (app and
 <code>glanced</code> at once?) has the port. It retries every 5 s.</li>
 </ul>
-<h2 id="first-real-board-checklist">First real board: checklist <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#first-real-board-checklist">#</a></h2>
+<h2 id="checklist-a-board-on-wi-fi-step-by-step">Checklist: a board on Wi-Fi, step by step <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#checklist-a-board-on-wi-fi-step-by-step">#</a></h2>
 <p>In order, most likely failure first:</p>
 <ol>
-<li><strong>Flash 0.3.0 over USB</strong> (<code>cd firmware &amp;&amp; pio run -t upload</code>). The splash
-says <code>firmware 0.3.0</code>; <code>glancectl wifi</code> lists the board as <code>link usb, OFF</code>.</li>
+<li><strong>Flash firmware 0.3.0 or later over USB</strong> (the flasher, or
+<code>cd firmware &amp;&amp; pio run -t upload</code>). The splash shows the firmware
+version; <code>glancectl wifi</code> lists the board as <code>link usb, OFF</code>.</li>
 <li><strong>Set it up</strong> on a 2.4 GHz network: <code>glancectl wifi setup --ssid NAME</code>.
 Within 20 s the NETWORK page shows STANDBY (USB) with an address and a
 signal. If it shows NO NETWORK, see above (band and password are the
@@ -681,8 +684,6 @@ says STANDBY (USB). Unplug: back on Wi-Fi.</li>
 WI-FI OFF and <code>glancectl wifi</code> shows it not set up.</li>
 <li><strong>Power-cycle the forgotten board</strong>: the radio stays off (the router's
 client list does not show it).</li>
-<li><strong>Look at the idle screens</strong>: the Wi-Fi rows on the waiting page and the
-NETWORK page were laid out without a panel to look at.</li>
 </ol>
 
 <nav class="prevnext" aria-label="Next and previous"><a class="card pn prev" href="../serial/"><span class="lbl">Previous</span><b>Serial and flashing</b></a><a class="card pn next" href="../wall/"><span class="lbl">Next</span><b>A wall of boards</b></a></nav>

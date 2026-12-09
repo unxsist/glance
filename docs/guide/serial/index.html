@@ -509,45 +509,36 @@ neither.</p>
 <p>This proves the flasher agrees with esptool's bytes and with the simulator's
 reading of the protocol.</p>
 <h2 id="notes-from-the-boards">Notes from the boards <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#notes-from-the-boards">#</a></h2>
-<h3 id="first-flash-attempt-from-a-mac-2026-12-08">First flash attempt from a Mac (2026-12-08) <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#first-flash-attempt-from-a-mac-2026-12-08">#</a></h3>
-<p>The Mac app's Flash tab on <code>/dev/cu.usbserial-2110</code> (the CH340 under Apple's
-own driver): reset into the bootloader, sync, chip and MAC read all worked at
-115200. After the switch to 921600 the board never answered (<code>SPI_ATTACH</code>
-timed out); nothing was written. The same board carried 921600 on Windows, so
-the rate itself is within the CH340's reach. From
-0.3.1 the flasher checks each rate and steps down by itself (step 3 above),
-and its log shows which rate held.</p>
-<p>With the 0.3.1 flasher the same Mac wrote and verified the image at 460800
-(&quot;No answer at 921600 baud … to use 460800&quot;, 948 KB in 31 s). The flashed
-firmware (0.3.0) then never answered the app: the display link only spoke
-921600. So on this Mac 921600 does not work at all through Apple's CH340
-driver, while 115200 and 460800 do. One explanation that fits is a driver that derives the CH340 divisor the way old Linux drivers
-did, which lands 7% off at 921600 and close at 460800. Firmware and host
-0.3.2 therefore look for a base rate that works
+<h3 id="the-ch340-on-macos-and-921600-baud">The CH340 on macOS and 921600 baud <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#the-ch340-on-macos-and-921600-baud">#</a></h3>
+<p>Apple's own driver for the CH340 (<code>/dev/cu.usbserial-…</code>) does not carry
+921600 baud: reset into the bootloader, sync, and reading the chip and MAC
+work at 115200, but after a switch to 921600 the board never answers
+(<code>SPI_ATTACH</code> times out) and nothing is written. 460800 and 115200 work. The
+same board carries 921600 on Windows, so the rate itself is within the
+CH340's reach. One explanation that fits is a driver that derives the CH340
+divisor the way old Linux drivers did, which lands 7% off at 921600 and close
+at 460800.</p>
+<p>So from 0.3.1 the flasher checks each rate and steps down by itself (step 3
+above), and its log shows which rate held (&quot;No answer at 921600 baud … to
+use 460800&quot;). A display link that only speaks 921600 never answers on such a
+Mac either, so firmware and host 0.3.2 look for a base rate that works
 (<a href="../protocol/#91-base-rate">Wire protocol, 9.1</a>).</p>
-<h3 id="first-run-on-a-real-board-2026-12-08">First run on a real board (2026-12-08) <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#first-run-on-a-real-board-2026-12-08">#</a></h3>
-<p>An ESP32-2432S024<strong>R</strong> (resistive), plugged into a Windows PC and driven from
-the Linux dev box through <code>firmware/tools/bridge.py</code>:</p>
-<ul>
-<li><strong>Link:</strong> handshake, frames, ACK pacing and touch reports work at 921600 baud
-through the CH340. 546 frames of the animated cockpit at 10 fps, 0 CRC
-errors, 0 timeouts.</li>
-<li><strong>Panel:</strong> this batch answers RDDID with <code>81 81 B3</code>: an ST7789-family chip,
-BGR, no inversion. Firmware 0.1.0 only knew <code>85 85 52</code> and drove it as an
-ILI9341, which showed a mirrored portrait picture with red and blue swapped
-(the ILI9341's power command C0h is the ST7789's LCMCTRL). Fixed in 0.1.1:
-every panel with a real RDDID is an ST7789.</li>
-<li><strong>Touch:</strong> the XPT2046 is detected and its default mapping puts taps on the
-right corners.</li>
-<li><strong>Download mode from Windows does not work by reset lines.</strong> Windows sets
+<h3 id="the-st7789-panel">The ST7789 panel <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#the-st7789-panel">#</a></h3>
+<p>Some ESP32-2432S024<strong>R</strong> boards have a panel that answers RDDID with <code>81 81 B3</code>:
+an ST7789-family chip, BGR, no inversion. Firmware 0.1.0 only knew
+<code>85 85 52</code> and drove such a panel as an ILI9341, which showed a mirrored
+portrait picture with red and blue swapped (the ILI9341's power command C0h
+is the ST7789's LCMCTRL). Since 0.1.1 every panel with a real RDDID is an
+ST7789.</p>
+<h3 id="download-mode-from-windows">Download mode from Windows <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#download-mode-from-windows">#</a></h3>
+<p><strong>Download mode from Windows does not work by reset lines.</strong> Windows sets
 DTR and RTS with separate driver calls about 1 to 2 ms apart; EN on this
 board rises faster than that, so the chip samples GPIO0 high and boots
 normally (<code>boot:0x13</code>). Linux and macOS switch both lines in one call.
 Firmware 0.1.1 adds a way that needs no timing: <code>REBOOT</code> with mode 1 does a
 full chip reset, and a host that holds GPIO0 low with DTR lands in download
 mode. <code>firmware/tools/flash-windows.py</code> does that, and falls back to
-waiting for someone to hold BOOT on older firmware.</li>
-</ul>
+waiting for someone to hold BOOT on older firmware.</p>
 <h3 id="bring-up-tools">Bring-up tools <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#bring-up-tools">#</a></h3>
 <p><code>firmware/tools/</code> holds small Python scripts (pyserial, esptool) for a board
 on a machine that cannot run the Swift tools:</p>

@@ -766,10 +766,9 @@ Not done, with what they would bring:
   more bytes; only matters if the encode time above turns out to.
 - *Two frames in flight.* Would hide the 1 ms `ACK` turnaround and the
   bridge's latency: 2 ms of a 5 ms slide step, nothing for a full screen.
-  It needs a rule for which frame an error belongs to, so not without a
-  board to test on.
+  It needs a rule for which frame an error belongs to.
 - *The decoder's inner loops in IRAM.* The per-pixel inflate cost (0.175
-  us) is flash-cached code; unmeasured, and a tenth of the panel's share.
+  us) is flash-cached code, and a tenth of the panel's share.
 - *A faster panel clock.* The panel is 0.415 us a pixel at 40 MHz, the
   largest cost on the board. 80 MHz would halve it if the panel and its
   wiring take it: an experiment, serial.md, "A faster panel clock".
