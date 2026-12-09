@@ -1,7 +1,7 @@
 {
   "bundle": {
     "externalBin": ["binaries/glanced", "binaries/glancectl"],
-    "resources": { "../../app/Assets": "Assets" },
+    "resources": { "../../app/Assets": "Assets", "../../docs/flash": "Firmware" },
     "linux": {
       "deb": { "depends": ["libcurl4"] },
       "rpm": { "depends": ["libcurl"] }

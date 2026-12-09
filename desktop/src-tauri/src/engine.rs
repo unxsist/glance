@@ -244,6 +244,14 @@ fn start(app: &AppHandle) -> Result<EngineInfo, String> {
             }
         }
     }
+    // The firmware Flash offers: the images the web flasher serves, bundled.
+    if std::env::var_os("GLANCE_FIRMWARE").is_none() {
+        if let Ok(firmware) = app.path().resource_dir().map(|dir| dir.join("Firmware")) {
+            if firmware.join("manifest.json").is_file() {
+                command.env("GLANCE_FIRMWARE", firmware);
+            }
+        }
+    }
     command
         .stdin(Stdio::null())
         .stdout(output(&log))

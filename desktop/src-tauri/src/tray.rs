@@ -15,7 +15,7 @@ use serde::Deserialize;
 use tauri::image::Image;
 use tauri::menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::{TrayIcon, TrayIconBuilder};
-use tauri::{AppHandle, Emitter, Manager, State, Wry};
+use tauri::{AppHandle, Emitter, Manager, Rect, State, Wry};
 
 pub const POPOVER: &str = "tray";
 
@@ -53,6 +53,12 @@ struct Page {
 pub struct TrayState {
     icon: Mutex<Option<TrayIcon>>,
     popover_visible: Mutex<bool>,
+    /// The popover's height as its page last measured it, in logical pixels (0: not yet).
+    #[cfg_attr(target_os = "linux", allow(dead_code))]
+    popover_height: Mutex<f64>,
+    /// The icon the popover last opened at, to keep it there when it grows or shrinks.
+    #[cfg_attr(target_os = "linux", allow(dead_code))]
+    popover_icon: Mutex<Option<Rect>>,
 }
 
 /// Menu text is drawn by the system in one line: keep it to a readable length.
@@ -220,6 +226,16 @@ pub fn popover_state(state: State<'_, TrayState>) -> bool {
     *state.popover_visible.lock().unwrap()
 }
 
+/// The popover's page measured itself: the window takes that height, as long
+/// as it is sensible, and stays at its icon. Linux has a menu instead.
+#[tauri::command]
+pub fn size_popover(app: AppHandle, height: f64) {
+    #[cfg(not(target_os = "linux"))]
+    popover::resize(&app, height);
+    #[cfg(target_os = "linux")]
+    let _ = (app, height);
+}
+
 pub fn hide_popover(app: &AppHandle) {
     let state = app.state::<TrayState>();
     let mut visible = state.popover_visible.lock().unwrap();
@@ -237,13 +253,50 @@ pub fn hide_popover(app: &AppHandle) {
 mod popover {
     use super::{TrayState, POPOVER};
     use tauri::{
-        AppHandle, Emitter, Manager, PhysicalPosition, Rect, WebviewUrl, WebviewWindow,
-        WebviewWindowBuilder,
+        AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, Rect, WebviewUrl,
+        WebviewWindow, WebviewWindowBuilder,
     };
 
-    /// The popover's size in the mock-up, in logical pixels.
+    /// The popover's size in the mock-up, in logical pixels; the page sets the
+    /// height to what it shows, within these bounds.
     const WIDTH: f64 = 360.0;
     const HEIGHT: f64 = 480.0;
+    const SHORTEST: f64 = 160.0;
+    const TALLEST: f64 = 640.0;
+
+    fn height(app: &AppHandle) -> f64 {
+        let measured = *app.state::<TrayState>().popover_height.lock().unwrap();
+        if measured > 0.0 {
+            measured
+        } else {
+            HEIGHT
+        }
+    }
+
+    /// Takes the height the page measured; resizes and re-places a showing popover.
+    pub fn resize(app: &AppHandle, measured: f64) {
+        if !measured.is_finite() {
+            return;
+        }
+        let measured = measured.clamp(SHORTEST, TALLEST);
+        {
+            let mut current = app.state::<TrayState>().popover_height.lock().unwrap();
+            if (*current - measured).abs() < 0.5 {
+                return;
+            }
+            *current = measured;
+        }
+        let Some(window) = app.get_webview_window(POPOVER) else {
+            return;
+        };
+        let _ = window.set_size(LogicalSize::new(WIDTH, measured));
+        let icon = *app.state::<TrayState>().popover_icon.lock().unwrap();
+        if let Some(icon) = icon {
+            if *app.state::<TrayState>().popover_visible.lock().unwrap() {
+                place(app, &window, icon);
+            }
+        }
+    }
 
     fn window(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         if let Some(window) = app.get_webview_window(POPOVER) {
@@ -252,7 +305,7 @@ mod popover {
         // Made on the first click: most sessions never open it.
         WebviewWindowBuilder::new(app, POPOVER, WebviewUrl::App("tray.html".into()))
             .title("Glance")
-            .inner_size(WIDTH, HEIGHT)
+            .inner_size(WIDTH, height(app))
             .resizable(false)
             .decorations(false)
             .skip_taskbar(true)
@@ -268,12 +321,22 @@ mod popover {
             return;
         }
         let Ok(window) = window(app) else { return };
+        *app.state::<TrayState>().popover_icon.lock().unwrap() = Some(icon);
+        place(app, &window, icon);
+        *app.state::<TrayState>().popover_visible.lock().unwrap() = true;
+        let _ = window.show();
+        let _ = window.set_focus();
+        let _ = window.emit("popover-visible", true);
+    }
+
+    /// Below the icon where the bar is at the top of the screen, above it where
+    /// it is at the bottom; always inside the screen the icon is on.
+    fn place(app: &AppHandle, window: &WebviewWindow, icon: Rect) {
         let scale = window.scale_factor().unwrap_or(1.0);
-        let (width, height) = (WIDTH * scale, HEIGHT * scale);
+        let (width, height) = (WIDTH * scale, height(app) * scale);
         let at = icon.position.to_physical::<f64>(scale);
         let size = icon.size.to_physical::<f64>(scale);
         let mut x = at.x + size.width / 2.0 - width / 2.0;
-        // Below the icon where the bar is at the top of the screen, above it where it is at the bottom.
         let mut y = at.y + size.height + 6.0;
         if let Ok(Some(monitor)) = app.monitor_from_point(at.x, at.y) {
             let origin = monitor.position();
@@ -287,9 +350,5 @@ mod popover {
             y = y.clamp(top + 8.0, (bottom - height - 8.0).max(top + 8.0));
         }
         let _ = window.set_position(PhysicalPosition::new(x, y));
-        *app.state::<TrayState>().popover_visible.lock().unwrap() = true;
-        let _ = window.show();
-        let _ = window.set_focus();
-        let _ = window.emit("popover-visible", true);
     }
 }

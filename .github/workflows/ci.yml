@@ -183,8 +183,9 @@ jobs:
 
   # The cross-platform desktop app (desktop/, Tauri 2): unit tests, the front
   # end against a real engine in a headless browser, and the bundle with the
-  # engine inside. Separate from the jobs above; nothing here feeds a release
-  # yet. There is no Windows leg because there is no engine for Windows.
+  # engine and the firmware inside, and the pixel check against the mock-ups.
+  # Separate from the jobs above; nothing here feeds a release yet. There is
+  # no Windows leg because there is no engine for Windows.
   desktop-linux:
     name: Desktop app · Linux
     runs-on: ubuntu-24.04
@@ -219,19 +220,27 @@ jobs:
       - name: Engine as side binaries (glanced, glancectl)
         working-directory: desktop
         run: npm run sidecar
-      - name: Front end against a real engine (headless Chrome)
+      - name: Front end against a real engine and the mock-ups (headless Chrome)
         working-directory: desktop
         run: |
           export CHROME="$(npx --yes @puppeteer/browsers install chrome@stable --path "$RUNNER_TEMP/chrome" | tail -1 | cut -d' ' -f2-)"
           GLANCED="$PWD/../app/.build/release/glanced" npm run test:engine
+          npm run test:pixels
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: desktop-linux-pictures
+          path: desktop/test-out/
+          if-no-files-found: ignore
       - name: Build the app (.deb)
         working-directory: desktop
         run: npx tauri build --bundles deb
       - name: The bundle carries the engine
         run: |
           deb=$(ls desktop/src-tauri/target/release/bundle/deb/*.deb)
-          dpkg-deb -c "$deb" | tee deb-contents.txt | grep -E 'bin/(glance-desktop|glanced|glancectl)$|Assets/fonts/'
+          dpkg-deb -c "$deb" | tee deb-contents.txt | grep -E 'bin/(glance-desktop|glanced|glancectl)$|Assets/fonts/|Firmware/.*(manifest.json|\.bin)$'
           grep -q 'bin/glanced$' deb-contents.txt && grep -q 'bin/glancectl$' deb-contents.txt
+          grep -q 'Firmware/manifest.json$' deb-contents.txt && grep -q 'Firmware/preview/manifest.json$' deb-contents.txt
       - uses: actions/upload-artifact@v7
         with:
           name: glance-desktop-linux
@@ -269,11 +278,20 @@ jobs:
       - name: Engine as side binaries (glanced, glancectl)
         working-directory: desktop
         run: npm run sidecar
-      - name: Front end against a real engine (headless Chrome)
+      - name: Front end against a real engine and the mock-ups (headless Chrome)
         working-directory: desktop
         run: |
           export CHROME="$(npx --yes @puppeteer/browsers install chrome@stable --path "$RUNNER_TEMP/chrome" | tail -1 | cut -d' ' -f2-)"
           GLANCED="$PWD/../app/.build/release/glanced" npm run test:engine
+          # The budgets are set on Linux; Chrome on macOS draws text with
+          # CoreText, so here the check reports and the pictures are kept.
+          npm run test:pixels || echo "::warning::the pixel check is over budget on macOS (see desktop-macos-pictures)"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: desktop-macos-pictures
+          path: desktop/test-out/
+          if-no-files-found: ignore
       - name: Build the app (.app)
         working-directory: desktop
         run: npx tauri build --bundles app
@@ -283,6 +301,7 @@ jobs:
           find "$app" -maxdepth 3 | sort
           test -x "$app/Contents/MacOS/glanced" && test -x "$app/Contents/MacOS/glancectl"
           test -d "$app/Contents/Resources/Assets/fonts"
+          test -f "$app/Contents/Resources/Firmware/manifest.json" && test -f "$app/Contents/Resources/Firmware/preview/manifest.json"
           "$app/Contents/MacOS/glanced" pages | head -3
           codesign --verify --deep --strict --verbose=2 "$app"
           tar -czf Glance-desktop-macos.tar.gz -C "$(dirname "$app")" Glance.app

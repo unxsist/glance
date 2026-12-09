@@ -95,6 +95,7 @@ pub fn run() {
             pipe::socket_close,
             tray::tray_update,
             tray::popover_state,
+            tray::size_popover,
             show_main,
             hide_popover,
             quit_app,

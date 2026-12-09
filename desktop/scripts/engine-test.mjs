@@ -74,7 +74,7 @@ const engine = spawn(
   ["run", "--virtual", "2", "--cockpit", "sample", "--no-serial", "--port", "0", "--config", config, "--control-config", control, "--widgets", path.join(dir, "widgets"), "--quiet"],
   {
     stdio: ["ignore", engineLog, engineLog],
-    env: { ...process.env, HOME: path.join(dir, "home"), XDG_CONFIG_HOME: path.join(dir, "xdg"), XDG_CACHE_HOME: path.join(dir, "cache"), GLANCE_CONFIG: config, GLANCE_CONTROL_CONFIG: control, GLANCE_FIRMWARE: fs.existsSync(firmware) ? firmware : "" },
+    env: { ...process.env, HOME: path.join(dir, "home"), XDG_CONFIG_HOME: path.join(dir, "xdg"), XDG_CACHE_HOME: path.join(dir, "cache"), XDG_DATA_HOME: path.join(dir, "data"), XDG_STATE_HOME: path.join(dir, "state"), GLANCE_CONFIG: config, GLANCE_CONTROL_CONFIG: control, GLANCE_FIRMWARE: fs.existsSync(firmware) ? firmware : "" },
   },
 );
 let engineExited = false;
