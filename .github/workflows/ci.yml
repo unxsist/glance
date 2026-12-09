@@ -181,12 +181,37 @@ jobs:
           gh release create "$TAG" Glance.app.tar.gz --repo "$GITHUB_REPOSITORY" \
             --title "Glance $TAG" --generate-notes
 
+  # The engine on Windows: everything builds, and the tests run. Tests that
+  # need something Windows lacks (a pseudo-terminal, POSIX modes, the widget
+  # sandbox, printer TLS) skip and say why.
+  windows:
+    name: Windows · build, test
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - name: Swift
+        shell: pwsh
+        run: .github/scripts/setup-swift-windows.ps1
+      - uses: actions/cache@v6
+        with:
+          path: app/.build
+          key: windows-swift-6.4.3-${{ hashFiles('app/Package.swift') }}-${{ github.sha }}
+          restore-keys: windows-swift-6.4.3-${{ hashFiles('app/Package.swift') }}-
+      - name: Build
+        run: swift build --package-path app
+      - name: Test
+        run: swift test --package-path app 2>&1 | tee test-windows.log
+        shell: bash -o pipefail {0}
+      - name: Test summary
+        if: always()
+        run: .github/scripts/test-summary.sh test-windows.log
+        shell: bash
+
   # The cross-platform desktop app (desktop/, Tauri 2): unit tests, the front
   # end against a real engine in a headless browser, and the bundle with the
   # engine and the firmware inside, and the pixel check against the mock-ups.
-  # On a tag, desktop-release attaches the three apps to the release. The
-  # Windows app has no engine (there is none for Windows): it connects to
-  # Glance on another computer.
+  # On a tag, desktop-release attaches the three apps to the release.
   desktop-linux:
     name: Desktop app · Linux
     runs-on: ubuntu-24.04
@@ -320,14 +345,19 @@ jobs:
   desktop-windows:
     name: Desktop app · Windows
     runs-on: windows-2025
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
+      - name: Swift
+        shell: pwsh
+        run: .github/scripts/setup-swift-windows.ps1
       - uses: actions/cache@v6
         with:
-          path: desktop/src-tauri/target
-          key: desktop-windows-${{ hashFiles('desktop/src-tauri/Cargo.lock') }}-${{ github.sha }}
-          restore-keys: desktop-windows-${{ hashFiles('desktop/src-tauri/Cargo.lock') }}-
+          path: |
+            app/.build
+            desktop/src-tauri/target
+          key: desktop-windows-${{ hashFiles('app/Package.swift', 'desktop/src-tauri/Cargo.lock') }}-${{ github.sha }}
+          restore-keys: desktop-windows-${{ hashFiles('app/Package.swift', 'desktop/src-tauri/Cargo.lock') }}-
       - name: Front end · packages, types, unit tests, build
         working-directory: desktop
         run: |
@@ -335,6 +365,21 @@ jobs:
           npm run typecheck
           npm test
           npm run build
+      - name: Engine as side binaries (glanced.exe, glancectl.exe)
+        working-directory: desktop
+        run: npm run sidecar
+      - name: Front end against the side engine (headless Chrome)
+        working-directory: desktop
+        shell: bash
+        run: |
+          export CHROME="$(npx --yes @puppeteer/browsers install chrome@stable --path "$RUNNER_TEMP/chrome" | tail -1 | cut -d' ' -f2-)"
+          GLANCED="$(cygpath -w "$PWD/src-tauri/binaries/glanced-x86_64-pc-windows-msvc.exe")" npm run test:engine
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: desktop-windows-pictures
+          path: desktop/test-out/
+          if-no-files-found: ignore
       - name: Build the app (.msi and setup .exe)
         working-directory: desktop
         shell: pwsh
@@ -342,6 +387,29 @@ jobs:
           Remove-Item -Recurse -Force src-tauri/target/release/bundle -ErrorAction SilentlyContinue
           npm pkg set version="$((Get-Content ../VERSION -Raw).Trim())"
           npx tauri build --bundles msi,nsis
+      - name: The installer carries the engine, and that engine runs
+        shell: pwsh
+        run: |
+          $msi = Get-ChildItem desktop/src-tauri/target/release/bundle/msi/*.msi | Select-Object -First 1
+          $out = Join-Path $env:RUNNER_TEMP 'msi'
+          # An administrative install only unpacks the files; nothing is installed.
+          Start-Process msiexec.exe -Wait -ArgumentList '/a', "`"$($msi.FullName)`"", '/qn', "TARGETDIR=`"$out`""
+          $files = Get-ChildItem -Recurse -File $out
+          $files | Where-Object { $_.Name -match '^(glance-desktop|glanced|glancectl)\.exe$|^manifest\.json$' } | ForEach-Object FullName
+          $glanced = $files | Where-Object Name -eq 'glanced.exe' | Select-Object -First 1
+          if (-not $glanced) { throw 'no glanced.exe in the .msi' }
+          if (-not ($files | Where-Object Name -eq 'glancectl.exe')) { throw 'no glancectl.exe in the .msi' }
+          if (-not ($files | Where-Object { $_.FullName -match '\\Firmware\\manifest\.json$' })) { throw 'no firmware in the .msi' }
+          if (-not ($files | Where-Object { $_.FullName -match '\\Assets\\fonts\\' })) { throw 'no engine assets in the .msi' }
+          & $glanced.FullName pages | Select-Object -First 3
+          if ($LASTEXITCODE -ne 0) { throw "the bundled glanced did not run (exit $LASTEXITCODE)" }
+          "GLANCED_BUNDLED=$($glanced.FullName)" | Add-Content -Path $env:GITHUB_ENV -Encoding utf8
+      - name: The bundled engine passes the engine test
+        working-directory: desktop
+        shell: bash
+        run: |
+          export CHROME="$(npx --yes @puppeteer/browsers install chrome@stable --path "$RUNNER_TEMP/chrome" | tail -1 | cut -d' ' -f2-)"
+          GLANCED="$GLANCED_BUNDLED" npm run test:engine
       - name: Collect the installers
         shell: pwsh
         run: |
