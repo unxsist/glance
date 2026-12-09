@@ -25,6 +25,8 @@ export const views = [
   { name: "first-run", page: "/?sample=empty#/boards", wait: ".pill" },
   { name: "agents", page: "/?sample=boards#/agents", wait: "[data-request]" },
   { name: "deck", page: "/?sample=deck#/deck?page=2&key=3", wait: ".keys .key" },
+  { name: "agents-hook", page: "/?sample=boards#/agents", wait: "[data-request]", act: ['[data-hook="codex"] [data-action="install-hook"]'], settle: 700 },
+  { name: "agents-pair", page: "/?sample=boards#/agents", wait: "[data-request]", script: "away", scriptFirst: true, act: ['[data-action="pair"]'], settle: 700 },
   { name: "boards-wifi", page: "/?sample=boards#/boards", wait: ".card canvas", act: ['[data-action="wifi"]'], settle: 900 },
   { name: "boards-look", page: "/?sample=boards#/boards", wait: ".card canvas", act: ['[data-action="look"]'] },
   { name: "boards-pages", page: "/?sample=boards#/boards", wait: ".card canvas", act: ['[data-action="edit-pages"]'] },
@@ -45,6 +47,9 @@ export const views = [
   { name: "flash-running", page: "/?sample=flash#/flash", wait: '[data-action="flash"]', act: ['[data-port="/dev/ttyUSB1"]', '[data-model="2432s028"]', '[data-action="flash"]', '[data-action="flash-confirm"]'], settle: 1900 },
   { name: "flash-which", page: "/?sample=flash#/flash", wait: '[data-action="flash"]', act: ['[data-port="/dev/ttyUSB1"]'] },
   { name: "settings", page: "/?sample=boards#/settings", wait: ".theme" },
+  { name: "settings-access", page: "/?sample=boards#/settings", wait: ".theme", act: ['[data-tab="access"]'], settle: 900 },
+  { name: "settings-mirror", page: "/?sample=boards#/settings", wait: ".theme", script: "screen", scriptFirst: true, act: ['[data-tab="mirror"]', '[data-action="share"]', '[data-board="240ac4d35e01"] [data-action="show-mirror"]'], settle: 2500 },
+  { name: "settings-doctor", page: "/?sample=boards#/settings", wait: ".theme", act: ['[data-tab="doctor"]'], settle: 900 },
   { name: "tray", page: "/tray.html?sample=boards", wait: ".trow canvas", window: false, width: 360, height: 480 },
   { name: "tray-quiet", page: "/tray.html?sample=quiet", wait: ".trow canvas", window: false, width: 360, height: 314 },
   { name: "connect", page: "/", wait: ".stage" },
@@ -65,6 +70,37 @@ const chosen = size ? [{ tag: `${size}${scale === 1 ? "" : `@${scale}x`}`, width
 
 /** What some views need done in the page before the still: a file dragged over a board, dropped, a page asked for. */
 const scripts = {
+  // The system's screen picker, standing in: a desktop with an editor on it.
+  screen: async () => {
+    const c = document.createElement("canvas");
+    c.width = 1280;
+    c.height = 800;
+    const g = c.getContext("2d");
+    const paint = () => {
+      g.fillStyle = "#20283a";
+      g.fillRect(0, 0, 1280, 800);
+      g.fillStyle = "#11161f";
+      g.fillRect(90, 70, 1100, 660);
+      g.fillStyle = "#2b3446";
+      g.fillRect(90, 70, 1100, 36);
+      const colours = ["#7fd1ff", "#f6c177", "#c4a7e7", "#9ccfd8", "#ebbcba", "#e0def4"];
+      for (let i = 0; i < 26; i++) {
+        g.fillStyle = colours[i % colours.length];
+        g.fillRect(130 + (i % 4) * 28, 130 + i * 22, 160 + ((i * 97) % 520), 10);
+      }
+    };
+    paint();
+    const stream = c.captureStream(10);
+    setInterval(paint, 100);
+    const track = stream.getVideoTracks()[0];
+    Object.defineProperty(track, "label", { value: "Entire screen" });
+    navigator.mediaDevices.getDisplayMedia = async () => stream;
+  },
+  away: async () => {
+    const sample = window.__glanceSample;
+    sample.hosts.push({ id: "studio", name: "Studio", connection: "Unreachable", live: false, detail: "No answer at 192.168.0.20:49374", url: "http://192.168.0.20:49374" });
+    sample.changed([]);
+  },
   drag: async () => {
     const zone = document.querySelector(".card .dropzone");
     const data = new DataTransfer();
@@ -130,11 +166,12 @@ try {
       await page.goto(server.url + view.page, { waitUntil: "networkidle0" });
       await page.waitForSelector(view.wait, { timeout: 10000 });
       await page.evaluate(() => document.fonts.ready);
+      if (view.script && view.scriptFirst) await page.evaluate(scripts[view.script]);
       for (const target of view.act ?? []) {
         await page.waitForSelector(target, { timeout: 5000 });
         await page.click(target);
       }
-      if (view.script) await page.evaluate(scripts[view.script]);
+      if (view.script && !view.scriptFirst) await page.evaluate(scripts[view.script]);
       await new Promise((r) => setTimeout(r, view.settle ?? 400));
       const file = path.join(out, `${view.name}-${s.tag}.png`);
       await page.screenshot({ path: file });

@@ -459,10 +459,11 @@ describe("the sample engine, for the views beyond the mock-ups", () => {
     expect(states.at(-1)!.boards[0]!.pages.map((p) => p.id)).toEqual(["clock", "screen-mirror"]);
     expect(states.at(-1)!.boards[0]!.page).toBe("clock");
     await expect(client.command({ op: "pair", url: "buildbox", code: "123456" })).rejects.toThrow(/starts with http/);
-    await expect(client.command({ op: "pair", url: "http://buildbox:47474", code: "12" })).rejects.toThrow(/six digits/);
-    await client.command({ op: "pair", url: "http://buildbox:47474", code: "123 456", name: "Build box" });
-    await until(() => states.at(-1)!.hosts.length === 2);
-    expect(states.at(-1)!.hosts[1]).toMatchObject({ name: "Build box", live: true });
+    await expect(client.command({ op: "pair", url: "http://buildbox:47474", code: "12" })).rejects.toThrow(/pair-code/);
+    // As the engine: the token is kept and the host is followed after a restart.
+    const paired = await client.command({ op: "pair", url: "http://buildbox:47474", code: "K7Q2-9XWD", name: "Build box" });
+    expect(paired).toMatchObject({ ok: true, host: "Build box", file: "~/.config/glance/hosts.json" });
+    expect(states.at(-1)!.hosts).toHaveLength(1);
     client.disconnect();
   });
 });

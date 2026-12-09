@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from "preact/hooks";
 import { E, T, enter, play, useFlow, useHold, usePulse, useTick } from "../app/motion";
-import { engine, lastError, send } from "../app/session";
+import { call, canRestart, engine, lastError, restartEngine, send } from "../app/session";
 import { agentsLine, sessionWhere, sessionWho, waitingItems, waitingLine } from "../app/words";
 import type { AgentSession, EngineState, Waiting, WaitingPermission } from "../engine/protocol";
 import { host } from "../app/host";
-import type { AgentHook } from "../engine/protocol";
+import type { AgentHook, AgentHost } from "../engine/protocol";
+import { type HookChange, parseHookPlan } from "../engine/extras";
 import { Dot, Icon, TextLink, Tick, waited } from "./parts";
 
 const avatars = import.meta.glob<string>("../assets/img/art/b/avatar-*.png", { eager: true, query: "?url", import: "default" });
@@ -107,7 +108,8 @@ export function Agents() {
       </div>
       <div class="flow" ref={right}>
         <Reporting hooks={state.agents.reporting} />
-        <Machines sessions={state.agents.list} gap={state.agents.reporting.length > 0} />
+        <Machines sessions={state.agents.list} hosts={state.hosts} gap={state.agents.reporting.length > 0} />
+        <Pair gap={state.agents.reporting.length > 0 || state.agents.list.some((s) => s.machine) || state.hosts.some((h) => !h.live)} />
       </div>
       </div>
     </>
@@ -236,18 +238,45 @@ function Permission(props: { session: AgentSession; item: WaitingPermission; fir
  * The agent programs found on this computer. One that reports gets a quiet
  * tick; one that is found without the hook gets the one Install. An agent
  * that is not installed has no row, and with nothing found the block is absent.
+ * Installing, updating and removing first show the exact change to the
+ * agent's settings, as a diff; the engine makes it only if those settings
+ * are still what the diff was made from.
  */
 function Reporting(props: { hooks: AgentHook[] }) {
+  const [plan, setPlan] = useState<{ hook: AgentHook; remove: boolean; changes: HookChange[]; stamp: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
   if (props.hooks.length === 0) return null;
   const lines: Record<AgentHook["state"], string> = {
     reporting: "Reports to Glance",
     self: "Reports by itself, nothing to install",
     silent: "Installed, not reporting yet",
   };
-  const install = async (kind: string) => {
-    setBusy(kind);
-    await send({ op: "hookInstall", agent: kind });
+  const look = async (hook: AgentHook, remove: boolean) => {
+    setBusy(hook.kind);
+    setSaid(null);
+    try {
+      const found = parseHookPlan(await call({ op: "hookPlan", agent: hook.kind, remove }));
+      if (found.changes.length === 0) {
+        setPlan(null);
+        setSaid({ ok: true, text: remove ? "Nothing to remove." : "Already up to date." });
+      } else setPlan({ hook, remove, ...found });
+    } catch (error) {
+      setSaid({ ok: false, text: error instanceof Error ? error.message : String(error) });
+    }
+    setBusy(null);
+  };
+  const apply = async () => {
+    if (!plan) return;
+    const { hook, remove, stamp } = plan;
+    setBusy(hook.kind);
+    try {
+      await call({ op: "hookApply", agent: hook.kind, remove, stamp });
+      setPlan(null);
+      setSaid({ ok: true, text: remove ? `Removed. ${hook.name} no longer reports to Glance.` : `Installed. New ${hook.name} sessions show up here and on the boards.` });
+    } catch (error) {
+      setSaid({ ok: false, text: error instanceof Error ? error.message : String(error) });
+    }
     setBusy(null);
   };
   return (
@@ -256,21 +285,69 @@ function Reporting(props: { hooks: AgentHook[] }) {
         Reporting to Glance
       </div>
       {props.hooks.map((hook) => (
-        <div class="hk" key={hook.kind} data-flow={`hook:${hook.kind}`} data-hook={hook.kind} data-state={hook.state}>
-          <HookLight state={hook.state} />
-          <div style="flex:1">
-            <b>{hook.name}</b>
-            <Tick value={lines[hook.state]} style="display:inline-block" />
+        <div key={hook.kind} data-flow={`hook:${hook.kind}`}>
+          <div class="hk" data-hook={hook.kind} data-state={hook.state}>
+            <HookLight state={hook.state} />
+            <div style="flex:1">
+              <b>{hook.name}</b>
+              <Tick value={hook.state === "reporting" && !hook.current ? "Reports to Glance; its hook is older than this Glance" : lines[hook.state]} style="display:inline-block" />
+            </div>
+            {hook.state === "reporting" ? (
+              <button class="lnk hover" disabled={busy === hook.kind} data-action="remove-hook" onClick={() => void look(hook, true)}>
+                Remove
+              </button>
+            ) : null}
+            {hook.state === "silent" || (hook.state === "reporting" && !hook.current) ? (
+              <button class="btn sm" disabled={busy === hook.kind} data-action="install-hook" onClick={() => void look(hook, false)}>
+                {hook.state === "silent" ? "Install" : "Update"}
+              </button>
+            ) : null}
           </div>
-          {hook.state === "silent" ? (
-            <button class="btn sm" disabled={busy === hook.kind} data-action="install-hook" onClick={() => void install(hook.kind)}>
-              Install
-            </button>
-          ) : null}
+          {plan?.hook.kind === hook.kind ? <HookPlan plan={plan} busy={busy === hook.kind} apply={() => void apply()} cancel={() => setPlan(null)} /> : null}
         </div>
       ))}
+      {said ? (
+        <p class={said.ok ? "dim" : "oops"} style="margin-top:12px;font-size:13px" data-flow="hook-said">
+          {said.text}
+        </p>
+      ) : null}
       <div class="hr" data-flow="reporting-end" />
     </>
+  );
+}
+
+/** The exact change, a diff per file, with the one button that makes it. */
+function HookPlan(props: { plan: { hook: AgentHook; remove: boolean; changes: HookChange[] }; busy: boolean; apply: () => void; cancel: () => void }) {
+  const { hook, remove, changes } = props.plan;
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => enter(ref.current), []);
+  return (
+    <div class="hplan" ref={ref} data-plan={hook.kind}>
+      <div class="lbl">{remove ? `Removing from ${hook.name}` : `Adding to ${hook.name}`}</div>
+      {changes.map((change) => (
+        <div key={change.path}>
+          <div class="mono" style="margin-top:10px;color:var(--txt)">
+            {change.path + (change.deleted ? " (removed)" : change.created ? " (new file)" : "")}
+          </div>
+          <pre class="diff">
+            {change.diff.split("\n").map((line) => (
+              <span class={line.startsWith("+") ? "add" : line.startsWith("-") ? "del" : line.startsWith("@") ? "at" : undefined}>{`${line}\n`}</span>
+            ))}
+          </pre>
+        </div>
+      ))}
+      <p class="dim" style="font-size:12.5px;margin-top:8px">
+        {hook.kind === "opencode" ? "One file of Glance's own in OpenCode's plugins folder. Nothing else of OpenCode's is changed." : "Your other settings stay as they are. A backup of each file is kept next to it."}
+      </p>
+      <div class="set" style="gap:10px;margin-top:12px">
+        <button class={`btn sm${remove ? " warnb" : " pri"}`} disabled={props.busy} data-action="apply-hook" onClick={props.apply}>
+          {remove ? "Remove" : hook.state === "silent" ? "Install" : "Update"}
+        </button>
+        <button class="btn sm" onClick={props.cancel}>
+          Cancel
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -284,11 +361,15 @@ function HookLight(props: { state: AgentHook["state"] }) {
   );
 }
 
-/** The other computers agents run on. Absent while everything runs on this one. */
-function Machines(props: { sessions: AgentSession[]; gap: boolean }) {
+/**
+ * The other computers agents run on, and every followed computer that is not
+ * reached right now with why. Absent while everything runs on this one.
+ */
+function Machines(props: { sessions: AgentSession[]; hosts: AgentHost[]; gap: boolean }) {
   const counts = new Map<string, number>();
   for (const s of props.sessions) counts.set(s.machine ?? "", (counts.get(s.machine ?? "") ?? 0) + 1);
-  if ([...counts.keys()].every((name) => name === "")) return null;
+  const away = props.hosts.filter((h) => !h.live);
+  if ([...counts.keys()].every((name) => name === "") && away.length === 0) return null;
   const names = [...counts.keys()].sort((a, b) => (a === "" ? -1 : b === "" ? 1 : a.localeCompare(b)));
   return (
     <>
@@ -302,7 +383,100 @@ function Machines(props: { sessions: AgentSession[]; gap: boolean }) {
           <Tick class="mono dim" value={`${counts.get(name)} session${counts.get(name) === 1 ? "" : "s"}`} />
         </div>
       ))}
+      {away.map((h) => (
+        <div class="hk" style="padding:11px 0;align-items:flex-start" key={`host:${h.id}`} data-flow={`host:${h.id}`} data-host={h.id}>
+          <Dot tone="att" style="margin:6px 5px 0 6px" />
+          <div style="flex:1;min-width:0">
+            <div style="color:var(--txt)">{h.name}</div>
+            {h.detail || h.url ? <span style="display:block;font-size:12.5px;overflow-wrap:anywhere">{h.detail ?? h.url}</span> : null}
+          </div>
+          <span class="mono" style="color:var(--att);font-size:12.5px">{h.connection}</span>
+        </div>
+      ))}
       <div class="hr" data-flow="machines-end" />
+    </>
+  );
+}
+
+/**
+ * Following the agents of another computer: its OpenCode server listens on
+ * the network, it hands out a one-time code, and this engine keeps the token
+ * that code buys.
+ */
+function Pair(props: { gap: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [url, setUrl] = useState("http://");
+  const [code, setCode] = useState("");
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const [restarting, setRestarting] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (open) enter(ref.current);
+  }, [open]);
+  const pair = async () => {
+    setBusy(true);
+    setResult(null);
+    try {
+      const reply = await call({ op: "pair", url: url.trim(), code: code.trim(), ...(name.trim() ? { name: name.trim() } : {}) }, 25000);
+      const host = typeof reply.host === "string" ? reply.host : name.trim() || url.trim();
+      setResult({ ok: true, text: `Paired ${host}. The engine connects to it after a restart.` });
+      setCode("");
+    } catch (error) {
+      setResult({ ok: false, text: `Pairing failed: ${error instanceof Error ? error.message : String(error)}` });
+    }
+    setBusy(false);
+  };
+  return (
+    <>
+      <div class="set" style={`justify-content:space-between;margin-top:${props.gap ? "26px" : "0"}`} data-flow="pair">
+        <button class="lnk" aria-expanded={open} data-action="pair" onClick={() => setOpen(!open)}>
+          Pair another machine
+        </button>
+      </div>
+      {open ? (
+        <div ref={ref} class="pair" data-flow="pair-form">
+          <ol class="steps">
+            <li>
+              On the other machine, let its OpenCode server listen on the network:
+              <div class="code">opencode service set hostname 0.0.0.0</div>
+            </li>
+            <li>
+              There, get a pairing code (valid five minutes, used once):
+              <div class="code">glance-watch pair-code</div>
+            </li>
+            <li>Here: its address (port 49374 unless changed) and the code.</li>
+          </ol>
+          <label class="fld">
+            <span class="lbl">Address</span>
+            <input class="inp mono" data-field="pair-url" value={url} placeholder="http://studio.local:49374" onInput={(e) => setUrl(e.currentTarget.value)} />
+          </label>
+          <label class="fld">
+            <span class="lbl">Code</span>
+            <input class="inp mono" data-field="pair-code" value={code} placeholder="pairing code" onInput={(e) => setCode(e.currentTarget.value)} />
+          </label>
+          <label class="fld">
+            <span class="lbl">Name</span>
+            <input class="inp" data-field="pair-name" value={name} placeholder="optional, like Studio" onInput={(e) => setName(e.currentTarget.value)} />
+          </label>
+          <div class="set" style="gap:12px;margin-top:14px">
+            <button class="btn sm pri" disabled={busy || code.trim() === "" || url.trim().length < 10} data-action="pair-send" onClick={() => void pair()}>
+              {busy ? "Pairing…" : "Pair"}
+            </button>
+            {result?.ok && canRestart.value ? (
+              <button class="btn sm" disabled={restarting} onClick={() => (setRestarting(true), void restartEngine().finally(() => setRestarting(false)))}>
+                {restarting ? "Restarting…" : "Restart the engine now"}
+              </button>
+            ) : null}
+          </div>
+          {result ? (
+            <p class={result.ok ? "dim" : "oops"} style="margin-top:10px;font-size:13px">
+              {result.text}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
     </>
   );
 }

@@ -462,11 +462,11 @@ function sampleDeck(): DemoDeckPage[] {
 }
 
 /** Which agent programs the sample computer has, as the mock-up lists them. */
-function sampleHooks(): { kind: string; name: string; state: string }[] {
+function sampleHooks(): { kind: string; name: string; state: string; current: boolean; target: string; version: string }[] {
   return [
-    { kind: "claude", name: "Claude Code", state: "reporting" },
-    { kind: "opencode", name: "OpenCode", state: "self" },
-    { kind: "codex", name: "Codex", state: "silent" },
+    { kind: "claude", name: "Claude Code", state: "reporting", current: true, target: "~/.claude/settings.json", version: "2.1.4" },
+    { kind: "opencode", name: "OpenCode", state: "self", current: true, target: "~/.config/opencode/plugins/glance.js", version: "1.4.2" },
+    { kind: "codex", name: "Codex", state: "silent", current: true, target: "~/.codex/hooks.json", version: "0.71.0" },
   ];
 }
 
@@ -475,7 +475,7 @@ export class DemoEngine {
   boards: DemoBoard[];
   sessions: DemoSession[];
   deck: DemoDeckPage[];
-  hooks: { kind: string; name: string; state: string }[];
+  hooks: ReturnType<typeof sampleHooks>;
   private readonly empty: boolean;
   private readonly screens: DemoScreens;
   private sockets = new Set<DemoSocket>();
@@ -890,6 +890,7 @@ export class DemoEngine {
           return { ok: false, error: "the settings changed since this preview; look at the change again" };
         }
         hook.state = command.remove ? (command.agent === "opencode" ? "self" : "silent") : "reporting";
+        hook.current = true;
         break;
       }
       case "widgetsInfo":
@@ -955,12 +956,10 @@ export class DemoEngine {
       }
       case "pair": {
         if (!/^https?:\/\/[^/]+/.test(command.url)) return { ok: false, error: "the address starts with http:// and names the other computer" };
-        if (!/^\d{6}$/.test(command.code.replace(/\s/g, ""))) return { ok: false, error: "the code is the six digits the other computer shows" };
+        if (command.code.trim().length < 4) return { ok: false, error: "the code is the one glance-watch pair-code printed there" };
+        // As the engine: the token is kept, and the engine follows the new computer once it restarts.
         const host = command.url.replace(/^https?:\/\//, "").replace(/[:/].*$/, "");
-        const name = command.name?.trim() || host;
-        this.hosts = [...this.hosts.filter((h) => h.id !== host), { id: host, name, connection: "Live", live: true, detail: null, url: command.url }];
-        this.changed([]);
-        return { ok: true, host: host, name };
+        return { ok: true, host: command.name?.trim() || host, file: "~/.config/glance/hosts.json" };
       }
       case "doctor":
         return { ok: true, lines: this.refusal ? [...doctorLines.filter((l) => !["runtimes", "sandbox", "widgets"].includes(l.area)), { level: "info", area: "widgets", text: this.refusal }] : doctorLines };

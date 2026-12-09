@@ -37,6 +37,8 @@ export const waitingCount = computed(() => engine.value?.agents.list.reduce((n, 
 export const liveBoards = computed(() => engine.value?.boards.filter((b) => b.status === "live").length ?? 0);
 /** Files the engine names are on this computer and the app can show them in the file manager. */
 export const canReveal = computed(() => host.kind === "app" && mode.value === "local");
+/** The engine runs because this app started it, so the app can restart it. */
+export const canRestart = computed(() => host.kind === "app" && mode.value === "local" && info.value?.managed === true);
 
 let client: EngineClient | null = null;
 let sample: DemoEngine | null = null;
@@ -117,6 +119,40 @@ export async function startEngine(): Promise<void> {
   } catch (error) {
     info.value = { ...(info.value as EngineInfo), running: null, problem: String(error instanceof Error ? error.message : error) };
     mode.value = "none";
+  }
+}
+
+/** Restarts the engine this app started and connects to it again (its token may be new). */
+export async function restartEngine(): Promise<void> {
+  client?.disconnect();
+  client = null;
+  engine.value = null;
+  mode.value = "starting";
+  try {
+    const started = await host.restart();
+    info.value = started;
+    if (started.running) connect("local", started.running);
+    else mode.value = "none";
+  } catch (error) {
+    info.value = { ...(info.value as EngineInfo), problem: String(error instanceof Error ? error.message : error) };
+    void boot();
+  }
+}
+
+/**
+ * Finds the engine here again after it moved to another port: the engine
+ * writes its new address, and the app connects there.
+ */
+export async function findAgain(): Promise<void> {
+  const before = status.value.address?.url ?? null;
+  for (let i = 0; i < 25; i++) {
+    await new Promise((r) => setTimeout(r, 200));
+    const found = await host.info().catch(() => null);
+    if (found?.running && found.running.url !== before) {
+      info.value = found;
+      connect("local", found.running);
+      return;
+    }
   }
 }
 

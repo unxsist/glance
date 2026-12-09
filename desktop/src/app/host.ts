@@ -20,6 +20,8 @@ export interface EngineInfo {
   managed: boolean;
   /** Why the engine could not be started, in plain words. */
   problem: string | null;
+  /** Where the engine this app starts writes its log. */
+  log?: string | null;
 }
 
 /** What the tray shows: built by the page, drawn by the Rust side as a menu. */
@@ -39,6 +41,8 @@ export interface Host {
   info(): Promise<EngineInfo>;
   /** Starts the bundled engine when none answers; resolves once it does. */
   start(): Promise<EngineInfo>;
+  /** Restarts the engine this app started; rejects for one it did not start. */
+  restart(): Promise<EngineInfo>;
   socket: SocketFactory;
   openExternal(url: string): void;
   setTray(summary: TraySummary): void;
@@ -53,6 +57,10 @@ export interface Host {
   quit(): void;
   /** Shows a file or a folder of this computer in its file manager; rejects with the reason. Only the app can. */
   reveal(path: string): Promise<void>;
+  /** Asks for a folder with the system's picker; null when the user cancels. Only the app can. */
+  chooseFolder(title: string, start?: string | null): Promise<string | null>;
+  /** The main display as width x height RGBA, letterboxed: the mirror where the window cannot share (macOS). */
+  captureDisplay(width: number, height: number): Promise<Uint8Array>;
   /** Whether Glance starts when the user logs in; null where this host cannot tell. */
   openAtLogin(): Promise<boolean | null>;
   setOpenAtLogin(on: boolean): Promise<void>;
@@ -119,6 +127,7 @@ const appHost: Host = {
   kind: "app",
   info: () => invoke<EngineInfo>("engine_info"),
   start: () => invoke<EngineInfo>("engine_start"),
+  restart: () => invoke<EngineInfo>("engine_restart"),
   socket: pipedSocket,
   openExternal: (url) => void invoke("open_external", { url }).catch(() => {}),
   setTray: (summary) => void invoke("tray_update", { summary }).catch(() => {}),
@@ -140,6 +149,8 @@ const appHost: Host = {
   },
   quit: () => void invoke("quit_app").catch(() => {}),
   reveal: (path) => invoke("reveal_path", { path }),
+  chooseFolder: (title, start) => invoke<string | null>("choose_folder", { title, start: start ?? null }),
+  captureDisplay: (width, height) => invoke<ArrayBuffer>("capture_display", { width, height }).then((b) => new Uint8Array(b)),
   openAtLogin: () => invoke<boolean>("login_item_state").catch(() => null),
   setOpenAtLogin: (on) => invoke("login_item_set", { on }),
 };
@@ -171,6 +182,7 @@ const browserHost: Host = {
   start() {
     return this.info();
   },
+  restart: () => Promise.reject(new Error("A browser cannot restart the engine.")),
   socket: browserSocket,
   openExternal: (url) => void window.open(url, "_blank", "noopener"),
   setTray: () => {},
@@ -185,6 +197,8 @@ const browserHost: Host = {
   },
   quit: () => {},
   reveal: () => Promise.reject(new Error("A browser cannot open folders.")),
+  chooseFolder: () => Promise.resolve(null),
+  captureDisplay: () => Promise.reject(new Error("A browser shares the screen itself.")),
   openAtLogin: () => Promise.resolve(null),
   setOpenAtLogin: () => Promise.reject(new Error("A browser cannot start at login.")),
 };
