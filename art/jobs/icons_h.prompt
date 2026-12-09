@@ -1,0 +1,24 @@
+Look at ref_icons_c.png first: it is a sheet from the EXISTING approved icon set, and the new icons must be indistinguishable from it when shown side by side: the same near-white solid face, the same thin mid-grey bevel rim lit from the top-left, the same stroke weight, the same size in the cell, the same restraint. Then look at ref_mockup_b.jpg for the UI they live in. GREYSCALE ONLY, on a TRANSPARENT background.
+
+ICON SHEET RULES:
+- Each image is a sheet of icons laid out in an exact, evenly spaced grid (columns x rows given per item), reading left to right, top to bottom in the order listed. Each icon is centred in its own grid cell and fills about 62 percent of the cell; generous empty space between icons; nothing crosses a cell boundary. Do NOT draw grid lines, cell borders, labels or numbers.
+- These icons are shown at 24 px and 16 px on a tiny screen, so each one is a BOLD, CHUNKY, instantly readable SILHOUETTE: one simple symbol, at most two or three large interior cut-outs, no thin lines (no stroke thinner than 1/10 of the icon size), no small text, no tiny details. Think of the best game HUD glyphs (Destiny, Cyberpunk 2077, Mass Effect) simplified further.
+- Finish, identical on every icon and identical to ref_icons_c.png: a solid emissive glyph: a near-white (90 to 100 percent grey) bright core face, a thin darker mid-grey (45 percent) bevel rim around the silhouette lit from the top-left, and a very short soft glow hugging the shape. Flat front view, perfectly symmetric where the symbol is symmetric.
+- Every icon on every sheet must look like the same artist made it on the same day: same stroke weight, same bevel, same glow, same size in its cell.
+- No brand marks, no logos, no airline liveries, no lettering of any kind: these are generic symbols.
+
+Items:
+1. icons_h.png (1536x1024): a 4 x 3 grid (4 columns, 3 rows) of AIRCRAFT and SMART HOME icons, in this order.
+   The first three are aircraft seen from DIRECTLY ABOVE (plan view, like a symbol on an air traffic map), each with its nose pointing STRAIGHT UP, perfectly mirror-symmetric left to right, drawn as one solid silhouette with no cut-outs, and each is rotated by the app at runtime, so it must be exactly upright:
+   plane (a jet airliner in plan view: a long solid fuselage with a rounded nose at the top, two broad swept-back wings from the middle, and a small swept tailplane at the bottom; chunky, the wings about as thick as the fuselage),
+   plane-light (a small single-engine propeller aeroplane in plan view: a short stubby fuselage, one long STRAIGHT unswept rectangular wing across it near the front, a small straight tailplane at the bottom; clearly different from the airliner because the wing is straight),
+   helicopter (a helicopter in plan view: a solid teardrop cabin at the top narrowing into a thin straight tail boom pointing down with a tiny cross bar at its end, and over the cabin a rotor drawn as two long thick blades crossed in an X),
+   blinds (a window blind seen from the front: a thick top rail and four thick horizontal slats below it with clear gaps, the lowest slat a little wider, a short pull cord with a round knob hanging at the right),
+   garage (a garage seen from the front: a thick house outline with a low pitched roof and, filling it, a door made of three thick horizontal panels),
+   thermostat (a round wall thermostat seen from the front: a thick solid ring, and inside it a bold pointer: a short thick needle from the centre to the upper right with a round hub; one small notch cut in the ring at the top),
+   unlock (an OPEN padlock: a solid square body with a round keyhole cut-out, and a thick shackle that is lifted and swung open so that only its left leg goes into the body and the right leg hangs free above it),
+   shield (a security shield seen from the front: a thick solid heater shield shape, pointed at the bottom, with one bold check mark cut out of its middle),
+   door (a door standing ajar seen from the front: a thick door frame and a solid door leaf swung partly open, drawn as a solid trapezoid hinged on the left, with a round handle cut-out),
+   motion (a person walking, seen from the side: a round head and a bold solid body in mid stride with one arm forward, and two short thick motion arcs behind the back),
+   drop (a single solid water drop, pointed at the top and round at the bottom, with one small curved highlight cut-out at its lower left),
+   tv (a flat television seen from the front: a thick wide rectangular frame with chamfered corners, an empty screen cut-out, and a short wide stand under it).

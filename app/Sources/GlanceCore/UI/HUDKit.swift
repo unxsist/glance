@@ -26,6 +26,8 @@ extension HUD {
         "repeat", "record", "bug", "coffee", "chat", "mail", "calendar", "fan", "plug", "bulb", "headphones", "test",
         // 3D printing (icons_g)
         "printer", "nozzle", "bed", "chamber", "spool", "layers",
+        // Aircraft seen from above, nose up (the overhead page turns them), and smart home (icons_h)
+        "plane", "plane-light", "helicopter", "blinds", "garage", "thermostat", "unlock", "shield", "door", "motion", "drop", "tv",
     ]
 
     /// Draws icon `name` with its top-left at `point`. `size` is 24 (default)

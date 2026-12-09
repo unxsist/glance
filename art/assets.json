@@ -38,6 +38,7 @@
   "icons/icons_e.png": "icons_e/icons_e.png",
   "icons/icons_f.png": "icons_f/icons_f.png",
   "icons/icons_g.png": "icons_g/icons_g.png",
+  "icons/icons_h.png": "icons_h/icons_h.png",
   "keys/key.png": "keys/key.png",
   "keys/key_lit.png": "keys/key_lit.png",
   "keys/key_pressed.png": "keys/key_pressed.png",
@@ -641,6 +642,55 @@
    ],
    "names": [
     "printer",
+    "",
+    "",
+    "",
+    "",
+    ""
+   ]
+  },
+  {
+   "kind": "sheet",
+   "src": "icons/icons_h.png",
+   "prefix": "icon-",
+   "cols": 4,
+   "rows": 3,
+   "sizes": [
+    24,
+    16
+   ],
+   "names": [
+    "plane",
+    "plane-light",
+    "helicopter",
+    "blinds",
+    "garage",
+    "thermostat",
+    "unlock",
+    "shield",
+    "door",
+    "motion",
+    "drop",
+    "tv"
+   ]
+  },
+  {
+   "kind": "sheet",
+   "src": "icons/icons_h.png",
+   "prefix": "icon-",
+   "cols": 4,
+   "rows": 3,
+   "sizes": [
+    48
+   ],
+   "names": [
+    "plane",
+    "plane-light",
+    "helicopter",
+    "",
+    "",
+    "",
+    "",
     "",
     "",
     "",
