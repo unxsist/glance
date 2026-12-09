@@ -21,28 +21,47 @@ from build123d import Align, Axis, Box, Location, Plane, Polygon, Pos, Rectangle
 import glance_case as gc
 from glance_case import FONT, Board, Case, Part, Seat, block, prism, rect
 
-# The pitch of a wall: what one link measures, since links touch.
-PITCH_X, PITCH_Y = 93.2, 51.5
 WALL_SIDE = 3.7                               # left and right outer walls (a key socket is 2.4 deep)
 STUB = 2.4                                    # what is left of the seat's wall between board and bay
 KEY_CLEAR = 0.2                               # socket larger than key, each side
 KEY_FRONT = 2.3                               # sockets stop this far behind the front
-KEY_Y = 19.0                                  # sockets in the left and right sides, above and below the centre
-KEY_X = 30.5                                  # sockets in the top and bottom, left and right of the centre
 LEAN = 18.0                                   # a row on its feet leans back this far
 TAIL = 45.0                                   # how far a foot reaches behind the row
 FOOT_W = 12.0
+ANGLED = 10.5                                 # how far an angled plug's head may reach from the board's edge, in the bay
 
-# The app's own idea of the board (WallGeometry.swift): outline and where the picture sits in it.
-APP_OUTLINE = (478.5 * 48.96 / 320, 284.5 * 48.96 / 320)
+# Per board:
+#   pitch    what one link measures, since links touch: the pitch of a wall.
+#            The 2.8" link is the 2.4" one grown by the larger seat; the bay,
+#            the walls and the keys stay the same.
+#   key_y    sockets in the left and right sides, above and below the centre
+#   key_x    sockets in the top and bottom, left and right of the centre
+#   scale    the ticks up the spine
+#   tab_reach  how far the windows for the cover's fixed tabs go into the bay
+#            (None: as far as the latches'). The 2.8" board's upper tab sits
+#            next to the bar the screw stops at; a window as deep as the
+#            latches' would leave a fin of that bar.
+#   outline  the board as the app's wall setup counts it, for the spacing.
+#            For the 2.4": the app's own outline (WallGeometry.swift); the
+#            app has none for the 2.8" yet, so that one is the PCB's edge.
+SIZES = {
+    "2432s024": {"pitch": (93.2, 51.5), "key_y": 19.0, "key_x": 30.5, "scale": range(-15, 16, 5), "tab_reach": None,
+                 "outline": (478.5 * 48.96 / 320, 284.5 * 48.96 / 320)},
+    "2432s028": {"pitch": (104.9, 58.5), "key_y": 22.5, "key_x": 34.3, "scale": range(-20, 21, 5), "tab_reach": 3.4,
+                 "outline": (86.0, 50.0)},
+}
 
 
 class Link:
     def __init__(self, seat: Seat):
         self.seat = p = seat
+        size = SIZES[p.board.key]
+        self.pitch_x, self.pitch_y = size["pitch"]
+        self.key_x, self.key_y = size["key_x"], size["key_y"]
+        self.scale, self.outline, self.tab_reach = size["scale"], size["outline"], size["tab_reach"]
         self.x1 = p.cav_x / 2 + WALL_SIDE
-        self.x0 = self.x1 - PITCH_X
-        self.y1 = PITCH_Y / 2
+        self.x0 = self.x1 - self.pitch_x
+        self.y1 = self.pitch_y / 2
         self.y0 = -self.y1
         self.cx = (self.x0 + self.x1) / 2
         self.bay0 = self.x0 + WALL_SIDE                   # the bay, between the outer wall ...
@@ -57,10 +76,10 @@ class Link:
         drawn on y = 0 and widening to +y into the wall."""
         out = []
         for s in (-1, 1):
-            out.append(("right", Pos(self.x1, s * KEY_Y) * Rot(0, 0, 90)))
-            out.append(("left", Pos(self.x0, s * KEY_Y) * Rot(0, 0, -90)))
-            out.append(("top", Pos(self.cx + s * KEY_X, self.y1) * Rot(0, 0, 180)))
-            out.append(("bottom", Pos(self.cx + s * KEY_X, self.y0) * Rot(0, 0, 0)))
+            out.append(("right", Pos(self.x1, s * self.key_y) * Rot(0, 0, 90)))
+            out.append(("left", Pos(self.x0, s * self.key_y) * Rot(0, 0, -90)))
+            out.append(("top", Pos(self.cx + s * self.key_x, self.y1) * Rot(0, 0, 180)))
+            out.append(("bottom", Pos(self.cx + s * self.key_x, self.y0) * Rot(0, 0, 0)))
         return out
 
 
@@ -70,7 +89,7 @@ def graphics(k: Link):
     vx, hy = k.x0 + 2.8, k.y0 + 2.4
     cyan = rect(vx - line / 2, vx + line / 2, k.y0 - 1, k.y1 + 1) + rect(k.x0 - 1, k.x1 + 1, hy - line / 2, hy + line / 2)
     cyan += Pos(vx, hy) * Rectangle(2.6, 2.6)                           # where they cross
-    for y in range(-15, 16, 5):                                        # a scale up the spine
+    for y in k.scale:                                                  # a scale up the spine
         cyan += rect(vx, vx + (2.6 if y % 15 == 0 else 1.6), y - line / 2, y + line / 2)
     name_x = (vx + 2.6 + k.bay1 - STUB) / 2 + 0.6
     white = Pos(name_x, 0) * Rot(0, 0, 90) * Text("GLANCE", font_size=4.4, font_path=str(FONT), align=(Align.CENTER, Align.CENTER))
@@ -107,7 +126,11 @@ def shell(k: Link):
         body += Pos(x_wall, y_hi, 0) * extrude(Plane.XZ * tri, y_hi - y_lo, dir=(0, -1, 0))
     body += block(k.bay0, k.bay1 - STUB, y_hi - 3.0, y_hi, -d, -d + 2.0)
 
-    body -= gc.latch_windows(p, reach=5.0)
+    if k.tab_reach is None:
+        body -= gc.latch_windows(p, reach=5.0)
+    else:
+        body -= gc.latch_windows(p, reach=5.0, tabs=())
+        body -= gc.latch_windows(p, reach=k.tab_reach, latches=())
     for _, turn in k.sockets():
         body -= turn * prism(gc.dovetail(KEY_CLEAR), -d - 1, -KEY_FRONT)
     return gc.apply_inlays(body, graphics(k), p.inlay)
@@ -134,7 +157,7 @@ def foot(k: Link):
                (z_tail, desk(z_tail)), (0, desk(0))]
     # (z, y) pairs: the YZ plane's local axes are Y then Z, so turn it.
     side = Plane(origin=(0, 0, 0), x_dir=(0, 0, 1), z_dir=(-1, 0, 0)) * Polygon(*profile, align=None)
-    x = k.cx - KEY_X
+    x = k.cx - k.key_x
     body = Pos(x, 0, 0) * extrude(side, FOOT_W / 2, both=True)
     body = fillet(body.edges().filter_by(Axis.X).group_by(Axis.Z)[0], 2.0)
     body += Pos(x, k.y0, 0) * prism(gc.dovetail(0.0), -d + 0.2, -KEY_FRONT - 0.3)
@@ -144,11 +167,11 @@ def foot(k: Link):
 def spacing(k: Link):
     """What `glancectl wall spacing X Y` needs: the app counts from its own
     board outline, so the numbers are the pitch minus that outline."""
-    return PITCH_X - APP_OUTLINE[0], PITCH_Y - APP_OUTLINE[1]
+    return k.pitch_x - k.outline[0], k.pitch_y - k.outline[1]
 
 
-def build() -> Case:
-    board = Board()
+def build(board_key: str = "2432s024") -> Case:
+    board = gc.board(board_key)
     seat = Seat(board)
     k = Link(seat)
     front = gc.face_down
@@ -157,6 +180,7 @@ def build() -> Case:
     body, inlays = shell(k)
     bar = gc.light_bar(seat)
     back = gc.cover(seat, "GLANCE // LINK")
+    PITCH_X, PITCH_Y, KEY_X, KEY_Y = k.pitch_x, k.pitch_y, k.key_x, k.key_y
     right = Pos(PITCH_X, 0, 0)
     up = Pos(0, PITCH_Y, 0)
     here = Location()
@@ -190,8 +214,11 @@ def build() -> Case:
     v_from_h = k_v * Rot(0, 0, 0) * (k_h.inverse())
     parts[3].at = (here, Pos(0, -2 * KEY_Y, 0), v_from_h, Pos(-2 * KEY_X, 0, 0) * v_from_h)
 
+    # A straight plug leaves the first link of a row through its outer wall
+    # (boards 0 and 2 are the left column); links further right take an
+    # angled plug whose head stays in the bay.
     case = Case("link", "Link", seat, parts, boards=[here, right, up],
-                holds=[("link-cover", "link-frame", (0, 0, -1))])
+                holds=[("link-cover", "link-frame", (0, 0, -1))], plugs=[(0, 24.0), (2, 24.0), (1, ANGLED)])
     sx, sy = spacing(k)
     case.facts = {"pitch": (PITCH_X, PITCH_Y), "spacing": (sx, sy), "depth": k.depth, "lean": LEAN,
                   "bay": k.bay1 - k.bay0, "board_edge_gap": (PITCH_X - board.length, PITCH_Y - board.width),
@@ -234,6 +261,7 @@ def build() -> Case:
 def views(k: Link, case: Case):
     """Pictures: a row of three on its feet, a 2 x 2 grid on a wall, and one link alone."""
     seat = k.seat
+    PITCH_X, PITCH_Y, KEY_X, KEY_Y = k.pitch_x, k.pitch_y, k.key_x, k.key_y
     trio = ["link-frame", "link-lightbar", "link-cover"]
     t = math.radians(LEAN)
     # A row on its feet: the feet's underside on the desk. The row's back bottom edge is 3 mm above it.
@@ -270,18 +298,19 @@ def views(k: Link, case: Case):
     one = gc.standing(0, (k.cx, 0, 75))
     solo = [{"part": n, "at": one} for n in trio]
     span = 3 * PITCH_X
+    Z = seat.board.zoom
     return {
-        "hero": {**row3, "camera": gc.camera((0, -6, 30), 700, 16, 14, lens=85)},
-        "row-3x1": {**row3, "camera": gc.camera((0, -4, 30), 720, 0, 6, lens=85)},
-        "grid-2x2": {**grid2, "camera": gc.camera((0, 0, 120), 520, 22, 6, lens=85)},
+        "hero": {**row3, "camera": gc.camera((0, -6, 30), 700, 16, 14, lens=85, zoom=Z)},
+        "row-3x1": {**row3, "camera": gc.camera((0, -4, 30), 720, 0, 6, lens=85, zoom=Z)},
+        "grid-2x2": {**grid2, "camera": gc.camera((0, 0, 120), 520, 22, 6, lens=85, zoom=Z)},
         "front": {"items": solo + [], "boards": [{"at": one, "screen": "pulse.png"}],
-                  "camera": gc.camera((0, 0, 75), 330, 0, 2, lens=100)},
-        "back": {**row3, "exposure": 1.6, "camera": gc.camera((0, -14, 28), 700, 196, 20, lens=85)},
+                  "camera": gc.camera((0, 0, 75), 330, 0, 2, lens=100, zoom=Z)},
+        "back": {**row3, "exposure": 1.6, "camera": gc.camera((0, -14, 28), 700, 196, 20, lens=85, zoom=Z)},
         "bay": {"items": solo, "boards": [{"at": one, "screen": "pulse.png"}], "exposure": 2.2,
-                "camera": gc.camera((0, -8, 75), 300, 152, 20)},
+                "camera": gc.camera((0, -8, 75), 300, 152, 20, zoom=Z)},
         "exploded": {"items": solo + [{"part": "link-key", "at": one}, {"part": "link-foot", "at": one}],
                      "boards": [{"at": one, "screen": "pulse.png"}], "explode": 1.0, "exposure": 1.2,
-                     "camera": gc.camera((0, -6, 66), 430, 50, 18)},
+                     "camera": gc.camera((0, -6, 66), 430, 50, 18, zoom=Z)},
     }
 
 

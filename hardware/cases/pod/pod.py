@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Glance pod and dock: a slim HUD case for the ESP32-2432S024.
+"""Glance pod and dock: a slim HUD case for the ESP32-2432S024 (2.4") or
+the ESP32-2432S028 (2.8").
 
     uv run --with build123d==0.14.0 python hardware/cases/build.py pod
 
@@ -19,9 +20,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
 from build123d import Align, Axis, Box, Cylinder, Plane, Polygon, Pos, Rectangle, Rot, Text, chamfer, extrude
 
 import glance_case as gc
-from glance_case import BAR_W, BAR_X, BAR_Y0, BAR_Y1, FONT, Board, Case, Part, Seat, prism
+from glance_case import FONT, Board, Case, Part, Seat, prism
 
 Pod = Seat                                    # the pod is the seat with a skin: its walls are the seat's walls
+
+# What changes with the board, beyond what the seat takes from it.
+LOOK = {
+    "2432s024": {"ruler_step": 3.0, "name_size": 6.6},
+    "2432s028": {"ruler_step": 3.5, "name_size": 7.6},
+}
 
 
 def face_graphics(p: Pod, flipped: bool = False):
@@ -32,6 +39,7 @@ def face_graphics(p: Pod, flipped: bool = False):
     b = p.board
     ww, wh = p.window
     cx = b.screen_x
+    look = LOOK[b.key]
     out = {}
 
     # Cyan: brackets at the corners of the screen, a ruler down the left edge.
@@ -44,7 +52,7 @@ def face_graphics(p: Pod, flipped: bool = False):
             v = Pos(ox + sx * line / 2, oy - sy * (arm - line) / 2 + sy * line / 2) * Rectangle(line, arm)
             cyan = h + v if cyan is None else cyan + h + v
     ruler_x = -p.out_x / 2 + 3.4
-    for i, y in enumerate(range(-15, 16, 3)):
+    for i, y in enumerate([n * look["ruler_step"] for n in range(-5, 6)]):
         long = i % 5 == 0
         cyan += Pos(ruler_x + (1.6 if long else 0.9), y) * Rectangle(3.2 if long else 1.8, 0.8)
     out["cyan"] = cyan
@@ -52,17 +60,22 @@ def face_graphics(p: Pod, flipped: bool = False):
     # White: the name, reading upwards in the wide left bezel.
     screen_edge = cx - ww / 2
     name_x = (ruler_x + 3.4 + screen_edge - off - line) / 2 + 0.3
-    out["white"] = Pos(name_x, 0) * Rot(0, 0, 90 + turn) * Text("GLANCE", font_size=6.6, font_path=str(FONT),
+    out["white"] = Pos(name_x, 0) * Rot(0, 0, 90 + turn) * Text("GLANCE", font_size=look["name_size"], font_path=str(FONT),
                                                          align=(Align.CENTER, Align.CENTER))
 
-    # Amber: marks beside the light bar and under the screen.
+    # Amber: marks beside the light bar (on a board with the LED behind:
+    # down the right edge under the sensor) and a pointer at the sensor.
     amber = None
-    bar_left = BAR_X - BAR_W / 2
-    for y in (BAR_Y0 + 1.0, BAR_Y0 + 6.0, BAR_Y0 + 11.0):       # clear of the bracket above
-        t = Pos(bar_left - 1.9, y) * Rectangle(1.6, 0.8)
-        amber = t if amber is None else amber + t
-    # A pointer at the sensor window and a short bar under the name.
     sx_, sy_ = b.sensor
+    if b.led_front:
+        bar_w, bar_x, bar_y0, _ = b.bar
+        bar_left = bar_x - bar_w / 2
+        ticks = [Pos(bar_left - 1.9, y) * Rectangle(1.6, 0.8) for y in (bar_y0 + 1.0, bar_y0 + 6.0, bar_y0 + 11.0)]  # clear of the bracket above
+    else:
+        ticks = [Pos(sx_, sy_ - d) * Rectangle(2.4 if d % 2 else 1.6, 0.8) for d in (5.0, 8.0, 11.0)]
+    for t in ticks:
+        amber = t if amber is None else amber + t
+    # A pointer at the sensor window and a short bar at each end of the name.
     amber += Pos(sx_, sy_ + 4.2) * Rot(0, 0, turn) * Polygon((-1.5, 1.2), (0, -1.2), (1.5, 1.2), align=None)
     amber += Pos(name_x, -p.out_y / 2 + 3.6) * Rectangle(5.0, 0.9)
     amber += Pos(name_x, p.out_y / 2 - 3.6) * Rectangle(5.0, 0.9)
@@ -120,6 +133,14 @@ class Dock:
         o, up, front = self.frame()
         return (o[0] + a * up[0] + b * front[0], o[1] + a * up[1] + b * front[1])
 
+
+# The dock's sides stay below the plug of a pod that stands upside down
+# (the 2.8" board's micro-USB sits higher on the edge), and the rest
+# behind comes up the same share of the pod.
+DOCK = {
+    "2432s024": {},
+    "2432s028": {"cheek_up": 10.0, "rest_up": 35.5},
+}
 
 NAME_W, NAME_H, NAME_T = 62.0, 4.3, 1.8
 
@@ -199,8 +220,8 @@ def slug(text: str):
     return "name-" + text.lower().replace(" // ", "-").replace(" ", "-")
 
 
-def build() -> Case:
-    board = Board()
+def build(board_key: str = "2432s024") -> Case:
+    board = gc.board(board_key)
     pod = Pod(board)
     front = gc.face_down
     in_slab = ((0.0, pod.inlay + 0.01),)
@@ -208,7 +229,7 @@ def build() -> Case:
     body, inlays = face(pod)
     body2, inlays2 = face(pod, flipped=True)
     bar = gc.light_bar(pod)
-    back = gc.cover(pod, "GLANCE // POD-24")
+    back = gc.cover(pod, f"GLANCE // POD-{board.tag}")
 
     parts = [
         Part("pod-face", {"black": body, **inlays}, lay=front, thin_ok=in_slab, explode=(0, 0, 28)),
@@ -221,7 +242,7 @@ def build() -> Case:
     # Docks and name plates, placed in the pod's frame for the checks.
     layouts = {}
     for n in (1, 2):
-        k = Dock(pod, pods=n)
+        k = Dock(pod, pods=n, **DOCK[board.key])
         pods, names = dock_layout(k)
         layouts[n] = (pods, names)
         to_pod = gc.to_location(gc.mat_inv(pods[-1]))
@@ -235,7 +256,7 @@ def build() -> Case:
                           lay=lambda s, t=place: gc.face_down(t.inverse() * s), thin_ok=in_slab,
                           assembled=(text == NAMES[0])))
 
-    case = Case("pod", "Pod", pod, parts, holds=[("pod-cover", "pod-face", (0, 0, -1))])
+    case = Case("pod", "Pod", pod, parts, holds=[("pod-cover", "pod-face", (0, 0, -1))], button_access_off=("dock-1",))
     case.facts = {"size": (pod.out_x, pod.out_y, pod.depth)}
 
     # Pictures.
@@ -246,22 +267,37 @@ def build() -> Case:
     # Seen from the front +X is on the left, so the left pod is index 1. The
     # right pod stands upside down: both USB-C sockets face outwards.
     turned = gc.mat_mul(pods2[0], gc.matrix(((-1, 0, 0), (0, -1, 0), (0, 0, 1))))
+
+    def duo_plugs():
+        """In the two-pod dock both pods take a straight plug in every socket,
+        the upside-down one too (dock-2 is drawn in the left pod's frame)."""
+        dock2 = case.part("dock-2").body
+        spots = (("left", gc.Location()), ("right, upside down", gc.to_location(gc.mat_mul(gc.mat_inv(pods2[1]), turned))))
+        rows = []
+        for port in board.ports:
+            clash = [f"{name}: {gc.volume(where * gc.plug(pod, port) & dock2):.2f} mm3" for name, where in spots
+                     if gc.volume(where * gc.plug(pod, port) & dock2) > 0.01]
+            rows.append((f"dock-2: straight {port.name} plug{' (' + port.rev + ')' if port.rev else ''} in both pods",
+                         not clash, "; ".join(clash) or "clear"))
+        return rows
+    case.extra_checks = duo_plugs
     duo = {"items": [{"part": n, "at": pods2[1]} for n in shell] + [{"part": "dock-2", "at": pods2[1]}]
            + [{"part": n, "at": turned} for n in ("pod-face-flipped", "pod-lightbar", "pod-cover")]
            + [{"part": slug("DECK"), "at": gc.mat_mul(names2[0], gc.mat_inv(names1[0])), "raw": pods1[0]},
               {"part": slug("AGENTS"), "at": gc.mat_mul(names2[1], gc.mat_inv(names1[0])), "raw": pods1[0]}],
            "boards": [{"at": pods2[1], "screen": "focus-running.png"},
                       {"at": turned, "screen": "deck.png", "flipped": True, "glow": (1.0, 0.35, 0.02)}]}
+    Z = board.zoom
     up = gc.standing(0, (0, 0, 40))
     high = gc.standing(0, (0, 0, 60))
     case.views = {
-        "hero": {**one, "camera": gc.camera((0, -8, 24), 300, 28, 24)},
-        "duo": {**duo, "camera": gc.camera((0, -8, 24), 430, 20, 26)},
-        "back": {**one, "exposure": 1.4, "camera": gc.camera((0, -18, 22), 330, 205, 24)},
+        "hero": {**one, "camera": gc.camera((0, -8, 24), 300, 28, 24, zoom=Z)},
+        "duo": {**duo, "camera": gc.camera((0, -8, 24), 430, 20, 26, zoom=Z)},
+        "back": {**one, "exposure": 1.4, "camera": gc.camera((0, -18, 22), 330, 205, 24, zoom=Z)},
         "front": {"items": [{"part": n, "at": up} for n in shell], "boards": [{"at": up, "screen": "focus-running.png"}],
-                  "camera": gc.camera((0, 0, 40), 300, 0, 2, lens=100)},
+                  "camera": gc.camera((0, 0, 40), 300, 0, 2, lens=100, zoom=Z)},
         "exploded": {"items": [{"part": n, "at": high} for n in shell], "boards": [{"at": high, "screen": "focus-running.png"}],
-                     "explode": 1.0, "exposure": 0.8, "camera": gc.camera((0, -4, 58), 340, 52, 18)},
+                     "explode": 1.0, "exposure": 0.8, "camera": gc.camera((0, -4, 58), 340, 52, 18, zoom=Z)},
     }
     return case
 

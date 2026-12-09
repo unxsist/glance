@@ -68,6 +68,21 @@ def min_wall(solid, thin_ok=(), samples: int = 6000, seed: int = 1):
     return float(d[i]), tuple(round(float(v), 2) for v in pts[ray][i])
 
 
+def meshes_closed(solid) -> bool:
+    """The solid meshed as write_3mf meshes it is closed and manifold (two
+    cuts that share an edge exactly make a solid OpenCascade accepts but
+    whose mesh the 3MF writer refuses)."""
+    import warnings
+    from build123d import Mesher, Unit
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            Mesher(unit=Unit.MM).add_shape(solid, linear_deflection=0.02, angular_deflection=0.2)
+        return True
+    except RuntimeError:
+        return False
+
+
 def check_case(case: gc.Case, walls: bool = True):
     """Every check for one case, as (name, ok, detail) rows."""
     rows = []
@@ -86,6 +101,8 @@ def check_case(case: gc.Case, walls: bool = True):
         fits = abs(box.min.Z) < 1e-6 and max(box.size.X, box.size.Y) <= BED and box.size.Z <= BED
         rows.append((f"{part.name}: on the bed, within {BED:.0f} mm", fits,
                      f"{box.size.X:.1f} x {box.size.Y:.1f} x {box.size.Z:.1f}, z0={box.min.Z:.3f}"))
+        bad = [colour for colour, solid in printed.items() if not meshes_closed(solid)]
+        rows.append((f"{part.name}: every colour meshes closed (as the 3MF needs)", not bad, ", ".join(bad) or "yes"))
         if walls:
             t, where = min_wall(body, part.thin_ok)
             rows.append((f"{part.name}: walls >= {MIN_WALL} mm", t >= MIN_WALL - 0.011, f"thinnest {t:.2f} mm at {where}"))
@@ -133,6 +150,9 @@ def check_case(case: gc.Case, walls: bool = True):
                      f"0 mm: {still:.3f} mm3, moved 0.8 mm out: {moved:.2f} mm3"))
 
     rows.append(latches_clear(seat))
+    rows.extend(plugs_clear(case, placed))
+    rows.append(sensor_clear(case, placed))
+    rows.append(buttons_reachable(case, placed))
     if case.extra_checks:
         rows.extend(case.extra_checks())
     return rows
@@ -143,7 +163,7 @@ def latches_clear(seat):
     where a plug, a card or a tool must reach the board's edge."""
     b = seat.board
     half = (gc.LATCH_LEN + 0.8) / 2
-    spots = [(l.edge, l.at) for l in gc.LATCHES] + list(gc.TABS)
+    spots = [(l.edge, l.at) for l in b.latches] + list(b.tabs)
     worst, clash = 99.0, []
     for part in b.back:
         if not part.enters:
@@ -158,3 +178,65 @@ def latches_clear(seat):
                 clash.append(f"{edge} {at} / {part.name}")
     return ("latches and tabs clear of every connector, the card slot and the buttons", not clash,
             f"nearest {worst:.1f} mm" + (": " + ", ".join(clash) if clash else ""))
+
+
+def _hits(shape, placed, skip=()):
+    """Parts in `placed` that `shape` runs into, by label."""
+    out = []
+    for label, name, solid in placed:
+        if name in skip:
+            continue
+        v = overlap(shape, solid)
+        if not v <= 0.01:
+            out.append(f"{label} {v:.2f} mm3")
+    return out
+
+
+def plugs_clear(case, placed):
+    """A straight plug in every USB socket of the board (each revision's,
+    one at a time) hits nothing, for every board a case says takes one.
+    `case.plugs` lists (board index, plug length); the default is a 24 mm
+    plug on every board."""
+    seat = case.seat
+    plugs = case.plugs if case.plugs is not None else [(i, 24.0) for i in range(len(case.boards))]
+    rows = []
+    for port in seat.board.ports:
+        clash, boards = [], []
+        for i, length in plugs:
+            shape = case.boards[i] * gc.plug(seat, port, length)
+            clash += [f"board{i}: {h}" for h in _hits(shape, placed)]
+            boards.append(f"{i}:{length:g}")
+        rev = {"micro": ", original revision", "2usb": ", USB-C revision"}.get(port.rev, "")
+        rows.append((f"straight {port.name} plug in its socket ({port.plug[0]:g} x {port.plug[1]:g} mm{rev})", not clash,
+                     ("boards " + ", ".join(boards) + " mm") + (": " + "; ".join(clash) if clash else "")))
+    return rows
+
+
+def sensor_clear(case, placed):
+    """The light sensor sees out: a 1.6 mm rod straight forwards from it
+    through the front hits nothing."""
+    seat, b = case.seat, case.seat.board
+    x, y = b.sensor
+    rod = gc.Pos(x, y, seat.z_pcb_front + 0.6) * gc.Cylinder(0.8, -seat.z_pcb_front + 4.0, align=(gc.Align.CENTER, gc.Align.CENTER, gc.Align.MIN))
+    clash = []
+    for i, where in enumerate(case.boards):
+        clash += [f"board{i}: {h}" for h in _hits(where * rod, placed)]
+    return ("light sensor not covered (a 1.6 mm rod forwards from it)", not clash, "; ".join(clash) or f"{len(case.boards)} board(s) clear")
+
+
+def buttons_reachable(case, placed):
+    """BOOT and RST can be pressed with a pin (1.0 mm) from behind, 12 mm
+    straight back from each button, without taking off any part the case's
+    README does not say to take off (`case.button_access_off`)."""
+    seat, b = case.seat, case.seat.board
+    pins = None
+    part = b.part("boot-rst")
+    for x, y in b.buttons:
+        pin = gc.Pos(x, y, seat.z_pcb_back - part.height - 12.0) * gc.Cylinder(0.5, 12.0 - 0.3, align=(gc.Align.CENTER, gc.Align.CENTER, gc.Align.MIN))
+        pins = pin if pins is None else pins + pin
+    skip = tuple(case.button_access_off)
+    clash = []
+    for i, where in enumerate(case.boards):
+        clash += [f"board{i}: {h}" for h in _hits(where * pins, placed, skip)]
+    how = "from behind" + (f", with {', '.join(skip)} off" if skip else "")
+    return (f"BOOT and RST reachable with a pin {how}", not clash, "; ".join(clash) or "clear")

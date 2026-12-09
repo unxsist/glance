@@ -44,7 +44,8 @@ EXTRA = {
     "socket": ((0.82, 0.82, 0.8), 0.5, 0.0),
     "chip": ((0.02, 0.02, 0.02), 0.5, 0.0),
 }
-BACK_LOOK = {"usb-c": "metal", "microsd": "metal", "esp32-module": "metal", "boot-rst": "chip", "between": "chip"}
+BACK_LOOK = {"usb-c": "metal", "micro-usb": "metal", "microsd": "metal", "esp32-module": "metal", "boot-rst": "chip",
+             "between": "chip", "rgb-led": "socket", "light-sensor": "chip", "usb-tabs": "metal"}
 
 
 def nodes_on(block):
@@ -136,6 +137,9 @@ def board(spec, mats, place, picture, flipped):
     plane("screen", sw, sh, screen_material(screens_dir / picture), at(spec["screen_x"], 0, z_pcb + gt + 0.02) @ turn)
     for name, x0, x1, y0, y1, h in spec["back"]:
         box(name, (x1 - x0, y1 - y0, h), mats[BACK_LOOK.get(name, "socket")], at((x0 + x1) / 2, (y0 + y1) / 2, z_pcb - thick - h / 2))
+    # Beside the glass on the front (the 2.8" board's light sensor and the USB sockets' tabs).
+    for name, x0, x1, y0, y1, h in spec.get("front", []):
+        box(name, (x1 - x0, y1 - y0, h), mats[BACK_LOOK.get(name, "socket")], at((x0 + x1) / 2, (y0 + y1) / 2, z_pcb + h / 2))
 
 
 def studio(cam, backdrop):
@@ -230,7 +234,8 @@ def picture(folder, scene, name, view):
                 mat = glowing("glow", tuple(item.get("glow", (0.1, 0.8, 1.0))))
             load(folder / f"{item['part']}.{colour}.stl", mat, matrix)
     for b in view.get("boards", []):
-        board(scene["board"], mats, Matrix(b["at"]), b["screen"], b.get("flipped", False))
+        # A view may show boards of both sizes: each can bring its own description.
+        board(b.get("board", scene["board"]), mats, Matrix(b["at"]), b["screen"], b.get("flipped", False))
     for prop in view.get("props", []):
         x, y, z, w, h, d = prop["box"]
         ex = Vector(prop.get("explode", (0, 0, 0))) * factor
