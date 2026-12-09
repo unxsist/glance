@@ -145,7 +145,7 @@ final class StudioDesktopTests: XCTestCase {
         XCTAssertEqual(plan["ok"]?.bool, true, "\(plan)")
         let change = plan["changes"]?.array?.first
         XCTAssertEqual(change?["created"]?.bool, true)
-        XCTAssertTrue(change?["path"]?.string?.hasSuffix(".claude/settings.json") == true, "\(plan)")
+        XCTAssertTrue(change?["path"]?.string?.replacingOccurrences(of: "\\", with: "/").hasSuffix(".claude/settings.json") == true, "\(plan)")
         XCTAssertTrue(change?["diff"]?.string?.contains("+") == true)
         XCTAssertFalse(FileManager.default.fileExists(atPath: home.appendingPathComponent(".claude/settings.json").path), "a plan writes nothing")
 
@@ -155,7 +155,7 @@ final class StudioDesktopTests: XCTestCase {
         let entry = studio.reportingState().array?.first { $0["kind"]?.string == "claude" }
         XCTAssertEqual(entry?["state"]?.string, "reporting")
         XCTAssertEqual(entry?["current"]?.bool, true)
-        XCTAssertTrue(entry?["target"]?.string?.hasSuffix(".claude/settings.json") == true)
+        XCTAssertTrue(entry?["target"]?.string?.replacingOccurrences(of: "\\", with: "/").hasSuffix(".claude/settings.json") == true)
 
         XCTAssertEqual(try command(["op": "hookPlan", "agent": "claude"])["changes"]?.array?.count, 0, "up to date")
         let remove = try command(["op": "hookPlan", "agent": "claude", "remove": true])
@@ -312,6 +312,16 @@ final class StudioDesktopTests: XCTestCase {
     }
 
     func testTheToolsAreLinkedIntoAFolder() throws {
+        #if os(Windows)
+        // Windows has no folder to link into: the app's own folder goes on PATH.
+        CommandLineTools.bundleFolder = dir.appendingPathComponent("app")
+        let info = try command(["op": "toolsInfo"])
+        XCTAssertEqual(info["link"]?.bool, false)
+        XCTAssertEqual(info["folders"]?.array?.count, 0)
+        let refused = try command(["op": "toolsLink", "folder": .string(dir.path)])
+        XCTAssertEqual(refused["ok"]?.bool, false)
+        XCTAssertTrue(refused["error"]?.string?.contains("to PATH instead") == true, "\(refused)")
+        #else
         let bundle = dir.appendingPathComponent("app")
         try FileManager.default.createDirectory(at: bundle, withIntermediateDirectories: true)
         for name in CommandLineTools.names {
@@ -340,6 +350,7 @@ final class StudioDesktopTests: XCTestCase {
         XCTAssertEqual(refused["ok"]?.bool, false)
         XCTAssertTrue(refused["error"]?.string?.contains("already exists and is not a link") == true, "\(refused)")
         XCTAssertEqual(try String(contentsOf: other.appendingPathComponent("glanced"), encoding: .utf8), "mine")
+        #endif
     }
 
     // MARK: Self-test

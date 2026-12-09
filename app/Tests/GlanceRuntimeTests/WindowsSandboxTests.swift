@@ -108,7 +108,8 @@ final class WindowsSandboxTests: XCTestCase {
             "echo x> \"\(o)\"",
             "del /f /q \"\(w)\\try.cmd\"", "ren \"\(w)\\try.cmd\" gone.cmd", "echo evil> \"\(w)\\try.cmd\"",
             "echo ok> \"\(w)\\widget.ts\"",
-            "whoami /groups | findstr S-1-16-4096 >nul && echo LOW",
+            // By its whole path: a runner can have Git Bash's whoami first on PATH.
+            "C:\\Windows\\System32\\whoami.exe /groups | findstr S-1-16-4096 >nul && echo LOW",
             "start /b \"\" ping -n 40 127.0.0.1 >nul",
             "echo done",
         ].joined(separator: " & ")
@@ -175,7 +176,7 @@ final class WindowsSandboxTests: XCTestCase {
             XCTAssertTrue(FileManager.default.fileExists(atPath: job.appendingPathComponent(name).path), name)
         }
         let cmd = URL(fileURLWithPath: "C:\\Windows\\System32\\cmd.exe")
-        let (code, text) = try run(cmd, ["/d", "/c", "try.cmd whoami /groups"], in: job)
+        let (code, text) = try run(cmd, ["/d", "/c", "try.cmd C:\\Windows\\System32\\whoami.exe /groups"], in: job)
         XCTAssertEqual(code, 0, text)
         XCTAssertTrue(text.contains("S-1-16-4096"), "runs at low integrity: \(text)")
         XCTAssertFalse(text.contains("…"), "Windows output (CRLF) is cut into lines, not one long one: \(text)")

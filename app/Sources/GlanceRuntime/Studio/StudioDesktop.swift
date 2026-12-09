@@ -304,8 +304,13 @@ extension Studio {
             if value == .null { return .some(nil) }
             guard let path = value.string?.trimmingCharacters(in: .whitespaces) else { throw StudioError("\(key) is a folder path or null") }
             if path.isEmpty { return .some(nil) }
-            let expanded = (path as NSString).expandingTildeInPath
-            guard expanded.hasPrefix("/") || expanded.dropFirst().hasPrefix(":\\") || expanded.hasPrefix("\\\\") else {
+            // `~` by hand: Foundation on Windows leaves it as it is.
+            let home = FileManager.default.homeDirectoryForCurrentUser.path
+            let expanded = path == "~" ? home
+                : (path.hasPrefix("~/") || path.hasPrefix("~\\")) ? home + "/" + path.dropFirst(2) : path
+            // Windows: `C:\…` as people write it, `C:/…` as Foundation does, or a share.
+            guard expanded.hasPrefix("/") || expanded.dropFirst().hasPrefix(":\\") || expanded.dropFirst().hasPrefix(":/")
+                    || expanded.hasPrefix("\\\\") else {
                 throw StudioError("\(key): give the whole path")
             }
             var isDir: ObjCBool = false
