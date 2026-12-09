@@ -213,7 +213,10 @@ describe("the sample engine", () => {
 
   it("flashes a board on USB through every stage, and refuses a second flash on the same port", async () => {
     const { client, states } = await connected("flash");
-    expect(client.state?.firmware).toEqual({ stable: { version: "0.4.0" }, preview: { version: "0.5.0-preview.3" } });
+    expect(client.state?.firmware?.stable?.version).toBe("0.4.0");
+    expect(client.state?.firmware?.preview?.models["2432s028"]).toEqual({ version: "0.5.0-preview.3" });
+    expect(client.state?.firmware?.models.map((m) => [m.id, m.screen])).toEqual([["2432s024", '2.4"'], ["2432s028", '2.8"']]);
+    expect(client.state?.boards.find((b) => b.path === "/dev/ttyUSB0")?.firmware?.modelId).toBe("2432s024");
     expect(client.state?.ports.map((p) => p.path)).toEqual(["/dev/ttyUSB0", "/dev/ttyUSB1", "/dev/ttyACM0"]);
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
     try {
@@ -234,6 +237,9 @@ describe("the sample engine", () => {
       vi.useRealTimers();
     }
     await expect(client.command({ op: "flash", port: "/dev/ttyS9", channel: "stable" })).rejects.toThrow(/nothing is plugged in/);
+    await expect(client.command({ op: "flash", port: "/dev/ttyUSB1", channel: "stable", model: "2432s099" })).rejects.toThrow(/unknown board model/);
+    await client.command({ op: "flash", port: "/dev/ttyUSB1", channel: "preview", model: "2432s028" });
+    await until(() => states.at(-1)?.flash[0]?.image === "preview/2432s028/glance-esp32-2432s028.bin");
     client.disconnect();
   });
 

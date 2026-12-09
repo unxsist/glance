@@ -1,13 +1,14 @@
-// Flash: put Glance on a board. Pick the board on USB, stable or preview
-// firmware, one confirm; then the engine writes it and says how far it is,
-// with the flasher's own lines underneath.
+// Flash: put Glance on a board. Pick the board on USB, which board it is
+// when it cannot say (2.4" or 2.8"), stable or preview firmware, one confirm;
+// then the engine writes it and says how far it is, with the flasher's own
+// lines underneath.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { go } from "../app/route";
 import { useTick } from "../app/motion";
 import { host } from "../app/host";
 import { engine, lastError, send } from "../app/session";
-import type { Board, EngineState, FlashJob, SerialPortInfo } from "../engine/protocol";
+import type { Board, BoardModelInfo, EngineState, FlashJob, SerialPortInfo } from "../engine/protocol";
 import { BoardPicture, Icon, TextLink, Tick } from "./parts";
 
 const FLASHER = "https://unxsist.github.io/glance/flash/";
@@ -28,12 +29,20 @@ export function Flash() {
   const state = engine.value;
   const [port, setPort] = useState<string | null>(null);
   const [channel, setChannel] = useState<Channel>("stable");
+  // Which board each port has, as picked here; a board that runs Glance says it itself.
+  const [picked, setPicked] = useState<Record<string, string>>({});
   if (!state) return null;
   // Boards on USB first; a device that is not a board is only mentioned.
   const ports = state.ports.filter((p) => p.likely || state.flash.some((f) => f.port === p.path));
   const others = state.ports.filter((p) => !ports.includes(p));
   const chosen = ports.find((p) => p.path === port) ?? ports[0];
   const job = chosen ? state.flash.find((f) => f.port === chosen.path) : undefined;
+  const board = chosen ? state.boards.find((b) => b.path === chosen.path) : undefined;
+  const models = state.firmware?.models ?? [];
+  const known = board?.firmware?.modelId ?? null;
+  // An engine that knows one model (or none, being older) needs no choice.
+  const asks = Boolean(chosen) && !known && models.length > 1;
+  const model = known ?? (chosen ? picked[chosen.path] : undefined) ?? (models.length === 1 ? models[0]!.id : null);
   return (
     <>
       <div class="th">
@@ -53,12 +62,20 @@ export function Flash() {
             ports.map((p, index) => <PortItem key={p.path} port={p} board={state.boards.find((b) => b.path === p.path)} on={p === chosen} first={index === 0} pick={() => setPort(p.path)} />)
           )}
           {others.length > 0 ? <p class="dim" style="font-size:13px;margin-top:12px;padding-left:16px">{`Also plugged in, not a Glance board: ${others.map((o) => `${o.path} (${o.bridge || "serial"})`).join(", ")}`}</p> : null}
+          {asks && chosen ? (
+            <>
+              <div class="lbl" style="margin:34px 0 12px">
+                Which board
+              </div>
+              <Models models={models} model={model} pick={(id) => setPicked({ ...picked, [chosen.path]: id })} />
+            </>
+          ) : null}
           <div class="lbl" style="margin:34px 0 12px">
             Firmware
           </div>
-          <Channels state={state} channel={channel} pick={setChannel} />
+          <Channels state={state} channel={channel} model={model} pick={setChannel} />
         </div>
-        <div>{chosen ? <Job state={state} port={chosen} board={state.boards.find((b) => b.path === chosen.path)} channel={channel} job={job} /> : <Idle />}</div>
+        <div>{chosen ? <Job state={state} port={chosen} board={board} channel={channel} model={model} asks={asks} job={job} /> : <Idle />}</div>
       </div>
     </>
   );
@@ -79,7 +96,46 @@ function PortItem(props: { port: SerialPortInfo; board?: Board; on: boolean; fir
   );
 }
 
-function Channels(props: { state: EngineState; channel: Channel; pick: (c: Channel) => void }) {
+/** The two boards Glance runs on look alike; the model is printed on the back. */
+const modelWords: Record<string, string> = {
+  "2432s024": "The smaller one. Its model is printed on the back.",
+  "2432s028": "The larger one, often sold as the Cheap Yellow Display. Its model is printed on the back.",
+};
+
+function Models(props: { models: BoardModelInfo[]; model: string | null; pick: (id: string) => void }) {
+  return (
+    <div role="radiogroup" aria-label="Which board">
+      {props.models.map((m) => {
+        const on = props.model === m.id;
+        return (
+          <button class={`opt${on ? " on" : ""}`} role="radio" aria-checked={on} data-model={m.id} onClick={() => props.pick(m.id)}>
+            <span class="radio" />
+            <span style="flex:1;min-width:0">
+              <b>{`${m.screen.replace('"', " inch")}`}</b>
+              <span class="mono dim" style="margin-left:10px">
+                {m.model}
+              </span>
+              <span class="dim" style="display:block;font-size:13px;margin-top:3px">
+                {modelWords[m.id] ?? "Its model is printed on the back."}
+              </span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** The version a channel has for a board model; the channel's own with an older engine. */
+function versionFor(state: EngineState, channel: Channel, model: string | null): { has: boolean; version: string } {
+  const image = state.firmware?.[channel];
+  if (!image) return { has: false, version: "" };
+  if (!model || Object.keys(image.models).length === 0) return { has: true, version: image.version ?? "" };
+  const forModel = image.models[model];
+  return forModel ? { has: true, version: forModel.version ?? "" } : { has: false, version: "" };
+}
+
+function Channels(props: { state: EngineState; channel: Channel; model: string | null; pick: (c: Channel) => void }) {
   const firmware = props.state.firmware;
   if (!firmware || (!firmware.stable && !firmware.preview)) {
     return (
@@ -90,19 +146,19 @@ function Channels(props: { state: EngineState; channel: Channel; pick: (c: Chann
     );
   }
   const option = (id: Channel, title: string, text: string) => {
-    const image = firmware[id];
-    if (!image) return null;
+    if (!firmware[id]) return null;
+    const { has, version } = versionFor(props.state, id, props.model);
     const on = props.channel === id;
     return (
-      <button class={`opt${on ? " on" : ""}${id === "preview" ? " warn" : ""}`} role="radio" aria-checked={on} data-channel={id} onClick={() => props.pick(id)}>
+      <button class={`opt${on ? " on" : ""}${id === "preview" ? " warn" : ""}`} role="radio" aria-checked={on} disabled={!has} data-channel={id} onClick={() => props.pick(id)}>
         <span class="radio" />
         <span style="flex:1;min-width:0">
           <b>{title}</b>
           <span class="mono dim" style="margin-left:10px">
-            {image.version ?? ""}
+            {version}
           </span>
           <span class="dim" style="display:block;font-size:13px;margin-top:3px">
-            {text}
+            {has ? text : "Not in this build for this board."}
           </span>
         </span>
       </button>
@@ -128,19 +184,20 @@ function Idle() {
 }
 
 /** The one action, its confirm, and then how far it is. */
-function Job(props: { state: EngineState; port: SerialPortInfo; board?: Board; channel: Channel; job?: FlashJob }) {
-  const { port, board, channel, job } = props;
+function Job(props: { state: EngineState; port: SerialPortInfo; board?: Board; channel: Channel; model: string | null; asks: boolean; job?: FlashJob }) {
+  const { port, board, channel, model, job } = props;
   const [asking, setAsking] = useState(false);
   const [started, setStarted] = useState<FlashJob | undefined>(undefined);
-  useEffect(() => setAsking(false), [port.path, channel]);
-  const version = props.state.firmware?.[channel]?.version ?? "";
+  useEffect(() => setAsking(false), [port.path, channel, model]);
+  const { has, version } = versionFor(props.state, channel, model);
+  const missing = props.asks && !model;
   const name = board?.name ?? "this board";
   const running = job?.phase === "running";
   const ended = job && !running && job !== started ? job : undefined;
   const start = async () => {
     setAsking(false);
     setStarted(undefined);
-    await send({ op: "flash", port: port.path, channel });
+    await send(model ? { op: "flash", port: port.path, channel, model } : { op: "flash", port: port.path, channel });
   };
   const what = `${channel === "stable" ? "Glance" : "the Glance preview"} ${version}`.trim();
   return (
@@ -185,7 +242,9 @@ function Job(props: { state: EngineState; port: SerialPortInfo; board?: Board; c
           <p class="dim" style="margin-top:6px;font-size:13.5px">
             {ended?.phase === "cancelled"
               ? `Stopped. ${name.charAt(0).toUpperCase()}${name.slice(1)} waits in its bootloader until it is flashed again or reset.`
-              : `Everything on ${name} is replaced. It takes about a minute; keep it plugged in.`}
+              : missing
+                ? "Which board is it? Pick it on the left first: the two take different firmware."
+                : `Everything on ${name} is replaced. It takes about a minute; keep it plugged in.`}
           </p>
           {asking ? (
             <div class="confirm" style="display:flex;gap:16px;align-items:center;margin-top:18px">
@@ -197,7 +256,7 @@ function Job(props: { state: EngineState; port: SerialPortInfo; board?: Board; c
               </button>
             </div>
           ) : (
-            <button class="btn pri" style="margin-top:18px" data-action="flash" disabled={!props.state.firmware?.[channel]} onClick={() => setAsking(true)}>
+            <button class="btn pri" style="margin-top:18px" data-action="flash" disabled={!has || missing} onClick={() => setAsking(true)}>
               Flash
             </button>
           )}

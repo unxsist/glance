@@ -36,7 +36,8 @@ export interface Board {
   attention: number;
   /** False until the board has told the engine who it is. */
   identified: boolean;
-  firmware: { version: string; panel: string; touch: string; uid: string } | null;
+  /** `modelId` is the board model's id (`2432s024`, `2432s028`) when the firmware says it. */
+  firmware: { version: string; panel: string; touch: string; uid: string; model: string; modelId: string | null; screen: string | null } | null;
   /** `rate` is the line's speed in words ("2.00 Mbaud"), when the engine says it. */
   link: { fps: number; bps: number; frames: number; bytes: number; timeouts: number; errors: number; rate: string | null };
 }
@@ -176,14 +177,24 @@ export interface EngineState {
   /** Whether the engine looks for boards on serial ports at all. */
   serial: boolean;
   /** The firmware images this engine can write; null with an engine that does not say. */
-  firmware: { stable: FirmwareImage | null; preview: FirmwareImage | null } | null;
+  firmware: { stable: FirmwareImage | null; preview: FirmwareImage | null; models: BoardModelInfo[] } | null;
   /** Flash jobs, running and finished. */
   flash: FlashJob[];
   settings: Settings;
 }
 
 export interface FirmwareImage {
+  /** The 2.4" board's image's version, as older engines say it. */
   version: string | null;
+  /** Per board model id: that model's image, or null where there is none. Empty with an older engine. */
+  models: Record<string, { version: string | null } | null>;
+}
+
+/** A board model Glance knows: `{id: "2432s028", model: "ESP32-2432S028", screen: "2.8\""}`. */
+export interface BoardModelInfo {
+  id: string;
+  model: string;
+  screen: string;
 }
 
 export interface FlashJob {
@@ -239,7 +250,7 @@ export type Command =
   | { op: "hookInstall"; agent: string }
   /** Look (again) for the agent programs on this computer; the answer arrives in the state. */
   | { op: "hookCheck" }
-  | { op: "flash"; port: string; channel: "stable" | "preview" }
+  | { op: "flash"; port: string; channel: "stable" | "preview"; model?: string }
   | { op: "flashCancel"; port: string }
   | { op: "night"; start?: number; end?: number; level?: number }
   | { op: "control"; lan: boolean }
@@ -329,6 +340,9 @@ function parseBoard(v: unknown): Board {
       panel: str(firmware.panel),
       touch: str(firmware.touch),
       uid: str(firmware.uid),
+      model: str(firmware.model),
+      modelId: strOrNull(firmware.modelId),
+      screen: strOrNull(firmware.screen),
     },
     link: {
       fps: num(link.fps),
@@ -493,8 +507,16 @@ export function parseState(v: unknown): EngineState {
 function parseFirmware(v: unknown): EngineState["firmware"] {
   if (v === null || typeof v !== "object") return null;
   const f = obj(v);
-  const image = (i: unknown): FirmwareImage | null => (i !== null && typeof i === "object" ? { version: strOrNull(obj(i).version) } : null);
-  return { stable: image(f.stable), preview: image(f.preview) };
+  const image = (i: unknown): FirmwareImage | null => {
+    if (i === null || typeof i !== "object") return null;
+    const models: FirmwareImage["models"] = {};
+    for (const [id, m] of Object.entries(obj(obj(i).models))) models[id] = m !== null && typeof m === "object" ? { version: strOrNull(obj(m).version) } : null;
+    return { version: strOrNull(obj(i).version), models };
+  };
+  const models = arr(f.models)
+    .map((m) => ({ id: str(obj(m).id), model: str(obj(m).model), screen: str(obj(m).screen) }))
+    .filter((m) => m.id !== "");
+  return { stable: image(f.stable), preview: image(f.preview), models };
 }
 
 const phases = ["running", "done", "failed", "cancelled"] as const;

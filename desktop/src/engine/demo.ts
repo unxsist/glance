@@ -235,7 +235,7 @@ export class DemoEngine {
         pages: b.pages.map((p) => ({ id: p.id, name: p.name, summary: "", source: "catalog" })),
         brightness: b.brightness, flipped: b.flipped, autoDim: false, nightDim: this.settings.nightDim.has(b.id), attention: b.page === "cockpit" ? waiting : 0,
         identified: true,
-        firmware: b.transport === "virtual" ? null : { version: "0.4.0", panel: "ST7789", touch: "XPT2046", uid: b.id },
+        firmware: b.transport === "virtual" ? null : { version: "0.4.0", panel: "ST7789", touch: "XPT2046", uid: b.id, model: "ESP32-2432S024", modelId: "2432s024", screen: '2.4"' },
         link: { fps: 12, bps: 21000, frames: 48210, bytes: 91234567, timeouts: 0, errors: 0, rate: b.baud },
       })),
       wall: null,
@@ -259,7 +259,14 @@ export class DemoEngine {
       },
       widgets: [],
       ports: this.ports,
-      firmware: { stable: { version: "0.4.0" }, preview: { version: "0.5.0-preview.3" } },
+      firmware: {
+        stable: { version: "0.4.0", models: { "2432s024": { version: "0.4.0" }, "2432s028": { version: "0.4.0" } } },
+        preview: { version: "0.5.0-preview.3", models: { "2432s024": { version: "0.5.0-preview.3" }, "2432s028": { version: "0.5.0-preview.3" } } },
+        models: [
+          { id: "2432s024", model: "ESP32-2432S024", screen: '2.4"' },
+          { id: "2432s028", model: "ESP32-2432S028", screen: '2.8"' },
+        ],
+      },
       flash: [...this.flashes].map(([port, f]) => ({ port, image: f.image, phase: f.phase, stage: f.stage, fraction: f.fraction, chip: f.chip, error: f.error, log: f.log })),
       night: this.settings.night,
       control: { running: true, lan: this.settings.lan, port: 47474, addresses: this.settings.lan ? ["http://127.0.0.1:47474/studio/", "http://192.0.2.24:47474/studio/"] : ["http://127.0.0.1:47474/studio/"] },
@@ -299,8 +306,8 @@ export class DemoEngine {
   }
 
   /** Plays a flash out: connecting, erasing, writing in steps, verifying, done. */
-  private startFlash(port: string, channel: string): void {
-    const image = channel === "preview" ? "preview/glance-esp32-2432s024.bin" : "glance-esp32-2432s024.bin";
+  private startFlash(port: string, channel: string, model: string): void {
+    const image = `${channel === "preview" ? "preview/" : ""}${model === "2432s024" ? "" : `${model}/`}glance-esp32-${model}.bin`;
     const job = { image, phase: "running", stage: "connecting", fraction: 0, chip: null as string | null, error: null as string | null, log: [`Opening ${port} at 115200 baud`, "Connecting..."], timer: null as ReturnType<typeof setInterval> | null };
     this.flashes.set(port, job);
     let tick = 0;
@@ -429,7 +436,10 @@ export class DemoEngine {
       case "flash": {
         if (!this.ports.some((p) => p.path === command.port)) return { ok: false, error: `nothing is plugged in on ${command.port}` };
         if (this.flashes.get(command.port)?.phase === "running") return { ok: false, error: `${command.port} is being flashed` };
-        this.startFlash(command.port, command.channel);
+        // As the engine: the model asked for, else the board on that port (the sample's are all 2.4"), else the 2.4".
+        const model = command.model ?? "2432s024";
+        if (!["2432s024", "2432s028"].includes(model)) return { ok: false, error: `unknown board model ${model}; models are 2432s024, 2432s028` };
+        this.startFlash(command.port, command.channel, model);
         break;
       }
       case "flashCancel": {

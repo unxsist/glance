@@ -127,7 +127,11 @@ describe("what a newer engine adds", () => {
   it("reads firmware, flashes and settings, clamping what is out of range", () => {
     const state = parseState({
       ...(recorded as object),
-      firmware: { stable: { version: "0.4.0" }, preview: null },
+      firmware: {
+        stable: { version: "0.4.0", models: { "2432s024": { version: "0.4.0" }, "2432s028": null } },
+        preview: null,
+        models: [{ id: "2432s024", model: "ESP32-2432S024", screen: '2.4"' }, { model: "nameless" }],
+      },
       flash: [
         { port: "/dev/ttyUSB0", image: "a.bin", phase: "running", stage: "writing", fraction: 1.7, log: ["one", 2, "three"] },
         { port: "/dev/ttyUSB1", phase: "exploded", fraction: -1 },
@@ -137,7 +141,11 @@ describe("what a newer engine adds", () => {
       night: { start: 1380, end: 360, level: 4 },
       control: { lan: true, port: 47474, addresses: ["http://192.0.2.24:47474/studio/", 7] },
     });
-    expect(state.firmware).toEqual({ stable: { version: "0.4.0" }, preview: null });
+    expect(state.firmware).toEqual({
+      stable: { version: "0.4.0", models: { "2432s024": { version: "0.4.0" }, "2432s028": null } },
+      preview: null,
+      models: [{ id: "2432s024", model: "ESP32-2432S024", screen: '2.4"' }],
+    });
     expect(state.flash.map((f) => [f.port, f.phase, f.fraction, f.log])).toEqual([
       ["/dev/ttyUSB0", "running", 1, ["one", "three"]],
       ["/dev/ttyUSB1", "running", 0, []],
