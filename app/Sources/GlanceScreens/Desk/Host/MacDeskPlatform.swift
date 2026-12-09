@@ -64,17 +64,23 @@ public struct MacDeskPlatform: DeskPlatform {
                 "set volume input volume v",
                 "end if",
             ]))
+        case .brightnessUp, .brightnessDown:
+            // The keyboard's brightness keys (the display's own, so only
+            // displays macOS can dim).
+            return .success(script(["tell application \"System Events\" to key code \(key == .brightnessUp ? 144 : 145)"]))
         default:
             return .failure(DeskError("no player to send \(key.rawValue) to"))
         }
     }
 
     public func probeCommand(_ probe: DeskProbe) -> HostCommand? {
-        probe == .playing ? nil : script(["get volume settings"])
+        if probe.isValue { return ValueProbes.mac(probe) }
+        return probe == .playing ? nil : script(["get volume settings"])
     }
 
     /// `output volume:50, input volume:75, alert volume:100, output muted:false`
     public func readProbe(_ probe: DeskProbe, _ result: HostResult) -> ProbeReading? {
+        if probe.isValue { return ValueProbes.read(result) }
         guard result.succeeded else { return nil }
         var fields: [String: String] = [:]
         for part in result.output.trimmingCharacters(in: .whitespacesAndNewlines).split(separator: ",") {
@@ -90,7 +96,7 @@ public struct MacDeskPlatform: DeskPlatform {
         case .micMuted:
             guard let input = fields["input volume"].flatMap({ Int($0) }) else { return nil }
             return ProbeReading(lit: input == 0, value: input == 0 ? "MUTED" : "\(input)%")
-        case .playing:
+        default:
             return nil
         }
     }

@@ -10,18 +10,22 @@ public struct WindowsDeskPlatform: DeskPlatform {
     var helper: String
     /// Whether a program is on the search path (injected by tests).
     var has: @Sendable (String) -> Bool
+    /// For `%VARIABLE%` in `open` targets.
+    var environment: [String: String]
 
     public init(helper: String? = nil) {
         self.helper = helper ?? WindowsDeskPlatform.ownExecutable()
         has = { HostSearchPath.find($0) != nil }
+        environment = ProcessInfo.processInfo.environment
     }
 
-    init(helper: String, installed: Set<String>) {
+    init(helper: String, installed: Set<String>, environment: [String: String] = [:]) {
         self.helper = helper
         has = { installed.contains($0) }
+        self.environment = environment
     }
 
-    static func ownExecutable() -> String {
+    public static func ownExecutable() -> String {
         Bundle.main.executableURL?.path ?? CommandLine.arguments.first ?? "glanced"
     }
 
@@ -30,8 +34,35 @@ public struct WindowsDeskPlatform: DeskPlatform {
     }
 
     public func open(_ target: String) -> Result<HostCommand, DeskError> {
-        let expanded = target.hasPrefix("~") ? (target as NSString).expandingTildeInPath : target
+        var expanded = target.hasPrefix("~") ? (target as NSString).expandingTildeInPath : target
+        if !expanded.contains("://") { expanded = WindowsDeskPlatform.expandVariables(expanded, environment: environment) }
         return .success(input(["open", expanded]))
+    }
+
+    /// `%LOCALAPPDATA%\Glance` with the variables filled in, as Explorer and
+    /// cmd.exe do; an unknown variable stays as written.
+    public static func expandVariables(_ text: String, environment: [String: String]) -> String {
+        guard text.contains("%") else { return text }
+        var out = ""
+        var rest = Substring(text)
+        while let start = rest.firstIndex(of: "%") {
+            out += rest[..<start]
+            let after = rest.index(after: start)
+            guard let end = rest[after...].firstIndex(of: "%") else {
+                rest = rest[start...]
+                break
+            }
+            let name = String(rest[after..<end])
+            if !name.isEmpty, let value = environment.first(where: { $0.key.uppercased() == name.uppercased() })?.value {
+                out += value
+                rest = rest[rest.index(after: end)...]
+            } else {
+                // Not a variable: keep the first % and look again from the second.
+                out += "%"
+                rest = rest[after...]
+            }
+        }
+        return out + rest
     }
 
     public func app(_ name: String) -> Result<HostCommand, DeskError> {
@@ -58,14 +89,57 @@ public struct WindowsDeskPlatform: DeskPlatform {
         .success(input(["type", text]))
     }
 
+    /// Media and volume keys are the keyboard's own (so Windows shows its
+    /// volume overlay); the microphone and the display's brightness have
+    /// no key and are set directly.
     public func media(_ key: MediaKey) -> Result<HostCommand, DeskError> {
-        guard WindowsDeskPlatform.mediaKey(key) != nil else { return .failure(DeskError("\(key.rawValue) has no key on Windows")) }
-        return .success(input(["media", key.rawValue]))
+        .success(input(["media", key.rawValue]))
     }
 
-    public func probeCommand(_ probe: DeskProbe) -> HostCommand? { nil }
+    public func probeCommand(_ probe: DeskProbe) -> HostCommand? {
+        switch probe {
+        case .muted, .volume: return input(["audio", "output"])
+        case .micMuted: return input(["audio", "input"])
+        case .playing: return nil
+        case .load, .diskFree, .uptime, .ip: return input(["probe", probe.rawValue])
+        }
+    }
 
-    public func readProbe(_ probe: DeskProbe, _ result: HostResult) -> ProbeReading? { nil }
+    /// `Volume: 0.45` or `Volume: 0.45 [MUTED]` from `desk-input audio`;
+    /// the value's line from `desk-input probe`.
+    public func readProbe(_ probe: DeskProbe, _ result: HostResult) -> ProbeReading? {
+        if probe.isValue { return ValueProbes.read(result) }
+        guard result.succeeded, result.output.hasPrefix("Volume:") else { return nil }
+        let muted = result.output.contains("[MUTED]")
+        let level = result.output.dropFirst(7).split(whereSeparator: { $0 == " " || $0.isNewline }).first.flatMap { Double($0) }
+        let percent = level.map { "\(Int(($0 * 100).rounded()))%" }
+        switch probe {
+        case .muted, .micMuted: return ProbeReading(lit: muted, value: muted ? "MUTED" : percent)
+        case .volume: return ProbeReading(lit: !muted, value: muted ? "MUTED" : percent)
+        default: return nil
+        }
+    }
+
+    // MARK: Values
+
+    /// Bytes as `df -h` shows them: `112G`, `9.5G`, `640M`.
+    public static func bytesText(_ bytes: UInt64) -> String {
+        var value = Double(bytes)
+        var unit = "B"
+        for next in ["K", "M", "G", "T", "P"] where value >= 1024 {
+            value /= 1024
+            unit = next
+        }
+        if unit == "B" { return "\(bytes)B" }
+        return value < 10 ? String(format: "%.1f%@", value, unit) : "\(Int(value.rounded()))\(unit)"
+    }
+
+    /// `3d 4h`, or `5h 12m` within the first day.
+    public static func uptimeText(_ seconds: Double) -> String {
+        let s = max(0, Int(seconds))
+        let days = s / 86400, hours = s % 86400 / 3600
+        return days > 0 ? "\(days)d \(hours)h" : "\(hours)h \(s % 3600 / 60)m"
+    }
 
     // MARK: Virtual keys
 
@@ -79,7 +153,7 @@ public struct WindowsDeskPlatform: DeskPlatform {
         case .volumeUp: return 0xAF
         case .volumeDown: return 0xAE
         case .mute: return 0xAD
-        case .micMute: return nil
+        case .micMute, .brightnessUp, .brightnessDown: return nil
         }
     }
 

@@ -1,4 +1,5 @@
 #if os(Windows)
+import CGlanceWin
 import Foundation
 import GlanceCore
 import WinSDK
@@ -11,7 +12,7 @@ import WinSDK
 public enum WindowsInput {
     /// Runs `desk-input <verb> <argument>`; returns the exit code.
     public static func run(_ arguments: [String]) -> Int32 {
-        guard arguments.count == 2 else { return fail("usage: desk-input open|start|key|type|media <argument>") }
+        guard arguments.count == 2 else { return fail("usage: desk-input open|start|key|type|media|audio|probe|play <argument>") }
         let (verb, argument) = (arguments[0], arguments[1])
         switch verb {
         case "open": return open(argument)
@@ -21,12 +22,112 @@ public enum WindowsInput {
             return press(chord)
         case "type": return type(argument)
         case "media":
-            guard let media = MediaKey(rawValue: argument), let code = WindowsDeskPlatform.mediaKey(media) else {
-                return fail("no media key \(argument)")
+            guard let media = MediaKey(rawValue: argument) else { return fail("no media key \(argument)") }
+            switch media {
+            case .micMute: return toggleMute(capture: true)
+            case .brightnessUp, .brightnessDown: return brightness(media == .brightnessUp ? 10 : -10)
+            default:
+                guard let code = WindowsDeskPlatform.mediaKey(media) else { return fail("no media key \(argument)") }
+                return send([key(code, up: false), key(code, up: true)])
             }
-            return send([key(code, up: false), key(code, up: true)])
+        case "audio":
+            guard argument == "output" || argument == "input" else { return fail("audio output|input") }
+            return audio(capture: argument == "input")
+        case "probe":
+            guard let probe = DeskProbe(rawValue: argument), probe.isValue else { return fail("no value probe \(argument)") }
+            guard let value = value(probe) else { return fail("\(argument): no reading") }
+            print(value)
+            return 0
+        case "play":
+            let wide = Array(argument.utf16) + [0]
+            return wide.withUnsafeBufferPointer { glance_play_wav($0.baseAddress) } == 0 ? 0 : fail("could not play \(argument)")
         default: return fail("unknown desk-input verb \(verb)")
         }
+    }
+
+    // MARK: Audio and displays
+
+    /// Prints the default speaker's or microphone's level as `wpctl` does:
+    /// `Volume: 0.45`, with ` [MUTED]` when muted.
+    static func audio(capture: Bool) -> Int32 {
+        var level: Float = 0
+        var muted: Int32 = 0
+        let r = glance_audio_read(capture ? 1 : 0, &level, &muted)
+        guard r == 0 else { return fail("no default \(capture ? "microphone" : "speaker"): \(Win32.errorText(DWORD(bitPattern: r)))") }
+        print(String(format: "Volume: %.2f", level) + (muted != 0 ? " [MUTED]" : ""))
+        return 0
+    }
+
+    static func toggleMute(capture: Bool) -> Int32 {
+        var now: Int32 = 0
+        let r = glance_audio_set_mute(capture ? 1 : 0, -1, &now)
+        guard r == 0 else { return fail("no default \(capture ? "microphone" : "speaker"): \(Win32.errorText(DWORD(bitPattern: r)))") }
+        return 0
+    }
+
+    static func brightness(_ delta: Int32) -> Int32 {
+        var now: Int32 = -1
+        guard glance_brightness_change(delta, &now) > 0 else {
+            return fail("no display here lets Windows change its brightness (an external monitor needs DDC/CI turned on)")
+        }
+        return 0
+    }
+
+    // MARK: Live values
+
+    static func value(_ probe: DeskProbe) -> String? {
+        switch probe {
+        case .load: return cpuBusy().map { "\(Int(($0 * 100).rounded()))%" }
+        case .diskFree:
+            let drive = ProcessInfo.processInfo.environment.first { $0.key.uppercased() == "SYSTEMDRIVE" }?.value ?? "C:"
+            var free: ULARGE_INTEGER = ULARGE_INTEGER()
+            let ok = Win32.withWide(drive + "\\") { GetDiskFreeSpaceExW($0, &free, nil, nil) }
+            return ok ? WindowsDeskPlatform.bytesText(free.QuadPart) : nil
+        case .uptime: return WindowsDeskPlatform.uptimeText(Double(GetTickCount64()) / 1000)
+        case .ip: return outboundAddress()
+        default: return nil
+        }
+    }
+
+    /// How busy the processors were over a quarter of a second, 0...1.
+    static func cpuBusy() -> Double? {
+        func sample() -> (busy: UInt64, total: UInt64)? {
+            var idle = FILETIME(), kernel = FILETIME(), user = FILETIME()
+            guard GetSystemTimes(&idle, &kernel, &user) else { return nil }
+            func ticks(_ t: FILETIME) -> UInt64 { UInt64(t.dwHighDateTime) << 32 | UInt64(t.dwLowDateTime) }
+            // Kernel time includes the idle time.
+            let total = ticks(kernel) + ticks(user)
+            return (total - ticks(idle), total)
+        }
+        guard let a = sample() else { return nil }
+        Thread.sleep(forTimeInterval: 0.25)
+        guard let b = sample(), b.total > a.total else { return nil }
+        return min(1, max(0, Double(b.busy - a.busy) / Double(b.total - a.total)))
+    }
+
+    /// The IPv4 address this computer reaches the internet from: the one a
+    /// UDP socket "connected" to 1.1.1.1 gets (no packet is sent).
+    static func outboundAddress() -> String? {
+        WinSock.start()
+        let s = WinSDK.socket(AF_INET, Int32(SOCK_DGRAM), Int32(IPPROTO_UDP.rawValue))
+        guard s != INVALID_SOCKET else { return nil }
+        defer { closesocket(s) }
+        var target = sockaddr_in()
+        target.sin_family = ADDRESS_FAMILY(AF_INET)
+        target.sin_port = UInt16(53).bigEndian
+        target.sin_addr.S_un.S_addr = UInt32(0x0101_0101).bigEndian
+        var local = sockaddr_in()
+        var length = Int32(MemoryLayout<sockaddr_in>.size)
+        let ok = withUnsafePointer(to: &target) { t in
+            t.withMemoryRebound(to: sockaddr.self, capacity: 1) { WinSDK.connect(s, $0, Int32(MemoryLayout<sockaddr_in>.size)) == 0 }
+        } && withUnsafeMutablePointer(to: &local) { l in
+            l.withMemoryRebound(to: sockaddr.self, capacity: 1) { getsockname(s, $0, &length) == 0 }
+        }
+        guard ok else { return nil }
+        var buffer = [CChar](repeating: 0, count: 64)
+        guard inet_ntop(AF_INET, &local.sin_addr, &buffer, buffer.count) != nil else { return nil }
+        let text = String(cString: buffer)
+        return text == "0.0.0.0" ? nil : text
     }
 
     static func fail(_ message: String) -> Int32 {

@@ -78,6 +78,10 @@ public struct LinuxDeskPlatform: DeskPlatform {
     }
 
     public func media(_ key: MediaKey) -> Result<HostCommand, DeskError> {
+        if key == .brightnessUp || key == .brightnessDown {
+            guard has("brightnessctl") else { return .failure(DeskError("needs brightnessctl")) }
+            return .success(HostCommand("brightnessctl", ["set", key == .brightnessUp ? "+10%" : "10%-"]))
+        }
         if has("wpctl") {
             switch key {
             case .volumeUp: return .success(HostCommand("wpctl", ["set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", "5%+"]))
@@ -121,10 +125,13 @@ public struct LinuxDeskPlatform: DeskPlatform {
             return nil
         case .playing:
             return nil
+        case .load, .diskFree, .uptime, .ip:
+            return ValueProbes.linux(probe)
         }
     }
 
     public func readProbe(_ probe: DeskProbe, _ result: HostResult) -> ProbeReading? {
+        if probe.isValue { return ValueProbes.read(result) }
         guard result.succeeded else { return nil }
         let out = result.output
         if out.hasPrefix("Volume:") {
@@ -135,7 +142,7 @@ public struct LinuxDeskPlatform: DeskPlatform {
             switch probe {
             case .muted, .micMuted: return ProbeReading(lit: muted, value: muted ? "MUTED" : percent)
             case .volume: return ProbeReading(lit: !muted, value: muted ? "MUTED" : percent)
-            case .playing: return nil
+            default: return nil
             }
         }
         if out.hasPrefix("Mute:") {

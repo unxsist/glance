@@ -608,6 +608,7 @@ public enum DeckParser {
             case .volumeDown: return "volume"
             case .mute: return "mute"
             case .micMute: return "mic"
+            case .brightnessUp, .brightnessDown: return "brightness"
             }
         case .run?: return "shell"
         case .open(let t)?: return t.lowercased().hasPrefix("http") ? "browser" : "folder"

@@ -215,8 +215,8 @@ final class DeckConfigTests: XCTestCase {
         }
     }
 
-    func testBuiltInDecksParseCleanlyOnBothPlatforms() throws {
-        for platform in ["linux", "macos"] {
+    func testBuiltInDecksParseCleanlyOnEveryPlatform() throws {
+        for platform in ["linux", "macos", "windows"] {
             let doc = try DeckParser.parse(Data(DeckDefaults.json(for: platform).utf8))
             XCTAssertTrue(doc.warnings.isEmpty, "\(platform): \(doc.warnings)")
             XCTAssertGreaterThanOrEqual(doc.pages.count, 2)
@@ -224,10 +224,58 @@ final class DeckConfigTests: XCTestCase {
             XCTAssertTrue(keys.allSatisfy { $0.problem == nil })
             for k in keys { if let icon = k.icon { XCTAssertTrue(HUD.iconNames.contains(icon), "\(platform): \(icon)") } }
         }
-        let mac = DeckDefaults.json(for: "macos"), lin = DeckDefaults.json(for: "linux")
+        let mac = DeckDefaults.json(for: "macos"), lin = DeckDefaults.json(for: "linux"), win = DeckDefaults.json(for: "windows")
         XCTAssertTrue(lin.contains("loginctl"))
         XCTAssertTrue(mac.contains("pmset"))
+        XCTAssertTrue(win.contains("LockWorkStation"))
         XCTAssertNotEqual(mac, lin)
+        // Nothing on Windows runs a Linux or macOS tool.
+        for tool in ["loginctl", "brightnessctl", "/proc/", "df -h", "awk", "sed ", "sysctl", "ipconfig getifaddr", "pmset", "~/"] {
+            XCTAssertFalse(win.contains(tool), tool)
+        }
+        let windows = try DeckParser.parse(Data(win.utf8))
+        let keys = windows.pages.flatMap(\.keys).compactMap { $0 }
+        XCTAssertEqual(keys.first { $0.label == "Deck" }.flatMap { if case .open(let t)? = $0.action { return t } else { return nil } }, "%LOCALAPPDATA%\\Glance")
+        let probes = keys.compactMap { key -> DeskProbe? in if case .probe(let p)? = key.state?.source { return p } else { return nil } }
+        XCTAssertEqual(Set(probes), [.muted, .micMuted, .playing, .load, .diskFree, .uptime, .ip])
+    }
+
+    func testWindowsProbesAndValues() {
+        let windows = WindowsDeskPlatform(helper: "C:\\Glance\\glanced.exe", installed: [], environment: ["LocalAppData": "C:\\Users\\j\\AppData\\Local"])
+        XCTAssertEqual(windows.probeCommand(.muted)?.arguments, ["desk-input", "audio", "output"])
+        XCTAssertEqual(windows.probeCommand(.micMuted)?.arguments, ["desk-input", "audio", "input"])
+        XCTAssertEqual(windows.probeCommand(.uptime)?.arguments, ["desk-input", "probe", "uptime"])
+        XCTAssertEqual(windows.probeCommand(.diskFree)?.arguments, ["desk-input", "probe", "disk-free"])
+        XCTAssertNil(windows.probeCommand(.playing))
+        func result(_ out: String) -> HostResult { HostResult(status: 0, output: out) }
+        XCTAssertEqual(windows.readProbe(.muted, result("Volume: 0.45\n")), ProbeReading(lit: false, value: "45%"))
+        XCTAssertEqual(windows.readProbe(.volume, result("Volume: 0.45 [MUTED]\n")), ProbeReading(lit: false, value: "MUTED"))
+        XCTAssertEqual(windows.readProbe(.micMuted, result("Volume: 1.00 [MUTED]\n")), ProbeReading(lit: true, value: "MUTED"))
+        XCTAssertEqual(windows.readProbe(.ip, result("192.0.2.10\r\n")), ProbeReading(lit: true, value: "192.0.2.10"))
+        XCTAssertNil(windows.readProbe(.uptime, HostResult(status: 1, output: "")))
+        XCTAssertEqual(windows.media(.micMute), .success(HostCommand("C:\\Glance\\glanced.exe", ["desk-input", "media", "mic-mute"])))
+        XCTAssertEqual(windows.media(.brightnessUp), .success(HostCommand("C:\\Glance\\glanced.exe", ["desk-input", "media", "brightness-up"])))
+        XCTAssertEqual(windows.open("%LOCALAPPDATA%\\Glance"), .success(HostCommand("C:\\Glance\\glanced.exe", ["desk-input", "open", "C:\\Users\\j\\AppData\\Local\\Glance"])))
+        XCTAssertEqual(windows.open("https://example.com/?q=%41%"), .success(HostCommand("C:\\Glance\\glanced.exe", ["desk-input", "open", "https://example.com/?q=%41%"])))
+        let env = ["USERPROFILE": "C:\\Users\\j"]
+        XCTAssertEqual(WindowsDeskPlatform.expandVariables("%userprofile%\\Music", environment: env), "C:\\Users\\j\\Music")
+        XCTAssertEqual(WindowsDeskPlatform.expandVariables("100% %NOPE% done", environment: env), "100% %NOPE% done")
+        XCTAssertEqual(WindowsDeskPlatform.expandVariables("50%%USERPROFILE%", environment: env), "50%C:\\Users\\j")
+        XCTAssertEqual(WindowsDeskPlatform.bytesText(512), "512B")
+        XCTAssertEqual(WindowsDeskPlatform.bytesText(9_500_000_000), "8.8G")
+        XCTAssertEqual(WindowsDeskPlatform.bytesText(120_000_000_000), "112G")
+        XCTAssertEqual(WindowsDeskPlatform.uptimeText(3 * 86400 + 4 * 3600 + 59), "3d 4h")
+        XCTAssertEqual(WindowsDeskPlatform.uptimeText(5 * 3600 + 12 * 60), "5h 12m")
+    }
+
+    func testValueProbesOnLinuxAndMacAreTheOldDeckCommands() {
+        let linux = LinuxDeskPlatform(environment: [:], installed: [])
+        XCTAssertEqual(linux.probeCommand(.load), HostCommand("/bin/sh", ["-c", "cut -d' ' -f1 /proc/loadavg"]))
+        XCTAssertEqual(linux.readProbe(.load, HostResult(status: 0, output: "0.42\n")), ProbeReading(lit: true, value: "0.42"))
+        XCTAssertEqual(MacDeskPlatform().probeCommand(.diskFree), HostCommand("/bin/sh", ["-c", "df -h / | awk 'NR==2 {print $4}'"]))
+        XCTAssertEqual(linux.media(.brightnessUp), .failure(DeskError("needs brightnessctl")))
+        XCTAssertEqual(LinuxDeskPlatform(environment: [:], installed: ["brightnessctl"]).media(.brightnessDown),
+                       .success(HostCommand("brightnessctl", ["set", "10%-"])))
     }
 
     func testKeyChordParsing() {
@@ -867,7 +915,7 @@ final class DeckDocsTests: XCTestCase {
     /// rewrite them.
     func testDocsCopiesMatchTheBuiltInDecks() throws {
         let docs = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../docs/deck").standardized
-        for platform in ["linux", "macos"] {
+        for platform in ["linux", "macos", "windows"] {
             let file = docs.appendingPathComponent("deck-\(platform).json")
             let json = DeckDefaults.json(for: platform) + "\n"
             if ProcessInfo.processInfo.environment["GLANCE_WRITE_DECK_DOCS"] == "1" {

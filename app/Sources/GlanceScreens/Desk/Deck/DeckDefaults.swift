@@ -6,7 +6,11 @@ import Foundation
 /// copies are in `docs/deck/` as starting points (a test keeps them equal).
 public enum DeckDefaults {
     public static func json(for platform: String) -> String {
-        platform == "macos" ? mac : linux
+        switch platform {
+        case "macos": return mac
+        case "windows": return windows
+        default: return linux
+        }
     }
 
     public static func document(for platform: String) -> DeckDocument {
@@ -78,6 +82,34 @@ public enum DeckDefaults {
           { "label": "Sleep", "icon": "monitor", "tone": "dim", "run": "pmset displaysleepnow", "confirm": "hold" },
           { "label": "Shot", "icon": "camera", "keys": "cmd+shift+4" },
           { "label": "Deck", "icon": "settings", "tone": "dim", "open": "~/.config/glance" }
+        ] }
+      ]
+    }
+    """
+
+    /// Windows has no load average: `load` shows how busy the processors are.
+    static let windows = """
+    {
+      "columns": 4,
+      "rows": 3,
+      "pages": [
+        { "name": "Desk", "keys": [
+    \(desk)
+          { "label": "Lock", "icon": "lock", "tone": "warn", "run": "rundll32.exe user32.dll,LockWorkStation", "confirm": "hold" }
+        ] },
+        { "name": "System", "keys": [
+          { "label": "CPU", "icon": "cpu", "state": { "probe": "load", "show": true, "interval": 5 } },
+          { "label": "Free C:", "icon": "disk", "state": { "probe": "disk-free", "show": true, "interval": 60 } },
+          { "label": "Uptime", "icon": "clock", "state": { "probe": "uptime", "show": true, "interval": 60 } },
+          { "label": "IP", "icon": "network", "state": { "probe": "ip", "show": true, "interval": 30 } },
+          { "label": "Clock", "icon": "clock", "page": "clock" },
+          { "label": "Focus", "icon": "timer", "tone": "ok", "page": "focus" },
+          { "label": "Vitals", "icon": "memory", "page": "vitals" },
+          { "label": "Launch", "icon": "launch", "tone": "accent2", "page": "launch" },
+          { "label": "Files", "icon": "folder", "open": "%USERPROFILE%" },
+          { "label": "Bright +", "icon": "brightness", "media": "brightness-up" },
+          { "label": "Bright -", "icon": "brightness", "media": "brightness-down" },
+          { "label": "Deck", "icon": "settings", "tone": "dim", "open": "%LOCALAPPDATA%\\\\Glance" }
         ] }
       ]
     }
