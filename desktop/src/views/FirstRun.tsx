@@ -39,7 +39,7 @@ export function FirstRun(props: { rail?: boolean }) {
           <>
             <h1 style="margin-top:50px;font-size:27px">Plug in a board</h1>
             <p style="font-size:16px;color:#a9b7c4;margin-top:14px;width:470px;text-align:center">
-              Connect a Glance board with a USB-C cable that carries data. It shows up here by itself.
+              Connect a Glance board with a USB cable that carries data. It shows up here by itself.
             </p>
             <div class="pill" style="margin-top:30px">
               <Dot style="box-shadow:0 0 0 4px rgba(79,216,238,.16)" tone={state.serial ? undefined : "off"} ping={state.serial} />
