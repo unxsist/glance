@@ -212,6 +212,10 @@ things every case needs round it:</p>
 <td>The back that clicks in behind the board, and the windows it clicks into.</td>
 </tr>
 <tr>
+<td><code>pockets</code></td>
+<td>Recesses in the inside of the cover over the parts that stand taller than the rest (the connectors on the 2.4&quot; board).</td>
+</tr>
+<tr>
 <td><code>lid_plate</code></td>
 <td>A second latched plate, for cases with a back of their own.</td>
 </tr>
@@ -275,7 +279,7 @@ uv run --with build123d==0.14.0 --with trimesh --with rtree --with shapely --wit
 </tr>
 <tr>
 <td>No wall thinner than 1.2 mm</td>
-<td>Rays through the mesh between opposite faces. The 0.6 mm inlays and 0.4 mm engraved lettering are left out on purpose.</td>
+<td>Rays through the mesh between opposite faces. The 0.6 mm inlays, the 0.4 mm engraved lettering and the 0.8 mm floors of the cover's pockets are left out on purpose.</td>
 </tr>
 <tr>
 <td>No part overlaps another part or the board</td>

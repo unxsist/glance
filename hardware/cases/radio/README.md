@@ -73,10 +73,10 @@ The same files in both folders, already turned the way they print.
 | Fit test | `fit-test.teal.stl` | any one | 80 × 49 × 10 | 92 × 56 × 8 | The seat only. Print this first. |
 | Body | `radio-body.{teal,red,cream}.stl` | 3 | 113 × 83 × 26 | 129 × 97 × 27 | Front down. The colours are only in the first 0.6 mm. |
 | Light bar (2.4") or light pipe (2.8") | `radio-lightbar.clear.stl` | clear | 5 × 16 × 6 | 8 × 8 × 5 | Solid. |
-| Cover | `radio-cover.teal.stl` | 1 | 76 × 45 × 6 | 88 × 52 × 7 | Holds the board. Outside down. |
-| Back | `radio-back.teal.stl` | 1 | 108 × 64 × 15 | 124 × 76 × 16 | Outside down. Carries the speaker's post and the cell's corners. |
+| Cover | `radio-cover.teal.stl` | 1 | 77 × 46 × 6 | 89 × 53 × 7 | Holds the board. Outside down. |
+| Back | `radio-back.teal.stl` | 1 | 108 × 65 × 15 | 124 × 77 × 16 | Outside down. Carries the speaker's post and the cell's corners. |
 
-About 69 g of filament at 15 % infill (2.8": about 88 g), plus about 3 g of
+About 68 g of filament at 15 % infill (2.8": about 88 g), plus about 3 g of
 purge for its colours.
 
 Each part also comes as `<part>.step` (every colour as its own solid) and as

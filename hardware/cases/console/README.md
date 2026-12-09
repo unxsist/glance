@@ -40,10 +40,10 @@ The same files in both folders, already turned the way they print.
 | Fit test | `fit-test.black.stl` | any one | 80 × 49 × 10 | 92 × 56 × 9 | The seat only, with this case's front. Print this first. |
 | Body | `console-body.{black,white,amber}.stl` | 3 | 107 × 71 × 42 | 119 × 85 × 50 | Panel down. The colours are only in the first 0.6 mm. |
 | Light bar (2.4") or light pipe (2.8") | `console-lightbar.clear.stl` | clear | 5 × 16 × 6 | 8 × 8 × 5 | Solid. The 2.4" bar has its own length: not interchangeable with other cases' bars. |
-| Cover | `console-cover.black.stl` | 1 | 76 × 45 × 6 | 88 × 52 × 7 | Holds the board. Outside down. |
+| Cover | `console-cover.black.stl` | 1 | 77 × 46 × 6 | 89 × 53 × 7 | Holds the board. Outside down. |
 | Cheeks | `console-cheek-left.wood.stl`, `console-cheek-right.wood.stl` | 1 | 46 × 75 × 10 each | 53 × 89 × 11 each | Outside down. Wood-filled PLA, or any colour. |
 
-About 74 g of filament at 15 % infill (2.8": about 97 g), plus about 3 g of
+About 73 g of filament at 15 % infill (2.8": about 97 g), plus about 3 g of
 purge for its colours.
 
 Each part also comes as `<part>.step` (every colour as its own solid) and as

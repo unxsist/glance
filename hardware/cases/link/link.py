@@ -208,7 +208,7 @@ def build(board_key: str = "2432s024") -> Case:
     parts = [
         Part("link-frame", {"black": body, **inlays}, lay=front, thin_ok=in_slab, at=three, explode=(0, 0, 28)),
         Part("link-lightbar", {"clear": bar}, lay=front, at=three, explode=(0, 0, 14)),
-        Part("link-cover", {"black": back}, at=three, explode=(0, 0, -24), thin_ok=((0.0, 0.41),)),
+        Part("link-cover", {"black": back}, at=three, explode=(0, 0, -24), thin_ok=gc.COVER_THIN),
         Part("link-key", {"black": key_h[0]}, lay=lay_key,
              at=(here, Pos(0, -2 * KEY_Y, 0), k_h.inverse() and Location(), ), explode=(0, 14, -44), count=2),
         Part("link-foot", {"black": foot_l}, lay=lay_foot, at=(here, Pos(2 * KEY_X, 0, 0)), explode=(0, -22, -34), count=2),

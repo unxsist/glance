@@ -41,7 +41,7 @@ The same files in both folders, already turned the way they print.
 | Face | `pod-face.{black,cyan,white,amber}.stl` | 4 | 80 × 49 × 16 | 92 × 56 × 16 | Front down. The colours are only in the first 0.6 mm. |
 | Face, upside down | `pod-face-flipped.*.stl` | 4 | 80 × 49 × 16 | 92 × 56 × 16 | For the right-hand pod of a two-pod dock. |
 | Light bar (2.4") or light pipe (2.8") | `pod-lightbar.clear.stl` | clear | 5 × 16 × 6 | 8 × 8 × 5 | Clear or natural PETG or PLA, solid. |
-| Cover | `pod-cover.black.stl` | 1 | 76 × 45 × 6 | 88 × 52 × 7 | Outside down. |
+| Cover | `pod-cover.black.stl` | 1 | 77 × 46 × 6 | 89 × 53 × 7 | Outside down. |
 | Dock | `dock-1.black.stl` or `dock-2.black.stl` | 1 | 88 × 60 × 28 or 168 × 60 × 28 | 99 × 60 × 31 or 191 × 60 × 31 | As it stands. |
 | Name plate | `name-*.{cyan,white}.stl` | 2 | 62 × 4 × 2 | 62 × 4 × 2 | Lettering down. Presses into the front of the dock. |
 
@@ -76,7 +76,7 @@ filament. Any dark shell colour works; the inlays need contrast.
   single object with multiple parts". Then give each part its filament in the
   object list. The file name says which.
 - 0.4 mm nozzle, 0.2 mm layers, 3 walls, 15 % infill. No part needs support.
-- PLA or PETG. The cover's latches are thin springs: PETG forgives more.
+- PLA or PETG; PETG for the cover if a PLA latch breaks.
 - The face prints front down, so the plate decides how the front looks:
   textured PEI gives a matte face, a smooth plate a glossy one.
 - The colours change only in the first three layers of the face and of the

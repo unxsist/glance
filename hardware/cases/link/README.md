@@ -69,7 +69,7 @@ The same files in both folders, already turned the way they print.
 | Fit test | `fit-test.black.stl` | any one | 93 × 52 × 10 | 105 × 59 × 8 | 1, first |
 | Frame | `link-frame.{black,cyan,white}.stl` | 3 | 93 × 52 × 16 | 105 × 59 × 16 | 1 per board. Front down. |
 | Light bar (2.4") or light pipe (2.8") | `link-lightbar.clear.stl` | clear | 5 × 16 × 6 | 8 × 8 × 5 | 1 per board. Solid. |
-| Cover | `link-cover.black.stl` | 1 | 76 × 45 × 6 | 88 × 52 × 7 | 1 per board. Outside down. |
+| Cover | `link-cover.black.stl` | 1 | 77 × 46 × 6 | 89 × 53 × 7 | 1 per board. Outside down. |
 | Key | `link-key.black.stl` | 1 | 8 × 4 × 13 | 8 × 4 × 13 | 2 per joint. Standing. |
 | Key, tighter and looser | `link-key-tight.black.stl`, `link-key-loose.black.stl` | 1 | | | Instead of the key, if it rattles or will not go in. |
 | Foot | `link-foot.black.stl` | 1 | 61 × 24 × 10 | 61 × 24 × 10 | 4 for a row on a desk. On its side. |
@@ -78,7 +78,7 @@ Keys: a row of n links has n − 1 joints, so 2 (n − 1) keys. A grid of r rows
 and c columns needs 2 (r (c − 1) + c (r − 1)): 8 for 2 × 2, 14 for 3 × 2.
 
 A link with its cover is about 31 g of filament at 15 % infill, its share of
-keys and feet included (2.8": about 37 g). A row of three comes to about 97 g
+keys and feet included (2.8": about 37 g). A row of three comes to about 95 g
 with the purge for its colours (2.8": about 114 g).
 
 Each part also comes as `<part>.step` (every colour as its own solid) and as

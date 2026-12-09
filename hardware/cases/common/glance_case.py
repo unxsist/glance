@@ -63,9 +63,16 @@ class Port:
 
 # ---- The cover's latches (where they go is part of each board) ---------------
 
-LATCH_LEN, LATCH_H, LATCH_OUT = 5.0, 1.2, 0.6
-BEAM_W, BEAM_SLOT = 1.6, 1.0
+LATCH_LEN, LATCH_H = 5.0, 1.2                 # the windows in the walls are cut for these
+# The latch on the cover: its nose reaches LATCH_OUT into the window (past
+# the wall's inside), stands NOSE_H tall with a NOSE_TIP straight end, and
+# sits on a beam BEAM_W wide with BEAM_SLOT of room to spring into. The
+# windows do not depend on these, so a cover made with them fits a wall cut
+# for the first covers (0.6 mm noses on 1.6 mm beams).
+LATCH_OUT, NOSE_H, NOSE_TIP = 1.0, 1.35, 0.3
+BEAM_W, BEAM_SLOT = 2.0, 1.3
 COVER_CL = 0.2                                # air between the cover and the walls
+COVER_THIN = ((0.0, 0.81),)                   # thin on purpose, in print position: the label (0.4) and the pockets' floors (0.8)
 
 
 @dataclass(frozen=True)
@@ -89,7 +96,7 @@ class Latch:
 #           cover goes in left edge first and swings down until it clicks.
 LATCHES = (Latch("top", -26.8, -1), Latch("bottom", 11.0, +1), Latch("right", 10.5, +1, 18.0))
 TABS = (("left", 14.0), ("left", -18.0))
-TAB_OUT, TAB_H = 0.8, 1.2
+TAB_OUT, TAB_H = 1.2, 1.2                     # a tab reaches TAB_OUT - 0.2 past the wall's inside
 
 # The light bar of the 2.4" board: the visible slot in the face.
 BAR_W, BAR_X = 3.2, 33.6
@@ -139,7 +146,7 @@ class Board:
     usb_w: float = USB_W          # its width along the edge
     usb_drop: float = 1.65        # socket centre behind the PCB's back face
     ports: tuple[Port, ...] = (Port("usb-c", 2.5, 1.65, (12.4, 6.6)),)
-    back_height: float = 3.3      # tallest part on the back
+    back_height: float = 3.3      # the cover's inside stands back_air above this; taller parts get pockets
     pad: tuple[float, float] | None = None      # corner pads (along X, along Y); None: as the glass allows
     latches: tuple[Latch, ...] = LATCHES
     tabs: tuple[tuple[str, float], ...] = TABS
@@ -154,17 +161,19 @@ class Board:
     buttons: tuple[tuple[float, float], ...] = ((19.0, -18.9), (23.6, -18.9))
     button_slack: float = 1.5
     # The back of the board, from the same photo (so also about 1.5 mm).
-    # Heights are typical values for these parts; none may exceed
-    # `back_height`.
+    # Heights are typical values for these parts. A part taller than
+    # `back_height` gets a pocket in the inside of the cover (see `pockets`).
+    # The connectors stand taller than the rest: a cover 3.9 mm off the PCB
+    # touches them, so they are taken as 4.3.
     back: tuple[BackPart, ...] = (
         BackPart("usb-c", -37.4, -29.8, -2.0, 7.0, 3.3, "left"),
-        BackPart("power-4pin", -37.2, -33.5, -14.3, -3.3, 3.3, "left"),      # 5 V, TX, RX, GND
-        BackPart("battery-2pin", -32.7, -25.0, -21.5, -17.6, 3.3, "bottom"),  # silkscreen BAT
+        BackPart("power-4pin", -37.2, -33.5, -14.3, -3.3, 4.3, "left"),      # 5 V, TX, RX, GND
+        BackPart("battery-2pin", -32.7, -25.0, -21.5, -17.6, 4.3, "bottom"),  # silkscreen BAT
         BackPart("between", -21.7, -17.9, -21.5, -19.3, 2.0, "bottom"),       # a small part, perhaps a switch: kept reachable
-        BackPart("speaker-2pin", -14.0, -6.9, -21.5, -17.6, 3.3, "bottom"),
+        BackPart("speaker-2pin", -14.0, -6.9, -21.5, -17.6, 4.3, "bottom"),
         BackPart("boot-rst", 17.2, 25.4, -20.9, -17.0, 2.2, "bottom"),
-        BackPart("expansion-a", 22.1, 31.2, 16.3, 21.5, 3.3, "top"),
-        BackPart("expansion-b", 9.2, 18.9, 16.3, 21.5, 3.3, "top"),
+        BackPart("expansion-a", 22.1, 31.2, 16.3, 21.5, 4.3, "top"),
+        BackPart("expansion-b", 9.2, 18.9, 16.3, 21.5, 4.3, "top"),
         BackPart("microsd", -9.8, 5.0, 7.8, 21.5, 2.0, "top"),                # the card goes in from above
         BackPart("esp32-module", 10.5, 37.0, -9.8, 9.1, 3.2),
     )
@@ -267,7 +276,10 @@ class Seat:
     face: float = 2.0             # thickness of the front
     land: float = 1.0             # straight part of the window's edge; the rest opens at 45 degrees
     back: float = 1.6             # thickness of the cover
-    back_air: float = 0.6         # above the tallest back part
+    back_air: float = 0.6         # above back_height
+    pocket_air: float = 0.4       # above a part that stands in a pocket in the cover
+    pocket_floor: float = 0.8     # the cover left under a pocket (4 layers)
+    pocket_margin: float = 1.5    # round the part: the positions are good to about that
     rim: float = 1.4              # the walls stand this far behind the cover
     corner: float = 2.6           # clipped outer corners (pod)
     window_margin: float = 0.8    # bezel opening beyond the lit area
@@ -533,7 +545,8 @@ def latched(plate, p, latches=None, tabs=None):
         plate -= turn * cut
         # The nose: ramped towards the front so the cover pushes in, square
         # behind so it stays.
-        nose = Polygon((0, 0), (LATCH_OUT + cl, 0), (LATCH_OUT + cl, 0.45), (0, LATCH_H), align=None)
+        out = LATCH_OUT + cl
+        nose = Polygon((0, 0), (out, 0), (out, NOSE_TIP), (0, NOSE_H), align=None)
         solid = extrude(Plane.YZ * nose, LATCH_LEN / 2, both=True)
         plate += turn * (Pos(x, edge, mid - LATCH_H / 2) * solid)
     for edge_name, at in tabs:
@@ -543,6 +556,63 @@ def latched(plate, p, latches=None, tabs=None):
                     mid - TAB_H / 2, mid + TAB_H / 2)
         plate += turn * tab
     return plate
+
+
+def latch_room(p, latches=None, tabs=None, grow: float = 0.5):
+    """The part of a plate each latch's beam and each tab needs whole
+    (through the plate's thickness and well past it)."""
+    latches, tabs = board_latches(p, latches, tabs)
+    z0, z1 = p.z_cover_out - 1, p.z_cover_out + p.back + 1
+    out = None
+    for latch in latches:
+        turn, dist, flip = _edge(p, latch.edge)
+        x, sx = flip * latch.at, flip * latch.toward
+        x_free = x + sx * (LATCH_LEN / 2 + 0.01)
+        x_root = x_free - sx * latch.beam
+        a, b = sorted((x_root, x_free + sx * BEAM_SLOT))
+        k = turn * block(a - grow, b + grow, dist - BEAM_W - BEAM_SLOT - grow, dist + 1, z0, z1)
+        out = k if out is None else out + k
+    for edge, at in tabs:
+        turn, dist, flip = _edge(p, edge)
+        k = turn * block(flip * at - LATCH_LEN / 2 - grow, flip * at + LATCH_LEN / 2 + grow, dist - 1.0 - grow, dist + 1, z0, z1)
+        out = k if out is None else out + k
+    return out
+
+
+def pockets(p: Seat):
+    """Recesses in the inside of the cover over every part taller than
+    `back_height` (the connectors on the 2.4" board): `pocket_air` above the
+    part, `pocket_margin` round it, at least `pocket_floor` of cover under
+    it. None if no part needs one."""
+    b = p.board
+    m = p.pocket_margin
+    boxes = []
+    for part in b.back:
+        if part.height <= b.back_height:
+            continue
+        z = p.z_pcb_back - part.height - p.pocket_air
+        if z < p.z_cover_out + p.pocket_floor - 1e-6:
+            raise ValueError(f"{b.key}: {part.name} ({part.height} mm) is too tall for a pocket in the cover; "
+                             f"raise back_height")
+        boxes.append([part.x0 - m, part.x1 + m, part.y0 - m, part.y1 + m, z])
+    if not boxes:
+        return None
+    # Pockets closer than a printable wall join: the gap between them is
+    # filled (at the shallower depth), each keeps its own outline.
+    top = p.z_cover_in + 0.5
+    out = None
+    for x0, x1, y0, y1, z in boxes:
+        k = block(x0, x1, y0, y1, z, top)
+        out = k if out is None else out + k
+    for i, a in enumerate(boxes):
+        for c in boxes[i + 1:]:
+            dx, dy = max(a[0] - c[1], c[0] - a[1]), max(a[2] - c[3], c[2] - a[3])
+            if not 0 < max(dx, dy) < 1.2:
+                continue
+            bx = (min(a[1], c[1]), max(a[0], c[0])) if dx > 0 else (max(a[0], c[0]), min(a[1], c[1]))
+            by = (min(a[3], c[3]), max(a[2], c[2])) if dy > 0 else (max(a[2], c[2]), min(a[3], c[3]))
+            out += block(*bx, *by, max(a[4], c[4]), top)
+    return out
 
 
 @dataclass
@@ -585,6 +655,23 @@ def cover(p: Seat, label: str | None = "GLANCE", label_size: float = 4.2, latche
     for hx, hy in holes(b):
         post = Pos(hx, hy, z_in - 0.01) * Cylinder(2.9, p.gap + 0.01, align=(Align.CENTER, Align.CENTER, Align.MIN))
         plate += post - keep_out
+
+    # Pockets over the tallest parts, kept off the latches, the tabs and
+    # the cover under each post.
+    hollow = pockets(p)
+    if hollow is not None:
+        hollow -= latch_room(p, latches, tabs)
+        # Where a post is cut away for a tall part, the pocket may go on.
+        tall = [part for part in b.back if part.height > b.back_height]
+        cut = None
+        for part in tall:
+            k = block(part.x0 - post_margin, part.x1 + post_margin, part.y0 - post_margin, part.y1 + post_margin,
+                      z0 - 2, p.z_pcb_back + 2)
+            cut = k if cut is None else cut + k
+        for hx, hy in holes(b):
+            under = Pos(hx, hy, z0 - 1) * Cylinder(2.9, p.gap + p.back + 2, align=(Align.CENTER, Align.CENTER, Align.MIN))
+            hollow -= under - cut
+        plate -= hollow
 
     plate = latched(plate, p, latches, tabs)
 

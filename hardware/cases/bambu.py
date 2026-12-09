@@ -70,6 +70,7 @@ BED_SIZE = 256.0
 EDGE = 12.0                                         # free border round the bed
 FRONT = 32.0                                        # keep clear of the front-left corner the X1C excludes (18 x 28)
 GAP = 8.0                                           # between objects
+GAPS = (GAP, 6.0, 5.0)                              # narrower, in turn, only on a plate too full for the prime tower
 TOWER_BOX = (-5.0, -5.0, 40.0, 40.0)                # room the prime tower takes round its corner (it is about 39 x 38 mm with its brim)
 TOWER_GAP = 3.0                                     # between that room and the objects
 TOWER_HOME = (200.0, 200.0)                         # its corner when the back-right of the plate is free
@@ -253,16 +254,30 @@ def layout(sizes: list[tuple[float, float]], tower: bool) -> tuple[list[tuple[fl
     """Front-left corners for footprints (w, d), and the prime tower's corner
     on a multi-colour plate. Rows from the front, the deepest part first; the
     block centred on the bed if it can be, and the tower in the free spot
-    nearest the back-right corner."""
+    nearest the back-right corner. Objects stand GAP apart, or less (GAPS)
+    where that is the only way to leave room for the tower."""
+    for gap in GAPS:
+        try:
+            return _layout(sizes, tower, gap)
+        except NoTower:
+            continue
+    raise NoTower("the parts leave no room for the prime tower")
+
+
+class NoTower(ValueError):
+    pass
+
+
+def _layout(sizes, tower, gap):
     order = sorted(range(len(sizes)), key=lambda i: (-sizes[i][1], -sizes[i][0], i))
     x0, y0, x1, y1 = EDGE, FRONT, BED_SIZE - EDGE, BED_SIZE - EDGE
     spots, x, y, row = {}, x0, y0, 0.0
     for i in order:
         w, d = sizes[i]
         if x + w > x1 and x > x0:
-            x, y, row = x0, y + row + GAP, 0.0
+            x, y, row = x0, y + row + gap, 0.0
         spots[i] = (x, y)
-        x, row = x + w + GAP, max(row, d)
+        x, row = x + w + gap, max(row, d)
     right = max(spots[i][0] + sizes[i][0] for i in spots)
     back = max(spots[i][1] + sizes[i][1] for i in spots)
     if back > y1 or right > x1:
@@ -289,7 +304,7 @@ def layout(sizes: list[tuple[float, float]], tower: bool) -> tuple[list[tuple[fl
         spot = free_tower(moved) if tower else None
         if spot or not tower:
             return [moved[i] for i in range(len(sizes))], spot
-    raise ValueError("the parts leave no room for the prime tower")
+    raise NoTower("the parts leave no room for the prime tower")
 
 
 # ---- building ---------------------------------------------------------------------

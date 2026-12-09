@@ -234,7 +234,7 @@ def build(board_key: str = "2432s024") -> Case:
     parts = [
         Part("pod-face", {"black": body, **inlays}, lay=front, thin_ok=in_slab, explode=(0, 0, 28)),
         Part("pod-lightbar", {"clear": bar}, lay=front, explode=(0, 0, 14)),
-        Part("pod-cover", {"black": back}, explode=(0, 0, -24), thin_ok=((0.0, 0.41),)),
+        Part("pod-cover", {"black": back}, explode=(0, 0, -24), thin_ok=gc.COVER_THIN),
         Part("pod-face-flipped", {"black": body2, **inlays2}, lay=front, thin_ok=in_slab, assembled=False),
         Part("fit-test", {"black": gc.fit_test(pod, body)}, lay=front, thin_ok=in_slab, assembled=False),
     ]

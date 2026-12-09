@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Cases: covers that hold firmer.** The latches of every cover, and of the Terminal's and the Radio's backs, reach 1.0 mm into their windows instead of 0.6 mm, on springs 2.0 mm wide instead of 1.6 mm; the fixed tabs reach 1.0 mm too. On the 2.4" board the connectors stand taller than the other parts on its back, so the cover has pockets over them and no longer presses on them. The walls and their windows did not change: a new cover fits a case printed before, so reprint only the cover (and the back).
+
 ## 0.8.0
 
 Glance runs on Windows: the desktop app carries the engine and the firmware there as it does on macOS and Linux, so on every system you download it, open it and plug in a board, and the desktop app now does what the Mac app does, from the wall and Wi-Fi to making a page. Firmware 0.5.1 is the one firmware for both boards, the Wi-Fi link is encrypted by established libraries, and every case comes with a Bambu Studio project at both sizes.

@@ -111,6 +111,7 @@ things every case needs round it:
 | `light_bar`, `bar_slot` | The clear bar that brings a front LED (2.4") to the front, and its slot. |
 | `light_pipe`, `light_pipe_hole` | The clear pipe through the cover over a back LED (2.8"), and its hole. |
 | `cover`, `latched`, `latch_windows` | The back that clicks in behind the board, and the windows it clicks into. |
+| `pockets` | Recesses in the inside of the cover over the parts that stand taller than the rest (the connectors on the 2.4" board). |
 | `lid_plate` | A second latched plate, for cases with a back of their own. |
 | `usb_notch`, `usb_port`, `plug_opening` | Room for the USB plugs (one opening for both 2.8" sockets) and for the 4-pin plug below them. |
 | `apply_inlays` | Flat graphics as separate solids in the first 0.6 mm, one per colour. |
@@ -145,7 +146,7 @@ The checks, for every case and both boards:
 | Every part is one valid solid, and every colour of it meshes closed | OpenCascade; the 3MF writer refuses an open mesh. |
 | Every part lies on the bed and fits 256 × 256 mm | Bounding box of the part as it prints. |
 | Nothing starts in mid-air | Every part as it prints, sliced in the middle of every 0.2 mm layer the way Bambu Studio and OrcaSlicer look for floating regions: what is at least a line (0.42 mm) wide must touch what is kept of the layer below. |
-| No wall thinner than 1.2 mm | Rays through the mesh between opposite faces. The 0.6 mm inlays and 0.4 mm engraved lettering are left out on purpose. |
+| No wall thinner than 1.2 mm | Rays through the mesh between opposite faces. The 0.6 mm inlays, the 0.4 mm engraved lettering and the 0.8 mm floors of the cover's pockets are left out on purpose. |
 | No part overlaps another part or the board | Boolean intersection of every pair, with the board as PCB, display and a box per connector, both revisions' connectors included. |
 | The covers hold | Moved 0.8 mm outwards, a cover must collide with its shell. |
 | Latches and tabs miss every connector, the card slot and the buttons | Distance between their places along the edges. |

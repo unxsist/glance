@@ -176,7 +176,7 @@ def build(board_key: str = "2432s024") -> Case:
     parts = [
         Part("radio-body", {"teal": body, **inlays}, lay=gc.face_down, thin_ok=in_slab, explode=(0, 0, 34)),
         Part("radio-lightbar", {"clear": gc.light_bar(seat)}, lay=gc.face_down, explode=(0, 0, 50)),
-        Part("radio-cover", {"teal": gc.cover(seat, "GLANCE")}, explode=(0, 0, -14), thin_ok=((0.0, 0.41),)),
+        Part("radio-cover", {"teal": gc.cover(seat, "GLANCE")}, explode=(0, 0, -14), thin_ok=gc.COVER_THIN),
         Part("radio-back", {"teal": back(k)}, explode=(0, 0, -52), thin_ok=((0.0, 0.41),)),
         Part("fit-test", {"teal": gc.fit_frame(seat)}, lay=gc.face_down, assembled=False),
     ]

@@ -40,11 +40,11 @@ The same files in both folders, already turned the way they print.
 | Fit test | `fit-test.ivory.stl` | any one | 80 × 49 × 11 | 92 × 56 × 10 | The seat only, with this case's thicker front. Print this first. |
 | Head | `terminal-head.{ivory,brown,green}.stl` | 3 | 106 × 76 × 54 | 121 × 87 × 62 | Front down. The colours are only in the first 0.6 mm. |
 | Light bar (2.4") or light pipe (2.8") | `terminal-lightbar.clear.stl` | clear | 5 × 16 × 7 | 8 × 8 × 5 | Solid. The 2.4" bar is longer than the other cases' bars: not interchangeable. |
-| Cover | `terminal-cover.brown.stl` | 1 | 76 × 45 × 6 | 88 × 52 × 7 | Holds the board. Outside down. |
-| Back | `terminal-back.brown.stl` | 1 | 83 × 55 × 2 | 96 × 64 × 2 | Closes the head. Outside down. |
+| Cover | `terminal-cover.brown.stl` | 1 | 77 × 46 × 6 | 89 × 53 × 7 | Holds the board. Outside down. |
+| Back | `terminal-back.brown.stl` | 1 | 83 × 56 × 2 | 96 × 65 × 2 | Closes the head. Outside down. |
 | Foot | `terminal-foot.brown.stl` | 1 | 78 × 68 × 22 | 90 × 78 × 23 | As it stands. |
 
-About 104 g of filament at 15 % infill (2.8": about 134 g), most of it the
+About 103 g of filament at 15 % infill (2.8": about 134 g), most of it the
 head, plus about 3 g of purge for its colours.
 
 Each part also comes as `<part>.step` (every colour as its own solid) and as
