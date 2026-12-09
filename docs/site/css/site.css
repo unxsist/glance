@@ -278,8 +278,8 @@ figcaption,.cap{font-size:13.5px;line-height:1.45;color:var(--dim);margin-top:12
 
 /* ---- the app ---- */
 .app{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:16px}
-.app>.slot{grid-column:span 5}
-.app>.slot.big{grid-column:span 6}
+.app>.slot{grid-column:span 4}
+.app>.slot.big{grid-column:span 6;grid-row:span 2}
 .app>.slot.vid{grid-column:span 4;display:flex;flex-direction:column}
 .slot .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
 .slot .bar span:last-child{font:12px/1 var(--mono);color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

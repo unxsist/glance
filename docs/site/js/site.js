@@ -12,6 +12,17 @@ const seen = new IntersectionObserver((entries) => {
   for (const e of entries) if (e.isIntersecting) { e.target.classList.add("in"); seen.unobserve(e.target); }
 }, { rootMargin: "0px 0px -8% 0px", threshold: 0.05 });
 $$(".rv").forEach((el) => seen.observe(el));
+// A jump (a link to a section, a fast flick) can carry a block from below the window to above it
+// without it ever crossing into view; reveal whatever is already above the bottom of the window.
+let rvQueued = false;
+addEventListener("scroll", () => {
+  if (rvQueued) return;
+  rvQueued = true;
+  requestAnimationFrame(() => {
+    rvQueued = false;
+    for (const el of document.querySelectorAll(".rv:not(.in)")) if (el.getBoundingClientRect().top < innerHeight) { el.classList.add("in"); seen.unobserve(el); }
+  });
+}, { passive: true });
 
 // ---- where you are, in the bar
 const links = new Map($$(".top nav a").map((a) => [a.getAttribute("href").slice(1), a]));

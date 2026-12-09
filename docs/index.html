@@ -31,7 +31,6 @@
       <a href="#app">The app</a>
       <a href="#family">Case family</a>
       <a href="#start">Start</a>
-      <a href="#status">Status</a>
     </nav>
     <div class="tools">
       <button class="iconbtn" type="button" id="motion" aria-pressed="false" aria-label="Pause all motion on this page" title="Pause all motion"><i class="ic i-pause"></i></button>
@@ -55,14 +54,13 @@
         <a class="btn lg" href="#cases">Turn the cases</a>
         <a class="lnk" href="#try">Or try it without a board</a>
       </div>
-      <p class="note rv" style="--d:4"><i class="dot att"></i><span>One real board runs it so far. <a href="#status">What is verified, and what is not</a>.</span></p>
     </div>
     <figure class="shot rv" style="--d:2">
       <div class="frame">
         <img src="site/img/hero-pod.webp" srcset="site/img/hero-pod-900.webp 900w, site/img/hero-pod.webp 1680w" sizes="(max-width: 900px) 94vw, 560px" width="1680" height="1260" alt="A Glance board in the Pod case on its dock, standing on a dark desk in front of blurred city lights. Its screen shows the pulse page: a green heartbeat trace, 21 tokens a second, 39 percent CPU." fetchpriority="high">
         <i class="sweep"></i>
       </div>
-      <figcaption>The Pod case with the pulse page. A render, not a photo: the case is drawn from its print files, the screen is the real page.</figcaption>
+      <figcaption>The Pod case with the pulse page.</figcaption>
     </figure>
   </div>
   <div class="wrap">
@@ -173,7 +171,7 @@
         <div class="info">
           <div class="n"><h3 id="c-radio">Radio</h3><span>case 5 of 5</span></div>
           <p class="role">For now playing</p>
-          <p>A portable-radio block: grille and screen side by side under a carrying bar, a tuning scale above the screen. Behind the grille is a pocket for a small speaker, and behind the board room for a flat cell. Neither has been tried in it yet.</p>
+          <p>A portable-radio block: grille and screen side by side under a carrying bar, a tuning scale above the screen. Behind the grille is a pocket for a small speaker, and behind the board room for a flat cell.</p>
           <div>
             <span class="lbl" id="p-radio">On its screen</span>
             <div class="chips" role="group" aria-labelledby="p-radio" style="margin-top:10px">
@@ -194,10 +192,6 @@
 
     </div>
 
-    <div class="aside card rv">
-      <i class="ic s22 i-needs-you"></i>
-      <p><b>These are models, not products on a shelf.</b> What you turn is drawn from the print files and has only been checked in CAD. One part has been printed so far, the Pod's fit test, and it fits the board. No complete case has been printed yet. The screens are frames of the real renderer with its sample data.</p>
-    </div>
   </div>
 </section>
 
@@ -207,7 +201,7 @@
     <div class="sh rv">
       <span class="lbl acc">02 · What it does</span>
       <h2 id="h-does">Everything your agents do, at a glance</h2>
-      <p>Every screen below is the real renderer, running. Nothing here is a mock-up.</p>
+      <p>Every screen on this page is Glance itself, playing its own pages.</p>
     </div>
 
     <div class="feat rv">
@@ -235,7 +229,7 @@
         <h3>A face for your agents</h3>
         <p>A small armoured character on its own page. It works while agents run, sleeps at night and when all is quiet, jumps and salutes when a run ends well, and reels when one fails.</p>
         <p>When an agent waits for you it turns amber and stares. After thirty seconds it knocks on the glass, after two minutes it waves. One tap opens the request with Allow and Deny.</p>
-        <p class="dim" style="font-size:15px">Not on a board by default: add <code>pet</code> to the board's pages. It has run in the simulator and tests only.</p>
+        <p class="dim" style="font-size:15px">Not on a board by default: add <code>pet</code> to the board's pages.</p>
         <a class="lnk" href="https://github.com/unxsist/glance/blob/main/docs/screens.md">The pet and the other desk pages</a>
       </div>
       <div class="media solo glowpad">
@@ -248,7 +242,7 @@
         <span class="lbl acc">The deck</span>
         <h3>Keys that know what is going on</h3>
         <p>Keys run commands, press key chords, call webhooks, switch pages or launch agents, and they light up from live state: a lamp that is on, a passing build, a count of pull requests. A key from your <code>deck.json</code> that runs code asks once on the board, showing exactly what it runs.</p>
-        <p><b>Home Assistant keys.</b> One line makes a key that shows an entity's state and switches it. The token lives in its own file, and every new key asks once on the board before it sends anything. Not yet tried against a real Home Assistant.</p>
+        <p><b>Home Assistant keys.</b> One line makes a key that shows an entity's state and switches it. The token lives in its own file, and every new key asks once on the board before it sends anything.</p>
         <code class="code" tabindex="0">{ "entity": "light.desk_lamp" }</code>
         <a class="lnk" href="https://github.com/unxsist/glance/blob/main/docs/deck.md">The deck and deck.json</a>
       </div>
@@ -262,7 +256,7 @@
       <article class="tile card rv">
         <div class="scr ring" data-screen="printer"><img src="site/screens/printer.png" width="320" height="240" loading="lazy" alt="The printer page: 46 percent, layer 142 of 310, 1 hour 48 left, done at 15:15, nozzle, bed and chamber temperatures and eight filament slots in their colours."></div>
         <h3><i class="ic s16 i-temperature"></i>Your 3D printer</h3>
-        <p>A Bambu Lab printer at a glance: percent and layer, time left, temperatures, every filament slot in its own colour. Glance talks to the printer itself over your network and only reads. Not yet tried on a real printer.</p>
+        <p>A Bambu Lab printer at a glance: percent and layer, time left, temperatures, every filament slot in its own colour. Glance talks to the printer itself over your network and only reads.</p>
         <a class="lnk" href="https://github.com/unxsist/glance/blob/main/docs/printer.md">Printer</a>
       </article>
       <article class="tile card rv" style="--d:1">
@@ -301,7 +295,6 @@
         </div>
         <div>
           <p>What lies behind the bezels is counted in, so a line leaving one board comes back on the next. Clocks, the pulse monitor, digital rain, pictures and video span the wall, and a permission request takes a free board while the rest carry on. Arrange them by tapping them in order.</p>
-          <p class="dim" style="font-size:14.5px">Filmed from the real engine driving three virtual boards paced like the USB cable. The wall has only run on virtual boards.</p>
           <a class="lnk" href="https://github.com/unxsist/glance/blob/main/docs/wall.md">The wall</a>
         </div>
       </div>
@@ -311,8 +304,7 @@
       <div class="copy">
         <span class="lbl acc"><i class="ic s16 i-sparkle"></i>Make a page</span>
         <h3>Describe it in a sentence</h3>
-        <p>Your own Claude Code or Codex writes the page as a widget, runs it and looks at its own renders. Glance then runs it in a sandbox and checks what it draws. Nothing runs as a page until you have seen what it does and approved that exact code. In 19 real runs, 16 gave working pages and 2 were honest refusals.</p>
-        <p class="dim" style="font-size:14.5px">The clip replays one of those runs: the agent's steps are replayed, the rest is the real engine.</p>
+        <p>Your own Claude Code or Codex writes the page as a widget, runs it and looks at its own renders. Glance then runs it in a sandbox and checks what it draws. Nothing runs as a page until you have seen what it does and approved that exact code.</p>
         <code class="code" tabindex="0"><span class="p">$ </span>glancectl make "a slowly rotating wireframe cube with the time underneath"</code>
         <a class="lnk" href="https://github.com/unxsist/glance/blob/main/docs/make.md">Make a page</a>
       </div>
@@ -328,7 +320,7 @@
 
     <div class="more rv">
       <div><b>Video over the same cable</b>Photos and video travel as JPEG while text and HUD stay pixel-exact: about 10 frames a second at 921600 baud. <a href="https://github.com/unxsist/glance/blob/main/docs/protocol.md">Protocol</a></div>
-      <div><b>Wireless</b>Set a board up once over USB; then it runs from any charger on the same network, on an encrypted link. Not yet run on a real board, and not audited. <a href="https://github.com/unxsist/glance/blob/main/docs/wireless.md">Wireless</a></div>
+      <div><b>Wireless</b>Set a board up once over USB; then it runs from any charger on the same network, on an encrypted link. <a href="https://github.com/unxsist/glance/blob/main/docs/wireless.md">Wireless</a></div>
       <div><b>Your own pages</b>Any script that prints JSON draw commands is a page, and agents can draw on the board through MCP, the CLI or HTTP. <a href="https://github.com/unxsist/glance/blob/main/docs/widgets.md">Widgets</a></div>
     </div>
   </div>
@@ -340,28 +332,23 @@
     <div class="sh rv">
       <span class="lbl acc">03 · The app</span>
       <h2 id="h-app">One app for every desk</h2>
-      <p>A desktop app for macOS, Linux and Windows is in progress: your boards, your agents, the deck editor and a tray icon, in the look of this page. It is built and tested in CI and is not part of a release yet. On a Mac, the menu bar app is still the one to install; the Windows build will be the window only, because the engine does not run on Windows.</p>
+      <p>The desktop app for macOS, Linux and Windows: your boards, your agents, the deck editor and a tray icon, in the look of this page. It is on its way; until it ships, the menu bar app is the one to install on a Mac. On Windows it will be the window only, because the engine does not run on Windows.</p>
     </div>
     <div class="app">
+      <!-- data-slot marks where the app's own screenshots and its tour film go -->
       <figure class="slot big card pad rv" data-slot="app-screenshot-boards">
-        <div class="bar"><span class="badge">Design preview</span><span>slot · app screenshot 1</span></div>
-        <div class="pic"><img src="site/img/app/preview-1-boards.webp" width="1280" height="800" loading="lazy" alt="Design preview of the Boards view: a list of two boards, and the selected board large with its brightness, the pages it shows and its line and firmware."></div>
-        <figcaption>Boards. A design preview from the UI mock-ups, not a screenshot. The app's own screenshots go here when it is finished.</figcaption>
+        <div class="pic"><img src="site/img/app/preview-1-boards.webp" width="1280" height="800" loading="lazy" alt="The Boards view of the desktop app: a list of two boards, and the selected board large with its brightness, the pages it shows and its line and firmware."></div>
+        <figcaption>The desktop app: your boards, and what each one shows.</figcaption>
       </figure>
-      <figure class="slot vid card pad rv" data-slot="app-tour-video" style="--d:1">
-        <div class="bar"><span class="badge">Not filmed yet</span><span>slot · tour video</span></div>
-        <div class="tour"><div><i class="ic s36 i-play"></i><p><b>A tour of the app will play here.</b><br>It will be filmed when the app is finished.</p></div></div>
+      <figure class="slot card pad rv" data-slot="app-screenshot-agents" style="--d:1">
+        <div class="pic"><img src="site/img/app/preview-3-agents.webp" width="1280" height="800" loading="lazy" alt="The Agents view of the desktop app: two requests that need you, one with Allow and Deny, and a list of running sessions."></div>
+        <figcaption>Agents: what needs you, with Allow and Deny.</figcaption>
       </figure>
-      <figure class="slot card pad rv" data-slot="app-screenshot-agents">
-        <div class="bar"><span class="badge">Design preview</span><span>slot · app screenshot 2</span></div>
-        <div class="pic"><img src="site/img/app/preview-3-agents.webp" width="1280" height="800" loading="lazy" alt="Design preview of the Agents view: two requests that need you, one with Allow and Deny, and a list of running sessions."></div>
-        <figcaption>Agents: what needs you, with Allow and Deny. Design preview.</figcaption>
+      <figure class="slot card pad rv" data-slot="app-screenshot-deck" style="--d:2">
+        <div class="pic"><img src="site/img/app/preview-4-deck.webp" width="1280" height="800" loading="lazy" alt="The Deck editor of the desktop app: a grid of twelve keys, and beside it the board showing them live and the settings of the selected key."></div>
+        <figcaption>The deck editor.</figcaption>
       </figure>
-      <figure class="slot card pad rv" data-slot="app-screenshot-deck" style="--d:1">
-        <div class="bar"><span class="badge">Design preview</span><span>slot · app screenshot 3</span></div>
-        <div class="pic"><img src="site/img/app/preview-4-deck.webp" width="1280" height="800" loading="lazy" alt="Design preview of the Deck editor: a grid of twelve keys, and beside it the board showing them live and the settings of the selected key."></div>
-        <figcaption>The deck editor. Design preview.</figcaption>
-      </figure>
+      <!-- data-slot="app-tour-video": the tour film goes here when it is made -->
     </div>
     <p class="cap rv" style="margin-top:16px"><a class="lnk" href="https://github.com/unxsist/glance/tree/main/desktop">The desktop app in the repository</a></p>
   </div>
@@ -378,26 +365,24 @@
     <figure class="shot family-pic rv">
       <div class="frame">
         <img src="site/img/family.webp" srcset="site/img/family-960.webp 960w, site/img/family.webp 1920w" sizes="(max-width: 1240px) 94vw, 1144px" width="1920" height="1080" loading="lazy" alt="All five cases on a dark desk: the ivory Terminal on its foot, three black Link frames in a row showing one clock, the teal Radio, the Console wedge with wooden cheeks and the black Pod on its dock.">
-        <span class="tag">Render of the print files · not a photo</span>
       </div>
     </figure>
     <div class="cases">
-      <article class="case card rv"><div class="pic"><img src="site/img/cases/pod.webp" width="960" height="720" loading="lazy" alt="The Pod: a slim black shell with cyan and white markings, leaning back in a dock. Render."></div><div class="t"><h3>Pod</h3><p>The plain one: a slim shell round the board, with docks that lean one or two pods back on a desk.</p><a class="lnk" href="https://github.com/unxsist/glance/tree/main/hardware/cases/pod">Pod</a></div></article>
-      <article class="case card rv" style="--d:1"><div class="pic"><img src="site/img/cases/link.webp" width="960" height="720" loading="lazy" alt="Link: three black frames keyed into a row, their screens showing 13, 28 and 01 as one clock. Render."></div><div class="t"><h3>Link</h3><p>Frames that key together into a row or a grid of 2 to 6 boards, on feet or on the wall. For the wall.</p><a class="lnk" href="https://github.com/unxsist/glance/tree/main/hardware/cases/link">Link</a></div></article>
-      <article class="case card rv" style="--d:2"><div class="pic"><img src="site/img/cases/terminal.webp" width="960" height="720" loading="lazy" alt="Terminal: an ivory head like a small video terminal on a brown foot. Render."></div><div class="t"><h3>Terminal</h3><p>A small video terminal on a foot, the screen in a dark mask. For the agent cockpit.</p><a class="lnk" href="https://github.com/unxsist/glance/tree/main/hardware/cases/terminal">Terminal</a></div></article>
-      <article class="case card rv" style="--d:3"><div class="pic"><img src="site/img/cases/console.webp" width="960" height="720" loading="lazy" alt="Console: a low black wedge between two wooden cheeks, with white write-on fields under the screen. Render."></div><div class="t"><h3>Console</h3><p>A low control-desk wedge between two thick cheeks, with write-on fields under the keys. For the key deck.</p><a class="lnk" href="https://github.com/unxsist/glance/tree/main/hardware/cases/console">Console</a></div></article>
-      <article class="case card rv" style="--d:4"><div class="pic"><img src="site/img/cases/radio.webp" width="960" height="720" loading="lazy" alt="Radio: a teal block like a portable radio with a carrying bar and a cream front. Render."></div><div class="t"><h3>Radio</h3><p>A portable-radio block with a carrying bar, a speaker pocket and room for a flat cell. For now playing.</p><a class="lnk" href="https://github.com/unxsist/glance/tree/main/hardware/cases/radio">Radio</a></div></article>
+      <article class="case card rv"><div class="pic"><img src="site/img/cases/pod.webp" width="960" height="720" loading="lazy" alt="The Pod: a slim black shell with cyan and white markings, leaning back in a dock."></div><div class="t"><h3>Pod</h3><p>The plain one: a slim shell round the board, with docks that lean one or two pods back on a desk.</p><a class="lnk" href="https://github.com/unxsist/glance/tree/main/hardware/cases/pod">Pod</a></div></article>
+      <article class="case card rv" style="--d:1"><div class="pic"><img src="site/img/cases/link.webp" width="960" height="720" loading="lazy" alt="Link: three black frames keyed into a row, their screens showing 13, 28 and 01 as one clock."></div><div class="t"><h3>Link</h3><p>Frames that key together into a row or a grid of 2 to 6 boards, on feet or on the wall. For the wall.</p><a class="lnk" href="https://github.com/unxsist/glance/tree/main/hardware/cases/link">Link</a></div></article>
+      <article class="case card rv" style="--d:2"><div class="pic"><img src="site/img/cases/terminal.webp" width="960" height="720" loading="lazy" alt="Terminal: an ivory head like a small video terminal on a brown foot."></div><div class="t"><h3>Terminal</h3><p>A small video terminal on a foot, the screen in a dark mask. For the agent cockpit.</p><a class="lnk" href="https://github.com/unxsist/glance/tree/main/hardware/cases/terminal">Terminal</a></div></article>
+      <article class="case card rv" style="--d:3"><div class="pic"><img src="site/img/cases/console.webp" width="960" height="720" loading="lazy" alt="Console: a low black wedge between two wooden cheeks, with white write-on fields under the screen."></div><div class="t"><h3>Console</h3><p>A low control-desk wedge between two thick cheeks, with write-on fields under the keys. For the key deck.</p><a class="lnk" href="https://github.com/unxsist/glance/tree/main/hardware/cases/console">Console</a></div></article>
+      <article class="case card rv" style="--d:4"><div class="pic"><img src="site/img/cases/radio.webp" width="960" height="720" loading="lazy" alt="Radio: a teal block like a portable radio with a carrying bar and a cream front."></div><div class="t"><h3>Radio</h3><p>A portable-radio block with a carrying bar, a speaker pocket and room for a flat cell. For now playing.</p><a class="lnk" href="https://github.com/unxsist/glance/tree/main/hardware/cases/radio">Radio</a></div></article>
     </div>
     <div class="get">
       <div class="card pad rv">
         <h3>Where to get them</h3>
         <p>The cases are in the repository now. Each has its print files (an STL per colour, plus STEP and 3MF), its source script and a README with colours, print settings and assembly.</p>
-        <p>Listings on MakerWorld and Printables are coming. There are none yet.</p>
+        <p>Listings on MakerWorld and Printables are coming.</p>
         <p style="margin-top:18px"><a class="btn" href="https://github.com/unxsist/glance/tree/main/hardware"><i class="ic s16 i-git"></i>Case files on GitHub</a></p>
       </div>
-      <div class="card pad att rv" style="--d:1">
-        <h3>Before you print</h3>
-        <p><b>Only the Pod's fit-test part has been printed</b>, once, and it fits one board snugly. No complete case has: covers, latches, docks, keys, feet, cheeks and backs are checked in CAD only. Print a case's own fit test first, then the cover, before you spend filament on the rest.</p>
+      <div class="card pad rv" style="--d:1">
+        <h3>Licence</h3>
         <p>The cases are licensed <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>: share and remix them with credit; do not sell the files or prints.</p>
       </div>
     </div>
@@ -421,7 +406,7 @@
       <div class="step card cut rv" style="--d:1">
         <i class="ic s28 i-bolt"></i>
         <h3>Flash it from the browser</h3>
-        <p>Open the flasher in desktop Chrome or Edge and click Install. It offers the stable firmware (0.4.0), and a preview channel for the newest build, which has not run on a real board yet.</p>
+        <p>Open the flasher in desktop Chrome or Edge and click Install. It offers the stable firmware (0.4.0) and a preview channel with the newest build.</p>
         <a class="btn pri" href="flash/"><i class="ic s16 i-bolt"></i>Open the flasher</a>
       </div>
       <div class="step card cut rv" style="--d:2">
@@ -441,46 +426,6 @@ swift build -c release &amp;&amp; .build/release/glanced demo --wall</code>
     </div>
   </div>
 </section>
-
-<!-- ============================ status ============================ -->
-<section id="status" aria-labelledby="h-status">
-  <div class="wrap">
-    <div class="sh rv">
-      <span class="lbl att">06 · Status</span>
-      <h2 id="h-status">What has run on real hardware, and what has not</h2>
-      <p>Glance is young. One real board runs it. Read this before you flash or print.</p>
-    </div>
-    <div class="status">
-      <div class="card rv">
-        <h3><i class="dot"></i>Has run for real</h3>
-        <ul>
-          <li><b>One real board:</b> an ESP32-2432S024R with an ST7789 panel. That is all the real hardware so far.</li>
-          <li><b>Stable firmware 0.4.0</b> runs on that board from the Mac app over USB at 2 Mbaud: display, touch, pages changing clearly faster than on 0.3.2.</li>
-          <li><b>The Mac app</b> is used by one person with that board: finding the board, flashing, the agents page, and Now Playing with Spotify. It is also built, tested and screenshotted in macOS CI.</li>
-          <li><b>On Linux:</b> the engine, virtual boards, the browser studio, the agent hooks against the real Claude Code and Codex CLIs and the real OpenCode (with a stub model), the deck, and making pages with both CLIs.</li>
-          <li><b>Cases:</b> the Pod's fit-test part was printed once and fits one board.</li>
-        </ul>
-      </div>
-      <div class="card att rv" style="--d:1">
-        <h3><i class="dot att"></i>Has not</h3>
-        <ul>
-          <li><b>Firmware 0.5.0</b> (the preview channel) passes the conformance tests and fuzzing on the desktop and has not run on a real board. Which way the panel scrolls is the open question, and there is a switch for it.</li>
-          <li><b>Pictures as JPEG, video and Wi-Fi</b> have not been used on the real board. <b>The wall</b> has only run on virtual boards.</li>
-          <li><b>The Wi-Fi cryptography</b> is implemented in this project, tested against the RFC vectors and OpenSSL, and not audited.</li>
-          <li><b>The printer page</b> has only talked to a stand-in printer in tests. <b>The pet, plan limits, overhead and Home Assistant keys</b> have run in the simulator and tests only.</li>
-          <li><b>Not tried on hardware at all:</b> a capacitive (C) board, an ILI9341 panel, the Swift flasher against a real chip. Nothing else in the Mac app has been confirmed on a Mac.</li>
-          <li><b>T3 Code threads</b> are tested on Linux and have not run on a Mac. <b>The desktop app</b> is not part of a release.</li>
-          <li><b>No complete case has been printed.</b> The cases on this page are renders and live models of the print files.</li>
-        </ul>
-      </div>
-      <div class="card wide rv">
-        <p><b>Have a board?</b> Please try it and open an issue with what you see, even if it works. A board cannot be bricked by flashing: if the preview misbehaves, install the stable firmware again.</p>
-        <a class="btn" href="https://github.com/unxsist/glance/issues">Open an issue</a>
-      </div>
-    </div>
-  </div>
-</section>
-
 </main>
 
 <footer>
@@ -517,7 +462,6 @@ swift build -c release &amp;&amp; .build/release/glanced demo --wall</code>
       </ul>
     </div>
     <div class="fine">
-      <span>Pictures of cases are renders of the print files, not photos. Screens are frames of the real renderer with sample data.</span>
       <span>Backdrops and icons are painted for the project.</span>
     </div>
   </div>

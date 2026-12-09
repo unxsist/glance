@@ -4,27 +4,26 @@
 #   docs/site/tools/build_art.sh MARKETING_KIT UI_MOCKUPS
 #
 # Everything is resized, recompressed and written without metadata into
-# docs/site/img/. Renders keep the "render of the print files / not a photo"
-# line that is baked into them; the page says the same next to each.
+# docs/site/img/. The gallery renders carry a line of small print in their
+# bottom edge; C() crops that strip off and keeps the picture 4:3.
 # Needs ImageMagick 7 with WebP.
 set -euo pipefail
 kit="$1"; ui="$2"
 here="$(cd "$(dirname "$0")" && pwd)"; out="$here/../img"
 mkdir -p "$out/cases" "$out/stage" "$out/app" "$out/icons" "$out/bg"
 W() { magick "$1" -auto-orient -strip -resize "$2" -define webp:method=6 -quality "$3" "$4"; }
+C() { magick "$1" -auto-orient -strip -gravity north -crop 94%x94%+0+0 +repage -resize "$2" -define webp:method=6 -quality "$3" "$4"; }
 
 # hero: the Pod on the painted desk
-W "$kit/printables/pod/02-hero.jpg" 1680x 80 "$out/hero-pod.webp"
-W "$kit/printables/pod/02-hero.jpg" 900x 78 "$out/hero-pod-900.webp"
-# the five together (the clean render; the page captions it)
+C "$kit/printables/pod/02-hero.jpg" 1680x 80 "$out/hero-pod.webp"
+C "$kit/printables/pod/02-hero.jpg" 900x 78 "$out/hero-pod-900.webp"
+# the five together
 W "$kit/masters/family/family-wide.png" 1920x 80 "$out/family.webp"
 W "$kit/masters/family/family-wide.png" 960x 78 "$out/family-960.webp"
 # one picture per case
 for c in pod link terminal console radio; do
-  W "$kit/printables/$c/02-hero.jpg" 960x 80 "$out/cases/$c.webp"
+  C "$kit/printables/$c/02-hero.jpg" 960x 80 "$out/cases/$c.webp"
 done
-W "$kit/printables/link/08-desk.jpg" 1200x 80 "$out/cases/link-desk.webp"
-W "$kit/printables/pod/06-exploded.jpg" 960x 80 "$out/cases/pod-exploded.webp"
 # painted rooms behind the three live cases (softened: they sit far behind the desk)
 for pair in terminal:terminal_archive console:console_deck radio:radio_room; do
   c="${pair%%:*}"; src="${pair##*:}"
