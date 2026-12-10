@@ -9,10 +9,11 @@ For each case it writes, under the kit's output folder:
   order after the owner's four photos (05-...).
 - makerworld/<case>/LISTING.md: the owner's checklist, then every field of the
   form, ready to paste.
-- makerworld/glance-<case>-makerworld.zip: LISTING.md, the description as
-  HTML, upload/, the cover template, the two file zips with README.txt and
-  SHA256SUMS.txt, the Bambu projects and the shot list, at the same paths as
-  in the output folder, under one folder.
+- makerworld/glance-<case>-makerworld.zip: what goes into MakerWorld's form,
+  one folder per section (ZIP): the gallery, the app cover, the raw files
+  (README.txt and a zip per size), the print profiles (the Bambu projects, one
+  per size); then LISTING.md with the zip's paths, the description as HTML,
+  and extras/ (cover template, shot list, SHA256SUMS.txt).
 
 The listing text comes from copy/makerworld/<case>.md: run `kit copy` first.
 The print files must be committed: what is posted is what the repository has.
@@ -38,6 +39,21 @@ EXT = (".stl", ".step", ".3mf")
 SIZES = (("2.4in", ""), ("2.8in", "2.8in"))
 DATE = (1980, 1, 1, 0, 0, 0)                              # zips carry no build date: the same files give the same zip
 OWNER = ("00", "01", "02", "03", "04")                    # the owner's photos and covers
+PROFILE = {"2.4in": "2.4\" board (ESP32-2432S024)", "2.8in": "2.8\" board (ESP32-2432S028)"}   # print-profile names
+
+
+def kit_paths(case):
+    """Where LISTING.md finds things in the kit's output folder."""
+    return {"pics": f"makerworld/{case}/upload/", "app": f"makerworld/{case}/", "raw": f"makerworld/{case}/files/",
+            "prof": f"bambu/{case}/", "tpl": f"makerworld/{case}/cover-template/",
+            "desc": f"copy/makerworld/{case}.description.html", "shots": "shot-list.md",
+            "sums": f"makerworld/{case}/files/SHA256SUMS.txt"}
+
+
+# The upload zip: a folder per section of the form, in its order, and extras/ for the owner.
+ZIP = {"pics": "1-pictures/", "app": "2-app-cover/", "raw": "3-raw-files/", "prof": "4-print-profiles/",
+       "tpl": "extras/cover-template/", "desc": "description.html", "shots": "extras/shot-list.md",
+       "sums": "extras/SHA256SUMS.txt"}
 
 NAMES = listings.NAMES
 UNIT = {"pod": "pod", "link": "link", "terminal": "case", "console": "case", "radio": "case"}
@@ -124,10 +140,12 @@ def files_readme(case):
 
     title = f"Glance {name}: print files"
     L = [title, "=" * len(title), "",
-         "Two sizes, each with its own files. Pick the folder (or zip) for your board:", "",
-         f"  2.4in/  glance-{case}-2.4in.zip   ESP32-2432S024, the 2.4\" \"Cheap Yellow Display\"",
-         f"  2.8in/  glance-{case}-2.8in.zip   ESP32-2432S028(R), the 2.8\" \"Cheap Yellow Display\"",
-         " " * (len(f"  2.8in/  glance-{case}-2.8in.zip   ")) + "(micro-USB only, or USB-C and micro-USB)", "",
+         "Two sizes, each with its own zip. Pick the one for your board:", "",
+         f"  glance-{case}-2.4in.zip   ESP32-2432S024, the 2.4\" \"Cheap Yellow Display\"",
+         f"  glance-{case}-2.8in.zip   ESP32-2432S028(R), the 2.8\" \"Cheap Yellow Display\"",
+         " " * (len(f"  glance-{case}-2.8in.zip   ")) + "(micro-USB only, or USB-C and micro-USB)", "",
+         "Bambu Studio users: the listing's print profiles hold every part on named",
+         "plates with the filaments set; pick the profile for your board.", "",
          "Every file name starts with its size: 2.4in-... or 2.8in-...",
          "All parts are already turned the way they print, lowest point on the bed.", "",
          "Three formats per part", "----------------------", "",
@@ -221,7 +239,7 @@ def framed(case):
     return (kit.OUT / "photos" / case / "photos.json").exists()
 
 
-def owner_rows(case):
+def owner_rows(case, P):
     """Rows 1 to 4 of the picture table: what is there, and what is still to shoot."""
     have, pages = owner_photos(case), framed(case) and "02-pages.jpg" in owner_photos(case).values()
     want = {"01": ("01-cover.jpg", "**Cover**: your photo A, framed by `kit cover`"),
@@ -236,11 +254,11 @@ def owner_rows(case):
     for slot, (missing, what) in want.items():
         f = have.get(slot)
         note = made.get(f, "your photo") if f else what
-        rows.append(f"| {int(slot)} | `makerworld/{case}/{'upload/' + f if f else missing}` | {note} |")
+        rows.append(f"| {int(slot)} | `{P['pics'] + f if f else f'makerworld/{case}/' + missing}` | {note} |")
     return rows
 
 
-def photo_steps(case, name, a43, a34, extra):
+def photo_steps(case, name, a43, a34, extra, P):
     """Part 1's photo items: the whole shoot, or what is left once `kit photos` has the cover."""
     if framed(case) and "02-pages.jpg" in owner_photos(case).values():
         return f"""- [ ] **Photos** (MakerWorld: a cover plus at least three photos of the real print from different angles; no AI
@@ -251,20 +269,20 @@ def photo_steps(case, name, a43, a34, extra):
   - **Still to shoot**, because the photos so far all show the front from one angle. Same desk, light and print:
     - **B:** three-quarter view from the other side, 35° right, about 20° up. Save as `makerworld/{case}/03-side.jpg`.
     - **C:** the back, from behind, 25° off to the cable side, about 15° up, brighter exposure. Save as `04-back.jpg`.
-    - **E:** the parts on the build plate straight after printing: the print-profile photo.
+    - **E:** the parts on the build plate straight after printing, one per size: the print-profile photos.
   - For the {name} in particular: {extra[:1].lower() + extra[1:]}
   - Nothing third-party or personal readable anywhere (screen, desk, wall). Remove location data:
     `exiftool -all= photo.jpg`. Then run `kit post {case}` again: it puts them in `upload/`.
 - [ ] **Look at the cover again after any change** to `photos/{case}/`: `kit photos {case}` makes it anew."""
     return f"""- [ ] **Photos** (MakerWorld: a cover plus at least three photos of the real print from different angles; no AI
-      pictures). The full setup is in `shot-list.md`; in short, dark room, soft light high on the left, rim
+      pictures). The full setup is in `{P['shots']}`; in short, dark room, soft light high on the left, rim
       light behind on the right, board running at about 40 % brightness, 2x or 3x phone lens:
   - **A, cover:** {SUBJECT[case]}, {a43}. Keep the bottom-left corner dark and empty for
-    the title. `makerworld/{case}/cover-template/guide-4x3.jpg` shows the frame, `HOWTO.md` beside it has all numbers.
+    the title. `{P['tpl']}guide-4x3.jpg` shows the frame, `HOWTO.md` beside it has all numbers.
   - **B:** three-quarter view from the other side, 35° right, about 20° up. Save as `makerworld/{case}/02-side.jpg`.
   - **C:** the back, from behind, 25° off to the cable side, about 15° up, brighter exposure. Save as `03-back.jpg`.
   - **D:** straight front at screen height, 3x lens, at least half a metre away. Save as `04-front.jpg`.
-  - **E:** the parts on the build plate straight after printing: the print-profile photo.
+  - **E:** the parts on the build plate straight after printing, one per size: the print-profile photos.
   - For the {name} in particular: {extra[:1].lower() + extra[1:]}
   - Optional, for the 3:4 phone cover: a portrait photo, {a34}.
   - Nothing third-party or personal readable anywhere (screen, desk, wall). Remove location data:
@@ -277,7 +295,7 @@ def photo_steps(case, name, a43, a34, extra):
       ```
 
       `--zoom 1.2` crops tighter, `--shift 0.05,-0.03` moves the crop. Open the result: the whole print in the frame,
-      nothing of it under the words. Without the kit, lay `cover-template/overlay-4x3.png` or `overlay-3x4.png`
+      nothing of it under the words. Without the kit, lay `{P['tpl']}overlay-4x3.png` or `overlay-3x4.png`
       over your photo in any editor."""
 
 
@@ -360,51 +378,75 @@ def bom(case):
     return "\n".join(rows)
 
 
-def listing(case, counts, gal, left):
+def plate_list(case):
+    """The plates of both projects; a plate named differently in the 2.8" project says so."""
+    a, b = bambu.plates(case, "2.4in"), bambu.plates(case, "2.8in")
+    if len(a) != len(b):                                  # laid out differently: each project on its own
+        return "\n\n".join(f"      {size}:\n\n" + "\n".join(f"      {i}. {x.name}" for i, x in enumerate(plan, 1))
+                           for size, plan in (('2.4"', a), ('2.8"', b)))
+    return "\n".join(f"      {i}. {x.name}" + ("" if x.name == y.name else f" (2.8\": {y.name})")
+                     for i, (x, y) in enumerate(zip(a, b), 1))
+
+
+def listing(case, gal, left, P, zipped=False):
     name, unit = NAMES[case], UNIT[case]
     title, hook, desc, tags = copy_parts(case)
-    plan, _, _ = filaments(case)
     a43, a34 = cover_numbers(case)
     extra = per_case_shots(case)
-    p24 = f"bambu/{case}/{case}-2.4in-x1c.3mf"
-    p28 = f"bambu/{case}/{case}-2.8in-x1c.3mf"
-    plates = "\n".join(f"      {i}. {p.name}" for i, p in enumerate(plan, 1))
-    rows = owner_rows(case)
-    rows += [f"| {int(n[:2])} | `makerworld/{case}/upload/{n}` | {note} |" for n, _, note in gal]
+    p24 = f"{P['prof']}{case}-2.4in-x1c.3mf"
+    p28 = f"{P['prof']}{case}-2.8in-x1c.3mf"
+    z24, z28 = f"glance-{case}-2.4in.zip", f"glance-{case}-2.8in.zip"
+    rows = owner_rows(case, P)
+    rows += [f"| {int(n[:2])} | `{P['pics']}{n}` | {note} |" for n, _, note in gal]
+    app = "00-cover-phone-3x4.jpg" in owner_photos(case).values()
+    where = (f"""The folders follow the form: `1-pictures/` is the gallery in upload order{", `2-app-cover/` the app's cover" if app else ""};
+`3-raw-files/` and `4-print-profiles/` are the files; `extras/` is for you. Part 2's paths are relative to this
+folder. The `kit` steps in part 1 run in the repository and write to the kit's output folder
+(`~/code/glance-marketing/`)."""
+             if zipped else
+             f"""Paths are relative to `~/code/glance-marketing/`. `makerworld/glance-{case}-makerworld.zip` holds what goes into
+the form, a folder per section, with its own copy of this file.""")
     total = 4 + len(gal)
     new28 = [n for n, _, _ in gal if "-2.8in-" in n]
     first28 = int(new28[0][:2]) if new28 else None
     T = f"""# Glance {name} on MakerWorld: post from this file
 
-Everything for the {name}'s MakerWorld page in one place, 2.4" and 2.8" in one listing. Paths are relative to
-`~/code/glance-marketing/`, or to the folder `glance-{case}-makerworld.zip` unpacks to. Part 1 is for you only; part 2
-is what goes into the form. Written by `hardware/marketing/kit post {case}`.
+Everything for the {name}'s MakerWorld page in one place, 2.4" and 2.8" in one listing. Part 1 is for you only;
+part 2 is what goes into the form. Written by `hardware/marketing/kit post {case}`.
+
+{where}
 
 ## 1. Before you post (not part of the listing)
 
-- [ ] **Print it with the print profile.** Open `{p24}` in Bambu Studio: an X1C with an AMS, the filaments
-      assigned, and these plates:
+- [ ] **Print once with each print profile.** The print profiles are Bambu Studio projects, one per board size,
+      for an X1C with an AMS, the filaments assigned:
 
-{plates}
+      - `{p24}`
+      - `{p28}`
 
-      Check that the AMS slots match the filaments it asks for, print it, and save the project (File > Save
-      Project). That saved `.3mf` is the print profile you upload in the form, **together with a photo of that
-      print** (shot E below, or the cover photo if it shows that print). Once a 2.8" {name.lower()} is printed too, add
-      `{p28}` as a second print profile with a photo of that print; not before.
+      Their plates:
 
-      Fallback if the project will not open: per object, select the STLs together, import them, answer *Yes* to
+{plate_list(case)}
+
+      MakerWorld takes a print profile only **with a photo of a print made with it** (shot E below; the parts on
+      the build plate are enough, no board needed). So print a plate of each size once, the first is enough. A
+      profile stays out of the form until it has its photo; meanwhile those users print from the raw files.
+      Check that the AMS slots match the filaments it asks for. If you change anything before printing, save
+      the project (File > Save Project) and upload that file instead.
+
+      Fallback if a project will not open: per object, select the STLs together, import them, answer *Yes* to
       "load these files as a single object with multiple parts", and set the filaments; then name the plates,
-      slice and save as 3MF. Files from `makerworld/{case}/files/2.4in/`.
+      slice and save as 3MF. Files from `{P['raw']}{z24}` (and `{z28}`).
 
 {textwrap.indent(fallback_table(case), "      ")}
 
       Settings: 0.4 mm nozzle, 0.20 mm layers, 3 walls, 15 % infill, no supports, light bar at 100 % infill;
       PLA or PETG (PETG for the click-on parts if PLA latches break); textured PEI plate for a matte front.
-{photo_steps(case, name, a43, a34, extra)}
+{photo_steps(case, name, a43, a34, extra, P)}
 - [ ] **Fill in the filament.** The description has one line for you: `{listings.PRINTED}`
       Replace `[filament]`, brackets included (for example "{example_filament(case)}"), in the form after pasting.
 - [ ] **No test status in the public text.** Part 2 has none; keep it that way when you edit.
-- [ ] **Raw files:** `makerworld/{case}/files/` (see part 2, *Files*).
+- [ ] **Raw files:** `{P['raw']}` (see part 2, *Files*).
 
 ## 2. Paste into the form, in this order
 
@@ -424,7 +466,7 @@ is what goes into the form. Written by `hardware/marketing/kit post {case}`.
 
 ### Description
 
-Rich-text editor: open `copy/makerworld/{case}.description.html` in a browser, select all, copy, paste into the
+Rich-text editor: open `{P['desc']}` in a browser, select all, copy, paste into the
 editor; headings, lists and the table come along. Then replace `[filament]`. The same text as Markdown:
 
 ````markdown
@@ -458,26 +500,35 @@ Original.
 
 ### Pictures, in upload order ({total})
 
-`makerworld/{case}/upload/` holds the pictures in this order: your photos and the cover as far as they exist, then the renders.
+`{P['pics']}` holds the pictures in this order: your photos and the cover as far as they exist, then the renders.
 
 | # | File | What |
 |---|---|---|
 {chr(10).join(rows)}
 
-App cover (3:4, optional, its own field): `makerworld/{case}/00-cover-phone-3x4.jpg`, from {"`kit photos " + case + "`" if framed(case) else "`kit cover … --tall`"}.
+App cover (3:4, optional, its own field): `{P['app']}00-cover-phone-3x4.jpg`, from {"`kit photos " + case + "`" if framed(case) else "`kit cover … --tall`"}.
 
 Not uploaded, to stay at {total}: {", ".join(f"`{f}`" for f in left)}, `steps/`. The render covers
-(`cover-template/render-cover-4x3.jpg`, `render-cover-3x4.jpg`) only if your print matches them; never the
+(`{P['tpl']}render-cover-4x3.jpg`, `render-cover-3x4.jpg`) only if your print matches them; never the
 `guide-*.jpg`.{f" Pictures {first28} to {total} are the 2.8{chr(34)} renders." if first28 else ""}
 
 ### Files
 
-- **Raw files:** both sizes from `makerworld/{case}/files/`: every file in `2.4in/` ({counts["2.4in"]}) and `2.8in/`
-  ({counts["2.8in"]}), the size in front of every name, plus `README.txt` (which file is which). If the form takes
-  fewer files, upload `glance-{case}-2.4in.zip`, `glance-{case}-2.8in.zip` and `README.txt` instead (the upload zip
-  carries only these). `SHA256SUMS.txt` is for you; the copies were checked against the repository.
-- **Print profile:** the project you printed and saved in part 1 (`{p24}`), with the photo of that print. Name
-  every plate if Bambu Studio has not. The 2.8" project (`{p28}`) only once you have printed it.
+- **Raw files**, all three from `{P['raw']}`:
+  - `README.txt`
+  - `{z24}`
+  - `{z28}`
+
+  One zip per board size, each with every part as STL, STEP and 3MF and the README; the size is in front of
+  every file name. `{P['sums']}` is for you; the copies were checked against the repository.
+- **Print profiles**, one per board size, each with the photo of a print made with it (part 1):
+
+  | Profile name | File |
+  |---|---|
+  | `{PROFILE["2.4in"]}` | `{p24}` |
+  | `{PROFILE["2.8in"]}` | `{p28}` |
+
+  The plates are named already. Users with a Bambu printer pick the profile for their board and print.
 """
     assert total <= 16, f"{case}: {total} pictures"
     assert "{" not in re.sub(r"`[^`]*`", "", T.split("````markdown")[0]), "unfilled placeholder"
@@ -486,22 +537,28 @@ Not uploaded, to stay at {total}: {", ".join(f"`{f}`" for f in left)}, `steps/`.
 
 # ---- The upload zip -------------------------------------------------------------------
 
-def upload_zip(case):
+def upload_zip(case, text):
+    """The zip a folder per section of the form (ZIP), with LISTING.md in the zip's paths."""
     o = kit.OUT
     top = f"glance-{case}-makerworld"
     mw = o / "makerworld" / case
-    paths = [mw / "LISTING.md", o / "copy" / "makerworld" / f"{case}.description.html"]
-    paths += sorted((mw / "upload").iterdir())
-    paths += sorted(p for p in (mw / "cover-template").iterdir() if p.is_file())
-    paths += [mw / "files" / n for n in ("README.txt", "SHA256SUMS.txt", f"glance-{case}-2.4in.zip", f"glance-{case}-2.8in.zip")]
-    paths += [o / "bambu" / case / f"{case}-{s}-x1c.3mf" for s, _ in SIZES]
-    paths += [o / "shot-list.md"]
     for s, _ in SIZES:                                    # the projects are the repository's
         a, b = o / "bambu" / case / f"{case}-{s}-x1c.3mf", kit.CASES_DIR / case / "bambu" / f"{case}-{s}-x1c.3mf"
         if sha(a) != sha(b):
             raise SystemExit(f"{a} is not the repository's {b.name}: copy it again before posting")
+    staged = kit.WORK / "post" / case / "LISTING.md"
+    staged.parent.mkdir(parents=True, exist_ok=True)
+    staged.write_text(text)
+    pics = sorted((mw / "upload").iterdir())
+    entries = [("LISTING.md", staged), (ZIP["desc"], o / "copy" / "makerworld" / f"{case}.description.html")]
+    entries += [(ZIP["pics"] + p.name, p) for p in pics if not p.name.startswith("00-")]
+    entries += [(ZIP["app"] + p.name, p) for p in pics if p.name.startswith("00-")]
+    entries += [(ZIP["raw"] + n, mw / "files" / n) for n in ("README.txt", f"glance-{case}-2.4in.zip", f"glance-{case}-2.8in.zip")]
+    entries += [(ZIP["prof"] + f"{case}-{s}-x1c.3mf", o / "bambu" / case / f"{case}-{s}-x1c.3mf") for s, _ in SIZES]
+    entries += [(ZIP["tpl"] + p.name, p) for p in sorted((mw / "cover-template").iterdir()) if p.is_file()]
+    entries += [(ZIP["shots"], o / "shot-list.md"), (ZIP["sums"], mw / "files" / "SHA256SUMS.txt")]
     z = o / "makerworld" / f"{top}.zip"
-    write_zip(z, [(f"{top}/{p.relative_to(o)}", p) for p in paths])
+    write_zip(z, [(f"{top}/{n}", p) for n, p in entries])
     return z
 
 
@@ -510,7 +567,7 @@ def build(cases):
         counts = bundle(case)
         gal, left = gallery(case)
         stage_upload(case, gal)
-        (kit.OUT / "makerworld" / case / "LISTING.md").write_text(listing(case, counts, gal, left))
-        z = upload_zip(case)
+        (kit.OUT / "makerworld" / case / "LISTING.md").write_text(listing(case, gal, left, kit_paths(case)))
+        z = upload_zip(case, listing(case, gal, left, ZIP, zipped=True))
         print(f"{case}: files {counts['2.4in']} + {counts['2.8in']}, {4 + len(gal)} pictures, "
               f"{z.relative_to(kit.OUT)} {z.stat().st_size / 1e6:.1f} MB")

@@ -49,7 +49,7 @@ Each step also runs alone:
 | `2.8in <case>` | The case's 2.8" version: exports it (`export_case.py --board 2432s028`), renders `SIZE_SHOTS` (in its stand, the back with the LED lit, the front) on the render PC, and composes them into `makerworld/<case>/` after the 2.4" pictures as `NN-2.8in-<shot>.jpg`, with the texts in `SIZE_TEXT` (`compose.py`). Not part of `all`. | both |
 | `cover <case> <photo>` | A MakerWorld cover from a real photo: crops it to 4:3 (`--tall`: 3:4), lays the title over it, writes `makerworld/<case>/01-cover.jpg` without metadata. `--zoom` and `--shift` move the crop. Not part of `all`. | here |
 | `photos <case>` | `photos.py`: the pictures made from photos of the print, as `photos/<case>/photos.json` in the output folder says (which photo, the crops, what to blur): the MakerWorld cover `01-cover.jpg`, the phone app's cover `00-cover-phone-3x4.jpg` and `02-pages.jpg` (four pages on its screen), then `compose` for the case, which puts the cover and the pages first in the Printables set too. The photo itself is cropped, scaled and lightly vignetted; the logo and the words go on a dark panel beside it. The photos are the owner's and stay out of the repository. | here |
-| `post <case>` | `post.py`: everything to post the case on MakerWorld. `makerworld/<case>/files/` (the print files of both sizes as committed, the size in front of every name, a zip per size, README.txt, SHA256SUMS.txt), `upload/` (the cover, the owner's photos as far as they exist, and the renders, numbered in upload order), `LISTING.md` (the owner's checklist with the Bambu project as print profile, then every field of the form) and `makerworld/glance-<case>-makerworld.zip` with all of it, the cover template, the Bambu projects and the shot list. Run `copy` first. Not part of `all`. | here |
+| `post <case>` | `post.py`: everything to post the case on MakerWorld. `makerworld/<case>/files/` (the print files of both sizes as committed, the size in front of every name, a zip per size, README.txt, SHA256SUMS.txt), `upload/` (the cover, the owner's photos as far as they exist, and the renders, numbered in upload order), `LISTING.md` (the owner's checklist, then every field of the form) and `makerworld/glance-<case>-makerworld.zip`: a folder per section of the form (`1-pictures/`, `2-app-cover/`, `3-raw-files/` with README.txt and the two size zips, `4-print-profiles/` with the two Bambu projects), LISTING.md in the zip's paths, the description, and `extras/` (cover template, shot list, checksums). Run `copy` first. Not part of `all`. | here |
 
 Useful while working on a look:
 
@@ -91,7 +91,8 @@ glance-marketing/
                            else from the render), "more than a case", then the renders
   family/                  poster, "which case?", "more than cases", family GIF
   video/<case>/, video/family/   MP4s for a video site
-  makerworld/glance-<case>-makerworld.zip   `kit post`: everything above for one case, plus the Bambu projects
+  makerworld/glance-<case>-makerworld.zip   `kit post`: what goes into the form, a folder per section; users get two
+                           print profiles (one per board size) and three raw files (README.txt, a zip per size)
   copy/<site>/<case>.md    listing text; <case>.description.html to paste into the editor
   masters/<case>/          every render without text, and STATE.md
   contact/                 one sheet per case, and overall.jpg
