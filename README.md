@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <b>Small touchscreens beside your keyboard for your computer and your AI coding agents,<br>on 2.4″ and 2.8″ ESP32 boards that cost a few euros.</b>
+  <b>Approve your agents by touch, and keep your keys, printer, music and home beside your keyboard,<br>on 2.4″ and 2.8″ ESP32 boards that cost a few euros.</b>
 </p>
 
 <p align="center">

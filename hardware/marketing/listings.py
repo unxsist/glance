@@ -21,8 +21,8 @@ BOARD = "ESP32-2432S024"
 BOARD_28 = "ESP32-2432S028"
 BOARDS = "ESP32-2432S024/S028"                     # both, as titles and first lines name them
 
-GLANCE = ("Glance turns the 2.4\" and 2.8\" \"Cheap Yellow Display\" boards (ESP32-2432S024 and ESP32-2432S028) into small "
-          "touchscreens beside your keyboard. Your computer draws every page and streams it to the boards over USB or Wi-Fi; "
+GLANCE = ("Glance turns the 2.4\" and 2.8\" \"Cheap Yellow Display\" boards (ESP32-2432S024 and ESP32-2432S028) into desk "
+          "displays for your coding agents, with your keys, printer, music and home beside your keyboard too. Your computer draws every page and streams it to the boards over USB or Wi-Fi; "
           "the boards send touches back. {angle} It is open source (MIT): " + REPO_URL + ". Flash a board from your browser: "
           + FLASH_URL)
 
@@ -85,7 +85,7 @@ CASES = {
         "title": {"makerworld": "Glance Pod: case and dock for ESP32-2432S024/S028",
                   "printables": "Glance Pod: case and dock for ESP32-2432S024/S028 CYD"},
         "hook": "Slim click-together case and dock for the 2.4\" and 2.8\" CYD (ESP32-2432S024/S028): printed-in graphics, no screws.",
-        "angle": "One board is a cockpit for your AI coding agents, with permission requests answered by touch; several side by side act as one screen.",
+        "angle": "One board is a cockpit for every agent you run, with permission requests answered by touch; several side by side act as one screen.",
         "what": "The plain case of the Glance family: a shell round the board, 80 × 49 × 16 mm for the 2.4\" and 92 × 56 × 16 mm "
                 "for the 2.8\", and a dock that leans it back at 40°.",
         "points": [
@@ -119,7 +119,7 @@ CASES = {
         "title": {"makerworld": "Glance Link: wall frames for ESP32-2432S024/S028",
                   "printables": "Glance Link: keyed wall frames, ESP32-2432S024/S028 CYD"},
         "hook": "Keyed frames that join 2 to 6 CYD boards (2.4\" or 2.8\", ESP32-2432S024/S028) into a row or a wall.",
-        "angle": "One board is a cockpit for your AI coding agents; several side by side act as one screen, with clocks and graphs running across the bezels.",
+        "angle": "One board is a cockpit for every agent you run; several side by side act as one screen, with clocks and graphs running across the bezels.",
         "what": "Frames that build several boards into one wall of screens. Each link holds one board; loose keys join it to its neighbours.",
         "points": [
             "One frame part for every position. Bow-tie keys slide in from behind and lock neighbours left-right and top-bottom; three key fits are included.",
@@ -157,7 +157,7 @@ CASES = {
         "title": {"makerworld": "Glance Terminal: retro case, ESP32-2432S024/S028",
                   "printables": "Glance Terminal: retro case for ESP32-2432S024/S028 CYD"},
         "hook": "A tiny video terminal on a foot for the 2.4\" and 2.8\" CYD (ESP32-2432S024/S028): dark screen mask, no screws.",
-        "angle": "One board is a cockpit for your AI coding agents, with permission requests answered by touch.",
+        "angle": "One board is a cockpit for every agent you run, with permission requests answered by touch.",
         "what": "A case that makes the board look like what it does when it shows your agents: a small terminal. 106 × 76 mm at "
                 "the front, 54 mm deep, 96 mm high on its foot; for the 2.8\" board 121 × 87 mm, 62 mm deep, 108 mm high.",
         "points": [
@@ -558,7 +558,8 @@ Five printable cases for the 2.4" ESP32-2432S024 and the 2.8" ESP32-2432S028 tou
 
 ## Short
 
-Glance turns the 2.4" and 2.8" "Cheap Yellow Display" into a small touchscreen beside your keyboard. It is open source (MIT):
+Glance turns the 2.4" and 2.8" "Cheap Yellow Display" into a desk display for your coding agents: approve them by touch, and keep
+your keys, printer, music and home beside your keyboard. It is open source (MIT):
 https://github.com/unxsist/glance. Flash a board from your browser: https://unxsist.github.io/glance/flash/
 
 These are its cases, each in two sizes with its own files:

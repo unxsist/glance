@@ -109,7 +109,7 @@ fn desktop_quote(arg: &str) -> String {
 /// The Linux autostart entry.
 pub fn desktop_entry(program: &Path) -> String {
     format!(
-        "[Desktop Entry]\nType=Application\nName=Glance\nComment=Desk screens for your computer and your coding agents\nExec={} {HIDDEN}\nTerminal=false\nX-GNOME-Autostart-enabled=true\n",
+        "[Desktop Entry]\nType=Application\nName=Glance\nComment=Desk displays for your coding agents\nExec={} {HIDDEN}\nTerminal=false\nX-GNOME-Autostart-enabled=true\n",
         desktop_quote(&program.to_string_lossy())
     )
 }
