@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **T3 Code found from its Mac app, and shown in the Agents view.** The T3 Code app keeps its `t3` command in `~/.t3/bin` and links it into `~/.local/bin` only when you install it in its settings; Glance looked only in the second place, so with the app alone it never signed in and no thread showed. It now also looks in `~/.t3/bin`, `/opt/homebrew/bin` and `/usr/local/bin`. The desktop app's **Agents → Reporting to Glance** has a row for T3 Code that says whether its threads are read, and if not, why: not running, signing in, or what is in the way. Checked against T3 Code 0.1.15, whose `t3 serve` runs the server in a child process. Details: [docs/t3.md](docs/t3.md).
 - **Cases: covers that hold firmer.** The latches of every cover, and of the Terminal's and the Radio's backs, reach 1.0 mm into their windows instead of 0.6 mm, on springs 2.0 mm wide instead of 1.6 mm; the fixed tabs reach 1.0 mm too. On the 2.4" board the connectors stand taller than the other parts on its back, so the cover has pockets over them and no longer presses on them. The walls and their windows did not change: a new cover fits a case printed before, so reprint only the cover (and the back).
 
 ## 0.8.0

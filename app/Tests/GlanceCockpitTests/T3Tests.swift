@@ -93,7 +93,9 @@ final class T3DiscoveryTests: XCTestCase {
         let newest = try XCTUnwrap(candidates.firstIndex(of: path(t3, "runtime/versions/0.1.8/t3.exe")))
         let older = try XCTUnwrap(candidates.firstIndex(of: path(t3, "runtime/versions/0.1.7/t3.exe")))
         let own = try XCTUnwrap(candidates.firstIndex(of: path(home, "bin/t3.exe")))
-        XCTAssertTrue(local < own && own < newest && newest < older)
+        // The desktop app's launcher in its T3 home.
+        let launcher = try XCTUnwrap(candidates.firstIndex(of: path(t3, "bin/t3.cmd")))
+        XCTAssertTrue(local < own && own < launcher && launcher < newest && newest < older)
         XCTAssertFalse(candidates.contains(path(a, "t3")), "the shell script npm leaves for Git Bash is not a program")
 
         XCTAssertNil(T3Discovery.command(t3Home: t3, environment: [:], home: home))
@@ -110,17 +112,30 @@ final class T3DiscoveryTests: XCTestCase {
         let newest = try XCTUnwrap(candidates.firstIndex(of: t3.path + "/runtime/versions/0.1.8/t3"))
         let older = try XCTUnwrap(candidates.firstIndex(of: t3.path + "/runtime/versions/0.1.7/t3"))
         let own = try XCTUnwrap(candidates.firstIndex(of: home.path + "/bin/t3"))
-        XCTAssertTrue(candidates.firstIndex(of: "/bin/t3")! < local && local < own && own < newest && newest < older)
+        // The desktop app's launcher in its T3 home, then where older Mac
+        // apps linked it, Homebrew's and npm's folders: a Mac app's PATH has none of them.
+        let launcher = try XCTUnwrap(candidates.firstIndex(of: t3.path + "/bin/t3"))
+        let brew = try XCTUnwrap(candidates.firstIndex(of: "/opt/homebrew/bin/t3"))
+        let usrLocal = try XCTUnwrap(candidates.firstIndex(of: "/usr/local/bin/t3"))
+        XCTAssertTrue(candidates.firstIndex(of: "/bin/t3")! < local && local < own && own < launcher && launcher < brew && brew < usrLocal && usrLocal < newest && newest < older)
         // Windows separates PATH with semicolons.
         let windows = T3Discovery.commandCandidates(t3Home: t3, environment: ["PATH": "/a;/b"], home: home).map(\.path)
         XCTAssertTrue(windows.contains("/a/t3.exe") && windows.contains("/b/t3.cmd"))
 
+        // A t3 of this computer's own in those shared folders comes first.
+        if ["/opt/homebrew/bin/t3", "/usr/local/bin/t3"].contains(where: { FileManager.default.isExecutableFile(atPath: $0) }) { return }
         XCTAssertNil(T3Discovery.command(t3Home: t3, environment: [:], home: home))
         let tool = t3.appendingPathComponent("runtime/versions/0.1.8/t3")
         try Data("#!/bin/sh\n".utf8).write(to: tool)
         XCTAssertNil(T3Discovery.command(t3Home: t3, environment: [:], home: home), "not executable yet")
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: tool.path)
         XCTAssertEqual(T3Discovery.command(t3Home: t3, environment: [:], home: home)?.path, tool.path)
+        // The desktop app's launcher, never linked anywhere, is found before the versions.
+        let launcherFile = t3.appendingPathComponent("bin/t3")
+        try FileManager.default.createDirectory(at: launcherFile.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("#!/bin/sh\n".utf8).write(to: launcherFile)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: launcherFile.path)
+        XCTAssertEqual(T3Discovery.command(t3Home: t3, environment: [:], home: home)?.path, launcherFile.path)
         #endif
     }
 
@@ -807,6 +822,32 @@ final class T3SourceTests: XCTestCase {
         XCTAssertTrue(store.state.hosts.isEmpty && store.state.sessions.isEmpty)
     }
 
+    func testAChangedStatusIsToldOnce() async throws {
+        let fake = fleet("http://127.0.0.1:39029")
+        let store = CockpitStore()
+        final class Count: @unchecked Sendable {
+            let lock = NSLock()
+            var value = 0
+            func add() { lock.lock(); value += 1; lock.unlock() }
+            var now: Int { lock.lock(); defer { lock.unlock() }; return value }
+        }
+        let told = Count()
+        let t3 = source(fake, store: store)
+        t3.statusChanged = { told.add() }
+        await t3.pollOnce()
+        XCTAssertEqual(t3.status.state, "absent")
+        XCTAssertEqual(told.now, 1, "the first status is news")
+        await t3.pollOnce()
+        XCTAssertEqual(told.now, 1, "the same status again is not")
+        try install(fake)
+        await t3.pollOnce()
+        XCTAssertEqual(t3.status.state, "live")
+        let live = told.now
+        XCTAssertGreaterThan(live, 1)
+        await t3.pollOnce()
+        XCTAssertEqual(told.now, live)
+    }
+
     func testAMissingCommandIsSaidPlainly() async throws {
         let fake = fleet("http://127.0.0.1:39026")
         try install(fake)
@@ -819,7 +860,7 @@ final class T3SourceTests: XCTestCase {
         let t3 = source(fake, store: store)
         await t3.pollOnce()
         XCTAssertEqual(t3.status.state, "error")
-        XCTAssertEqual(t3.status.servers.first?.detail, "T3 Code runs here, but its t3 command was not found. Set GLANCE_T3_CLI to it.")
+        XCTAssertEqual(t3.status.servers.first?.detail, "T3 Code runs here, but its t3 command was not found. Install it in T3 Code (Settings, About, t3 command) or set GLANCE_T3_CLI to it.")
         XCTAssertTrue(store.state.sessions.isEmpty)
         XCTAssertEqual(codes.count, 0)
     }

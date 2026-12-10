@@ -97,14 +97,15 @@ final class T3EndToEndTests: XCTestCase {
     }
 
     /// Starts a server on its own home and waits until it says where it is.
-    func startServer(_ name: String) throws -> (home: URL, server: T3Server) {
+    func startServer(_ name: String) throws -> (home: URL, server: T3Server, port: Int) {
         let home = root.appendingPathComponent(name)
         try FileManager.default.createDirectory(at: home.appendingPathComponent("userdata"), withIntermediateDirectories: true)
         // Links between servers are a Labs feature, off by default.
         try Data(#"{"linkedEnvironmentsEnabled":true}"#.utf8).write(to: home.appendingPathComponent("userdata/settings.json"))
         let process = Process()
         process.executableURL = command
-        process.arguments = ["serve", "--base-dir", home.path, "--host", "127.0.0.1", "--port", String(try freePort()), "--no-browser"]
+        let port = try freePort()
+        process.arguments = ["serve", "--base-dir", home.path, "--host", "127.0.0.1", "--port", String(port), "--no-browser"]
         process.environment = bare
         process.currentDirectoryURL = root
         process.standardOutput = FileHandle.nullDevice
@@ -114,7 +115,7 @@ final class T3EndToEndTests: XCTestCase {
         servers.append(process)
         let deadline = Date().addingTimeInterval(60)
         while Date() < deadline, process.isRunning {
-            if let server = T3Discovery.server(in: home) { return (home, server) }
+            if let server = T3Discovery.server(in: home) { return (home, server, port) }
             Thread.sleep(forTimeInterval: 0.2)
         }
         throw XCTSkip("the throwaway T3 server did not start")
@@ -123,7 +124,9 @@ final class T3EndToEndTests: XCTestCase {
     func testThreadsOfAServerAndOfAMachineItIsLinkedToReachTheCockpit() async throws {
         let a = try startServer("a")
         let b = try startServer("b")
-        XCTAssertEqual(a.server.pid, servers[0].processIdentifier, "the runtime file names the server just started")
+        // From T3 0.1.15 `t3 serve` runs the server in a child process, and
+        // the runtime file names that one: compare where it answers.
+        XCTAssertEqual(a.server.origin.port, a.port, "the runtime file names the server just started")
 
         // A project and a thread on each; no provider is signed in, so the
         // threads fail without running anything.

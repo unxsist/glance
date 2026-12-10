@@ -198,13 +198,20 @@ describe("what a newer engine adds", () => {
     const state = parseState({
       cockpit: {
         hosts: [{ id: "local", url: "http://127.0.0.1:4096" }, { id: "odd", url: "file:///etc/passwd" }],
-        reporting: [{ kind: "claude", name: "Claude Code", state: "reporting" }, { kind: "codex", state: "silent" }, { kind: "x", state: "weird" }, "junk"],
+        reporting: [
+          { kind: "claude", name: "Claude Code", state: "reporting" },
+          { kind: "codex", state: "silent" },
+          { kind: "t3", name: "T3 Code", state: "self", version: "0.1.15", detail: "T3 Code runs here, but its t3 command was not found.", problem: true },
+          { kind: "x", state: "weird" },
+          "junk",
+        ],
         list: [{ host: "local", id: "a" }, { host: "odd", id: "b" }],
       },
     });
     expect(state.agents.reporting).toEqual([
-      { kind: "claude", name: "Claude Code", state: "reporting", current: true, target: null, version: null },
-      { kind: "codex", name: "codex", state: "silent", current: true, target: null, version: null },
+      { kind: "claude", name: "Claude Code", state: "reporting", current: true, target: null, version: null, detail: null, problem: false },
+      { kind: "codex", name: "codex", state: "silent", current: true, target: null, version: null, detail: null, problem: false },
+      { kind: "t3", name: "T3 Code", state: "self", current: true, target: null, version: "0.1.15", detail: "T3 Code runs here, but its t3 command was not found.", problem: true },
     ]);
     expect(state.agents.list.map((s) => s.url)).toEqual(["http://127.0.0.1:4096", null]);
   });

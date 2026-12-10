@@ -1,4 +1,5 @@
 import Foundation
+import GlanceCockpit
 import GlanceControl
 import GlanceCore
 import GlanceScreens
@@ -179,6 +180,31 @@ final class StudioAppTests: XCTestCase {
         XCTAssertEqual(try command(["op": "hookInstall", "agent": "claude"])["ok"]?.bool, true)
         XCTAssertTrue(FileManager.default.fileExists(atPath: home.appendingPathComponent(".claude/settings.json").path))
         XCTAssertEqual(try reporting().first?["state"]?.string, "reporting")
+    }
+
+    func testT3CodeIsListedWithWhatStandsInItsWay() async throws {
+        let home = dir.appendingPathComponent("t3-home")
+        let config = dir.appendingPathComponent("t3-config")
+        var options = T3Source.Options(configDirectory: config, environment: [:], home: home)
+        options.processAlive = { _ in false }
+        let source = T3Source(store: engine.cockpit, options: options)
+        engine.agents.t3 = source
+        let row = { try self.state()["cockpit"]?["reporting"]?.array?.first { $0["kind"]?.string == "t3" } }
+
+        await source.pollOnce()
+        XCTAssertNil(try row(), "no row while T3 Code has never run here")
+
+        try FileManager.default.createDirectory(at: home.appendingPathComponent(".t3/userdata"), withIntermediateDirectories: true)
+        await source.pollOnce()
+        let stopped = try XCTUnwrap(try row())
+        XCTAssertEqual(stopped["name"]?.string, "T3 Code")
+        XCTAssertEqual(stopped["state"]?.string, "self", "there is nothing to install for it")
+        XCTAssertEqual(stopped["detail"]?.string, "Not running. Its threads show up here while T3 Code runs")
+        XCTAssertEqual(stopped["problem"]?.bool, false)
+
+        try T3Config.setEnabled(false, in: config)
+        await source.pollOnce()
+        XCTAssertEqual(try row()?["detail"]?.string, "Turned off in t3.json")
     }
 
     // MARK: Flash and settings

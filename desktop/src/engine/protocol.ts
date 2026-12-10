@@ -123,6 +123,10 @@ export interface AgentHook {
   target: string | null;
   /** The agent program's version, when the engine found it. */
   version: string | null;
+  /** Said in place of the usual line: T3 Code not running, signing in, or what stops it. */
+  detail: string | null;
+  /** The detail is something in the way, not a passing state. */
+  problem: boolean;
 }
 
 /** A board's place in the wall. `rect` is its screen on the wall picture, in wall pixels. */
@@ -549,7 +553,16 @@ function parseHook(v: unknown): AgentHook | null {
   const h = obj(v);
   const state = str(h.state);
   if (str(h.kind) === "" || (state !== "reporting" && state !== "self" && state !== "silent")) return null;
-  return { kind: str(h.kind), name: str(h.name) || str(h.kind), state, current: bool(h.current, true), target: strOrNull(h.target), version: strOrNull(h.version) };
+  return {
+    kind: str(h.kind),
+    name: str(h.name) || str(h.kind),
+    state,
+    current: bool(h.current, true),
+    target: strOrNull(h.target),
+    version: strOrNull(h.version),
+    detail: strOrNull(h.detail),
+    problem: bool(h.problem, false),
+  };
 }
 
 function parseWall(v: unknown): Wall | null {

@@ -100,7 +100,7 @@ What your coding agents are doing and what they need ([agents.md](agents.md)):
 
 - **Needs you**: each waiting request in full, with **Allow**, **Deny** and, where the agent offers one, an always-allow rule. A request that hides characters (shown as `?`) can only be denied here, as on the board. A question is answered on a board, or in the agent's own window.
 - **Running**: the agent sessions Glance sees, with the machine they run on.
-- **Reporting to Glance**: which agents report. **Install**, **Update** and **Remove** show the exact change to the agent's settings as a diff first, leave the rest of your settings alone and keep a backup next to each file.
+- **Reporting to Glance**: which agents report. **Install**, **Update** and **Remove** show the exact change to the agent's settings as a diff first, leave the rest of your settings alone and keep a backup next to each file. T3 Code needs nothing installed; its row says whether Glance reads its threads, and if not, why: not running, signing in, or what is in the way ([t3.md](t3.md)).
 - **Machines**: this computer and the others. **Pair another machine** follows OpenCode on another computer ([opencode.md](opencode.md#pairing-another-machine)): let its server listen on the network, get a pairing code there, and enter its address and the code here.
 
 ![The Agents view, adding Glance's hooks to Codex](img/desktop/agents.png)

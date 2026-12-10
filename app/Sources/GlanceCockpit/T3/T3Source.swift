@@ -201,6 +201,8 @@ public final class T3Source: @unchecked Sendable {
     private var endpoints: [String: Endpoint] = [:]
     private var supervisor: Task<Void, Never>?
     private var summary = T3Status(state: "starting")
+    private var published: T3Status?
+    private var onStatus: (@Sendable () -> Void)?
     private var saved: Saved?
 
     public init(store: CockpitStore, options: Options = Options(), clock: @escaping @Sendable () -> Date = { Date() }) {
@@ -280,6 +282,14 @@ public final class T3Source: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         return summary
+    }
+
+    /// Called after `status` changed, on the thread that changed it: the
+    /// engine sends its state again, so an app shows T3 Code as found,
+    /// signing in or stuck without waiting for a thread to move.
+    public var statusChanged: (@Sendable () -> Void)? {
+        get { locked { onStatus } }
+        set { locked { onStatus = newValue } }
     }
 
     /// Looks for servers and reads each one once, now. What `start()` does
@@ -437,12 +447,16 @@ public final class T3Source: @unchecked Sendable {
     /// Rebuilds the overall status from each server's.
     private func publish() {
         lock.lock()
-        defer { lock.unlock() }
         summary.servers = endpoints.values.map(\.report).sorted { ($0.isLocal ? 0 : 1, $0.host) < ($1.isLocal ? 0 : 1, $1.host) }
-        guard summary.state != "off", !summary.servers.isEmpty else { return }
-        let states = Set(summary.servers.map(\.state))
-        summary.state = states.contains("live") ? "live" : states.contains("starting") ? "starting" : "error"
-        if summary.state != "live", summary.detail == nil { summary.detail = summary.servers.compactMap(\.detail).first }
+        if summary.state != "off", !summary.servers.isEmpty {
+            let states = Set(summary.servers.map(\.state))
+            summary.state = states.contains("live") ? "live" : states.contains("starting") ? "starting" : "error"
+            if summary.state != "live", summary.detail == nil { summary.detail = summary.servers.compactMap(\.detail).first }
+        }
+        let notify = summary != published ? onStatus : nil
+        published = summary
+        lock.unlock()
+        notify?()
     }
 
     // MARK: Reading one server
@@ -722,7 +736,7 @@ public final class T3Source: @unchecked Sendable {
         if let server = wanted.server {
             let explicit = wanted.command.map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) }
             guard let command = explicit ?? T3Discovery.command(t3Home: server.home, environment: options.environment, home: options.home) else {
-                throw T3Error.command("T3 Code runs here, but its t3 command was not found. Set GLANCE_T3_CLI to it.")
+                throw T3Error.command("T3 Code runs here, but its t3 command was not found. Install it in T3 Code (Settings, About, t3 command) or set GLANCE_T3_CLI to it.")
             }
             let make = options.pairingCode
             code = try await withCheckedThrowingContinuation { continuation in

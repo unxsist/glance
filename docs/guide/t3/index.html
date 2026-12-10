@@ -122,6 +122,7 @@
 <p>Threads on other machines only arrive through T3, so they are never doubled.</p>
 <h2 id="setting-it-up">Setting it up <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#setting-it-up">#</a></h2>
 <p><strong>T3 Code on this computer: nothing to do.</strong> Start T3 Code (the desktop app or <code>t3 serve</code>), and its threads appear within a few seconds. The first time, Glance signs in by itself. In T3 Code it is listed under <strong>Settings → Sharing &amp; access</strong> as &quot;Glance&quot;, with read-only access. Remove it there to revoke it; Glance then signs in again unless the source is off.</p>
+<p>In the Glance app, <strong>Agents → Reporting to Glance</strong> has a row for T3 Code once it has run on this computer. It says whether Glance reads its threads, and if not, why: T3 Code is not running, Glance is signing in, or what stands in the way.</p>
 <p><strong>Machines linked to this computer's T3: nothing to do either.</strong> If the T3 server on this computer is linked to your other machines (T3 Code: <strong>Settings → Labs → Linked environments</strong>, then link them, or <code>t3 environment link &lt;url&gt; --pairing-code &lt;code&gt;</code>), their threads appear too, each with its machine's name. Glance asks the local server, and the server asks the others.</p>
 <p><strong>T3 servers this computer's T3 is not linked to.</strong> A T3 app can also connect straight to a remote server without the local server being linked to it. Glance cannot see those connections; they belong to the app. Two ways to get such a machine's threads:</p>
 <ol>
@@ -224,7 +225,7 @@
 </tr>
 <tr>
 <td><code>t3 command: not found</code></td>
-<td>Glance needs the command once, to sign in. In T3 Code, <strong>Settings → About → t3 command → Install</strong> puts it in <code>~/.local/bin</code>; or set <code>GLANCE_T3_CLI</code> or <code>command</code> to it.</td>
+<td>Glance needs the command once, to sign in. It looks on <code>PATH</code>, in <code>~/.local/bin</code> and <code>~/bin</code>, in <code>~/.t3/bin</code> (where the T3 Code app keeps it, linked or not), in <code>/opt/homebrew/bin</code> and <code>/usr/local/bin</code>, and in <code>~/.t3/runtime/versions/*/</code>. If it is in none of them: in T3 Code, <strong>Settings → About → t3 command → Install</strong>; or set <code>GLANCE_T3_CLI</code> or <code>command</code> to it.</td>
 </tr>
 <tr>
 <td><code>links: none</code></td>
@@ -352,7 +353,7 @@
 <p><strong>Why not the database.</strong> <code>~/.t3/userdata</code> holds a SQLite database with all of this. Glance does not open it: its layout changes with T3 versions (dozens of migrations so far), it holds nothing of other machines, and reading a database that another program is writing is fragile.</p>
 <h2 id="good-to-know">Good to know <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#good-to-know">#</a></h2>
 <ul>
-<li><strong>The T3 desktop app on a Mac, with threads on remote servers.</strong> The desktop app's server writes <code>~/.t3/userdata/server-runtime.json</code>; Glance looks for the <code>t3</code> command in <code>PATH</code>, <code>~/.local/bin</code>, <code>~/bin</code> and <code>~/.t3/runtime/versions/*/</code>; and remote threads are visible only when the Mac's own server is <strong>linked</strong> to the remote ones, not when the app merely connects to them. <code>glance-watch t3</code> shows which of these fails.</li>
+<li><strong>The T3 desktop app on a Mac, with threads on remote servers.</strong> The desktop app's server writes <code>~/.t3/userdata/server-runtime.json</code>; the app keeps its <code>t3</code> command in <code>~/.t3/bin</code> and links it into <code>~/.local/bin</code> only when you install it in its settings, so Glance looks in both (and in <code>PATH</code>, <code>~/bin</code>, <code>/opt/homebrew/bin</code>, <code>/usr/local/bin</code> and <code>~/.t3/runtime/versions/*/</code>). Remote threads are visible only when the Mac's own server is <strong>linked</strong> to the remote ones, not when the app merely connects to them: an app that works on another machine's server shows threads that are not on the Mac. <code>glance-watch t3</code> shows which of these fails.</li>
 <li><strong>Windows.</strong> The paths are handled: <code>%USERPROFILE%\.t3</code>, <code>t3.exe</code> and the <code>t3.cmd</code> that npm installs, <code>;</code> in <code>PATH</code>.</li>
 <li><strong>Newer T3 versions.</strong> T3 moves fast. A tool that goes missing shows as <code>error</code> with the server's message in <code>detail</code>.</li>
 </ul>

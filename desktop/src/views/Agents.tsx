@@ -236,8 +236,10 @@ function Permission(props: { session: AgentSession; item: WaitingPermission; fir
 
 /**
  * The agent programs found on this computer. One that reports gets a quiet
- * tick; one that is found without the hook gets the one Install. An agent
- * that is not installed has no row, and with nothing found the block is absent.
+ * tick; one that is found without the hook gets the one Install. T3 Code
+ * reads its threads by itself, so its row says what it is doing instead:
+ * not running, signing in, or what stands in the way. An agent that is not
+ * installed has no row, and with nothing found the block is absent.
  * Installing, updating and removing first show the exact change to the
  * agent's settings, as a diff; the engine makes it only if those settings
  * are still what the diff was made from.
@@ -287,10 +289,10 @@ function Reporting(props: { hooks: AgentHook[] }) {
       {props.hooks.map((hook) => (
         <div key={hook.kind} data-flow={`hook:${hook.kind}`}>
           <div class="hk" data-hook={hook.kind} data-state={hook.state}>
-            <HookLight state={hook.state} />
+            <HookLight state={hook.state} detail={hook.detail} problem={hook.problem} />
             <div style="flex:1">
               <b>{hook.name}</b>
-              <Tick value={hook.state === "reporting" && !hook.current ? "Reports to Glance; its hook is older than this Glance" : lines[hook.state]} style="display:inline-block" />
+              <Tick value={hook.detail ?? (hook.state === "reporting" && !hook.current ? "Reports to Glance; its hook is older than this Glance" : lines[hook.state])} style="display:inline-block" />
             </div>
             {hook.state === "reporting" ? (
               <button class="lnk hover" disabled={busy === hook.kind} data-action="remove-hook" onClick={() => void look(hook, true)}>
@@ -351,12 +353,17 @@ function HookPlan(props: { plan: { hook: AgentHook; remove: boolean; changes: Ho
   );
 }
 
-/** A tick once the agent reports; it lands when that becomes true. */
-function HookLight(props: { state: AgentHook["state"] }) {
-  const ref = usePulse<HTMLSpanElement>(props.state, [{ opacity: 0, transform: "scale(.5)" }, { opacity: 1, transform: "none" }], { duration: T.move, easing: E.out });
+/**
+ * A tick once the agent reports; it lands when that becomes true. A dot
+ * while it cannot: off for not yet (no hook, T3 Code not running), in the
+ * attention tone for something in the way.
+ */
+function HookLight(props: { state: AgentHook["state"]; detail: string | null; problem: boolean }) {
+  const look = props.problem ? "problem" : props.state === "silent" || props.detail ? "waiting" : "ok";
+  const ref = usePulse<HTMLSpanElement>(look, [{ opacity: 0, transform: "scale(.5)" }, { opacity: 1, transform: "none" }], { duration: T.move, easing: E.out });
   return (
     <span ref={ref} style="display:flex">
-      {props.state === "silent" ? <Dot tone="off" style="margin:0 5px 0 6px" /> : <Icon name="done" />}
+      {look === "ok" ? <Icon name="done" /> : <Dot tone={look === "problem" ? "att" : "off"} style="margin:0 5px 0 6px" />}
     </span>
   );
 }

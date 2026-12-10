@@ -92,8 +92,12 @@ public enum T3Discovery {
 
     /// Places the `t3` command can be, best first: `$GLANCE_T3_CLI`, every
     /// folder on `PATH`, `~/.local/bin` and `~/bin` (where T3's installer
-    /// and its desktop app put it; a GUI app's `PATH` has neither), then
-    /// the versions T3 keeps in its home.
+    /// and its desktop app link it; a GUI app's `PATH` has neither), the
+    /// launcher the desktop app keeps in its home (`~/.t3/bin`, there even
+    /// when it was never linked), `/opt/homebrew/bin` and `/usr/local/bin`
+    /// (older desktop apps linked it there, and Homebrew and npm put
+    /// commands there; a Mac app's `PATH` has neither), then the versions
+    /// T3 keeps in its home.
     public static func commandCandidates(
         t3Home: URL,
         environment: [String: String] = ProcessInfo.processInfo.environment,
@@ -119,6 +123,13 @@ public enum T3Discovery {
         for folder in [".local/bin", "bin"] {
             for name in names { out.append(home.appendingPathComponent(folder).appendingPathComponent(name)) }
         }
+        // The desktop app's own launcher, `t3` (`t3.cmd` on Windows).
+        for name in names { out.append(t3Home.appendingPathComponent("bin").appendingPathComponent(name)) }
+        #if !os(Windows)
+        for folder in ["/opt/homebrew/bin", "/usr/local/bin"] {
+            for name in names { out.append(URL(fileURLWithPath: folder).appendingPathComponent(name)) }
+        }
+        #endif
         let versions = t3Home.appendingPathComponent("runtime/versions")
         let installed = ((try? FileManager.default.contentsOfDirectory(atPath: versions.path)) ?? []).sorted(by: >)
         for version in installed {

@@ -36,7 +36,7 @@ public enum T3Report {
         if let local {
             let explicit = config.command.map { URL(fileURLWithPath: ($0 as NSString).expandingTildeInPath) }
             let command = explicit ?? T3Discovery.command(t3Home: local.home, environment: options.environment, home: options.home)
-            out.append("t3 command:  " + (command.map(short) ?? "not found (set GLANCE_T3_CLI to it)"))
+            out.append("t3 command:  " + (command.map(short) ?? "not found (install it in T3 Code: Settings, About, t3 command; or set GLANCE_T3_CLI)"))
         }
         let listed = config.servers.filter { $0.enabled != false }
         if !listed.isEmpty { out.append("in t3.json:  \(listed.count) server\(listed.count == 1 ? "" : "s")") }

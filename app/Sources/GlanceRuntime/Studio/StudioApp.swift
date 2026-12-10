@@ -1,4 +1,5 @@
 import Foundation
+import GlanceCockpit
 import GlanceControl
 import GlanceProtocol
 import GlanceScreens
@@ -266,17 +267,42 @@ extension Studio {
 
     // MARK: - Agents that report
 
-    /// `[{kind, name, state, current, target, version}]` for the agent
-    /// programs on this computer: `reporting` (our hook is in; `current`
-    /// false when it is outdated), `self` (OpenCode, found by itself) or
-    /// `silent` (installed, no hook yet). `target` is the settings it
-    /// changes (`~` for the home folder). Empty until a client asks for a
-    /// look (`hookCheck`): looking runs the programs and reads their
-    /// settings, which an engine should do only for someone who wants to know.
+    /// `[{kind, name, state, current, target, version, detail, problem}]`
+    /// for the agent programs on this computer: `reporting` (our hook is
+    /// in; `current` false when it is outdated), `self` (OpenCode and T3
+    /// Code, found by themselves) or `silent` (installed, no hook yet).
+    /// `target` is the settings it changes (`~` for the home folder).
+    /// `detail` replaces the usual line when there is more to say, and
+    /// `problem` marks it as something in the way. The hooks are empty until
+    /// a client asks for a look (`hookCheck`): looking runs the programs and
+    /// reads their settings, which an engine should do only for someone who
+    /// wants to know. T3 Code's row is the source's live state, and is there
+    /// whenever T3 Code has run on this computer or a server is listed.
     func reportingState() -> StudioJSON {
         app.lock.lock()
-        defer { app.lock.unlock() }
-        return .array(app.hooks)
+        let hooks = app.hooks
+        app.lock.unlock()
+        return .array(hooks + [t3Row()].compactMap { $0 })
+    }
+
+    /// What the T3 Code source finds, as a row of `reporting`.
+    func t3Row() -> StudioJSON? {
+        guard let status = engine?.agents.t3?.status else { return nil }
+        let detail: String?
+        var problem = false
+        switch status.state {
+        case "absent": return nil
+        case "live": detail = nil
+        case "off": detail = "Turned off in t3.json"
+        case "stopped": detail = "Not running. Its threads show up here while T3 Code runs"
+        case "starting": detail = "Found. Signing in to read its threads"
+        default:
+            detail = status.detail ?? "Its threads cannot be read now"
+            problem = true
+        }
+        let version = (status.servers.first { $0.isLocal } ?? status.servers.first)?.version
+        return .object([("kind", "t3"), ("name", .string(T3Reducer.appName)), ("state", "self"), ("current", .bool(true)),
+                        ("target", .null), ("version", StudioJSON(version)), ("detail", StudioJSON(detail)), ("problem", .bool(problem))])
     }
 
     /// Looks again in the background, unless a look is running or was made in the last few seconds.

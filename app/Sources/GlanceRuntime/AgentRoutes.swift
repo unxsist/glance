@@ -194,6 +194,8 @@ extension GlanceEngine {
         // `glanced` attaches the source to its own live one.
         if options.cockpit == nil, let source = T3Source.automatic(store: cockpit, log: hub.log) {
             hub.t3 = source
+            // The apps show T3 Code's own state next to the agents (`reporting`).
+            source.statusChanged = { [weak self] in self?.emit(.cockpit) }
             source.start()
         }
         return hub
