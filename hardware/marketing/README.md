@@ -41,7 +41,7 @@ Each step also runs alone:
 | `motion` | The same for `<case>.motion.json`, then `encode`. | render PC |
 | `encode` | `blender/encode.py`: MP4 through Blender's sequencer, GIF through `blender/gifenc.py`, each with the render line in its corner. No ffmpeg needed there. | render PC |
 | `pull` | Brings the stills home. | `beast pull` |
-| `compose` | `compose.py`: titles, callouts, grids, the logo, the per-site folders, `STATE.md`, the case's contact sheet. With `photos/<case>/photos.json` in the output folder it also makes the photo pictures (see `photos`). | here |
+| `compose` | `compose.py`: titles, callouts, grids, the logo, the covers and "more than a case" (`cards.py`), the per-site folders, `STATE.md`, the case's contact sheet. With `photos/<case>/photos.json` in the output folder it also makes the photo pictures (see `photos`). | here |
 | `family` | `family.py`: poster, comparison, family clip. | both |
 | `copy` | `listings.py`: the listing texts per site, as Markdown and as HTML to paste. | here |
 | `sheet` | The overall contact sheet. | here |
@@ -78,17 +78,18 @@ glance-marketing/
   SPECS.md                 the sites' rules, with sources
   shot-list.md             the real photos to take, matched to the renders
   photos/<case>/           the owner's photos of the print and photos.json: what `kit photos` makes of them
-  makerworld/<case>/       renders from 05- on (no generated backdrop anywhere); 00- and 01- the covers, 02- to 04-
-                           photos: `kit photos` writes 00 to 02 from photos/, compose leaves the slots alone
+  makerworld/<case>/       05-software.jpg ("more than a case"), then renders (no generated backdrop anywhere);
+                           00- and 01- the covers, 02- to 04- photos: `kit photos` writes 00 to 02 from photos/,
+                           compose leaves the slots alone
     LISTING.md             `kit post`: the checklist and every field of the form
     upload/                `kit post`: the cover, the photos there are and the gallery renders, in upload order
     files/                 `kit post`: the print files of both sizes, zips, README.txt, SHA256SUMS.txt
     cover-template/        guide (where the print sits, where the words go), title overlay, HOWTO.md with the camera
-                           numbers, and the render cover as the permitted alternative
+                           numbers, and the render covers (cards.py) as the permitted alternative
     steps/                 the single assembly steps, for the description
-  printables/<case>/       the full set with the painted backdrops: the photo cover and pages first if there are
-                           photos, then the render cover
-  family/                  poster, "which case?", family GIF
+  printables/<case>/       the full set with the painted backdrops: the cover (from the photos if there are any,
+                           else from the render), "more than a case", then the renders
+  family/                  poster, "which case?", "more than cases", family GIF
   video/<case>/, video/family/   MP4s for a video site
   makerworld/glance-<case>-makerworld.zip   `kit post`: everything above for one case, plus the Bambu projects
   copy/<site>/<case>.md    listing text; <case>.description.html to paste into the editor
@@ -119,7 +120,12 @@ picture show".
   `listings.py`): every case comes for the 2.4" ESP32-2432S024 and the 2.8" ESP32-2432S028, each size with its own files.
 - **No third-party character, logo or brand name in any picture.**
 - **Every picture says what it is**: renders "render of the print files / not a photo", bottom right (clips too),
-  photos "photo of the print".
+  photos "photo of the print", the software picture "screenshots of the software".
+- **Each listing shows the whole project, not only the case.** The description opens with Glance (firmware, desktop
+  app, agents, pages) before the case, and every gallery has "more than a case" (`cards.software`) after the cover
+  and the photos: the desktop app's Deck view and six pages, none with a third-party name on it.
+- **A cover shows the print whole.** A wide print (the Link's row, the Console, the Radio) gets the wide layout, the
+  picture across the top; `cards.fit` warns if the print's box is cut.
 - **The logo on every picture**: the app's icon and the site's wordmark (`lockup` in `compose.py`), top right on the
   renders, in the title block on a cover, on the panel beside a photo. The clips have none yet.
 - **The cable follows the case.** It leaves where the case's README says it does: through the side opening, or, for a
@@ -150,6 +156,7 @@ orientations the case script already declares.
 | `blender/encode.py`, `blender/gifenc.py` | Frames to MP4 and GIF inside Blender. |
 | `motion.py` | Which frames make which clip, and the render line that goes over them. |
 | `compose.py` | Pillow: type, callouts, the logo, per-site folders, contact sheets. |
+| `cards.py` | The designed pictures: covers from a photo or a render, "more than a case". |
 | `photos.py` | The covers and the pages picture from photos of the print. |
 | `family.py` | Poster, comparison, family clip. |
 | `listings.py` | The listing texts. |

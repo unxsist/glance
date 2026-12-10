@@ -216,11 +216,6 @@ def title_layer(size, case, hook=None, big=1.0):
     return layer, (x, y - 46 * u, x + reach, h - w * 0.006)
 
 
-def title_block(img, case, hook=None, where="bl", big=1.0):
-    layer, _ = title_layer(img.size, case, hook, big)
-    return Image.alpha_composite(img.convert("RGBA"), layer).convert("RGB")
-
-
 def callouts(img, items, scale=1.0):
     """items: [(point (x, y) in pixels, heading, body, side)] with side "l" or "r"."""
     w, h = img.size
@@ -449,21 +444,20 @@ def case(name):
     for f in sorted(src.glob("*.png")):
         save(Image.open(f), master / f.name)              # clean, no text, no tag
 
-    cov, lamps, tall = load(name, "cover"), load(name, "cover-lamps"), load(name, "cover-tall")
-    # Two covers under one name per site.
-    covers = {}
-    if cov:
-        covers["printables"] = render_tag(title_block(grade(cov), name, big=1.2), logo=False)
-    if lamps:
-        covers["makerworld"] = render_tag(title_block(grade(lamps), name, big=1.2), logo=False)
-    order = []
+    import cards
+    import photos
+    lamps, tall = load(name, "cover-lamps"), load(name, "cover-tall")
+    # The covers (cards.py): the render framed beside the words. Printables
+    # leads with the painted one until there is a photo; MakerWorld keeps the
+    # plain-lamps ones in cover-template/, since its cover is a photo.
+    designed = cards.render_covers(name)
+    # "More than a case": the software, right after the covers and photos on both sites.
+    order = [("software", cards.software(name), ("makerworld", "printables"))]
 
     def add(key, img, sites=("makerworld", "printables")):
         if img is not None:
             order.append((key, render_tag(img), sites))
 
-    if tall:
-        tall_img = render_tag(title_block(grade(tall), name, big=1.25), logo=False)
     a = anchors(name, "back")
     ft = feature_text(name)
     hero_mw, hero_pr = load(name, "hero"), load(name, "hero-plate")
@@ -500,25 +494,24 @@ def case(name):
     if st:
         add("assembly", step_sheet(st, name))
 
-    import photos
     shots = photos.build(name)                               # the owner's photos, framed: MakerWorld's 00 to 02
     for site, folder in sets.items():
         n = 1
         if site == "printables":
             # A photo of the print leads where there is one, then the photo
-            # pages; the render cover follows them, or leads without them.
+            # pages; without photos the render cover leads.
             for f in ("01-cover.jpg", "02-pages.jpg"):
                 if f in shots:
                     save(shots[f], folder / f"{n:02d}-{'photo-cover' if 'cover' in f else 'photo-pages'}.jpg")
                     n += 1
-            if site in covers:
-                save(covers[site], folder / f"{n:02d}-cover.jpg")
-                n += 1
+            if n == 1 and "printables" in designed:
+                save(designed["printables"], folder / "01-cover.jpg")
+                n = 2
         if site == "makerworld":
             # MakerWorld's cover is a photo of the print (cover-template/);
             # 01 is that cover, 02 to 04 the three photos the site asks for.
             n = 5
-            cover_template(name, folder / "cover-template", lamps, tall, covers.get(site), tall_img if tall else None)
+            cover_template(name, folder / "cover-template", lamps, tall, designed.get("4x3"), designed.get("3x4"))
             if (folder / "steps").exists():
                 shutil.rmtree(folder / "steps")
         for key, img, sites in order:

@@ -254,6 +254,8 @@ def build(cases, preview=None, render=True):
     cmp_ = comparison(cases)
     if cmp_:
         compose.save(cmp_, out / "02-which-case.jpg")
+    import cards
+    compose.save(cards.software(), out / "04-more-than-cases.jpg")     # the software, for every case
     clips = kit.WORK / "pulled" / "out" / "family" / "clips"
     video = compose.ROOT / "video" / "family"
     for f in sorted(clips.glob("*.gif")):

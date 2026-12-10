@@ -21,10 +21,23 @@ BOARD = "ESP32-2432S024"
 BOARD_28 = "ESP32-2432S028"
 BOARDS = "ESP32-2432S024/S028"                     # both, as titles and first lines name them
 
-GLANCE = ("Glance turns the 2.4\" and 2.8\" \"Cheap Yellow Display\" boards (ESP32-2432S024 and ESP32-2432S028) into desk "
-          "displays for your coding agents, with your keys, printer, music and home beside your keyboard too. Your computer draws every page and streams it to the boards over USB or Wi-Fi; "
-          "the boards send touches back. {angle} It is open source (MIT): " + REPO_URL + ". Flash a board from your browser: "
-          + FLASH_URL)
+# The listing opens with the whole project: the case is one part of Glance.
+GLANCE = ("**The {name} is part of Glance, a free, open-source project that turns the 2.4\" and 2.8\" \"Cheap Yellow Display\" "
+          "boards into desk displays for your coding agents: this {unit}, the firmware for the board, and a desktop app.** "
+          "Your computer draws every page and streams it to the boards over USB or Wi-Fi; the boards send touches back. {angle}")
+SOFTWARE = [
+    "**Firmware** for both boards, flashed from your browser (desktop Chrome or Edge), from the desktop app, or with "
+    "`glanced flash`. Nothing to compile.",
+    "**A desktop app for macOS, Windows and Linux** to set up your boards, their pages and the deck's keys, and to pair a "
+    "board over Wi-Fi.",
+    "**Your coding agents on the board:** every session in one list, most urgent first, and a permission request answered with a tap.",
+    "**Pages:** clock faces, a pet that acts out what your agents do, a deck of keys for your computer and your home, your "
+    "Bambu Lab printer's job, what is playing, the aircraft overhead, the Game of Life and more. Describe a new page in a "
+    "sentence and your coding agent writes it.",
+    "**Several boards act as one screen**, with clocks and video running across the bezels.",
+]
+SOFTWARE_LINKS = f"Free and open source (MIT): {REPO_URL}. Flash a board from your browser: {FLASH_URL}"
+HOOK_TAIL = " Made for Glance: free firmware and desktop app."    # after every case's one-line hook
 
 OPEN = ("**Open.** The source script (Python, build123d), STEP, STL and 3MF are all included, and remixes are welcome. "
         "Change a number in the script and every part follows.")
@@ -267,6 +280,7 @@ PICTURE_NOTES = {
     "inside": "render, the inside with the back off",
     "photo-cover": "**photo of the print**, the cover: the logo and the case's words beside the photo",
     "photo-pages": "**photos of the print**, four pages on its screen",
+    "software": "**screenshots of the software**: \"more than a case\", the desktop app and six pages of Glance",
     "2.8in-hero": "render, the 2.8\" version from the cover's side", "2.8in-back": "render with callouts, the 2.8\" version from behind: where its LED shows",
     "2.8in-front": "render, the 2.8\" version straight on with the size",
 }
@@ -300,7 +314,7 @@ def pictures(site, case):
     return out
 
 
-DROP = ("desk", "print-plate", "feature-print")                # what goes first when a MakerWorld gallery is over 16
+DROP = ("desk", "print-plate", "feature-print", "2.8in-front", "feature-light")   # what goes first when a MakerWorld gallery is over 16
 
 
 def upload_order(pics):
@@ -352,12 +366,21 @@ def listing(site, case):
     A("")
     A("## One-line hook (summary)")
     A("")
-    A(c["hook"])
+    A(c["hook"] + HOOK_TAIL)
     A("")
     A("## Description")
     A("")
     A("<!-- description:start -->")
     A(BOTH)
+    A("")
+    A(GLANCE.format(name=name, unit="set of frames" if case == "link" else "case", angle=c["angle"]))
+    A("")
+    for p in SOFTWARE:
+        A(f"- {p}")
+    A("")
+    A(SOFTWARE_LINKS)
+    A("")
+    A("### The frames" if case == "link" else "### The case")
     A("")
     A(f"**{c['what']}**")
     A("")
@@ -370,8 +393,6 @@ def listing(site, case):
       "The frames work with any firmware for this board; the spacing numbers are for Glance.")
     A("")
     A(PRINTED)
-    A("")
-    A("**What Glance is.** " + GLANCE.format(angle=c["angle"]))
     A("")
     A(FITS)
     A("")
@@ -432,6 +453,8 @@ def listing(site, case):
           "was added to the geometry, and no picture was made with an AI image model." + desk + " The models are written in "
           "build123d (Python).")
     A("")
+    A("The picture headed \"More than a case\" shows screenshots of the Glance software: the desktop app and pages from its simulator.")
+    A("")
     A("### Source and licence")
     A("")
     A(f"Parametric source, STEP and STL: {REPO_URL}/tree/main/hardware/cases/{case}")
@@ -441,7 +464,7 @@ def listing(site, case):
     A("")
     A("## Tags")
     A("")
-    A(c["tags"])
+    A(c["tags"] + ", desk display, open source")
     A("")
     A("## Category")
     A("")
