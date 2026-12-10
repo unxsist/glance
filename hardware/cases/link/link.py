@@ -214,7 +214,6 @@ def build(board_key: str = "2432s024") -> Case:
         Part("link-foot", {"black": foot_l}, lay=lay_foot, at=(here, Pos(2 * KEY_X, 0, 0)), explode=(0, -22, -34), count=2),
         Part("link-key-tight", {"black": k_h * key(k, 0.08)}, lay=lay_key, assembled=False),
         Part("link-key-loose", {"black": k_h * key(k, -0.1)}, lay=lay_key, assembled=False),
-        Part("fit-test", {"black": gc.fit_test(seat, body)}, lay=front, thin_ok=in_slab, assembled=False),
     ]
     # The vertical keys are the same part turned; place them through `at`.
     v_from_h = k_v * Rot(0, 0, 0) * (k_h.inverse())

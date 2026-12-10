@@ -37,7 +37,6 @@ The same files in both folders, already turned the way they print.
 
 | Part | Files | Colours | Size on the bed, 2.4" (mm) | Size on the bed, 2.8" (mm) | Notes |
 |---|---|---|---|---|---|
-| Fit test | `fit-test.ivory.stl` | any one | 80 × 49 × 11 | 92 × 56 × 10 | The seat only, with this case's thicker front. Print this first. |
 | Head | `terminal-head.{ivory,brown,green}.stl` | 3 | 106 × 76 × 54 | 121 × 87 × 62 | Front down. The colours are only in the first 0.6 mm. |
 | Light bar (2.4") or light pipe (2.8") | `terminal-lightbar.clear.stl` | clear | 5 × 16 × 7 | 8 × 8 × 5 | Solid. The 2.4" bar is longer than the other cases' bars: not interchangeable. |
 | Cover | `terminal-cover.brown.stl` | 1 | 77 × 46 × 6 | 89 × 53 × 7 | Holds the board. Outside down. |
@@ -62,8 +61,8 @@ green or amber.
 - **Bambu Studio project for the X1C with AMS:**
   [`bambu/terminal-2.4in-x1c.3mf`](bambu/terminal-2.4in-x1c.3mf) (2.4") and
   [`bambu/terminal-2.8in-x1c.3mf`](bambu/terminal-2.8in-x1c.3mf) (2.8").
-  Four plates: the head in three colours, the cover, back and foot in brown,
-  the light bar or light pipe in clear PETG, and the `fit-test` part. Load
+  Three plates: the head in three colours, the cover, back and foot in brown,
+  and the light bar or light pipe in clear PETG. Load
   Bambu PLA Basic in Beige, Cocoa Brown and Bambu Green; the light bar or
   pipe wants Bambu PETG Translucent Clear. Textured PEI plate. See
   [Bambu Studio projects](../../README.md#bambu-studio-projects).

@@ -748,24 +748,6 @@ def seat_into(body, p: Seat, plugs: bool = True, reliefs=()):
     return body
 
 
-def fit_test(p: Seat, body):
-    """The front of a face only, to just past the back of the PCB, one
-    colour: a short print that shows whether the board, its holes, the screen
-    and the LED line up before the real thing is printed."""
-    z = p.z_pcb_back - 0.6
-    box = body.bounding_box()
-    return body & block(box.min.X - 1, box.max.X + 1, box.min.Y - 1, box.max.Y + 1, z, box.max.Z + 1)
-
-
-def fit_frame(p: Seat):
-    """A fit test that belongs to no case: bezel, walls, pads and pins."""
-    body = prism(Rectangle(p.out_x, p.out_y), -p.depth, 0)
-    body -= prism(Rectangle(p.cav_x, p.cav_y), -p.depth - 1, -p.face)
-    body = body - seat_front_cuts(p) + pads_and_pins(p)
-    body -= usb_notch(p, -p.out_x / 2, 3 * p.wall)
-    return fit_test(p, body)
-
-
 # ---- The board, for checks and pictures ----------------------------------------
 
 def board_model(p: Seat, with_cable: bool = False):

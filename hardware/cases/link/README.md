@@ -66,7 +66,6 @@ The same files in both folders, already turned the way they print.
 
 | Part | Files | Colours | Size on the bed, 2.4" (mm) | Size on the bed, 2.8" (mm) | How many |
 |---|---|---|---|---|---|
-| Fit test | `fit-test.black.stl` | any one | 93 × 52 × 10 | 105 × 59 × 8 | 1, first |
 | Frame | `link-frame.{black,cyan,white}.stl` | 3 | 93 × 52 × 16 | 105 × 59 × 16 | 1 per board. Front down. |
 | Light bar (2.4") or light pipe (2.8") | `link-lightbar.clear.stl` | clear | 5 × 16 × 6 | 8 × 8 × 5 | 1 per board. Solid. |
 | Cover | `link-cover.black.stl` | 1 | 77 × 46 × 6 | 89 × 53 × 7 | 1 per board. Outside down. |
@@ -97,9 +96,8 @@ link across a wall.
   [`bambu/link-2.4in-x1c.3mf`](bambu/link-2.4in-x1c.3mf) (2.4") and
   [`bambu/link-2.8in-x1c.3mf`](bambu/link-2.8in-x1c.3mf) (2.8"). A row of
   three (frames in three colours, covers, keys and feet: one plate at 2.4",
-  two at 2.8"), the light bars or light pipes in clear PETG, tighter and
-  looser keys, and the `fit-test` part. Load Bambu PLA Basic in Black, Jade
-  White and Turquoise; the light bars and pipes want Bambu PETG Translucent
+  two at 2.8"), the light bars or light pipes in clear PETG, and tighter and
+  looser keys. Load Bambu PLA Basic in Black, Jade White and Turquoise; the light bars and pipes want Bambu PETG Translucent
   Clear. Textured PEI plate. See
   [Bambu Studio projects](../../README.md#bambu-studio-projects).
 - Import the three `link-frame.*.stl` together, answer *Yes* to "load these

@@ -70,7 +70,6 @@ The same files in both folders, already turned the way they print.
 
 | Part | Files | Colours | Size on the bed, 2.4" (mm) | Size on the bed, 2.8" (mm) | Notes |
 |---|---|---|---|---|---|
-| Fit test | `fit-test.teal.stl` | any one | 80 × 49 × 10 | 92 × 56 × 8 | The seat only. Print this first. |
 | Body | `radio-body.{teal,red,cream}.stl` | 3 | 113 × 83 × 26 | 129 × 97 × 27 | Front down. The colours are only in the first 0.6 mm. |
 | Light bar (2.4") or light pipe (2.8") | `radio-lightbar.clear.stl` | clear | 5 × 16 × 6 | 8 × 8 × 5 | Solid. |
 | Cover | `radio-cover.teal.stl` | 1 | 77 × 46 × 6 | 89 × 53 × 7 | Holds the board. Outside down. |
@@ -92,9 +91,9 @@ strong body colour is the idea: orange, red or olive do as well as teal.
 
 - **Bambu Studio project for the X1C with AMS:**
   [`bambu/radio-2.4in-x1c.3mf`](bambu/radio-2.4in-x1c.3mf) (2.4") and
-  [`bambu/radio-2.8in-x1c.3mf`](bambu/radio-2.8in-x1c.3mf) (2.8"). Three
-  plates: the body in three colours with the back and the cover, the light
-  bar or light pipe in clear PETG, and the `fit-test` part. Load Bambu PLA
+  [`bambu/radio-2.8in-x1c.3mf`](bambu/radio-2.8in-x1c.3mf) (2.8"). Two
+  plates: the body in three colours with the back and the cover, and the
+  light bar or light pipe in clear PETG. Load Bambu PLA
   Basic in Turquoise, Beige and Red; the light bar or pipe wants Bambu PETG
   Translucent Clear. Textured PEI plate. See
   [Bambu Studio projects](../../README.md#bambu-studio-projects).

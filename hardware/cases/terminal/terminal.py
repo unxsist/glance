@@ -171,7 +171,6 @@ def build(board_key: str = "2432s024") -> Case:
         Part("terminal-cover", {"brown": gc.cover(seat, "GLANCE")}, explode=(0, 0, -16), thin_ok=gc.COVER_THIN),
         Part("terminal-back", {"brown": back(h)}, explode=(0, 0, -44), thin_ok=((0.0, 0.41),)),
         Part("terminal-foot", {"brown": stand}, lay=lambda s: to_head.inverse() * s, explode=(0, -34, -10)),
-        Part("fit-test", {"ivory": gc.fit_frame(seat)}, lay=front, assembled=False),
     ]
     case = Case("terminal", "Terminal", seat, parts,
                 holds=[("terminal-cover", "terminal-head", (0, 0, -1)), ("terminal-back", "terminal-head", (0, 0, -1))],

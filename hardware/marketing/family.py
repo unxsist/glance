@@ -224,8 +224,8 @@ def comparison(cases):
             x = 108 + 1150 + 110
             d.line((x, row2 - 322, x + 760, row2 - 322), fill=(*compose.CYAN, 90), width=2)
             words(d, wide, x, row2 - 300, 760)
-        d.text((108, H - 162), "All five come for both boards and hold them the same way: a click-on cover, no screws, no supports, a clear part "
-               "for the RGB LED, and a fit test to print first.", font=compose.font("body", 28), fill=(204, 214, 224, 240))
+        d.text((108, H - 162), "All five come for both boards and hold them the same way: a click-on cover, no screws, no supports, and a "
+               "clear part for the RGB LED.", font=compose.font("body", 28), fill=(204, 214, 224, 240))
         d.text((108, H - 118), 'Shown at one scale, at 2.4". The 2.8" versions are a little larger.', font=fm, fill=(*compose.DIM, 240))
     img = compose.shadowed(img, paint, blur=10, strength=0.5).convert("RGB")
     img = compose.heading(img, "Which case?", f'Five cases for the 2.4" and 2.8" boards, each made for one way of using Glance')

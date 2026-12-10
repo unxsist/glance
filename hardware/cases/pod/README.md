@@ -37,7 +37,6 @@ The same files in both folders, already turned the way they print.
 
 | Part | Files | Colours | Size on the bed, 2.4" (mm) | Size on the bed, 2.8" (mm) | Notes |
 |---|---|---|---|---|---|
-| Fit test | `fit-test.black.stl` | any one | 80 × 49 × 10 | 92 × 56 × 8 | The front of the face only. Print this first. |
 | Face | `pod-face.{black,cyan,white,amber}.stl` | 4 | 80 × 49 × 16 | 92 × 56 × 16 | Front down. The colours are only in the first 0.6 mm. |
 | Face, upside down | `pod-face-flipped.*.stl` | 4 | 80 × 49 × 16 | 92 × 56 × 16 | For the right-hand pod of a two-pod dock. |
 | Light bar (2.4") or light pipe (2.8") | `pod-lightbar.clear.stl` | clear | 5 × 16 × 6 | 8 × 8 × 5 | Clear or natural PETG or PLA, solid. |
@@ -64,11 +63,11 @@ filament. Any dark shell colour works; the inlays need contrast.
 
 - **Bambu Studio project for the X1C with AMS:**
   [`bambu/pod-2.4in-x1c.3mf`](bambu/pod-2.4in-x1c.3mf) (2.4") and
-  [`bambu/pod-2.8in-x1c.3mf`](bambu/pod-2.8in-x1c.3mf) (2.8"). Four plates:
+  [`bambu/pod-2.8in-x1c.3mf`](bambu/pod-2.8in-x1c.3mf) (2.8"). Three plates:
   one pod with its dock and name plate in four colours, the light bars or
-  light pipes for two pods in clear PETG, two pods with the wide dock and two
-  name plates, and the `fit-test` part. Load Bambu PLA Basic in Black, Jade
-  White, Turquoise and Sunflower Yellow; the light bars and pipes want Bambu
+  light pipes for two pods in clear PETG, and two pods with the wide dock and
+  two name plates. Load Bambu PLA Basic in Black, Jade White, Turquoise and
+  Sunflower Yellow; the light bars and pipes want Bambu
   PETG Translucent Clear. Textured PEI plate. See
   [Bambu Studio projects](../../README.md#bambu-studio-projects).
 - **Multi-colour parts:** import all STLs of one part in one go (select the

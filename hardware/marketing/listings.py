@@ -65,8 +65,6 @@ PRINT_COMMON = [
     "0.4 mm nozzle, 0.2 mm layers, 3 walls, 15 % infill. No part needs support.",
     "PLA or PETG (PETG for the click-on parts if PLA latches break).",
     "Light bar (2.4\") or light pipe (2.8\"): clear PETG or PLA, 100 % infill.",
-    "Print the one-colour `fit-test` first: it is the board's seat alone and tells you in minutes whether your printer's "
-    "tolerances suit the click fit.",
 ]
 
 SIZES_NOTE = ("Both sizes have the same parts under the same names, each in its own set of files "
@@ -108,9 +106,8 @@ CASES = {
             "(whose LED is on the back). A window lets the light sensor see the room.",
             "The USB cable leaves on the left; on the 2.8\" it goes into either socket. BOOT and RST stay reachable with a paper clip.",
             "A dock for one pod or for two side by side, with a name plate you can change.",
-            "A one-colour fit test (about 20 minutes) to print first.",
         ],
-        "parts": [("`fit-test`", "any one", "Print first."), ("`pod-face`", "black, cyan, white, amber", "Front down."),
+        "parts": [("`pod-face`", "black, cyan, white, amber", "Front down."),
                   ("`pod-face-flipped`", "the same", "The right-hand pod of the two-pod dock."),
                   ("`pod-lightbar`", "clear", "Solid. " + LIGHT.format(where="face")), ("`pod-cover`", "black", "Outside down."),
                   ("`dock-1`, `dock-2`", "black", "As it stands. Takes four 10 mm stick-on feet."),
@@ -141,10 +138,10 @@ CASES = {
             "A cable bay down the USB side of every link, for an angled USB plug. In a column the bays line up into one duct.",
             "On a desk: four feet lean a row back 18°. On the wall: one screw per link, or adhesive strips on the flat back.",
             "No screws in the case itself, no supports. Hairlines printed into the first three layers run from link to link.",
-            "The same click-on back, light bar or pipe, and fit test as the Glance Pod.",
+            "The same click-on back and light bar or pipe as the Glance Pod.",
             "A wall is all one size: 2.4\" and 2.8\" links do not key together.",
         ],
-        "parts": [("`fit-test`", "any one", "1, first."), ("`link-frame`", "black, cyan, white", "1 per board. Front down."),
+        "parts": [("`link-frame`", "black, cyan, white", "1 per board. Front down."),
                   ("`link-lightbar`", "clear", "1 per board. Solid. " + LIGHT.format(where="frame")),
                   ("`link-cover`", "black", "1 per board. Outside down."),
                   ("`link-key` (or `-tight`, `-loose`)", "black", "2 per joint: 4 for a row of three, 8 for 2 × 2. Standing."),
@@ -179,9 +176,9 @@ CASES = {
             "A foot the head slides onto, leaning it back 8°.",
             "No screws, no glue, no supports: the board's cover and the back click in.",
             "A straight USB plug enters through the side; an angled one hides inside with the cable leaving at the back.",
-            "A light bar (2.4\") or light pipe (2.8\") for the board's RGB LED, and a one-colour fit test to print first.",
+            "A light bar (2.4\") or light pipe (2.8\") for the board's RGB LED.",
         ],
-        "parts": [("`fit-test`", "any one", "Print first."), ("`terminal-head`", "ivory, brown, green", "Front down."),
+        "parts": [("`terminal-head`", "ivory, brown, green", "Front down."),
                   ("`terminal-lightbar`", "clear", "Solid. " + LIGHT.format(where="front")),
                   ("`terminal-cover`", "brown", "Outside down."), ("`terminal-back`", "brown", "Outside down."),
                   ("`terminal-foot`", "brown", "As it stands.")],
@@ -210,9 +207,9 @@ CASES = {
             "Four white write-on fields under the four columns of keys, and a level ladder beside the name, printed into the first three layers.",
             "No screws, no glue, no supports.",
             "A straight USB plug enters through the left cheek; an angled one hides inside with the cable leaving under the back.",
-            "BOOT and RST reachable from underneath. A light bar (2.4\") or light pipe (2.8\") for the board's RGB LED, and a one-colour fit test to print first.",
+            "BOOT and RST reachable from underneath. A light bar (2.4\") or light pipe (2.8\") for the board's RGB LED.",
         ],
-        "parts": [("`fit-test`", "any one", "Print first."), ("`console-body`", "black, white, amber", "Panel down."),
+        "parts": [("`console-body`", "black, white, amber", "Panel down."),
                   ("`console-lightbar`", "clear", "Solid. " + LIGHT.format(where="panel")), ("`console-cover`", "black", "Outside down."),
                   ("`console-cheek-left`, `console-cheek-right`", "wood", "Outside down.")],
         "parts_note": "About 73 g of filament at 15 % infill (2.8\": about 97 g), plus about 3 g of purge.",
@@ -241,9 +238,9 @@ CASES = {
             "Behind the 2.4\" board, room for a flat 603450 LiPo cell (50 × 34 × 6 mm). The 2.8\" board has no battery connector: its radio runs from USB.",
             "A straight USB plug fits inside; the cable leaves at the back.",
             "No screws, no glue, no supports: the board's cover and the back click in.",
-            "BOOT and RST reachable through a slot in the back. A light bar (2.4\") or light pipe (2.8\") for the board's RGB LED, and a one-colour fit test to print first.",
+            "BOOT and RST reachable through a slot in the back. A light bar (2.4\") or light pipe (2.8\") for the board's RGB LED.",
         ],
-        "parts": [("`fit-test`", "any one", "Print first."), ("`radio-body`", "teal, cream, red", "Front down."),
+        "parts": [("`radio-body`", "teal, cream, red", "Front down."),
                   ("`radio-lightbar`", "clear", "Solid. " + LIGHT.format(where="front") + " On the 2.8\" it shows through a small window in the back."),
                   ("`radio-cover`", "teal", "Outside down."),
                   ("`radio-back`", "teal", "Outside down.")],
@@ -629,7 +626,7 @@ These are its cases, each in two sizes with its own files:
 - **Radio**: a portable-radio block with a speaker pocket, for the now-playing page.
 
 All five hold the board the same way: a click-on cover, no screws, no supports, a light bar (2.4") or light pipe (2.8")
-for the board's RGB LED, and a one-colour fit test to print first. Open: the source script, STEP, STL and 3MF are included, and remixes are
+for the board's RGB LED. Open: the source script, STEP, STL and 3MF are included, and remixes are
 welcome.
 
 {licence}

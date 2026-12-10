@@ -108,7 +108,6 @@ def plates(case: str, size: str) -> list[Plate]:
                 Item("pod-face", "Face, left pod"), Item("pod-face-flipped", "Face, right pod (upside down)"),
                 Item("pod-cover", "Cover, left pod"), Item("pod-cover", "Cover, right pod"), Item("dock-2", "Wide dock"),
                 Item("name-deck", "Name plate DECK"), Item("name-agents", "Name plate AGENTS")]),
-            Plate("Fit test (black)", [Item("fit-test", "Fit test")]),
         ]
     if case == "link":
         # A row of three: two joints of two keys, and a foot in each bottom
@@ -127,7 +126,6 @@ def plates(case: str, size: str) -> list[Plate]:
             Plate("Tighter and looser keys (black) - instead of the keys if needed",
                   [Item("link-key-tight", f"Key, tighter {n}") for n in (1, 2, 3, 4)]
                   + [Item("link-key-loose", f"Key, looser {n}") for n in (1, 2, 3, 4)]),
-            Plate("Fit test (black)", [Item("fit-test", "Fit test")]),
         ]
     if case == "terminal":
         # The head's body is ivory: brown parts beside it would change
@@ -137,21 +135,18 @@ def plates(case: str, size: str) -> list[Plate]:
             Plate("Cover, back and foot (brown)", [
                 Item("terminal-cover", "Cover"), Item("terminal-back", "Back"), Item("terminal-foot", "Foot")]),
             Plate(f"{pipe} (clear PETG)", [Item("terminal-lightbar", pipe, SOLID)]),
-            Plate("Fit test (ivory)", [Item("fit-test", "Fit test")]),
         ]
     if case == "console":
         return [
             Plate("Body (3 colours) and cover", [Item("console-body", "Body"), Item("console-cover", "Cover")]),
             Plate("Cheeks (PLA Wood)", [Item("console-cheek-left", "Cheek, left"), Item("console-cheek-right", "Cheek, right")]),
             Plate(f"{pipe} (clear PETG)", [Item("console-lightbar", pipe, SOLID)]),
-            Plate("Fit test (black)", [Item("fit-test", "Fit test")]),
         ]
     if case == "radio":
         return [
             Plate("Body (3 colours), back and cover", [
                 Item("radio-body", "Body"), Item("radio-back", "Back"), Item("radio-cover", "Cover")]),
             Plate(f"{pipe} (clear PETG)", [Item("radio-lightbar", pipe, SOLID)]),
-            Plate("Fit test (teal)", [Item("fit-test", "Fit test")]),
         ]
     raise KeyError(case)
 

@@ -166,7 +166,6 @@ def build(board_key: str = "2432s024") -> Case:
         Part("console-cover", {"black": gc.cover(seat, "GLANCE")}, explode=(0, 0, -26), thin_ok=gc.COVER_THIN),
         Part("console-cheek-left", {"wood": left}, lay=lambda s: Rot(0, -90, 0) * s, explode=(-30, 0, 0)),
         Part("console-cheek-right", {"wood": right}, lay=lambda s: Rot(0, 90, 0) * s, explode=(30, 0, 0)),
-        Part("fit-test", {"black": gc.fit_frame(seat)}, lay=gc.face_down, assembled=False),
     ]
     case = Case("console", "Console", seat, parts, holds=[("console-cover", "console-body", (0, 0, -1))])
 

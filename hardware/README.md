@@ -115,7 +115,6 @@ things every case needs round it:
 | `lid_plate` | A second latched plate, for cases with a back of their own. |
 | `usb_notch`, `usb_port`, `plug_opening` | Room for the USB plugs (one opening for both 2.8" sockets) and for the 4-pin plug below them. |
 | `apply_inlays` | Flat graphics as separate solids in the first 0.6 mm, one per colour. |
-| `fit_test`, `fit_frame` | The short one-colour test print. |
 | `dovetail`, `key_sketch` | The one sliding joint: Link keys and feet, Terminal foot, Console cheeks. |
 | `write` | STL, STEP and 3MF, turned the way they print. |
 

@@ -178,7 +178,6 @@ def build(board_key: str = "2432s024") -> Case:
         Part("radio-lightbar", {"clear": gc.light_bar(seat)}, lay=gc.face_down, explode=(0, 0, 50)),
         Part("radio-cover", {"teal": gc.cover(seat, "GLANCE")}, explode=(0, 0, -14), thin_ok=gc.COVER_THIN),
         Part("radio-back", {"teal": back(k)}, explode=(0, 0, -52), thin_ok=((0.0, 0.41),)),
-        Part("fit-test", {"teal": gc.fit_frame(seat)}, lay=gc.face_down, assembled=False),
     ]
     case = Case("radio", "Radio", seat, parts,
                 holds=[("radio-cover", "radio-body", (0, 0, -1)), ("radio-back", "radio-body", (0, 0, -1))])
