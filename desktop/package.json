@@ -1,7 +1,7 @@
 {
   "name": "glance-desktop",
   "private": true,
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "The Glance desktop app: boards, agents and a tray icon on macOS, Windows and Linux.",
   "license": "MIT",
   "type": "module",

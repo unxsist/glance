@@ -296,7 +296,7 @@ const hookFiles: Record<string, { path: string; diff: string; removeDiff: string
 
 /** The self-test, as an engine on Linux with two boards writes it. */
 const doctorLines = [
-  { level: "ok", area: "system", text: "Linux x86_64, engine 0.8.0" },
+  { level: "ok", area: "system", text: "Linux x86_64, engine 0.9.0" },
   { level: "ok", area: "config", text: "~/.config/glance/config.json" },
   { level: "ok", area: "assets", text: "fonts and pictures found" },
   { level: "ok", area: "firmware", text: "stable 0.5.1 for 2432s024 and 2432s028" },
