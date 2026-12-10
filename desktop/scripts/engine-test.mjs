@@ -127,13 +127,13 @@ try {
   await page.goto(`${server.url}/#token=${token}`);
 
   // Boards
-  await page.waitForSelector(".blist [data-board]", { timeout: 15000 });
-  const listed = await until("both boards in the list", async () => {
-    const found = await page.$$eval(".blist [data-board] b", (els) => els.map((e) => e.textContent));
+  await page.waitForSelector(".brail [data-board]", { timeout: 15000 });
+  const listed = await until("both boards along the top", async () => {
+    const found = await page.$$eval(".brail [data-board] b", (els) => els.map((e) => e.textContent));
     return found.length === 2 && found;
   });
-  check("the Boards view lists the engine's boards", JSON.stringify(listed) === JSON.stringify(names), listed.join(", "));
-  const lines = await page.$$eval(".blist [data-board] .st:not(.dim)", (els) => els.map((e) => e.textContent.trim()));
+  check("the Boards view shows the engine's boards along the top", JSON.stringify(listed) === JSON.stringify(names), listed.join(", "));
+  const lines = await page.$$eval(".brail [data-board] .st:not(.dim)", (els) => els.map((e) => e.textContent.trim()));
   check("each is described in plain words", lines.every((l) => l === "Virtual board"), lines.join(" | "));
   check("the address bar no longer carries the token", !(await page.evaluate(() => location.href)).includes(token));
 
@@ -147,35 +147,81 @@ try {
     });
   const live = await until("a picture on every board", async () => {
     const counts = [];
-    for (const board of before.boards) counts.push(await colours(`.blist [data-board="${board.id}"] canvas`));
+    for (const board of before.boards) counts.push(await colours(`.brail [data-board="${board.id}"] canvas`));
     return counts.every((n) => n > 8) && counts;
   });
   check("every board shows its live picture", true, `${live.join(" and ")} colours sampled`);
   // The mirror is drawn from the board's own 320x240 picture, into as many pixels as its box has on this screen.
-  const size = await page.$eval(".card .board canvas", (c) => ({ picture: c.dataset.picture, drawn: `${c.width}x${c.height}`, box: [c.clientWidth, c.clientHeight] }));
+  const size = await page.$eval(".bpic .board canvas", (c) => ({ picture: c.dataset.picture, drawn: `${c.width}x${c.height}`, box: [c.clientWidth, c.clientHeight] }));
   check("the large mirror shows the board's own 320x240", size.picture === "320x240", `${size.picture} drawn at ${size.drawn}`);
   check("at one pixel per screen pixel", Math.abs(Number(size.drawn.split("x")[0]) - size.box[0]) <= 1, `box ${size.box.join("x")}`);
 
   // Page picker
   const first = before.boards[0].id;
-  await page.click('.card .pg[data-page="clock"]');
-  await until("the engine to show the clock", async () => (await state()).boards.find((b) => b.id === first).page === "clock");
-  await page.waitForSelector('.card .pg.on[data-page="clock"]');
+  const pagesOf = async () => (await state()).boards.find((b) => b.id === first);
+  await page.click('.reel .ptile[data-page="clock"] .pshow');
+  await until("the engine to show the clock", async () => (await pagesOf()).page === "clock");
+  await page.waitForSelector('.reel .ptile.on[data-page="clock"]');
   check("picking a page changes the board", true);
-  const line = await until("the list to name the new page", async () => {
-    const text = await page.$eval(`.blist [data-board="${first}"] .st.dim`, (e) => e.textContent.trim());
+  const line = await until("the row of boards to name the new page", async () => {
+    const text = await page.$eval(`.brail [data-board="${first}"] .st.dim`, (e) => e.textContent.trim());
     return text === "Clock" && text;
   });
-  check("the list says what the board shows now", line === "Clock", line);
+  check("the row of boards says what the board shows now", line === "Clock", line);
+
+  // Its pages in order: one dragged to the front, one taken off, one added from below, then the default list again.
+  const listed0 = (await pagesOf()).pages.map((p) => p.id);
+  const moved = listed0.find((id, i) => i > 1 && id !== "clock") ?? listed0[listed0.length - 1];
+  const from = await (await page.$(`.reel .ptile[data-page="${moved}"]`)).boundingBox();
+  const to = await (await page.$(`.reel .ptile[data-page="${listed0[0]}"]`)).boundingBox();
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 3);
+  await page.mouse.down();
+  for (let i = 1; i <= 10; i += 1) {
+    await page.mouse.move(from.x + from.width / 2 + (to.x - from.x) * (i / 10), from.y + from.height / 3 + (to.y - from.y) * (i / 10));
+    await sleep(20);
+  }
+  await page.mouse.up();
+  const reordered = await until("the engine to take the new order", async () => {
+    const b = await pagesOf();
+    return b.pages[0]?.id === moved && b.customPages && b.pages.map((p) => p.id);
+  });
+  check("dragging a page to the front reorders the board", reordered.length === listed0.length, reordered.slice(0, 3).join(", "));
+  // The agent feed and canvas stay on every board; another page comes off.
+  const agentPages = new Set((await state()).pages.filter((p) => p.source === "agent").map((p) => p.id));
+  const last = [...reordered].reverse().find((id) => !agentPages.has(id) && id !== moved);
+  const fixedTile = reordered.find((id) => agentPages.has(id));
+  if (fixedTile) check("an agent page has no way off the board", !(await page.$(`.reel .ptile[data-page="${fixedTile}"] [data-action="take-off"]`)), fixedTile);
+  await page.hover(`.reel .ptile[data-page="${last}"]`);
+  await page.click(`.reel .ptile[data-page="${last}"] [data-action="take-off"]`);
+  await until("the engine to take the page off", async () => !(await pagesOf()).pages.some((p) => p.id === last));
+  await page.waitForSelector(`.shelf .pchip[data-page="${last}"]`);
+  check("a page taken off goes to the pages below", true, last);
+  await page.click(`.shelf .pchip[data-page="${last}"]`);
+  const added = await until("the engine to add it back", async () => {
+    const ids = (await pagesOf()).pages.map((p) => p.id);
+    return ids.includes(last) && ids;
+  });
+  check("a page clicked below is added to the board", added.length === listed0.length, added.join(", "));
+  await page.click('[data-action="default-pages"]');
+  await until("the board to follow the default list again", async () => (await pagesOf()).customPages === false);
+  check("back to the default list", true);
 
   // Upside down
-  await page.click('.card [data-action="flip"]');
-  await until("the engine to turn the board over", async () => (await state()).boards.find((b) => b.id === first).flipped === true);
-  await page.waitForSelector('.card .tg.on[data-action="flip"]');
+  await page.click('.binsp [data-action="flip"]');
+  await until("the engine to turn the board over", async () => (await pagesOf()).flipped === true);
+  await page.waitForSelector('.binsp .tg.on[data-action="flip"]');
   check("upside down reaches the engine and comes back", true);
 
+  // Renamed where the name stands.
+  await page.$eval('.binsp [data-field="name"]', (e) => (e.focus(), e.select()));
+  await page.keyboard.type("Bench");
+  await page.keyboard.press("Enter");
+  await until("the engine to take the name", async () => (await pagesOf()).name === "Bench");
+  await page.waitForFunction((id) => document.querySelector(`.brail [data-board="${id}"] b`)?.textContent === "Bench", {}, first);
+  check("a name typed in the inspector renames the board", true);
+
   // Touch on the mirror: a swipe to the next page, as a finger would.
-  const box = await (await page.$(".card .board .sc")).boundingBox();
+  const box = await (await page.$(".bpic .board .sc")).boundingBox();
   await page.mouse.move(box.x + box.width * 0.8, box.y + box.height / 2);
   await page.mouse.down();
   for (let i = 1; i <= 8; i += 1) {
@@ -220,15 +266,15 @@ try {
   check("and is written to deck.json", fs.existsSync(file) && fs.readFileSync(file, "utf8").includes('"Build"'));
   await page.screenshot({ path: path.join(out, "engine-deck.png") });
 
-  // Wi-Fi: the boards on it and this computer, as the engine sees them.
+  // Wi-Fi: this computer's side, where a board is added.
   await page.click('[data-place="boards"]');
-  await page.waitForSelector('[data-action="wifi"]');
-  await page.click('[data-action="wifi"]');
-  const wifi = await until("the Wi-Fi card", async () => {
-    const text = await page.$eval(".wgrid, .wifi, [data-panel=wifi]", (e) => e.textContent).catch(() => "");
+  await page.waitForSelector('[data-action="add"]');
+  await page.click('[data-action="add"]');
+  const wifi = await until("this computer's Wi-Fi side", async () => {
+    const text = await page.$eval('[data-panel="add"]', (e) => e.textContent).catch(() => "");
     return /This computer/.test(text) && text;
   });
-  check("the Wi-Fi card shows this computer's side", Boolean(wifi));
+  check("Add a board shows this computer's Wi-Fi side", Boolean(wifi));
   await page.screenshot({ path: path.join(out, "engine-wifi.png") });
 
   // Wall: the two boards hung in a row, then the test card.

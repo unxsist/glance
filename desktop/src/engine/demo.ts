@@ -490,6 +490,8 @@ export class DemoEngine {
   flashes = new Map<string, { image: string; phase: string; stage: string; fraction: number; chip: string | null; error: string | null; log: string[]; timer: ReturnType<typeof setInterval> | null }>();
   /** Boards on Wi-Fi: the network each has, whether this computer holds its key. */
   wireless = new Map<string, { ssid: string; paired: boolean; rssi: number; address: string }>();
+  /** Boards paired here over Wi-Fi that have not been on the network since the engine started (`pairAway`). */
+  away: { id: string; name: string }[] = [];
   /** Boards hung as a wall, in rows; null when every board is on its own. */
   wall: { rows: string[][]; spacing: { x: number; y: number }; page: string; pages: string[]; pinned: string[]; together: { companion: boolean; prompts: boolean; alert: boolean }; arranging: { order: string[]; boards: string[] } | null } | null = null;
   widgets: DemoWidget[];
@@ -993,6 +995,13 @@ export class DemoEngine {
     this.changed(status === "live" ? [board] : []);
   }
 
+  /** A board paired here over Wi-Fi that is not on the network, as after the engine started without it. */
+  pairAway(id: string, name: string): void {
+    if (this.away.some((a) => a.id === id) || this.boards.some((b) => b.id === id)) return;
+    this.away.push({ id, name });
+    this.changed([]);
+  }
+
   /** A running session stops and asks to run a command. Returns the request's id. */
   ask(session: string, shown: string, patterns: string[] = []): string | null {
     const found = this.sessions.find((s) => s.id === session);
@@ -1236,14 +1245,17 @@ export class DemoEngine {
   // MARK: Wi-Fi
 
   private wirelessJSON(): Record<string, unknown> {
-    const paired = this.boards.filter((b) => this.wireless.get(b.id)?.paired).map((b) => b.id);
+    const paired = [...this.boards.filter((b) => this.wireless.get(b.id)?.paired).map((b) => b.id), ...this.away.map((a) => a.id)];
     return {
       host: { running: true, port: 47475, bind: "0.0.0.0", error: null, pairedBoards: paired, offers: 3, handshakes: 14, failedHandshakes: 0 },
       boards: this.boards.filter((b) => b.transport !== "virtual").map((b) => ({
         id: b.id, name: b.name, link: b.status === "unplugged" ? "none" : b.transport, firmwareSupportsWireless: true,
         pairedHere: this.wireless.get(b.id)?.paired ?? false, keyMatches: this.wireless.get(b.id)?.paired ? true : null,
         address: b.transport === "wifi" ? b.path : null, status: this.wirelessStatus(b),
-      })),
+      })).concat(this.away.map((a) => ({
+        id: a.id, name: a.name, link: "none", firmwareSupportsWireless: true, pairedHere: true, keyMatches: null, address: null,
+        status: { state: "LOOKING FOR HOST", configured: true, ssid: "Home", rssi: null, address: null, host: null, keyID: null, connects: 0, drops: 0, lastError: null },
+      }))),
     };
   }
 
@@ -1261,6 +1273,11 @@ export class DemoEngine {
   private wirelessAPI(method: string, rest: string[], body: Record<string, unknown>): DemoReply {
     if (method === "GET" && rest.length === 0) return answer(200, this.wirelessJSON());
     if (method !== "POST" || rest.length !== 1) return fail(404, `unknown wireless endpoint ${method} /v1/wireless/${rest.join("/")}`);
+    if (rest[0] === "unpair" && this.away.some((a) => a.id === body.board)) {
+      this.away = this.away.filter((a) => a.id !== body.board);
+      this.changed([]);
+      return answer(200, { board: body.board, unpaired: true });
+    }
     const board = this.boards.find((b) => b.id === body.board);
     if (!board) return fail(404, `no board ${str(body.board)}`);
     switch (rest[0]) {

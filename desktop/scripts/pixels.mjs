@@ -35,7 +35,7 @@ const corners = (h) => [
 ];
 
 export const views = [
-  { name: "b-1-boards", page: "/?sample=boards#/boards", width: 1280, height: 800, wait: ".card canvas", budget: { mean: 0.6, rest: 0.6 } },
+  { name: "b-1-boards", page: "/?sample=boards#/boards", width: 1280, height: 800, wait: ".bpic canvas", budget: { mean: 0.6, rest: 0.6 } },
   { name: "b-2-first-run", page: "/?sample=empty#/boards", width: 1280, height: 800, wait: ".pill", budget: { mean: 0.6, rest: 0.6 } },
   { name: "b-3-agents", page: "/?sample=boards#/agents", width: 1280, height: 800, wait: "[data-request]", budget: { mean: 0.6, rest: 0.6 } },
   { name: "b-4-deck", page: "/?sample=deck#/deck?page=2&key=3", width: 1280, height: 800, wait: ".keys .key", budget: { mean: 0.6, rest: 0.6 } },

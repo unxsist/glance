@@ -60,10 +60,11 @@ a deck page 14 ms; a list's first picture 40 ms.
 | Agents | A request arrives: rows below slide down, then the card rises in; its amber edge is struck once (a glow that fades over `hold`). The rail's count and the title line roll over. | `useFlow`, `.strike`, `useTick`. |
 | Agents | Allow / Deny: the button presses; the buttons give way to "Allowed" (accent edge, accent strike) or "Denied" (grey edge); after `hold` the card leaves and everything below closes the gap. | `useHold`, `useFlow`. |
 | Agents | Sessions start, change and finish: new rows arrive at the top of Running, finished ones leave, counts roll over, a machine's session count ticks. "Reporting to Glance": the tick lands when an agent starts reporting. | `useFlow`, `Tick`, `usePulse`. |
-| Boards | Picking a board: the list's marker travels, the detail card comes up in place. | `useMarker`, fade `move`. |
-| Boards | A board shows another page: its picture comes up again from 30%, in the list, the detail and the tray. | `LiveCanvas` `usePulse`, `move`. |
+| Boards | Picking a board along the top: the marker under the tiles travels, the board's stage, pages and inspector come up in place. Boards that come and go slide the others aside; a tile's status and page roll over. | `useMarker`, `useFlow`, `useTick`, fade `move`. |
+| Boards | A board shows another page: its picture comes up again from 30%, on the stage, in its tile along the top, in the page row and in the tray; the "On screen" badge moves to that page. | `LiveCanvas` `usePulse`, `move`. |
+| Boards | Pages: a page picked up leaves an empty place and follows the pointer (fading up over `quick`); the others slide to where it would land, and back on Escape. Let go on the shelf and it leaves the row; a chip dragged from the shelf opens a place for itself. The × shows under the pointer or the keyboard, never while dragging. Alt+arrows move a page the same way. | `useFlow`, `.pghost`, CSS. |
 | Boards | A board drops: its screen dims to 20% over `slow`, its light goes hollow. Connecting: 50%, the light pings. Live again: the screen comes up and one ring leaves the light. | `.away` / `.wait`, `StatusDot`. |
-| Boards | Switch: the knob travels (`move`, `travel`) and squeezes while held. Slider knob grows a little under the pointer, presses when held. "Line and firmware" and "Add a board" fold open, their content rising in. | CSS. |
+| Boards | Switch: the knob travels (`move`, `travel`) and squeezes while held. Slider knob grows a little under the pointer, presses when held. Colour swatches and board tiles press under the finger. | CSS. |
 | Deck | Selecting a key: the lit frame crossfades in (`quick`), the old one fades out; hover lights a key to 40%; a press flashes the painted pressed face to 20% and presses the key to 98%. The editor comes up in place. | `::before` / `::after` / `.face`. |
 | Deck | Editing: the label being typed shows on the key at once. Two keys dragged onto each other travel to each other's place. Another page of keys comes in key by key; the tab marker travels. | `typed` signal, FLIP. |
 | Deck | A new key that waits: Allow presses, "Allowed" holds, the card leaves. | `useHold`, `useFlow`. |
@@ -96,4 +97,4 @@ frame's moment, and only then is the picture taken. A frame that takes a second
 to capture is still a sixtieth in the video. The browser encodes the video
 itself (WebCodecs, VP9, with `webm-muxer`), so nothing beyond Node and a
 Chromium is needed. The sample engine is told what boards and agents would say
-through `window.__glanceSample` (`ask`, `begin`, `tell`, `setStatus`).
+through `window.__glanceSample` (`ask`, `begin`, `tell`, `setStatus`, `pairAway`).

@@ -23,8 +23,9 @@ authenticated, encrypted TCP connection that the board opens to the host.
 
 The board must be on USB, running firmware 0.3.0 or later, and seen by the
 host (the desktop app, the Mac menu bar app, or `glanced`). In the
-[desktop app](desktop-app.md) it is **Boards**, **Wi-Fi**: pick the board, type
-the network name and password, and press **Send to board**. From a terminal:
+[desktop app](desktop-app.md) it is **Boards**: pick the board, press **Set up**
+under **Connection**, type the network name and password, and press **Send to**
+the board. From a terminal:
 
 ```sh
 glancectl wifi setup --ssid ExampleNet            # asks for the password

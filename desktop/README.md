@@ -15,7 +15,7 @@ desktop/
   src/theme/      the look ("Instrument"): tokens, fonts, painted parts, motion
   src-tauri/      the Rust side: the engine process, the socket pipe, the tray, folders, open at login, screen capture
   scripts/        the engine test, the pixel check, screenshots, the recorder, the side-binary step
-  tests/          unit tests for the client; frames/ holds the mock-ups' frames for the pixel check
+  tests/          unit tests for the client; frames/ holds the frames for the pixel check
 ```
 
 ## Run it
@@ -152,11 +152,13 @@ average difference per colour channel, the share of pixels that differ visibly, 
 without the board screens; it writes the result, the reference and a diff picture to
 `test-out/pixels`, and fails when a view is over its budget. `--where` names the places that differ,
 `--only b-3-agents` runs one view, `--scale 2` renders at twice the density (no budget there: the
-frames are 1x). What is left after the exact pass:
+frames are 1x). Boards' frame is the redesigned view's own still (the board on a stage, its pages
+underneath, an inspector beside it), taken from this renderer; the others are the mock-ups' frames.
+What is left after the exact pass:
 
 | View | Mean | Visibly off | Without screens | What it is |
 | --- | --- | --- | --- | --- |
-| Boards | 0.09% | 0.10% | 0.00% | The three board screens: a live canvas here, a scaled `<img>` in the mock-up. |
+| Boards | 0.00% | 0.00% | 0.00% | Nothing: the frame is this view's own still. |
 | First run | 0.00% | 0.00% | 0.00% | Nothing. |
 | Agents | 0.00% | 0.00% | 0.00% | Nothing above 8 of 255 in a channel. |
 | Deck | 0.02% | 0.01% | 0.00% | The board screen. |
@@ -169,8 +171,7 @@ node (two nodes are shaped apart and land a fraction of a pixel off), a link ins
 inline `<a>` (`TextLink`), not a button, and a board's picture is drawn into a canvas with one pixel
 per screen pixel of its box.
 
-Where the mock-up and the engine disagree the engine wins, and the sample follows the mock-up: the
-mock-up's "Add a board" opens a line saying USB boards add themselves plus "Open a virtual one"; a
+Where the mock-up and the engine disagree the engine wins, and the sample follows the mock-up: a
 question is answered "on Desk, or open it in OpenCode" only when that agent has a page to open; the
 deck editor's "Light up from the result" is a key whose check is its own command, and any other check
 gets its own field.
@@ -195,10 +196,12 @@ npm run test:engine    # the built front end against a real glanced, in headless
 `test:engine` starts `glanced` with two virtual boards and the sample agents on a throwaway config
 (its `HOME`, the agents' settings folders, on Windows also `LOCALAPPDATA` and `APPDATA`, and config paths point into a temporary
 folder, no serial port is opened), then checks
-that Boards lists them with live pictures, that a page pick, upside-down and a drag reach the engine,
+that Boards lists them with live pictures, that a page pick, upside-down, a rename and a drag reach
+the engine, that a page dragged in its row moves on the board, comes off with its ×, goes back on from
+the shelf and returns to the default list (an agent page has no ×),
 that Allow answers a waiting permission, that a label typed in the Deck editor lands in `deck.json`,
 that Settings changes the colours and the night, that Flash names the engine's firmware and refuses a
-port that is not there, that Wi-Fi shows this computer, that two boards become a wall and its test
+port that is not there, that Add a board shows this computer's Wi-Fi side, that two boards become a wall and its test
 card goes up, that Pages lists the widget runtimes and installs the examples, that a hook's change
 shows as a diff (the test never applies it), that Agent access shows the token and sends a test card,
 that a shared screen reaches a board, that the self-test reports, and that the app says so when the
@@ -216,12 +219,12 @@ pictures as an artifact.
 
 | Mac app | Here | What it does |
 | --- | --- | --- |
-| Boards: live mirrors, touch, pages, Boot | Boards | Every board with its live picture; click and drag to touch, the page picker, brightness, upside-down. Its details: rename, its own colours, follow the light, its pages (add, remove, reorder, reset), the BOOT button of a virtual board, remove a virtual board. |
+| Boards: live mirrors, touch, pages, Boot | Boards | Every board along the top with its live picture; the picked one large, click and drag to touch. Its pages underneath: show one, drag to reorder, take off, add from the shelf, back to the default list. Beside it: rename, brightness, upside-down, its own colours, the light, the line, the firmware with Update, the BOOT button of a virtual board, remove a virtual board. |
 | Boards: drop a picture or video | Boards | Drop one on a board, or choose one: Colour or Holo, and Stop for a video. |
-| + Virtual board | Boards, Add a board | Open a virtual one. |
+| + Virtual board | Boards, Add a board | USB, Wi-Fi or a virtual one. |
 | First run | Boards, when empty | Plug one in, a board that needs firmware, or open a virtual one. |
 | Wall | Wall | The wall as the boards draw it, spacing with the test card, Arrange by tapping or Use this order, Identify, the wall page, pinned boards, what happens when an agent needs you; without a wall, make one from the boards you pick. |
-| Wi-Fi | Boards, Wi-Fi | Set a board up over USB, the boards on Wi-Fi with their signal, network, address and pairing, Forget network, Unpair, and this computer's listener. |
+| Wi-Fi | Boards: a board's Connection, and Add a board | Set a board up over USB, a board on Wi-Fi with its signal, network, address and pairing, Refresh, Forget network, Unpair (also for a paired board that is away), and this computer's listener. |
 | Agents: sessions, what waits on you | Agents | Running and finished sessions by machine, and Allow, Always allow and Deny from the app. Questions go to a board, or open in OpenCode. |
 | Agents: hooks, other machines | Agents | Which agents report; Install, Update and Remove show the exact change as a diff first and keep a backup. Pair another machine with its address and code. |
 | Make a page | Pages, Make | Describe it, with the agent, the board and the cost limit; its steps and drafts while it works; the page in all three themes, what its code does and the code itself; Install, Discard, Change. |

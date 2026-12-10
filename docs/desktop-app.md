@@ -66,19 +66,18 @@ No board to hand? **Open a virtual one** adds a board on screen that the engine 
 
 ## Boards
 
-Every board, with how it is connected (USB, Wi-Fi or virtual) and what it shows. Select one for its details:
+Your boards side by side along the top, each with its live picture, how it is connected (USB, Wi-Fi or virtual), what it shows and how many things wait for you on it. Click one to put it on the stage:
 
-- **Its live picture.** Click it to tap the board, drag across it to swipe.
-- **Brightness** and **Upside down**.
-- **Shows**: its pages. Click one to show it. **Edit** adds, removes and reorders them, or puts the board back on the default list.
-- **Line and firmware**: rename the board, its port or address, the firmware, the panel, frames a second and trouble on the line, and **Remove this virtual board** for a virtual one.
-- **Look, light and pictures**: its own colours (or the global ones), **Follow the room's light** (the board's light sensor), **Dim at night**, **Dim while you are away** (while this computer is locked or idle; a request still lights it), and **LED for what waits** (amber while something waits for you, red for ten seconds after a run failed). A virtual board has its BOOT button here: **Press** shows the next page, **Hold** turns the picture round.
+- **Its live picture**, large. Click it to tap the board, drag across it to swipe.
+- **Its pages**, underneath, in the order a swipe goes through them; the one on screen says so. Click a page to show it. Drag a page to move it, or press Alt and an arrow key on it. The × (or Delete) takes a page off the board.
+- **Not on this board**: the shelf of pages the board does not go through. Click one to add it at the end, or drag it into its place. A page dragged onto the shelf comes off. The agents page and the agent canvas stay on every board, since agents expect them. **Back to the default list** gives the board the default list again (Pages, The default list).
+- **Beside it**: its name (click it to rename the board), **Brightness**, **Upside down** and its own colours (**Global** follows Settings). Under **Light**: **Follow the room's light** (the board's light sensor), **Dim at night**, **Dim while you are away** (while this computer is locked or idle; a request still lights it), and **LED for what waits** (amber while something waits for you, red for ten seconds after a run failed). Under **Connection**: the port and rate, or the Wi-Fi signal, network and address, and trouble on the line. Under **Board**: the firmware, with **Update** when the app carries a newer one for a board on USB, the model and panel, frames and data a second, and its id. A virtual board has its BOOT button there (**Press** shows the next page, **Hold** turns the picture round) and **Remove this virtual board**.
 
 **A picture or a video.** Drop one on a board's picture, or **Choose a file…**. **Colour** sends it as a full-colour photo; **Holo** posterises it into the theme's colours, which costs the link least. It stays on the board's canvas page until something else draws there; **Clear** (or **Stop** for a video) gives the page back.
 
-**Add a board** adds a virtual one. Boards on USB add themselves.
+**Add a board**, the last place along the top, lists the three ways. A board on USB adds itself; a port that looks like a board without Glance gets a link to **Flash**. **On Wi-Fi** sets up a board that is on USB now. **Virtual** opens one on screen that the engine drives like a real board.
 
-**Wi-Fi.** A board set up once over USB runs from any charger on the same network ([wireless.md](wireless.md)). Pick the board, type the network name and the password, and press **Send to board**: the password goes over the cable to the board and is not kept on the computer. The boards on Wi-Fi are listed with their signal, state, network, address and pairing, with **Refresh**, **Forget network** (the board turns Wi-Fi off) and **Unpair** (for a lost board: this computer stops accepting it). **This computer** shows the port it listens on and what it has seen. If your system asks whether Glance may use the network, allow it on private networks.
+**Wi-Fi.** A board set up once over USB runs from any charger on the same network ([wireless.md](wireless.md)). Pick the board, then **Set up** under **Connection** (or **Set up** under **Add a board**), type the network name and the password, and press **Send to** the board: the password goes over the cable to the board and is not kept on the computer. A board on Wi-Fi shows its signal, state, network, address and pairing there, with **Refresh**, **Forget network** (the board turns Wi-Fi off) and **Unpair** (for a lost board: this computer stops accepting it). A paired board that is switched off or out of reach stays along the top as **Away**, so it can still be unpaired. **Add a board** also shows this computer's side: the port it listens on and what it has seen. If your system asks whether Glance may use the network, allow it on private networks.
 
 ## Wall
 
@@ -111,7 +110,7 @@ Three tabs:
 
 - **Make a page.** Describe a page and your own coding agent (Claude Code or Codex, with your own sign-in) writes it ([make.md](make.md)). Choose the agent and the board and press **Make it**. While it works you see its steps and its latest draft; when it is ready, the page in all three themes, what the code does and the code itself. Nothing runs as a page until you press **Install**, which approves exactly that code; code that needs care asks you to tick that you read it. **Discard** throws it away. Under **Made pages**, **Change** asks for a change and **Show** puts the page on a board.
 - **Widgets.** Every script in the widget folder is a page ([widgets.md](widgets.md)). Each widget with its state and last error, **Show on a board** and **Reveal**; the folder (**Open folder**), the runtimes found, and **Install examples**, which copies the bundled examples into your folder.
-- **The default list.** The pages a board without a list of its own goes through, in order. A board gets a list of its own under **Boards**, **Edit**.
+- **The default list.** The pages a board without a list of its own goes through, in order. A board gets a list of its own when you change its pages under **Boards**.
 
 ![A page waiting to be installed](img/desktop/pages-make.png)
 

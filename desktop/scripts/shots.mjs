@@ -21,17 +21,18 @@ fs.mkdirSync(out, { recursive: true });
 
 /** The views; `window` false for the popover, which has its own size. */
 export const views = [
-  { name: "boards", page: "/?sample=boards#/boards", wait: ".card canvas" },
+  { name: "boards", page: "/?sample=boards#/boards", wait: ".bpic canvas" },
   { name: "first-run", page: "/?sample=empty#/boards", wait: ".pill" },
   { name: "agents", page: "/?sample=boards#/agents", wait: "[data-request]" },
   { name: "deck", page: "/?sample=deck#/deck?page=2&key=3", wait: ".keys .key" },
   { name: "agents-hook", page: "/?sample=boards#/agents", wait: "[data-request]", act: ['[data-hook="codex"] [data-action="install-hook"]'], settle: 700 },
   { name: "agents-pair", page: "/?sample=boards#/agents", wait: "[data-request]", script: "away", scriptFirst: true, act: ['[data-action="pair"]'], settle: 700 },
-  { name: "boards-wifi", page: "/?sample=boards#/boards", wait: ".card canvas", act: ['[data-action="wifi"]'], settle: 900 },
-  { name: "boards-look", page: "/?sample=boards#/boards", wait: ".card canvas", act: ['[data-action="look"]'] },
-  { name: "boards-pages", page: "/?sample=boards#/boards", wait: ".card canvas", act: ['[data-action="edit-pages"]'] },
-  { name: "boards-drop", page: "/?sample=boards#/boards", wait: ".card canvas", script: "drag" },
-  { name: "boards-picture", page: "/?sample=boards#/boards", wait: ".card canvas", script: "drop", settle: 1200 },
+  { name: "boards-shelf", page: "/?sample=boards#/boards", wait: ".bpic canvas", act: ['.btile[data-board="240ac4d35e02"]'], settle: 700 },
+  { name: "boards-add", page: "/?sample=boards#/boards", wait: ".bpic canvas", act: ['[data-action="add"]'], settle: 900 },
+  { name: "boards-wifi", page: "/?sample=boards#/boards", wait: ".bpic canvas", act: ['[data-action="wifi-setup"]'], settle: 700 },
+  { name: "boards-wall", page: "/?sample=wall#/boards", wait: ".bpic canvas" },
+  { name: "boards-drop", page: "/?sample=boards#/boards", wait: ".bpic canvas", script: "drag" },
+  { name: "boards-picture", page: "/?sample=boards#/boards", wait: ".bpic canvas", script: "drop", settle: 1200 },
   { name: "pages", page: "/?sample=boards#/pages", wait: '[data-panel="describe"]' },
   { name: "pages-working", page: "/?sample=boards#/pages", wait: '[data-panel="describe"]', script: "make", settle: 3500 },
   { name: "pages-ready", page: "/?sample=make#/pages", wait: '[data-panel="ready"]', act: ['[data-action="source"]'], settle: 900 },
@@ -103,14 +104,14 @@ const scripts = {
     sample.changed([]);
   },
   drag: async () => {
-    const zone = document.querySelector(".card .dropzone");
+    const zone = document.querySelector(".bpic .dropzone");
     const data = new DataTransfer();
     data.items.add(new File([new Uint8Array(8)], "desk.png", { type: "image/png" }));
     const box = zone.getBoundingClientRect();
     zone.dispatchEvent(new DragEvent("dragenter", { bubbles: true, cancelable: true, dataTransfer: data, clientX: box.left + box.width * 0.3, clientY: box.top + box.height / 2 }));
   },
   drop: async () => {
-    const zone = document.querySelector(".card .dropzone");
+    const zone = document.querySelector(".bpic .dropzone");
     const c = document.createElement("canvas");
     c.width = 640;
     c.height = 480;

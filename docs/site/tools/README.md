@@ -108,13 +108,14 @@ licence reserves its name for the unmodified font.
 ## The app (`../img/app/`, `../media/app-tour.mp4`)
 
 The page marks the places with `data-slot`. The screenshots are the desktop
-app's own 2x stills of Boards, Agents and Deck (`desktop/scripts`, sample
-engine), cut to the view, without the rail.
+app's own 2x stills of Boards (1280 by 752, so a board's pages fit), Agents and
+Deck (1280 by 800), from `desktop/scripts/shots.mjs` and the sample engine, cut
+to the view, without the rail.
 
     magick STILL@2x.png -crop 2064x1376+456+28 -resize 1548x -strip -quality 84 docs/site/img/app/app-VIEW.webp
     magick STILL@2x.png -crop 2064x1376+456+28 -resize 774x  -strip -quality 84 docs/site/img/app/app-VIEW-774.webp
 
-The tour is three parts of the app's 35-second tour recording (Boards,
+The tour is three parts of the app's 35-second tour recording (1280 by 752) (Boards,
 an agent's request allowed, a key added to the deck), cut the same way:
 
     ffmpeg -i tour.webm -filter_complex "[0:v]crop=1032:688:228:14,fps=30,split=3[a][b][c];\

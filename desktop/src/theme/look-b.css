@@ -54,10 +54,6 @@
 .B .bitem.on::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:2px;background:var(--acc)}
 .B .bitem b{font:700 16px "Chakra Petch";color:var(--txt);display:block}
 .B .bitem .st{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--p-soft);margin-top:3px}
-.B .pgs{display:flex;gap:12px}
-.B .pg .scr{border-radius:2px;box-shadow:0 0 0 1px rgba(var(--p-line-rgb),.16);opacity:.82}
-.B .pg span{display:block;font-size:13px;color:var(--dim);margin-top:7px}
-.B .pg.on .scr{box-shadow:0 0 0 2px var(--acc);opacity:1}.B .pg.on span{color:var(--txt)}
 .B .set{display:flex;align-items:center;gap:14px}
 
 /* 3 agents */

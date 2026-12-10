@@ -62,10 +62,25 @@
 .B .sl:active .k{transform:scale(.95);transition-duration:var(--t-press)}
 .B .sl:has(input:focus-visible) .k{outline:2px solid var(--ring);outline-offset:1px;border-radius:50%}
 
-/* ---- the pages a board can show ---- */
-.B .pg .scr{transition:opacity var(--t-quick),box-shadow var(--t-quick),transform var(--t-quick) var(--e-out)}
-.B .pg:active .scr{transform:scale(.97);transition-duration:var(--t-press)}
-.B .fold .ic{transition:transform var(--t-move) var(--e-travel)}
+/* ---- Boards: the boards along the top, a board's pages, picked up and put down ---- */
+.B .btile{isolation:isolate;transition:background-color var(--t-quick),box-shadow var(--t-quick)}
+.B .btile.on::after{transform-origin:0 0}
+.B .btile .board{transition:transform var(--t-quick) var(--e-out)}
+.B .btile:active .board{transform:scale(.97);transition-duration:var(--t-press)}
+.B .pshot{transition:box-shadow var(--t-quick),transform var(--t-quick) var(--e-out)}
+.B .pshot .scr{transition:opacity var(--t-quick)}
+.B .pshow:active .pshot{transform:scale(.97);transition-duration:var(--t-press)}
+.B .poff{opacity:0;transition:opacity var(--t-quick),color var(--t-quick)}
+.B .ptile:hover .poff,.B .ptile:focus-within .poff{opacity:1}
+.B .reelwrap.busy .poff{opacity:0}
+.B .pghost{animation:lift var(--t-quick) var(--e-out)}
+@keyframes lift{from{opacity:.6}}
+.B .shelf{transition:box-shadow var(--t-quick),background-color var(--t-quick)}
+.B .pchip{transition:background-color var(--t-quick),color var(--t-quick),opacity var(--t-quick)}
+.B .pchip:active{transform:scale(.97)}
+.B .swatch{transition:background-color var(--t-quick),box-shadow var(--t-quick),color var(--t-quick)}
+.B .swatch .chip{transition:transform var(--t-quick) var(--e-out)}
+.B .swatch:active .chip{transform:scale(.92);transition-duration:var(--t-press)}
 
 /* ---- a board's screen: dark when the board is away, coming up when it answers ---- */
 .board .sc>*,.scr>*{transition:opacity var(--t-slow) var(--e-out)}

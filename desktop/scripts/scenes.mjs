@@ -9,19 +9,23 @@ const SHELF = "240ac4d35e02";
 const say = (s, what, ...args) => s.run((name, list) => window.__glanceSample[name](...list), what, args);
 
 async function boardsPart(s) {
-  // Pages: the large screen and the list's small one come up on the new page.
-  await s.click(`.pg[data-page="clock"]`, { after: 900 });
-  await s.click(`.pg[data-page="playing"]`, { after: 900 });
-  // The other board: the marker travels, the card comes up on it.
-  await s.click(`.bitem[data-board="${SHELF}"]`, { after: 900 });
+  // A page picked under the board: the large screen, the page's picture and the board's tile come up on it.
+  await s.click(`.ptile[data-page="clock"] .pshow`, { after: 900 });
+  // A page dragged to the front: the others make room, the order lands on the board.
+  await s.move(`.ptile[data-page="pulse"] .pshot`, 420);
+  await s.wait(150);
+  await s.drag(`.ptile[data-page="cockpit"] .pshot`, 900);
+  await s.wait(700);
+  // The other board: the marker travels along the top, its studio comes up.
+  await s.click(`.btile[data-board="${SHELF}"]`, { after: 900 });
   // It drops off the network and comes back.
   await s.move({ x: 1180, y: 700 }, 500);
   await say(s, "setStatus", SHELF, "unplugged");
-  await s.wait(1500);
-  await say(s, "setStatus", SHELF, "connecting");
-  await s.wait(1500);
-  await say(s, "setStatus", SHELF, "live");
   await s.wait(1300);
+  await say(s, "setStatus", SHELF, "connecting");
+  await s.wait(1200);
+  await say(s, "setStatus", SHELF, "live");
+  await s.wait(1080);
 }
 
 async function requestPart(s) {
@@ -50,7 +54,7 @@ export const scenes = [
     name: "rail",
     title: "Moving between places",
     page: "/?sample=boards#/boards",
-    ready: ".card canvas",
+    ready: ".bpic canvas",
     async play(s) {
       await s.wait(400);
       await s.click('[data-place="agents"]', { after: 1000 });
@@ -83,9 +87,9 @@ export const scenes = [
   },
   {
     name: "boards",
-    title: "Board pictures change; a board drops and comes back",
+    title: "A page picked and one dragged to the front; another board; it drops and comes back",
     page: "/?sample=boards#/boards",
-    ready: ".card canvas",
+    ready: ".bpic canvas",
     async play(s) {
       await s.wait(400);
       await boardsPart(s);
@@ -95,31 +99,32 @@ export const scenes = [
     name: "controls",
     title: "Hover, press and focus on the controls",
     page: "/?sample=boards#/boards",
-    ready: ".card canvas",
+    ready: ".bpic canvas",
     async play(s) {
       await s.wait(300);
-      // The rail, a list item, the page keys: light under the pointer.
+      // The rail, a board along the top, a page: light under the pointer.
       await s.move('[data-place="deck"]', 500);
       await s.wait(400);
-      await s.move(`.bitem[data-board="${SHELF}"]`, 450);
+      await s.move(`.btile[data-board="${SHELF}"]`, 450);
       await s.wait(400);
-      await s.move(`.pg[data-page="pulse"]`, 450);
+      await s.move(`.ptile[data-page="pulse"] .pshot`, 450);
       await s.wait(400);
       // The switch, both ways; the slider, picked up and moved.
       await s.click('[data-action="flip"]', { after: 500 });
       await s.click('[data-action="flip"]', { after: 400 });
-      await s.move(".sl .k", 500);
+      await s.move(".binsp .sl .k", 500);
       await s.wait(300);
-      const knob = await s.point(".sl .k");
+      const knob = await s.point(".binsp .sl .k");
       await s.drag({ x: knob.x - 70, y: knob.y }, 700);
       await s.wait(400);
-      // A row that folds open; a link.
-      await s.click(".fold", { after: 700 });
+      // A board's own colours; adding a board, and back.
+      await s.click('.swatch[data-swatch="amber"]', { after: 700 });
+      await s.click('.swatch[data-swatch=""]', { after: 500 });
       await s.click('[data-action="add"]', { after: 700 });
       await s.move('[data-action="add-virtual"]', 400);
       await s.wait(500);
       // The keyboard: focus is always drawn.
-      await s.click(".fold", { after: 400 });
+      await s.click(`.btile[data-board="${DESK}"]`, { after: 400 });
       s.hide();
       await s.key("Shift+Tab", 450);
       await s.key("Shift+Tab", 450);
@@ -234,8 +239,11 @@ export const scenes = [
   {
     name: "tour",
     title: "A tour",
+    // 752 tall: the Boards stage sizes itself by the window's height, and this
+    // keeps the board's pages inside the site's cut (docs/site/tools/README.md).
+    height: 752,
     page: "/?sample=quiet#/boards",
-    ready: ".card canvas",
+    ready: ".bpic canvas",
     async play(s) {
       await s.wait(600);
       await boardsPart(s);

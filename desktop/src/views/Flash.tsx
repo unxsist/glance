@@ -4,6 +4,7 @@
 // firmware is one line ("Firmware 0.5.1"); a choice of stable or preview
 // shows only while the engine has images in both.
 
+import { signal } from "@preact/signals";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { go } from "../app/route";
 import { useTick } from "../app/motion";
@@ -26,9 +27,16 @@ const stages: Record<string, string> = {
 
 type Channel = FirmwareChannel;
 
+/** A port to open Flash on, set by a board that has newer firmware waiting (Boards); taken once. */
+export const flashPort = signal<string | null>(null);
+
 export function Flash() {
   const state = engine.value;
-  const [port, setPort] = useState<string | null>(null);
+  const [port, setPort] = useState<string | null>(() => {
+    const asked = flashPort.value;
+    flashPort.value = null;
+    return asked;
+  });
   const [picks, setChannel] = useState<Channel>("stable");
   // Which board each port has, as picked here; a board that runs Glance says it itself.
   const [picked, setPicked] = useState<Record<string, string>>({});
