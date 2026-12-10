@@ -2,11 +2,13 @@
 // connects to the engine only while it is showing.
 
 import { render } from "preact";
+import "./theme/palette.css";
 import "./theme/look-common.css";
 import "./theme/look-b.css";
 import "./theme/app.css";
 import "./theme/motion.css";
 import { host } from "./app/host";
+import "./app/theme";
 import { boot, disconnect } from "./app/session";
 import { Popover, popoverOpened } from "./views/Popover";
 

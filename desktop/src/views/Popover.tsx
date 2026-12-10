@@ -2,12 +2,12 @@
 // with its one filled button, pages being made, followed computers that are
 // not reached, then every board with four quick page keys.
 
-import emblem from "../assets/img/art/b/emblem-accent.png";
 import { host } from "../app/host";
 import { signal } from "@preact/signals";
 import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
 import { E, T, enter, play, useFlow, useHold, useMarker } from "../app/motion";
 import { usePoll } from "../app/poll";
+import { art } from "../app/theme";
 import { api, connected, engine, send } from "../app/session";
 import { parseMake } from "../engine/extras";
 import { boardTransport, boardsFoot, sessionWho, waitingItems, waitingLine } from "../app/words";
@@ -86,7 +86,7 @@ export function Popover() {
   return (
     <div class={`B popB flow${first ? " needs" : ""}`} ref={box}>
       <div style="display:flex;align-items:center;gap:10px;height:30px;flex:none" data-flow="head">
-        <img src={emblem} alt="" style="width:24px" />
+        <img src={art("emblem-accent")} alt="" style="width:24px" />
         <b style="font:700 13px Orbitron;letter-spacing:.22em;color:var(--txt)">GLANCE</b>
         <span style="margin-left:auto;font-size:13px;display:flex;align-items:center;gap:7px">
           {waiting.length > 0 ? <Dot tone="att" ping /> : <Dot tone={state ? undefined : "off"} />}
@@ -96,7 +96,7 @@ export function Popover() {
       {session && item ? (
         <div
           class={`card${mark ? " done" : ""}`}
-          style={`margin-top:14px;padding:14px 16px 15px;border-left:2px solid ${mark === "reject" ? "rgba(150,180,210,.3)" : mark ? "var(--acc)" : "var(--att)"}`}
+          style={`margin-top:14px;padding:14px 16px 15px;border-left:2px solid ${mark === "reject" ? "rgba(var(--p-line-rgb),.3)" : mark ? "var(--acc)" : "var(--att)"}`}
           key={askedKey(first.item)}
           data-flow={`req:${askedKey(first.item)}`}
         >

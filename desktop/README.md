@@ -129,6 +129,13 @@ Look B, "Instrument", from the UI mock-ups: its tokens, fonts and painted parts 
 `src/assets`, and the views use the mock-up's class names so its markup ports nearly as is. The default
 window is 1280 by 800, like the frames.
 
+The window wears the boards' global theme. Its colours are the `--p-*` tokens in `src/theme/palette.css`,
+switched by `data-theme` on the document (`src/app/theme.ts`); the look's own names (`--acc`, `--soft`, ...)
+stay on `.B` as those tokens. Neon is the mock-ups' look exactly; `scripts/themes.py` derives amber and
+matrix from it (each colour's hue moved to the theme's, lightness and saturation kept) and recolours the
+painted art into `art/b/<theme>/` the same way. Use a token, not a colour, in a style sheet or a view, and
+run `uv run --with pillow python scripts/themes.py` after changing a colour or a picture in `art/b`.
+
 The sample engine holds exactly the mock-ups' data, and there is an address per frame:
 
 | Frame | Address |

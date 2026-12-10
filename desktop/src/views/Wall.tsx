@@ -6,9 +6,9 @@
 
 import { useEffect, useState } from "preact/hooks";
 import bezel from "../assets/img/bezel.png";
-import knob from "../assets/img/art/b/knob-dim.png";
 import { enter } from "../app/motion";
 import { usePoll } from "../app/poll";
+import { art } from "../app/theme";
 import { api, engine, send } from "../app/session";
 import type { Board, EngineState, Wall as WallState, WallBoard } from "../engine/protocol";
 import { BoardPicture, Dot, Icon, LiveCanvas, StatusDot } from "./parts";
@@ -155,7 +155,7 @@ function Spacing(props: { label: string; value: number; onSet: (mm: number) => v
       </div>
       <div class="sl" style="margin-top:16px">
         <div class="f" style={`width:${percent}%`} />
-        <img class="k" style={`left:${percent}%`} src={knob} alt="" draggable={false} />
+        <img class="k" style={`left:${percent}%`} src={art("knob-dim")} alt="" draggable={false} />
         <input
           type="range"
           min={-5}

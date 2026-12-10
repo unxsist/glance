@@ -129,7 +129,7 @@ Puts the Glance firmware on a board ([serial.md](serial.md)). Every board on USB
 
 ## Settings
 
-**General.** The boards' colours (neon, amber or matrix, for every board without its own), the night (from, until and how bright), **Open at login**, the media and widget folders, **Open to this network** for the control API and the studio (the token still guards it, but it travels unencrypted), the engine's version, **Show the engine's log** and **Restart the engine**.
+**General.** The colours (neon, amber or matrix) for every board without its own and for the app's window, the night (from, until and how bright), **Open at login**, the media and widget folders, **Open to this network** for the control API and the studio (the token still guards it, but it travels unencrypted), the engine's version, **Show the engine's log** and **Restart the engine**.
 
 **Agent access.** How agents and scripts reach the boards ([agent-api.md](agent-api.md)):
 

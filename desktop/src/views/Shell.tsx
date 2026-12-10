@@ -1,9 +1,9 @@
 // The window once an engine answers: the rail on the left, a view on the
 // right. With no board at all there is no rail, only the one next step.
 
-import emblem from "../assets/img/art/b/emblem-accent.png";
 import { useArrival, useMarker, useTick } from "../app/motion";
 import { go, places, view } from "../app/route";
+import { art } from "../app/theme";
 import { engine, info, leave, mode, sampleChosen, status, waitingCount } from "../app/session";
 import { boardsFoot } from "../app/words";
 import { Agents } from "./Agents";
@@ -19,7 +19,7 @@ import { Dot, Icon } from "./parts";
 export function Brand(props: { style?: string }) {
   return (
     <div class="brand" style={props.style}>
-      <img src={emblem} alt="" style={props.style ? "width:30px" : undefined} />
+      <img src={art("emblem-accent")} alt="" style={props.style ? "width:30px" : undefined} />
       <b>GLANCE</b>
     </div>
   );

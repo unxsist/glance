@@ -22,7 +22,7 @@ function Stage(props: { title: string; children?: preact.ComponentChildren }) {
 function Waiting(props: { text: string }) {
   return (
     <div class="pill" style="margin-top:30px">
-      <Dot style="box-shadow:0 0 0 4px rgba(79,216,238,.16)" />
+      <Dot style="box-shadow:0 0 0 4px rgba(var(--p-acc-rgb),.16)" />
       {props.text}
     </div>
   );

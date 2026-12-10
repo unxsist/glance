@@ -21,11 +21,11 @@
 .B .nav a .ic{transition:color var(--t-quick),transform var(--t-quick) var(--e-out)}
 .B .nav a:active .ic{transform:scale(.9);transition-duration:var(--t-press)}
 .B .nav a.on{background:none}
-.B .nav a.on::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:3px;background:linear-gradient(90deg,rgba(79,216,238,.11),rgba(79,216,238,0));transform-origin:0 0}
+.B .nav a.on::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:3px;background:linear-gradient(90deg,rgba(var(--p-acc-rgb),.11),rgba(var(--p-acc-rgb),0));transform-origin:0 0}
 .B .nav a.on::before{transform-origin:0 0}
 .B .bitem{isolation:isolate;transition:background-color var(--t-quick)}
 .B .bitem.on{background:none;box-shadow:none}
-.B .bitem.on::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:3px;background:linear-gradient(90deg,rgba(79,216,238,.09),rgba(79,216,238,.02));box-shadow:inset 0 0 0 1px var(--line);transform-origin:0 0}
+.B .bitem.on::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:3px;background:linear-gradient(90deg,rgba(var(--p-acc-rgb),.09),rgba(var(--p-acc-rgb),.02));box-shadow:inset 0 0 0 1px var(--line);transform-origin:0 0}
 .B .bitem.on::before{transform-origin:0 0}
 .B .bitem .board{transition:transform var(--t-quick) var(--e-out)}
 .B .bitem:active .board{transform:scale(.985);transition-duration:var(--t-press)}
@@ -39,7 +39,7 @@
 /* ---- buttons: a little more light under the pointer, down one pixel under the finger ---- */
 .B .btn{position:relative;transition:filter var(--t-quick) var(--e-out),transform var(--t-quick) var(--e-out),opacity var(--t-quick)}
 .B .btn:active:not(:disabled){transform:translateY(1px) scale(.985);transition-duration:var(--t-press)}
-.B .btn.pri::after{content:"";position:absolute;inset:0;border-radius:3px;box-shadow:0 6px 24px rgba(79,216,238,.42);opacity:0;transition:opacity var(--t-quick) var(--e-out);pointer-events:none}
+.B .btn.pri::after{content:"";position:absolute;inset:0;border-radius:3px;box-shadow:0 6px 24px rgba(var(--p-acc-rgb),.42);opacity:0;transition:opacity var(--t-quick) var(--e-out);pointer-events:none}
 .B .btn.pri:hover:not(:disabled)::after{opacity:1}
 .B .btn.pri:active:not(:disabled)::after{opacity:.3;transition-duration:var(--t-press)}
 
@@ -94,11 +94,11 @@
 /* ---- deck keys: the frame lights by crossfade; the face flashes under the finger ---- */
 .B .key{transition:color var(--t-quick),transform var(--t-quick) var(--e-out),opacity var(--t-quick)}
 .B .key::before{transition:opacity var(--t-press) linear}
-.B .key::after{content:"";position:absolute;inset:0;z-index:-1;border:15px solid transparent;border-image:url(../assets/img/art/b/key-lit-accent.png) 30 fill / 15px;opacity:0;transition:opacity var(--t-quick) var(--e-out) 60ms}
-.B .key.sel::before{border-image-source:url(../assets/img/art/b/key-dim.png);opacity:0;transition:opacity 60ms linear var(--t-quick)}
+.B .key::after{content:"";position:absolute;inset:0;z-index:-1;border:15px solid transparent;border-image:var(--p-art-key-lit-accent) 30 fill / 15px;opacity:0;transition:opacity var(--t-quick) var(--e-out) 60ms}
+.B .key.sel::before{border-image-source:var(--p-art-key-dim);opacity:0;transition:opacity 60ms linear var(--t-quick)}
 .B .key.sel::after{opacity:1;transition:opacity var(--t-quick) var(--e-out)}
 .B .key:hover:not(.sel)::after,.B .key:focus-visible:not(.sel)::after{opacity:.4;transition-delay:0s}
-.B .key .face{position:absolute;inset:0;z-index:-1;border:15px solid transparent;border-image:url(../assets/img/art/b/key-pressed-accent.png) 30 fill / 15px;opacity:0;transition:opacity var(--t-move) var(--e-out);pointer-events:none}
+.B .key .face{position:absolute;inset:0;z-index:-1;border:15px solid transparent;border-image:var(--p-art-key-pressed-accent) 30 fill / 15px;opacity:0;transition:opacity var(--t-move) var(--e-out);pointer-events:none}
 .B .key:active .face{opacity:.2;transition-duration:var(--t-press)}
 .B .key:active{transform:scale(.98);transition-duration:var(--t-press)}
 .B .key.lift{opacity:.35}
@@ -113,8 +113,8 @@
 
 /* ---- fields: the edge lights when the caret is in it ---- */
 .B .inp,.B .tabname{transition:box-shadow var(--t-quick)}
-.B .inp.pick:hover:not(:disabled){box-shadow:inset 0 0 0 1px rgba(150,180,210,.3)}
-.B input.inp:focus,.B .tabname:focus,.B .inp.pick:focus-visible{box-shadow:inset 0 0 0 1px var(--ring),0 0 0 3px rgba(79,216,238,.1);outline:none}
+.B .inp.pick:hover:not(:disabled){box-shadow:inset 0 0 0 1px rgba(var(--p-line-rgb),.3)}
+.B input.inp:focus,.B .tabname:focus,.B .inp.pick:focus-visible{box-shadow:inset 0 0 0 1px var(--ring),0 0 0 3px rgba(var(--p-acc-rgb),.1);outline:none}
 .B .menu{animation:menu var(--t-quick) var(--e-out);transform-origin:50% 0}
 .B .menu.icons{transform-origin:50% 100%}
 @keyframes menu{from{opacity:0;transform:scaleY(.96)}}

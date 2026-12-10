@@ -323,7 +323,7 @@ export function BoardLook(props: { board: Board; state: EngineState }) {
             title="The colours every board has unless it has its own, set in Settings"
             onClick={() => board.theme !== null && void send({ op: "theme", board: board.id, theme: null })}
           >
-            <span class="chip" style="background:#0a0d12">
+            <span class="chip" style="background:var(--p-bg)">
               <Icon name="link" size={14} />
             </span>
             Global

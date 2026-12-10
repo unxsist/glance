@@ -8,6 +8,7 @@ import { E, T, enter, play, useFlow, useHold, useMarker } from "../app/motion";
 import { hashParam } from "../app/route";
 import { engine, lastError, send } from "../app/session";
 import { pagePreviews } from "../app/surfaces";
+import { toneName } from "../app/theme";
 import type { Board, Deck as DeckModel, DeckKey, DeckKeyEdit, DeckPage } from "../engine/protocol";
 import { keySummary } from "../engine/protocol";
 import { BoardPicture, Icon } from "./parts";
@@ -19,14 +20,14 @@ const openSlot = signal(Math.max(0, (hashParam("key") ?? 1) - 1));
 /** What is being typed into the open key, shown on the key itself before the engine has it. */
 const typed = signal<{ page: number; slot: number; label: string; icon: string | null } | null>(null);
 
-/** The six tones a key can have, in the board's own names, and how they look here. */
-export const tones: { id: string; name: string; colour: string }[] = [
-  { id: "accent", name: "Cyan", colour: "#4fd8ee" },
-  { id: "accent2", name: "Magenta", colour: "#d86fd0" },
-  { id: "ok", name: "Green", colour: "#6fd89a" },
-  { id: "warn", name: "Amber", colour: "#f0b94a" },
-  { id: "danger", name: "Red", colour: "#e8697a" },
-  { id: "dim", name: "Grey", colour: "#7d8c9b" },
+/** The six tones a key can have and how they look here, in the theme's colours (their names: `toneName`). */
+export const tones: { id: string; colour: string }[] = [
+  { id: "accent", colour: "var(--p-tone-accent)" },
+  { id: "accent2", colour: "var(--p-tone-accent2)" },
+  { id: "ok", colour: "var(--p-tone-ok)" },
+  { id: "warn", colour: "var(--p-tone-warn)" },
+  { id: "danger", colour: "var(--p-tone-danger)" },
+  { id: "dim", colour: "var(--p-tone-dim)" },
 ];
 
 /** What a tap can do, in the order the picker lists it, with the name of the one field it needs. */
@@ -271,7 +272,7 @@ function Waiting(props: { page: DeckPage; pageIndex: number }) {
           </span>
           <div style="flex:1;min-width:0">
             <span style="color:var(--txt)">{key.label || "A key"} is new and waits for you.</span> <span class="dim">It runs</span>{" "}
-            <span class="mono" style="color:#c9d4de">
+            <span class="mono" style="color:var(--p-body)">
               {key.runs}
             </span>
           </div>
@@ -382,8 +383,8 @@ function Editor(props: { page: DeckPage; pageIndex: number; slot: number; flush:
             <button
               role="radio"
               aria-checked={draft.tone === tone.id}
-              aria-label={tone.name}
-              title={tone.name}
+              aria-label={toneName(tone.id)}
+              title={toneName(tone.id)}
               class={`sw${draft.tone === tone.id ? " on" : ""}`}
               style={`background:${tone.colour}`}
               data-tone={tone.id}

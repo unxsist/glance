@@ -4,16 +4,16 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { E, T, enter, play, useFlow, useHold, usePulse, useTick } from "../app/motion";
 import { call, canRestart, engine, lastError, restartEngine, send } from "../app/session";
 import { agentsLine, sessionWhere, sessionWho, waitingItems, waitingLine } from "../app/words";
+import { art } from "../app/theme";
 import type { AgentSession, EngineState, Waiting, WaitingPermission } from "../engine/protocol";
 import { host } from "../app/host";
 import type { AgentHook, AgentHost } from "../engine/protocol";
 import { type HookChange, parseHookPlan } from "../engine/extras";
 import { Dot, Icon, TextLink, Tick, waited } from "./parts";
 
-const avatars = import.meta.glob<string>("../assets/img/art/b/avatar-*.png", { eager: true, query: "?url", import: "default" });
 
 export function avatar(session: AgentSession, tone: "accent" | "dim"): string {
-  return avatars[`../assets/img/art/b/avatar-${session.avatar}-${tone}.png`] ?? "";
+  return art(`avatar-${session.avatar}-${tone}`);
 }
 
 type Decision = "once" | "always" | "reject";
@@ -136,7 +136,7 @@ function Request(props: { asked: Asked; answered: Decision | null; first: boolea
   // A board that can show the request, for what cannot be answered from here.
   const board = props.state.boards.find((b) => b.status === "live" && b.pages.some((p) => p.id === "cockpit"));
   const show = () => board && void send({ op: "session", board: board.id, host: item.host, session: item.session });
-  const edge = answered === "reject" ? "rgba(150,180,210,.3)" : answered ? "var(--acc)" : first ? "var(--att)" : "rgba(240,185,74,.45)";
+  const edge = answered === "reject" ? "rgba(var(--p-line-rgb),.3)" : answered ? "var(--acc)" : first ? "var(--att)" : "rgba(var(--p-att-rgb),.45)";
   return (
     <div
       class={`card${first ? " cut" : ""}${answered ? " done" : ""}`}
@@ -170,7 +170,7 @@ function Elsewhere(props: { session: AgentSession; board?: string; show: () => v
   const url = session.url;
   const open = url ? <TextLink onClick={() => host.openExternal(url)}>open it in {session.kindName}</TextLink> : null;
   return (
-    <div style="margin-top:8px;font-size:13.5px;color:#a9b7c4">
+    <div style="margin-top:8px;font-size:13.5px;color:var(--p-soft)">
       {board ? (
         <>
           <TextLink class="quiet" title={`Show it on ${board}`} onClick={props.show}>

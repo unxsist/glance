@@ -4,10 +4,10 @@
 
 import { signal } from "@preact/signals";
 import { useEffect, useRef, useState } from "preact/hooks";
-import knob from "../assets/img/art/b/knob-dim.png";
 import { host } from "../app/host";
 import { mirrorCanvas, shareProblem, shareWay, sharing, startSharing, stopSharing } from "../app/mirror";
 import { usePoll } from "../app/poll";
+import { art } from "../app/theme";
 import { api, call, canRestart, canReveal, engine, findAgain, hello, info, mode, restartEngine, send, status } from "../app/session";
 import { type DoctorLine, parseDoctor, parseTools } from "../engine/extras";
 import type { Board, EngineState } from "../engine/protocol";
@@ -87,7 +87,7 @@ export function Settings() {
   );
 }
 
-/** The boards' theme: the colours their screens are drawn in. */
+/** The theme: the colours the boards' screens are drawn in, and this window's. */
 function Themes(props: { state: EngineState }) {
   const themes = hello.value?.themes ?? [];
   if (themes.length === 0) return null;
@@ -95,9 +95,9 @@ function Themes(props: { state: EngineState }) {
   return (
     <>
       <div class="lbl" style="margin-bottom:12px">
-        The boards' colours
+        Colours
       </div>
-      <div class="themes" role="radiogroup" aria-label="The boards' colours">
+      <div class="themes" role="radiogroup" aria-label="Colours of the boards and this window">
         {themes.map((theme) => (
           <button
             class={`theme${theme.id === current ? " on" : ""}`}
@@ -116,7 +116,7 @@ function Themes(props: { state: EngineState }) {
         ))}
       </div>
       <p class="dim" style="font-size:13px;margin-top:10px">
-        A board can keep colours of its own; it is set on the board itself.
+        The boards wear them, and so does this window. A board can keep colours of its own; it is set on the board itself.
       </p>
     </>
   );
@@ -148,7 +148,7 @@ function Night(props: { state: EngineState }) {
       </div>
       <div class="sl" style="margin-top:16px">
         <div class="f" style={`width:${level}%`} />
-        <img class="k" style={`left:${level}%`} src={knob} alt="" draggable={false} />
+        <img class="k" style={`left:${level}%`} src={art("knob-dim")} alt="" draggable={false} />
         <input
           type="range"
           min={0}
@@ -541,7 +541,7 @@ function AgentAccess(props: { state: EngineState }) {
         <div class="lbl" style="margin-bottom:12px">
           Give agents the screen (MCP)
         </div>
-        <p style="font-size:13.5px;color:#a9b7c4">Add Glance as an MCP server and agents get glance_notify, glance_ask, glance_draw, glance_image and glance_screenshot.</p>
+        <p style="font-size:13.5px;color:var(--p-soft)">Add Glance as an MCP server and agents get glance_notify, glance_ask, glance_draw, glance_image and glance_screenshot.</p>
         {(
           [
             ["OpenCode · ~/.config/opencode/opencode.json", snippets.opencode],
@@ -604,7 +604,7 @@ function Tools() {
         <span class="lbl">Command-line tools</span>
         {t && t.tools.length > 0 && t.tools.every((x) => x.same) ? <span class="mono dim">linked</span> : null}
       </div>
-      <p style="font-size:13.5px;color:#a9b7c4">glancectl puts cards, questions and drawings on the boards from any script; glanced runs the engine without the app.</p>
+      <p style="font-size:13.5px;color:var(--p-soft)">glancectl puts cards, questions and drawings on the boards from any script; glanced runs the engine without the app.</p>
       {(t?.tools ?? []).map((tool) => (
         <div class="hk" style="padding:10px 0" data-tool={tool.name}>
           <Dot tone={tool.same ? undefined : "off"} style="margin:0 5px 0 6px" />
@@ -666,7 +666,7 @@ function Mirror(props: { state: EngineState }) {
     <div class="cols two">
       <div>
         <div class="card cut mk" data-panel="mirror">
-          <p style="font-size:14px;color:#a9b7c4;white-space:normal">A page that shows a screen or a window of this computer on a board. Share it here: the system asks which.</p>
+          <p style="font-size:14px;color:var(--p-soft);white-space:normal">A page that shows a screen or a window of this computer on a board. Share it here: the system asks which.</p>
           <div class="set" style="gap:22px;align-items:flex-start;margin-top:18px">
             <div style="width:280px;flex:none">
               {showing[0] ? <BoardPicture board={showing[0].id} page="screen-mirror" status="live" /> : <Preview />}

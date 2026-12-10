@@ -7,9 +7,9 @@
 import { signal } from "@preact/signals";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { E, T, enter, play, useFlow, useMarker, useTick } from "../app/motion";
-import knob from "../assets/img/art/b/knob-dim.png";
 import { engine, lastError, post, send } from "../app/session";
 import { pagePreviews } from "../app/surfaces";
+import { art } from "../app/theme";
 import { boardLine, boardsLine, pageName } from "../app/words";
 import type { Board, EngineState } from "../engine/protocol";
 import { BoardLook, DropZone, PageEditor, SentRow, WifiCard, lookSummary, wifiLine, wifiOpen } from "./BoardExtras";
@@ -136,7 +136,7 @@ function BoardDetail(props: { board: Board; state: EngineState }) {
         </DropZone>
         <div class="bset">
           <h2 style="font:700 20px Orbitron;letter-spacing:.08em;text-transform:uppercase;color:var(--txt)">{board.name}</h2>
-          <div style="display:flex;align-items:center;gap:8px;margin-top:6px;color:#c9d4de" ref={line}>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:6px;color:var(--p-body)" ref={line}>
             <StatusDot status={board.status} />
             {boardLine(board)}
           </div>
@@ -239,7 +239,7 @@ function Brightness(props: { board: Board }) {
       </div>
       <div class="sl" style="margin-top:16px">
         <div class="f" style={`width:${percent}%`} />
-        <img class="k" style={`left:${percent}%`} src={knob} alt="" draggable={false} />
+        <img class="k" style={`left:${percent}%`} src={art("knob-dim")} alt="" draggable={false} />
         <input
           type="range"
           min={0}
