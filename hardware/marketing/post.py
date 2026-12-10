@@ -204,7 +204,81 @@ def stage_upload(case, gal):
     up.mkdir()
     for name, src, _ in gal:
         shutil.copyfile(folder / src, up / name)
+    for name in owner_photos(case).values():                 # the cover and the owner's photos, as far as they exist
+        shutil.copyfile(folder / name, up / name)
     return up
+
+
+# ---- The owner's photos ---------------------------------------------------------------
+
+def owner_photos(case):
+    """The owner's pictures that exist in makerworld/<case>/, by slot: {"01": "01-cover.jpg", ...}."""
+    return {f.name[:2]: f.name for f in sorted((kit.OUT / "makerworld" / case).glob("0[0-4]-*.jpg"))}
+
+
+def framed(case):
+    """Whether `kit photos` makes the cover and the pages from photos/<case>/."""
+    return (kit.OUT / "photos" / case / "photos.json").exists()
+
+
+def owner_rows(case):
+    """Rows 1 to 4 of the picture table: what is there, and what is still to shoot."""
+    have, pages = owner_photos(case), framed(case) and "02-pages.jpg" in owner_photos(case).values()
+    want = {"01": ("01-cover.jpg", "**Cover**: your photo A, framed by `kit cover`"),
+            "02": ("02-….jpg", "your photo B"), "03": ("03-….jpg", "your photo C"), "04": ("04-….jpg", "your photo D")}
+    if pages:
+        want["03"] = ("03-side.jpg", "your photo B, the side: **still to shoot**")
+        want["04"] = ("04-back.jpg", "your photo C, the back: **still to shoot**")
+    made = {"01-cover.jpg": "**Cover**: photo of the print with the logo and the case's words beside it (`kit photos`)"
+                            if framed(case) else "**Cover**: your photo A, framed by `kit cover`",
+            "02-pages.jpg": "Four photos of the print, one per page on its screen (`kit photos`)"}
+    rows = []
+    for slot, (missing, what) in want.items():
+        f = have.get(slot)
+        note = made.get(f, "your photo") if f else what
+        rows.append(f"| {int(slot)} | `makerworld/{case}/{'upload/' + f if f else missing}` | {note} |")
+    return rows
+
+
+def photo_steps(case, name, a43, a34, extra):
+    """Part 1's photo items: the whole shoot, or what is left once `kit photos` has the cover."""
+    if framed(case) and "02-pages.jpg" in owner_photos(case).values():
+        return f"""- [ ] **Photos** (MakerWorld: a cover plus at least three photos of the real print from different angles; no AI
+      pictures).
+  - **Done:** `01-cover.jpg`, `00-cover-phone-3x4.jpg` (the phone app's cover) and `02-pages.jpg` (four pages), made by
+    `hardware/marketing/kit photos {case}` from the photos in `photos/{case}/`, as `photos/{case}/photos.json` says.
+    The photos are cropped, scaled and lightly vignetted, nothing else; the logo and the words sit beside the print.
+  - **Still to shoot**, because the photos so far all show the front from one angle. Same desk, light and print:
+    - **B:** three-quarter view from the other side, 35° right, about 20° up. Save as `makerworld/{case}/03-side.jpg`.
+    - **C:** the back, from behind, 25° off to the cable side, about 15° up, brighter exposure. Save as `04-back.jpg`.
+    - **E:** the parts on the build plate straight after printing: the print-profile photo.
+  - For the {name} in particular: {extra[:1].lower() + extra[1:]}
+  - Nothing third-party or personal readable anywhere (screen, desk, wall). Remove location data:
+    `exiftool -all= photo.jpg`. Then run `kit post {case}` again: it puts them in `upload/`.
+- [ ] **Look at the cover again after any change** to `photos/{case}/`: `kit photos {case}` makes it anew."""
+    return f"""- [ ] **Photos** (MakerWorld: a cover plus at least three photos of the real print from different angles; no AI
+      pictures). The full setup is in `shot-list.md`; in short, dark room, soft light high on the left, rim
+      light behind on the right, board running at about 40 % brightness, 2x or 3x phone lens:
+  - **A, cover:** {SUBJECT[case]}, {a43}. Keep the bottom-left corner dark and empty for
+    the title. `makerworld/{case}/cover-template/guide-4x3.jpg` shows the frame, `HOWTO.md` beside it has all numbers.
+  - **B:** three-quarter view from the other side, 35° right, about 20° up. Save as `makerworld/{case}/02-side.jpg`.
+  - **C:** the back, from behind, 25° off to the cable side, about 15° up, brighter exposure. Save as `03-back.jpg`.
+  - **D:** straight front at screen height, 3x lens, at least half a metre away. Save as `04-front.jpg`.
+  - **E:** the parts on the build plate straight after printing: the print-profile photo.
+  - For the {name} in particular: {extra[:1].lower() + extra[1:]}
+  - Optional, for the 3:4 phone cover: a portrait photo, {a34}.
+  - Nothing third-party or personal readable anywhere (screen, desk, wall). Remove location data:
+    `exiftool -all= photo.jpg`.
+- [ ] **Frame the cover with `kit cover`**, from the repository (`~/code/glance`):
+
+      ```sh
+      hardware/marketing/kit cover {case} photo-A.jpg            # writes makerworld/{case}/01-cover.jpg (4:3)
+      hardware/marketing/kit cover {case} photo-tall.jpg --tall  # writes makerworld/{case}/00-cover-phone-3x4.jpg
+      ```
+
+      `--zoom 1.2` crops tighter, `--shift 0.05,-0.03` moves the crop. Open the result: the whole print in the frame,
+      nothing of it under the words. Without the kit, lay `cover-template/overlay-4x3.png` or `overlay-3x4.png`
+      over your photo in any editor."""
 
 
 # ---- LISTING.md -----------------------------------------------------------------------
@@ -295,10 +369,7 @@ def listing(case, counts, gal, left):
     p24 = f"bambu/{case}/{case}-2.4in-x1c.3mf"
     p28 = f"bambu/{case}/{case}-2.8in-x1c.3mf"
     plates = "\n".join(f"      {i}. {p.name}" for i, p in enumerate(plan, 1))
-    rows = [f"| 1 | `makerworld/{case}/01-cover.jpg` | **Cover**: your photo A, framed by `kit cover` |",
-            f"| 2 | `makerworld/{case}/02-….jpg` | your photo B |",
-            f"| 3 | `makerworld/{case}/03-….jpg` | your photo C |",
-            f"| 4 | `makerworld/{case}/04-….jpg` | your photo D |"]
+    rows = owner_rows(case)
     rows += [f"| {int(n[:2])} | `makerworld/{case}/upload/{n}` | {note} |" for n, _, note in gal]
     total = 4 + len(gal)
     new28 = [n for n, _, _ in gal if "-2.8in-" in n]
@@ -329,29 +400,7 @@ is what goes into the form. Written by `hardware/marketing/kit post {case}`.
 
       Settings: 0.4 mm nozzle, 0.20 mm layers, 3 walls, 15 % infill, no supports, light bar at 100 % infill;
       PLA or PETG (PETG for the click-on parts if PLA latches break); textured PEI plate for a matte front.
-- [ ] **Photos** (MakerWorld: a cover plus at least three photos of the real print from different angles; no AI
-      pictures). The full setup is in `shot-list.md`; in short, dark room, soft light high on the left, rim
-      light behind on the right, board running at about 40 % brightness, 2x or 3x phone lens:
-  - **A, cover:** {SUBJECT[case]}, {a43}. Keep the bottom-left corner dark and empty for
-    the title. `makerworld/{case}/cover-template/guide-4x3.jpg` shows the frame, `HOWTO.md` beside it has all numbers.
-  - **B:** three-quarter view from the other side, 35° right, about 20° up. Save as `makerworld/{case}/02-side.jpg`.
-  - **C:** the back, from behind, 25° off to the cable side, about 15° up, brighter exposure. Save as `03-back.jpg`.
-  - **D:** straight front at screen height, 3x lens, at least half a metre away. Save as `04-front.jpg`.
-  - **E:** the parts on the build plate straight after printing: the print-profile photo.
-  - For the {name} in particular: {extra[:1].lower() + extra[1:]}
-  - Optional, for the 3:4 phone cover: a portrait photo, {a34}.
-  - Nothing third-party or personal readable anywhere (screen, desk, wall). Remove location data:
-    `exiftool -all= photo.jpg`.
-- [ ] **Frame the cover with `kit cover`**, from the repository (`~/code/glance`):
-
-      ```sh
-      hardware/marketing/kit cover {case} photo-A.jpg            # writes makerworld/{case}/01-cover.jpg (4:3)
-      hardware/marketing/kit cover {case} photo-tall.jpg --tall  # writes makerworld/{case}/00-cover-phone-3x4.jpg
-      ```
-
-      `--zoom 1.2` crops tighter, `--shift 0.05,-0.03` moves the crop. Open the result: the whole print in the frame,
-      nothing of it under the words. Without the kit, lay `cover-template/overlay-4x3.png` or `overlay-3x4.png`
-      over your photo in any editor.
+{photo_steps(case, name, a43, a34, extra)}
 - [ ] **Fill in the filament.** The description has one line for you: `{listings.PRINTED}`
       Replace `[filament]`, brackets included (for example "{example_filament(case)}"), in the form after pasting.
 - [ ] **No test status in the public text.** Part 2 has none; keep it that way when you edit.
@@ -409,13 +458,13 @@ Original.
 
 ### Pictures, in upload order ({total})
 
-`makerworld/{case}/upload/` holds the renders, numbered in this order; your photos go first.
+`makerworld/{case}/upload/` holds the pictures in this order: your photos and the cover as far as they exist, then the renders.
 
 | # | File | What |
 |---|---|---|
 {chr(10).join(rows)}
 
-App cover (3:4, optional, its own field): `makerworld/{case}/00-cover-phone-3x4.jpg` from `kit cover … --tall`.
+App cover (3:4, optional, its own field): `makerworld/{case}/00-cover-phone-3x4.jpg`, from {"`kit photos " + case + "`" if framed(case) else "`kit cover … --tall`"}.
 
 Not uploaded, to stay at {total}: {", ".join(f"`{f}`" for f in left)}, `steps/`. The render covers
 (`cover-template/render-cover-4x3.jpg`, `render-cover-3x4.jpg`) only if your print matches them; never the

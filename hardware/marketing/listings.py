@@ -265,16 +265,29 @@ PICTURE_NOTES = {
     "feature-print": "render with callouts: how it prints", "assembly": "render, all assembly steps on one sheet",
     "duo": "render, two pods in the wide dock", "grid": "render, four links on a wall", "side": "render, from the side",
     "inside": "render, the inside with the back off",
+    "photo-cover": "**photo of the print**, the cover: the logo and the case's words beside the photo",
+    "photo-pages": "**photos of the print**, four pages on its screen",
     "2.8in-hero": "render, the 2.8\" version from the cover's side", "2.8in-back": "render with callouts, the 2.8\" version from behind: where its LED shows",
     "2.8in-front": "render, the 2.8\" version straight on with the size",
 }
 
 
+OWNER = ("00", "01", "02", "03", "04")                     # MakerWorld: the cover and the owner's photos
+
+
+def photographed(case):
+    """Whether `kit photos` makes pictures of this case from photos of the print."""
+    return (kit.OUT / "photos" / case / "photos.json").exists()
+
+
 def pictures(site, case):
+    """The site's pictures; for MakerWorld only the kit's own, after the owner's slots."""
     d = kit.OUT / site / case
     out = []
     for f in sorted(d.glob("*")):
         if f.suffix not in (".jpg", ".gif", ".png"):
+            continue
+        if site == "makerworld" and f.name[:2] in OWNER:
             continue
         key = re.sub(r"^\d+-", "", f.stem)
         note = PICTURE_NOTES.get(key)
@@ -315,7 +328,14 @@ def listing(site, case):
     A = L.append
     A(f"# {site.capitalize() if site != 'makerworld' else 'MakerWorld'} listing: Glance {name}")
     A("")
-    if site == "makerworld":
+    if site == "makerworld" and (kit.OUT / "photos" / case / "photos.json").exists():
+        A("> **MakerWorld needs real photos, and the cover should be one.** The cover (`01-cover.jpg`, and `00-cover-phone-3x4.jpg` "
+          "for the phone app) and `02-pages.jpg` are photos of the print, made by `hardware/marketing/kit photos "
+          f"{case}` from `photos/{case}/`: cropped and scaled, with the logo and the words beside the photo. MakerWorld wants at "
+          "least three photos from different angles, and these all show the front: the side and the back are still to shoot "
+          f"(`makerworld/{case}/LISTING.md`). The numbered pictures from 05 on are renders without any generated backdrop, each "
+          "marked as a render. See `../../SPECS.md`.")
+    elif site == "makerworld":
         A("> **MakerWorld needs real photos, and the cover should be one.** At least three photos of the finished print from "
           "different angles, a cover that agrees with them (MakerWorld recommends a photo of the print; a render may lead only if "
           "it closely matches the print), and a photo of a print made with the print profile. See `../../SPECS.md` and "
@@ -397,6 +417,10 @@ def listing(site, case):
             if any(re.sub(r"^\d+-", "", Path(f).stem) == "desk" for f, _ in shown) else "")
     A(sizes_shown(site, case))
     A("")
+    if photographed(case):
+        A(f"The pictures marked \"photo of the print\" are photos of a printed {NAMES[case]}, cropped and lightly vignetted; "
+          "the logo and the words sit beside the print, not over it.")
+        A("")
     if site == "printables":
         A("Every picture with \"render of the print files\" in its corner is a render, not a photo: the print files themselves, "
           "rendered in Blender (Cycles), with a stand-in for the board and real pages from Glance's simulator on its screen. Nothing "
@@ -432,11 +456,19 @@ def listing(site, case):
     A("## Pictures, in upload order")
     A("")
     pics = pictures(site, case)
-    if site == "makerworld":
+    if site == "makerworld" and photographed(case):
+        A(f"1. `makerworld/{case}/01-cover.jpg`: **the cover, a photo of the print**, made by `kit photos {case}` from "
+          f"`photos/{case}/` (the phone app's cover beside it: `00-cover-phone-3x4.jpg`).")
+        A(f"2. `makerworld/{case}/02-pages.jpg`: **photos of the print**, four pages on its screen, made by `kit photos {case}`.")
+        A(f"3. and 4. **Two more photos, still to take:** the side and the back (shots B and C in `shot-list.md`), as "
+          f"`makerworld/{case}/03-side.jpg` and `04-back.jpg`. MakerWorld wants three photos from different angles; the "
+          "photos so far all show the front.")
+    if site == "makerworld" and not photographed(case):
         A(f"1. `makerworld/{case}/01-cover.jpg`: **the cover, a photo** (to be taken: shot A in `shot-list.md`, {c['photo']}), "
           f"put into the cover frame with `kit cover {case} your-photo.jpg`. See `makerworld/{case}/cover-template/HOWTO.md`.")
         A("2. to 4. **Three more photos of the print** from different angles (shots B, C and D in `shot-list.md`). Save them as "
           f"`makerworld/{case}/02-…jpg` to `04-…jpg`; the kit leaves those names alone.")
+    if site == "makerworld":
         gallery = upload_order(pics)
         for i, (f, note) in enumerate(gallery, 5):
             A(f"{i}. `{site}/{case}/{f}` ({note})")
@@ -451,9 +483,12 @@ def listing(site, case):
         A(f"Not in the gallery unless the print matches it: `makerworld/{case}/cover-template/render-cover-4x3.jpg` (the render cover). "
           "Never upload `guide-*.jpg`.")
     else:
-        A(f"1. **A photo of the print first** (see `shot-list.md`): {c['photo']}. Without one the render cover leads, "
-          "which Printables allows as long as the picture matches the files.")
-        for i, (f, note) in enumerate(pics, 2):
+        first = 1
+        if not photographed(case):
+            A(f"1. **A photo of the print first** (see `shot-list.md`): {c['photo']}. Without one the render cover leads, "
+              "which Printables allows as long as the picture matches the files.")
+            first = 2
+        for i, (f, note) in enumerate(pics, first):
             A(f"{i}. `{site}/{case}/{f}` ({note})")
         if not pics:
             A("2. (the pictures have not been composed yet: run `hardware/marketing/kit all`)")

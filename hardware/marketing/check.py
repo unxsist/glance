@@ -20,7 +20,7 @@ from PIL import Image
 
 import kit
 
-SKIP_DIRS = {".work"}
+SKIP_DIRS = {".work", "photos"}                           # photos/: the owner's originals, an input; never uploaded
 # The project's public address is meant to be in the listings; nothing else may name its owner.
 PUBLIC = ("github.com/unxsist/glance", "unxsist.github.io/glance")
 TEXT = {".md", ".json", ".html", ".txt", ".log", ".prompt"}

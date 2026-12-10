@@ -1381,7 +1381,7 @@ def ready(case):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("step", choices=["all", "export", "screens", "jobs", "push", "render", "motion", "encode", "pull", "compose", "family", "copy",
-                                     "sheet", "check", "cover", "2.8in", "post"])
+                                     "sheet", "check", "cover", "photos", "2.8in", "post"])
     ap.add_argument("cases", nargs="*")
     ap.add_argument("--preview", type=float)
     ap.add_argument("--only")
@@ -1396,6 +1396,14 @@ def main():
         if len(a.cases) != 2:
             ap.error("cover takes a case and a photo: kit cover pod photo.jpg")
         compose.photo_cover(a.cases[0], Path(a.cases[1]), tall=a.tall, zoom=a.zoom, shift=tuple(float(v) for v in a.shift.split(",")))
+        return
+    if a.step == "photos":                                    # kit photos pod: the cover and pages from photos/<case>/photos.json
+        import compose
+        import photos
+        for c in a.cases or [c for c in FAMILY if photos.config(c)]:
+            if not photos.config(c):
+                ap.error(f"no {OUT / 'photos' / c / 'photos.json'}: see photos.py for what goes in it")
+            compose.case(c)                                   # writes them, and puts them first in the Printables set
         return
     if a.step == "2.8in":                                     # kit 2.8in pod: the 2.8" pictures beside the case's own set
         for c in a.cases or ["pod"]:

@@ -7,6 +7,7 @@ hairlines. Text sits on the picture itself, not on panels.
 """
 from __future__ import annotations
 
+import functools
 import json
 import math
 import os
@@ -106,7 +107,59 @@ def grade(img):
     return Image.composite(img, dark, mask)
 
 
-def render_tag(img, text="RENDER OF THE PRINT FILES  /  NOT A PHOTO"):
+BRAND = {"icon": kit.REPO / "art" / "src" / "app-icon" / "app_icon.png",       # the app's icon
+         "word": kit.REPO / "docs" / "site" / "art" / "wordmark.png"}          # the site's neon wordmark
+
+
+@functools.lru_cache(maxsize=None)
+def _brand(kind):
+    im = Image.open(BRAND[kind]).convert("RGBA")
+    return im.crop(im.split()[3].getbbox())
+
+
+def lockup(height):
+    """Glance's mark: the app icon with the site's neon wordmark beside it,
+    as a see-through picture `height` pixels tall."""
+    height = round(height)
+    icon = _brand("icon")
+    icon = icon.resize((round(icon.width * height / icon.height), height), Image.LANCZOS)
+    wh = round(height * 0.56)
+    word = _brand("word")
+    word = word.resize((round(word.width * wh / word.height), wh), Image.LANCZOS)
+    gap = round(height * 0.22)
+    out = Image.new("RGBA", (icon.width + gap + word.width, height), (0, 0, 0, 0))
+    out.alpha_composite(icon, (0, 0))
+    out.alpha_composite(word, (icon.width + gap, (height - wh) // 2))
+    return out
+
+
+def put_mark(img, mark, xy, halo=0.7):
+    """A see-through mark on a picture, with a soft dark halo under it so it
+    reads on a bright part too."""
+    img = img.convert("RGBA")
+    layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    layer.alpha_composite(mark, (round(xy[0]), round(xy[1])))
+    if halo:
+        a = layer.split()[3].filter(ImageFilter.GaussianBlur(mark.height * 0.3)).point(lambda v: int(min(255, v * 1.8) * halo))
+        shade = Image.new("RGBA", img.size, (4, 7, 10, 0))
+        shade.putalpha(a)
+        img = Image.alpha_composite(img, shade)
+    return Image.alpha_composite(img, layer)
+
+
+def brand_mark(img):
+    """The lockup in the top right corner of a gallery picture."""
+    w, h = img.size
+    m = lockup(w * 0.032)
+    pad = w * 0.028
+    return put_mark(img, m, (w - pad - m.width, pad)).convert("RGB")
+
+
+def render_tag(img, text="RENDER OF THE PRINT FILES  /  NOT A PHOTO", logo=True):
+    """The render line in the bottom right corner and, unless the picture
+    has the title block (which carries it), the logo in the top right."""
+    if logo:
+        img = brand_mark(img)
     w, h = img.size
     f = font("mono", w * 0.0105)
 
@@ -143,23 +196,24 @@ def title_layer(size, case, hook=None, big=1.0):
     layer goes over a render and over a photo of the print."""
     w, h = size
     u = w / 2400 * big
-    fh, fb, fm = font("head", 84 * u), font("body", 40 * u), font("mono", 28 * u)
+    fh, fb = font("head", 84 * u), font("body", 40 * u)
     x = w * 0.045
     y = h - w * 0.045 - (84 + 14 + 40 + 20 + 28) * u
+    mark = lockup(62 * u)
     reach = max(760 * u, ImageDraw.Draw(Image.new("L", (1, 1))).textlength(BOARD_LINE, font=font("body", 30 * u)) + 40 * u)
     patch = Image.new("L", (w, h), 0)
-    ImageDraw.Draw(patch).rectangle((-w, y - 10 * u, x + reach, h + w), fill=150)
+    ImageDraw.Draw(patch).rectangle((-w, y - 46 * u, x + reach, h + w), fill=150)
     patch = patch.filter(ImageFilter.GaussianBlur(w * 0.035))
     cloud = Image.new("RGBA", (w, h), (4, 7, 10, 0))
     cloud.putalpha(patch)
 
     def paint(d):
-        tracked(d, (x, y), "GLANCE", fm, (*CYAN, 255), tracking=10 * u)
-        d.line((x + 190 * u, y + 15 * u, x + 420 * u, y + 15 * u), fill=(*CYAN, 150), width=max(1, round(2 * u)))
         tracked(d, (x - 4 * u, y + 44 * u), TITLES[case].upper(), fh, (*TEXT, 255), tracking=8 * u)
         d.text((x, y + 150 * u), hook or HOOKS[case], font=fb, fill=(*TEXT, 235))
         d.text((x, y + 204 * u), BOARD_LINE, font=font("body", 30 * u), fill=(200, 212, 222, 245))
-    return shadowed(cloud, paint, blur=int(18 * u), strength=0.8), (x, y - 10 * u, x + reach, h - w * 0.006)
+    layer = shadowed(cloud, paint, blur=int(18 * u), strength=0.8)
+    layer.alpha_composite(mark, (round(x), round(y - 40 * u)))
+    return layer, (x, y - 46 * u, x + reach, h - w * 0.006)
 
 
 def title_block(img, case, hook=None, where="bl", big=1.0):
@@ -399,9 +453,9 @@ def case(name):
     # Two covers under one name per site.
     covers = {}
     if cov:
-        covers["printables"] = render_tag(title_block(grade(cov), name, big=1.2))
+        covers["printables"] = render_tag(title_block(grade(cov), name, big=1.2), logo=False)
     if lamps:
-        covers["makerworld"] = render_tag(title_block(grade(lamps), name, big=1.2))
+        covers["makerworld"] = render_tag(title_block(grade(lamps), name, big=1.2), logo=False)
     order = []
 
     def add(key, img, sites=("makerworld", "printables")):
@@ -409,7 +463,7 @@ def case(name):
             order.append((key, render_tag(img), sites))
 
     if tall:
-        tall_img = render_tag(title_block(grade(tall), name, big=1.25))
+        tall_img = render_tag(title_block(grade(tall), name, big=1.25), logo=False)
     a = anchors(name, "back")
     ft = feature_text(name)
     hero_mw, hero_pr = load(name, "hero"), load(name, "hero-plate")
@@ -446,11 +500,20 @@ def case(name):
     if st:
         add("assembly", step_sheet(st, name))
 
+    import photos
+    shots = photos.build(name)                               # the owner's photos, framed: MakerWorld's 00 to 02
     for site, folder in sets.items():
         n = 1
-        if site == "printables" and site in covers:
-            save(covers[site], folder / "01-cover.jpg")
-            n = 2
+        if site == "printables":
+            # A photo of the print leads where there is one, then the photo
+            # pages; the render cover follows them, or leads without them.
+            for f in ("01-cover.jpg", "02-pages.jpg"):
+                if f in shots:
+                    save(shots[f], folder / f"{n:02d}-{'photo-cover' if 'cover' in f else 'photo-pages'}.jpg")
+                    n += 1
+            if site in covers:
+                save(covers[site], folder / f"{n:02d}-cover.jpg")
+                n += 1
         if site == "makerworld":
             # MakerWorld's cover is a photo of the print (cover-template/);
             # 01 is that cover, 02 to 04 the three photos the site asks for.

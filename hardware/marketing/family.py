@@ -124,14 +124,14 @@ def poster(img, wide=False):
 
     def paint(d):
         x, y = w * 0.045, h - 300 * u
-        compose.tracked(d, (x, y), "GLANCE", compose.font("mono", 30 * u), (*compose.CYAN, 255), tracking=11 * u)
-        d.line((x + 205 * u, y + 16 * u, x + 460 * u, y + 16 * u), fill=(*compose.CYAN, 150), width=max(1, round(2 * u)))
         compose.tracked(d, (x - 4 * u, y + 46 * u), "FIVE CASES, TWO BOARDS", compose.font("head", 76 * u), (*compose.TEXT, 255), tracking=7 * u)
         d.text((x, y + 150 * u), f'Printable cases for the 2.4" {compose.BOARD} and 2.8" {compose.BOARD_28}: Pod, Link, Terminal, Console, Radio',
                font=compose.font("body", 36 * u), fill=(*compose.TEXT, 235))
         d.text((x, y + 202 * u), "No screws, no supports. Source script, STEP, STL and 3MF included.",
                font=compose.font("body", 30 * u), fill=(204, 214, 224, 240))
-    return compose.render_tag(compose.shadowed(img, paint, blur=int(18 * u), strength=0.8).convert("RGB"))
+    img = compose.shadowed(img, paint, blur=int(18 * u), strength=0.8)
+    img = compose.put_mark(img, compose.lockup(64 * u), (w * 0.045, h - 344 * u))
+    return compose.render_tag(img.convert("RGB"), logo=False)
 
 
 def trim(img):

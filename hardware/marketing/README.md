@@ -41,14 +41,15 @@ Each step also runs alone:
 | `motion` | The same for `<case>.motion.json`, then `encode`. | render PC |
 | `encode` | `blender/encode.py`: MP4 through Blender's sequencer, GIF through `blender/gifenc.py`, each with the render line in its corner. No ffmpeg needed there. | render PC |
 | `pull` | Brings the stills home. | `beast pull` |
-| `compose` | `compose.py`: titles, callouts, grids, the per-site folders, `STATE.md`, the case's contact sheet. | here |
+| `compose` | `compose.py`: titles, callouts, grids, the logo, the per-site folders, `STATE.md`, the case's contact sheet. With `photos/<case>/photos.json` in the output folder it also makes the photo pictures (see `photos`). | here |
 | `family` | `family.py`: poster, comparison, family clip. | both |
 | `copy` | `listings.py`: the listing texts per site, as Markdown and as HTML to paste. | here |
 | `sheet` | The overall contact sheet. | here |
 | `check` | `check.py`: no metadata in pictures and clips, no personal data in any file. | here |
 | `2.8in <case>` | The case's 2.8" version: exports it (`export_case.py --board 2432s028`), renders `SIZE_SHOTS` (in its stand, the back with the LED lit, the front) on the render PC, and composes them into `makerworld/<case>/` after the 2.4" pictures as `NN-2.8in-<shot>.jpg`, with the texts in `SIZE_TEXT` (`compose.py`). Not part of `all`. | both |
 | `cover <case> <photo>` | A MakerWorld cover from a real photo: crops it to 4:3 (`--tall`: 3:4), lays the title over it, writes `makerworld/<case>/01-cover.jpg` without metadata. `--zoom` and `--shift` move the crop. Not part of `all`. | here |
-| `post <case>` | `post.py`: everything to post the case on MakerWorld. `makerworld/<case>/files/` (the print files of both sizes as committed, the size in front of every name, a zip per size, README.txt, SHA256SUMS.txt), `upload/` (the renders numbered in upload order), `LISTING.md` (the owner's checklist with the Bambu project as print profile, then every field of the form) and `makerworld/glance-<case>-makerworld.zip` with all of it, the cover template, the Bambu projects and the shot list. Run `copy` first. Not part of `all`. | here |
+| `photos <case>` | `photos.py`: the pictures made from photos of the print, as `photos/<case>/photos.json` in the output folder says (which photo, the crops, what to blur): the MakerWorld cover `01-cover.jpg`, the phone app's cover `00-cover-phone-3x4.jpg` and `02-pages.jpg` (four pages on its screen), then `compose` for the case, which puts the cover and the pages first in the Printables set too. The photo itself is cropped, scaled and lightly vignetted; the logo and the words go on a dark panel beside it. The photos are the owner's and stay out of the repository. | here |
+| `post <case>` | `post.py`: everything to post the case on MakerWorld. `makerworld/<case>/files/` (the print files of both sizes as committed, the size in front of every name, a zip per size, README.txt, SHA256SUMS.txt), `upload/` (the cover, the owner's photos as far as they exist, and the renders, numbered in upload order), `LISTING.md` (the owner's checklist with the Bambu project as print profile, then every field of the form) and `makerworld/glance-<case>-makerworld.zip` with all of it, the cover template, the Bambu projects and the shot list. Run `copy` first. Not part of `all`. | here |
 
 Useful while working on a look:
 
@@ -76,15 +77,17 @@ KIT_STILLS=preview hardware/marketing/kit compose pod                # compose t
 glance-marketing/
   SPECS.md                 the sites' rules, with sources
   shot-list.md             the real photos to take, matched to the renders
-  makerworld/<case>/       renders from 05- on (no generated backdrop anywhere); 01- is the cover photo, 02- to 04-
-                           the owner's three photos: the kit leaves them alone
+  photos/<case>/           the owner's photos of the print and photos.json: what `kit photos` makes of them
+  makerworld/<case>/       renders from 05- on (no generated backdrop anywhere); 00- and 01- the covers, 02- to 04-
+                           photos: `kit photos` writes 00 to 02 from photos/, compose leaves the slots alone
     LISTING.md             `kit post`: the checklist and every field of the form
-    upload/                `kit post`: the gallery renders, renamed in upload order
+    upload/                `kit post`: the cover, the photos there are and the gallery renders, in upload order
     files/                 `kit post`: the print files of both sizes, zips, README.txt, SHA256SUMS.txt
     cover-template/        guide (where the print sits, where the words go), title overlay, HOWTO.md with the camera
                            numbers, and the render cover as the permitted alternative
     steps/                 the single assembly steps, for the description
-  printables/<case>/       the full set with the painted backdrops, render cover first
+  printables/<case>/       the full set with the painted backdrops: the photo cover and pages first if there are
+                           photos, then the render cover
   family/                  poster, "which case?", family GIF
   video/<case>/, video/family/   MP4s for a video site
   makerworld/glance-<case>-makerworld.zip   `kit post`: everything above for one case, plus the Bambu projects
@@ -105,12 +108,20 @@ picture show".
   for MakerWorld. `SPECS.md` in the output folder has the rules and their sources.
 - **On MakerWorld the cover is a photo.** The site recommends a photo of the print as the cover and wants the cover to
   agree with the three real photos every listing needs. The kit therefore delivers the frame for that photo
-  (`cover-template/`), `kit cover` to put the title on it, and a shot list whose cover shot is written from the same
-  camera as the guide (`shot_list_covers` in `compose.py`).
+  (`cover-template/`), `kit cover` to put the title on it, `kit photos` for a designed cover with the photo beside the
+  words, and a shot list whose cover shot is written from the same camera as the guide (`shot_list_covers` in
+  `compose.py`).
+- **A photo stays a photo.** Crop, scale and a light vignette; a blur only over a region `photos.json` lists under
+  `hide` (a third-party mark in the background). The logo and words sit beside the print, never over it. No photo
+  "cleaned up" by an AI image model: such a model redraws the print, and MakerWorld does not allow AI pictures as
+  model images.
 - **The exact boards are on every cover and in every title and first line** (`BOARD_LINE` in `compose.py`, asserted in
   `listings.py`): every case comes for the 2.4" ESP32-2432S024 and the 2.8" ESP32-2432S028, each size with its own files.
 - **No third-party character, logo or brand name in any picture.**
-- **Every delivered picture and clip says it is a render**, bottom right.
+- **Every picture says what it is**: renders "render of the print files / not a photo", bottom right (clips too),
+  photos "photo of the print".
+- **The logo on every picture**: the app's icon and the site's wordmark (`lockup` in `compose.py`), top right on the
+  renders, in the title block on a cover, on the panel beside a photo. The clips have none yet.
 - **The cable follows the case.** It leaves where the case's README says it does: through the side opening, or, for a
   case with the plug inside (the Radio), through the notch in its back (`cable_back` in `CONFIG`). Such a case also
   gets its own words for the last two assembly steps (`step_text`, `power`): the cable goes in before the back.
@@ -138,7 +149,8 @@ orientations the case script already declares.
 | `blender/scene.py` | Builds and renders one job in Blender. |
 | `blender/encode.py`, `blender/gifenc.py` | Frames to MP4 and GIF inside Blender. |
 | `motion.py` | Which frames make which clip, and the render line that goes over them. |
-| `compose.py` | Pillow: type, callouts, per-site folders, contact sheets. |
+| `compose.py` | Pillow: type, callouts, the logo, per-site folders, contact sheets. |
+| `photos.py` | The covers and the pages picture from photos of the print. |
 | `family.py` | Poster, comparison, family clip. |
 | `listings.py` | The listing texts. |
 | `post.py` | LISTING.md, the print-file bundles and the upload zip per case. |
