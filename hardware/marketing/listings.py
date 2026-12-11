@@ -37,7 +37,7 @@ SOFTWARE = [
     "**Several boards act as one screen**, with clocks and video running across the bezels.",
 ]
 SOFTWARE_LINKS = f"Free and open source (MIT): {REPO_URL}. Flash a board from your browser: {FLASH_URL}"
-HOOK_TAIL = " Made for Glance: free firmware and desktop app."    # after every case's one-line hook
+HOOK_TAIL = " Free software included: Glance firmware and a desktop app."    # after every case's one-line hook
 
 OPEN = ("**Open.** The source script (Python, build123d), STEP, STL and 3MF are all included, and remixes are welcome. "
         "Change a number in the script and every part follows.")
@@ -277,6 +277,8 @@ PICTURE_NOTES = {
     "inside": "render, the inside with the back off",
     "photo-cover": "**photo of the print**, the cover: the logo and the case's words beside the photo",
     "photo-pages": "**photos of the print**, four pages on its screen",
+    "photo-side": "**photo of the print** from another side, with what it shows beside it",
+    "photo-back": "**photo of the print** from behind, with what it shows beside it",
     "software": "**screenshots of the software**: \"more than a case\", the desktop app and six pages of Glance",
     "2.8in-hero": "render, the 2.8\" version from the cover's side", "2.8in-back": "render with callouts, the 2.8\" version from behind: where its LED shows",
     "2.8in-front": "render, the 2.8\" version straight on with the size",
@@ -289,6 +291,12 @@ OWNER = ("00", "01", "02", "03", "04")                     # MakerWorld: the cov
 def photographed(case):
     """Whether `kit photos` makes pictures of this case from photos of the print."""
     return (kit.OUT / "photos" / case / "photos.json").exists()
+
+
+def angles(case):
+    """Whether the side and the back photo are there too (`kit photos` makes them from the "views")."""
+    folder = kit.OUT / "makerworld" / case
+    return (folder / "03-side.jpg").exists() and (folder / "04-back.jpg").exists()
 
 
 def pictures(site, case):
@@ -343,9 +351,11 @@ def listing(site, case):
         A("> **MakerWorld needs real photos, and the cover should be one.** The cover (`01-cover.jpg`, and `00-cover-phone-3x4.jpg` "
           "for the phone app) and `02-pages.jpg` are photos of the print, made by `hardware/marketing/kit photos "
           f"{case}` from `photos/{case}/`: cropped and scaled, with the logo and the words beside the photo. MakerWorld wants at "
-          "least three photos from different angles, and these all show the front: the side and the back are still to shoot "
-          f"(`makerworld/{case}/LISTING.md`). The numbered pictures from 05 on are renders without any generated backdrop, each "
-          "marked as a render. See `../../SPECS.md`.")
+          + ("least three photos from different angles: `03-side.jpg` and `04-back.jpg` are the other two, made the same way. "
+             if angles(case) else "least three photos from different angles, and these all show the front: the side and the "
+             f"back are still to shoot (`makerworld/{case}/LISTING.md`). ")
+          + "The numbered pictures from 05 on are renders without any generated backdrop, each marked as a render. See "
+          "`../../SPECS.md`.")
     elif site == "makerworld":
         A("> **MakerWorld needs real photos, and the cover should be one.** At least three photos of the finished print from "
           "different angles, a cover that agrees with them (MakerWorld recommends a photo of the print; a render may lead only if "
@@ -480,9 +490,13 @@ def listing(site, case):
         A(f"1. `makerworld/{case}/01-cover.jpg`: **the cover, a photo of the print**, made by `kit photos {case}` from "
           f"`photos/{case}/` (the phone app's cover beside it: `00-cover-phone-3x4.jpg`).")
         A(f"2. `makerworld/{case}/02-pages.jpg`: **photos of the print**, four pages on its screen, made by `kit photos {case}`.")
-        A(f"3. and 4. **Two more photos, still to take:** the side and the back (shots B and C in `shot-list.md`), as "
-          f"`makerworld/{case}/03-side.jpg` and `04-back.jpg`. MakerWorld wants three photos from different angles; the "
-          "photos so far all show the front.")
+        if angles(case):
+            A(f"3. `makerworld/{case}/03-side.jpg`: **a photo of the print from another side**, made by `kit photos {case}`.")
+            A(f"4. `makerworld/{case}/04-back.jpg`: **a photo of the print from behind**, made by `kit photos {case}`.")
+        else:
+            A(f"3. and 4. **Two more photos, still to take:** the side and the back (shots B and C in `shot-list.md`), as "
+              f"`makerworld/{case}/03-side.jpg` and `04-back.jpg`. MakerWorld wants three photos from different angles; the "
+              "photos so far all show the front.")
     if site == "makerworld" and not photographed(case):
         A(f"1. `makerworld/{case}/01-cover.jpg`: **the cover, a photo** (to be taken: shot A in `shot-list.md`, {c['photo']}), "
           f"put into the cover frame with `kit cover {case} your-photo.jpg`. See `makerworld/{case}/cover-template/HOWTO.md`.")

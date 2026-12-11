@@ -32,9 +32,9 @@ FEATURES = {
     "link": [("KEYED FRAMES", "Bow-tie keys join 2 to 6 boards"),
              ("ONE SCREEN", "Glance draws across the bezels"),
              ("DESK OR WALL", "Feet for a desk, one screw per link")],
-    "terminal": [("RETRO TERMINAL", "A deep head with slits in the top"),
+    "terminal": [("DEEP HEAD", "Narrows to the back, slits in the top"),
                  ("SCREEN MASK", "Printed in, with a block cursor"),
-                 ("ON A FOOT", "Slides on and leans back 8 degrees")],
+                 ("CLICK-ON FOOT", "Slides on, clicks, leans back 8 degrees")],
     "console": [("KEY DECK", "The screen lies back at 28 degrees"),
                 ("WOOD CHEEKS", "Slide on from below on rails"),
                 ("WRITE-ON FIELDS", "Four white fields under the keys")],
@@ -51,6 +51,8 @@ SOFTWARE = [("FIRMWARE", "Flash a board from your browser"),
             ("DESKTOP APP", "macOS, Windows, Linux; USB or Wi-Fi"),
             ("YOUR AGENTS", "One list on the board; approve by touch"),
             ("PAGES", "A pet, keys, clocks, music and more")]
+# Every cover says the software comes with the case: the case is one part of Glance.
+INCLUDED = ("FREE SOFTWARE INCLUDED", "Glance firmware and a desktop app for macOS, Windows and Linux. Open source.")
 
 
 # ---- Pictures in a frame ------------------------------------------------------------------
@@ -191,6 +193,18 @@ def features(d, x, y, step, items, fh=None, fb=None, bullet=14):
         d.text((x + bullet + 22, yy + 46), body, font=fb, fill=(*C.TEXT, 240))
 
 
+def included(d, box, fh=None, fb=None, lead=None):
+    """The box that says the software comes with the case: a cyan edge, the claim, and what it is."""
+    fh, fb = fh or C.font("head", 34), fb or C.font("body", 31)
+    x0, y0, x1, y1 = box
+    d.rounded_rectangle(box, radius=18, fill=(*C.CYAN, 26), outline=(*C.CYAN, 210), width=3)
+    d.rounded_rectangle((x0, y0, x0 + 12, y1), radius=6, fill=(*C.CYAN, 255))
+    pad = 40
+    C.tracked(d, (x0 + pad, y0 + 26), INCLUDED[0], fh, (*C.CYAN, 255), tracking=4)
+    lead = lead or round(fb.size * 1.32)
+    para(d, (x0 + pad, y0 + 26 + round(fh.size * 1.6)), INCLUDED[1], fb, x1 - x0 - pad - 28, (*C.TEXT, 245), lead)
+
+
 def para(d, xy, text, f, width, fill, lead):
     """Text wrapped to `width` pixels. Returns the y under it."""
     x, y = xy
@@ -259,9 +273,10 @@ def cover(name, shot, label):
     kicker(d, x, 302, KICKER.get(name, "PRINTABLE CASE"))
     title(d, (x - 8, 350), C.TITLES[name].upper(), 760, 250, centre=True)
     d.text((x, 650), C.HOOKS[name], font=C.font("body", 54), fill=(*C.TEXT, 245))
-    features(d, x, 810, 165, FEATURES[name])
-    C.tracked(d, (x, 1452), "FITS", C.font("mono", 28), (*C.DIM, 255), tracking=8)
-    boards(d, x, 1500, C.font("mono", 40))
+    features(d, x, 790, 140, FEATURES[name])
+    included(d, (x - 6, 1196, 866, 1396))
+    C.tracked(d, (x, 1462), "FITS", C.font("mono", 28), (*C.DIM, 255), tracking=8)
+    boards(d, x, 1506, C.font("mono", 40))
     tag(d, (px + 30, py + ph - 30 - 54), C.font("mono", 26), label)
     return img
 
@@ -282,6 +297,7 @@ def cover_wide(name, shot, label):
     features(d, 1010, 1250, 128, FEATURES[name], C.font("head", 30), C.font("body", 30))
     C.tracked(d, (1730, 1252), "FITS", C.font("mono", 28), (*C.DIM, 255), tracking=8)
     boards(d, 1730, 1300, C.font("mono", 36))
+    included(d, (1724, 1470, 2330, 1650), C.font("head", 28), C.font("body", 27))
     tag(d, (px + 30, py + ph - 30 - 54), C.font("mono", 26), label)
     return img
 
@@ -297,8 +313,8 @@ def tall(name, shot, label):
     brackets(d, (px, py, px + pw, py + ph))
     title(d, (96, 262), C.TITLES[name].upper(), 1600, 210, centre=True)
     d.text((104, 500), C.HOOKS[name], font=C.font("body", 54), fill=(*C.TEXT, 245))
-    C.tracked(d, (104, 2118), "  /  ".join(h for h, _ in FEATURES[name]), C.font("mono", 34), (*C.CYAN, 255), tracking=4)
-    boards(d, 100, 2196, C.font("mono", 38), gap=20, across=True)
+    included(d, (98, 2072, 1702, 2214), C.font("head", 36), C.font("body", 33))
+    boards(d, 100, 2250, C.font("mono", 38), gap=20, across=True)
     tag(d, (px + 30, py + ph - 30 - 54), C.font("mono", 26), label)
     return img
 

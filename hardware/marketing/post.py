@@ -21,6 +21,7 @@ The print files must be committed: what is posted is what the repository has.
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 import shutil
 import subprocess
@@ -148,6 +149,15 @@ def files_readme(case):
          "plates with the filaments set; pick the profile for your board.", "",
          "Every file name starts with its size: 2.4in-... or 2.8in-...",
          "All parts are already turned the way they print, lowest point on the bed.", "",
+         "The software: free and included", "-------------------------------", "",
+         "This case is made for Glance, free open-source software that turns the board",
+         "into a desk display for your coding agents. Nothing to buy, nothing to compile:", "",
+         "  1. Flash the board from your browser (desktop Chrome or Edge):",
+         f"     {listings.FLASH_URL}",
+         "  2. Get the desktop app for macOS, Windows or Linux:",
+         f"     {listings.FLASH_URL.removesuffix('flash/')}#get",
+         "  3. Connect the board by USB, or pair it over Wi-Fi in the app.", "",
+         f"Source code (MIT): {listings.REPO_URL}", "",
          "Three formats per part", "----------------------", "",
          "  <part>.<colour>.stl  One STL per colour. Select all STLs of one part, import",
          "                       them together and answer Yes to \"load these files as a",
@@ -249,7 +259,9 @@ def owner_rows(case, P):
         want["04"] = ("04-back.jpg", "your photo C, the back: **still to shoot**")
     made = {"01-cover.jpg": "**Cover**: photo of the print with the logo and the case's words beside it (`kit photos`)"
                             if framed(case) else "**Cover**: your photo A, framed by `kit cover`",
-            "02-pages.jpg": "Four photos of the print, one per page on its screen (`kit photos`)"}
+            "02-pages.jpg": "Four photos of the print, one per page on its screen (`kit photos`)",
+            "03-side.jpg": "Photo of the print from another side, with what it shows beside it (`kit photos`)",
+            "04-back.jpg": "Photo of the print from behind, with what it shows beside it (`kit photos`)"}
     rows = []
     for slot, (missing, what) in want.items():
         f = have.get(slot)
@@ -258,19 +270,48 @@ def owner_rows(case, P):
     return rows
 
 
+def ready(case):
+    """One line on whether the listing can go up: MakerWorld wants a cover and three angles of the real print."""
+    have = owner_photos(case).values()
+    missing = [f for f in ("01-cover.jpg", "02-pages.jpg", "03-side.jpg", "04-back.jpg") if f not in have]
+    if missing:
+        return (f"> **Not ready to post yet:** MakerWorld wants a cover and at least three photos of the print from different "
+                f"angles. Still missing: {', '.join(f'`{f}`' for f in missing)} (part 1, Photos).")
+    size = (json.loads((kit.OUT / "photos" / case / "photos.json").read_text()).get("size") if framed(case) else None)
+    profiles = (f"The {PROFILE[size]} print profile can go up with one of these photos, which show that size. "
+                f"Add the other one once you have a photo of a print made with it; until then its users print from the raw "
+                "files." if size in PROFILE else
+                "Add a print profile once you have a photo of a print made with it (part 1); until then Bambu users print "
+                "from the raw files.")
+    return f"> **Ready to post** with the raw files: the cover and three angles of the real print are here. {profiles}"
+
+
 def photo_steps(case, name, a43, a34, extra, P):
     """Part 1's photo items: the whole shoot, or what is left once `kit photos` has the cover."""
-    if framed(case) and "02-pages.jpg" in owner_photos(case).values():
+    have = owner_photos(case).values()
+    if framed(case) and "02-pages.jpg" in have:
+        done = ["`01-cover.jpg`", "`00-cover-phone-3x4.jpg` (the phone app's cover)", "`02-pages.jpg` (four pages)"]
+        done += [f"`{f}`" for f in ("03-side.jpg", "04-back.jpg") if f in have]
+        todo = []
+        if "03-side.jpg" not in have:
+            todo.append("    - **B:** three-quarter view from the other side, 35° right, about 20° up. Save as "
+                        f"`photos/{case}/side.jpg` and add it under \"views\" in `photos.json` (the Terminal's has one).")
+        if "04-back.jpg" not in have:
+            todo.append("    - **C:** the back, from behind, 25° off to the cable side, about 15° up, brighter exposure. Save as "
+                        f"`photos/{case}/back.jpg`, a \"view\" too.")
+        todo.append("    - **E:** for each print profile you upload, a photo of a print made with it (the parts on the build "
+                    "plate straight after printing will do). MakerWorld asks for one per profile.")
+        why = ("because the photos so far all show the front from one angle. Same desk, light and print:"
+               if len(todo) > 1 else "for the print profiles:")
+        todo = "\n".join(todo)
         return f"""- [ ] **Photos** (MakerWorld: a cover plus at least three photos of the real print from different angles; no AI
       pictures).
-  - **Done:** `01-cover.jpg`, `00-cover-phone-3x4.jpg` (the phone app's cover) and `02-pages.jpg` (four pages), made by
+  - **Done:** {", ".join(done[:-1])} and {done[-1]}, made by
     `hardware/marketing/kit photos {case}` from the photos in `photos/{case}/`, as `photos/{case}/photos.json` says.
     The photos are cropped, scaled and lightly vignetted, nothing else; the logo and the words sit beside the print.
-  - **Still to shoot**, because the photos so far all show the front from one angle. Same desk, light and print:
-    - **B:** three-quarter view from the other side, 35° right, about 20° up. Save as `makerworld/{case}/03-side.jpg`.
-    - **C:** the back, from behind, 25° off to the cable side, about 15° up, brighter exposure. Save as `04-back.jpg`.
-    - **E:** the parts on the build plate straight after printing, one per size: the print-profile photos.
-  - For the {name} in particular: {extra[:1].lower() + extra[1:]}
+  - **Still to shoot**, {why}
+{todo}
+  - {"Optional, if you shoot more of the " + name if len(todo.splitlines()) == 1 else "For the " + name + " in particular"}: {extra[:1].lower() + extra[1:]}
   - Nothing third-party or personal readable anywhere (screen, desk, wall). Remove location data:
     `exiftool -all= photo.jpg`. Then run `kit post {case}` again: it puts them in `upload/`.
 - [ ] **Look at the cover again after any change** to `photos/{case}/`: `kit photos {case}` makes it anew."""
@@ -415,6 +456,8 @@ Everything for the {name}'s MakerWorld page in one place, 2.4" and 2.8" in one l
 part 2 is what goes into the form. Written by `hardware/marketing/kit post {case}`.
 
 {where}
+
+{ready(case)}
 
 ## 1. Before you post (not part of the listing)
 

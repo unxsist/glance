@@ -28,7 +28,7 @@ TITLES = {"pod": "Pod", "link": "Link", "terminal": "Terminal", "console": "Cons
 HOOKS = {
     "pod": "Slim HUD case and dock",
     "link": "Frames that key into a wall",
-    "terminal": "A small video terminal",
+    "terminal": "A tiny retro CRT on a foot",
     "console": "A control-desk wedge",
     "radio": "A portable-radio block",
 }
@@ -494,15 +494,15 @@ def case(name):
     if st:
         add("assembly", step_sheet(st, name))
 
-    shots = photos.build(name)                               # the owner's photos, framed: MakerWorld's 00 to 02
+    shots = photos.build(name)                               # the owner's photos, framed: MakerWorld's 00 to 04
     for site, folder in sets.items():
         n = 1
         if site == "printables":
             # A photo of the print leads where there is one, then the photo
             # pages; without photos the render cover leads.
-            for f in ("01-cover.jpg", "02-pages.jpg"):
+            for f in ("01-cover.jpg", "02-pages.jpg", "03-side.jpg", "04-back.jpg"):
                 if f in shots:
-                    save(shots[f], folder / f"{n:02d}-{'photo-cover' if 'cover' in f else 'photo-pages'}.jpg")
+                    save(shots[f], folder / f"{n:02d}-photo-{f[3:]}")
                     n += 1
             if n == 1 and "printables" in designed:
                 save(designed["printables"], folder / "01-cover.jpg")
