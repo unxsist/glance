@@ -5,7 +5,7 @@ For the ESP32-2432S024 (2.4") or the ESP32-2432S028 (2.8").
     uv run --with build123d==0.14.0 python hardware/cases/build.py terminal
 
 A deep head that narrows to the back, the screen set into a dark mask,
-a latched back and a foot the head slides onto. Everything
+a latched back and a foot the head slides onto and clicks into. Everything
 that touches the board comes from ../common/glance_case.py.
 """
 from __future__ import annotations
@@ -16,7 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "common"))
 
-from build123d import Align, Axis, Plane, Pos, Rectangle, RectangleRounded, Rot, Text, chamfer, extrude, fillet, loft
+from build123d import Align, Axis, Plane, Polygon, Pos, Rectangle, RectangleRounded, Rot, Text, chamfer, extrude, fillet, loft
 
 import glance_case as gc
 from glance_case import FONT, FONT_MONO, Board, Case, Latch, Lid, Part, Seat, block, prism
@@ -24,6 +24,23 @@ from glance_case import FONT, FONT_MONO, Board, Case, Latch, Lid, Part, Seat, bl
 T = 2.2                                       # the head's walls
 LEAN = 8.0                                    # the head leans back on its foot
 NECK = 17.0                                   # desk to the head's underside, under its middle
+
+# The foot's rail in the head's socket. The socket is the shared dovetail
+# with 0.2 mm all round, the rail 0.1 mm smaller than the key all round, so
+# they slide with 0.3 mm (0.2 was a little too tight to slide easily). Only
+# the rail changed, so a new foot also fits a head printed before.
+SOCKET_CL, RAIL_CL = 0.2, -0.1
+STOP_CL = 0.05                                # the rail's front end to the end of the socket
+
+# The click: the back of the socket's roof is a sprung tongue, open to the
+# back, with a window in it. A bump on the back of the rail lifts the tongue
+# as the head slides home and drops into the window. Its back is steep enough
+# to hold the head, not so steep that a firm pull forwards cannot take it off.
+TONGUE_L, TONGUE_T, TONGUE_SLOT = 20.0, 1.8, 1.2
+BAR, WINDOW, WINDOW_W = 1.8, 3.8, 5.6         # the tongue's end behind the window, then the window
+BUMP_H, BUMP_W, BUMP_TOP = 1.2, 5.0, 0.6
+CATCH, RAMP = 50.0, 30.0                      # the bump's back and front, in degrees from the rail
+LATCH_CL = 0.05                               # the bump's back to the tongue's end, at the end's lower edge
 
 # The head per board. The 2.8" one is the 2.4" one scaled by about 1.15,
 # the larger seat's size; walls, lean, neck and the joints stay the same.
@@ -87,6 +104,41 @@ def graphics(h: Head):
     return {"brown": mask + name, "green": cursor}
 
 
+def socket_roof(h: Head) -> float:
+    return h.y0 + gc.KEY_DEPTH + SOCKET_CL
+
+
+def tongue(h: Head, body):
+    """Free the back of the socket's roof as a sprung tongue, open to the
+    back, with the window the foot's bump clicks into. It lies along the
+    head, so it prints standing, and the window's edges bridge."""
+    Z3, roof = h.Z3, socket_roof(h)
+    half = gc.KEY_NECK / 2 + gc.KEY_DEPTH + 2 * SOCKET_CL             # the roof's half width
+    root = Z3 + TONGUE_L
+    body -= block(h.cx - half - TONGUE_SLOT, h.cx + half + TONGUE_SLOT, roof, h.y0 + 6.0, Z3 - 1, root)
+    half -= 0.3                                                       # clear of the socket's top corners
+    body += block(h.cx - half, h.cx + half, roof, roof + TONGUE_T, Z3, root + 1.0)
+    w0 = Z3 + BAR
+    body -= block(h.cx - WINDOW_W / 2, h.cx + WINDOW_W / 2, roof - 0.1, roof + TONGUE_T + 0.1, w0, w0 + WINDOW)
+    # A lead-in under the tongue's end, for the bump to ride up on.
+    lead = Polygon((roof - 0.01, Z3 - 0.01), (roof + 0.8, Z3 - 0.01), (roof - 0.01, Z3 + 0.8), align=None)
+    return body - Pos(h.cx, 0, 0) * extrude(Plane.YZ * lead, half + 1, both=True)
+
+
+def bump(h: Head):
+    """The bump on the back of the foot's rail: ramped in front, its back
+    LATCH_CL clear of the tongue's end where that end's lower edge is."""
+    top = h.y0 + gc.KEY_DEPTH + RAIL_CL                              # the rail's top
+    gap = socket_roof(h) - top
+    cot_c, cot_r = 1 / math.tan(math.radians(CATCH)), 1 / math.tan(math.radians(RAMP))
+    z0 = h.Z3 + BAR + LATCH_CL - gap * cot_c
+    z1, z2 = z0 + BUMP_H * cot_c, z0 + BUMP_H * cot_c + BUMP_TOP
+    z3 = z2 + BUMP_H * cot_r
+    assert z0 > h.RAIL[0] + 0.05, "the bump must sit on the rail"
+    pts = [(top - 0.5, z0), (top, z0), (top + BUMP_H, z1), (top + BUMP_H, z2), (top, z3), (top - 0.5, z3)]
+    return Pos(h.cx, 0, 0) * extrude(Plane.YZ * Polygon(*pts, align=None), BUMP_W / 2, both=True)
+
+
 def lid_spec(h: Head):
     return Lid(h.REAR_W - 2 * T, h.REAR_H - 2 * T, h.Z3 + 1.4, back=2.0, wall=T, radius=h.R - T)
 
@@ -115,7 +167,8 @@ def head(h: Head):
 
     # A rail socket under the head for the foot, in a rib that starts at the front so it prints.
     body += block(h.cx - 8.5, h.cx + 8.5, h.y0 + 0.1, h.y0 + 5.0, h.size["rib_z"], -p.face)
-    body -= Pos(h.cx, h.y0) * prism(gc.dovetail(0.2), Z3 - 1, RAIL[1] + 0.2)
+    body -= Pos(h.cx, h.y0) * prism(gc.dovetail(SOCKET_CL), Z3 - 1, RAIL[1] + STOP_CL)
+    body = tongue(h, body)
 
     body -= Pos(h.cx, h.rear_cy) * gc.latch_windows(lid_spec(h), reach=T + 1, latches=lid_latches(h), tabs=())
     return gc.apply_inlays(body, graphics(h), p.inlay)
@@ -125,8 +178,8 @@ def back(h: Head):
     l = lid_spec(h)
     _, top, pitch, half, label_y = h.size["lid"]
     plate = gc.lid_plate(l, lid_latches(h))
-    # The cable leaves at the bottom, over the foot's rail.
-    plate -= block(-6, 6, -l.cav_y / 2 - 1, -l.cav_y / 2 + 7, l.z_cover_out - 1, l.z_cover_out + l.back + 1)
+    # The cable leaves at the bottom, over the foot's rail and the tongue that clicks onto it.
+    plate -= block(-6, 6, -l.cav_y / 2 - 1, -l.cav_y / 2 + 9, l.z_cover_out - 1, l.z_cover_out + l.back + 1)
     for i in range(5):
         y = top - i * pitch
         plate -= block(-half, half, y - 0.9, y + 0.9, l.z_cover_out - 1, l.z_cover_out + l.back + 1)
@@ -152,7 +205,8 @@ def foot(h: Head):
     neck = fillet(neck.edges().filter_by(Axis.Z), 5.0)
     solid = to_head * (base + neck)
     solid -= block(h.cx - 60, h.cx + 60, h.y0, h.y0 + 60, -120, 60)      # the head's underside
-    solid += Pos(h.cx, h.y0) * prism(gc.dovetail(0.0), h.RAIL[0], h.RAIL[1])
+    solid += Pos(h.cx, h.y0) * prism(gc.dovetail(RAIL_CL), h.RAIL[0], h.RAIL[1])
+    solid += bump(h)
     return solid, to_head
 
 
@@ -182,8 +236,10 @@ def build(board_key: str = "2432s024") -> Case:
         down = checks.overlap(Pos(0, -0.8, 0) * f, a)
         side = checks.overlap(Pos(0.8, 0, 0) * f, a)
         fwd = checks.overlap(Pos(0, 0, 0.8) * f, a)
+        back = checks.overlap(Pos(0, 0, -0.8) * f, a)
         return [("foot keyed under the head (0.8 mm moves, mm3 of collision)", min(down, side, fwd) > 0.05,
-                 f"down {down:.2f}, sideways {side:.2f}, forwards {fwd:.2f}")]
+                 f"down {down:.2f}, sideways {side:.2f}, forwards {fwd:.2f}"),
+                ("head clicked onto the foot (the head 0.8 mm forwards, mm3 of collision)", back > 0.05, f"{back:.2f}")]
 
     case.extra_checks = rail
     case.facts = {"size": (h.W, h.H, -h.Z3), "lean": LEAN}

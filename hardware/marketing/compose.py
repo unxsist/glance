@@ -321,7 +321,7 @@ BACK = {
     "terminal": ("A click-in back; the cable comes in through the side", [
         ("part:terminal-back", "CLICK-IN BACK", "Four latches, no screws", None),
         ("side-usb", "USB-C", "A straight plug enters through the side", None),
-        ("part:terminal-foot", "FOOT", "The head slides onto its rail and leans back 8 degrees", None)]),
+        ("part:terminal-foot", "FOOT", "The head slides on and clicks; it leans back 8 degrees", None)]),
     "console": ("Cheeks on rails; the cable comes in through the left cheek", [
         ("part:console-cheek-left", "CHEEKS", "Slide on from below on dovetail rails", None),
         ("side-usb", "USB-C", "A straight plug enters through the left cheek", None),

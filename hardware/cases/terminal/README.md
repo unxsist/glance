@@ -1,8 +1,8 @@
 # Glance Terminal
 
 A small video terminal for the agent cockpit: a deep head that narrows to the
-back, the screen set in a dark mask, slits in the top, on a foot that leans
-it back 8°. It holds one board. Part of the [case family](../../README.md).
+back, the screen set in a dark mask, slits in the top, on a foot it clicks
+onto, which leans it back 8°. It holds one board. Part of the [case family](../../README.md).
 
 It comes in two sizes, one for each board Glance runs on:
 
@@ -43,7 +43,7 @@ The same files in both folders, already turned the way they print.
 | Back | `terminal-back.brown.stl` | 1 | 83 × 56 × 2 | 96 × 65 × 2 | Closes the head. Outside down. |
 | Foot | `terminal-foot.brown.stl` | 1 | 78 × 68 × 22 | 90 × 78 × 23 | As it stands. |
 
-About 103 g of filament at 15 % infill (2.8": about 134 g), most of it the
+About 103 g of filament at 15 % infill (2.8": about 133 g), most of it the
 head, plus about 3 g of purge for its colours.
 
 Each part also comes as `<part>.step` (every colour as its own solid) and as
@@ -96,7 +96,8 @@ green or amber.
      leaving through the notch at the bottom of the back.
 6. Press the back in until its four latches click (two in the top, two in the
    bottom of the head).
-7. Slide the head onto the foot's rail from the front until it stops.
+7. Slide the head onto the foot's rail from the front until it clicks. A firm
+   pull forwards takes it off again.
 
 To take the back off, push a pin into the four small windows in the top and
 underside of the head. The cover's latches are released from inside the head

@@ -154,7 +154,7 @@ The checks, for every case and both boards:
 | BOOT and RST can be pressed | A 1 mm pin 12 mm straight back from each button may touch nothing, with only the parts off that the case's README names. |
 | Pod: both pods in the two-pod dock take their plugs | As above, per pod. |
 | Link: neighbours interlock in both directions; keys go in from behind only; feet are keyed; an angled plug fits a middle link's bay | 0.8 mm moves that must collide; a 10.5 mm plug. |
-| Terminal: the foot is keyed under the head. Console: the cheeks come off downwards only, their rails stay inside the body, and the front and back walls keep their thickness down to the desk | The same; nothing of the body in the 6 mm inside the walls' faces. |
+| Terminal: the foot is keyed under the head, and the head clicks onto it. Console: the cheeks come off downwards only, their rails stay inside the body, and the front and back walls keep their thickness down to the desk | The same; nothing of the body in the 6 mm inside the walls' faces. |
 | Radio: room for the speaker, the cell and a straight plug in each socket | Boxes that may touch nothing. |
 
 All of them pass on the files in this folder, for both boards.

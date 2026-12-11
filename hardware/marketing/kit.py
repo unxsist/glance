@@ -378,7 +378,7 @@ CONFIG = {
         "playlist": ["pulse", "matrix", "agent-canvas", "life"],
         "back_az": 152, "bench": -1.0,
         "extras": [("side", "Side", "54 mm deep, leaning back 8 degrees on its foot", ["clock"])],
-        "stand": ("Foot", "Slide the head onto the foot's rail from the front."),
+        "stand": ("Foot", "Slide the head onto the foot's rail until it clicks."),
         "variants": [
             ("Ivory", "ivory and brown", {}, AMBER),
             ("Graphite", "graphite and black", {"ivory": "graphite", "brown": "black", "cream": "graphite"}, (0.2, 1.0, 0.4)),
