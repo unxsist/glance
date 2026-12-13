@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Glance — Voltage</title>
+  <link rel="icon" href="../docs/site/img/favicon.png">
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="voltage.css">
+  <script defer src="common.js"></script>
+  <script defer src="screens.js"></script>
+</head>
+<body id="top">
+  <header>
+    <div class="wrap row">
+      <a class="logo" href="#top"><i></i>GLANCE</a>
+      <nav id="nav" aria-label="Main">
+        <a href="#screens">Screens</a><a href="#cases">Cases</a><a href="#setup">Setup</a><a href="../docs/guide/index.html">Docs ↗</a>
+      </nav>
+      <div class="row links">
+        <a class="github" href="https://github.com/unxsist/glance"><img src="assets/github.svg" alt="">GitHub</a>
+        <a class="cta dark" href="../docs/flash/index.html">Flash a board <span class="arrow">↗</span></a>
+        <button class="menu" aria-label="Menu" aria-expanded="false" aria-controls="nav">☰</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div class="paper">
+      <section id="screens" class="hero wrap">
+        <div class="intro">
+          <div class="eyebrow mono"><b>ESP32</b> Open-source desk display</div>
+          <h1>Mission <br>control<span>.</span></h1>
+          <p>Put your coding agents on a touchscreen. Check progress and approve requests without leaving your editor.</p>
+          <div class="actions">
+            <button class="cta yellow" data-open="download">Get Glance <span class="arrow">↓</span></button>
+            <button class="cta ghost" data-open="demo">Watch demo <span class="play" aria-hidden="true">▶</span></button>
+          </div>
+        </div>
+        <div class="drawing">
+          <div class="disc"></div>
+          <div class="measure" aria-hidden="true"><span>+</span><span>+</span></div>
+          <div class="measure bottom" aria-hidden="true"><span>+</span><span>+</span></div>
+          <div class="spec mono"><b>01</b> ESP32-2432S024</div>
+          <button type="button" class="board" data-next aria-label="Next touchscreen page">
+            <img class="bezel" src="../docs/site/media/bezel.webp" alt="2.4 inch ESP32 board">
+            <span class="lcd"><img class="screen" alt=""></span>
+          </button>
+          <div class="caption mono"><span>320 × 240 &nbsp; / &nbsp; 2.4″ TFT</span><i></i></div>
+          <div class="sideprint mono">GLANCE &nbsp; // &nbsp; Hardware &nbsp; + &nbsp; Software</div>
+        </div>
+      </section>
+    </div>
+    <div class="channels" role="group" aria-label="Select a screen">
+      <div class="wrap">
+        <div class="readout mono"><span aria-hidden="true">●</span> Screen select <span class="arrow">→</span></div>
+        <div class="steps" data-start="1"></div>
+        <div class="hidden" aria-live="polite"><span id="counter"></span> <span id="current"></span></div>
+      </div>
+    </div>
+    <section class="section wrap" id="cases">
+      <div class="mono">[ 01 / Hardware ]</div>
+      <div class="section-title row"><h2>Make it yours.</h2><p>Print a case in your own colors. Each design fits both board sizes and comes with print files and a build guide.</p></div>
+      <div class="case-list"></div>
+    </section>
+    <section id="setup">
+      <div class="section wrap">
+        <div class="mono">[ 02 / Setup ]</div>
+        <h2>From USB to desk.</h2>
+        <ol>
+          <li><h3>Install the app</h3><p>Download Glance for macOS, Windows or Linux. Try a virtual board while you wait for the real one.</p><button class="cta dark" data-open="download">Download <span class="arrow">↓</span></button></li>
+          <li><h3>Connect a board</h3><p>Plug in a 2.4″ or 2.8″ ESP32 display over USB. Install firmware from the app or the browser.</p><a class="cta dark" href="../docs/flash/index.html">Flash a board <span class="arrow">↗</span></a></li>
+          <li><h3>Add your agents</h3><p>Connect Claude Code, Codex or OpenCode to see sessions on your desk and respond with a tap.</p><a class="cta dark" href="../docs/guide/agents/index.html">Agent guide <span class="arrow">↗</span></a></li>
+        </ol>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap row">
+      <a class="logo" href="#top"><i></i>GLANCE</a>
+      <a href="../docs/guide/index.html">Documentation</a><a href="https://github.com/unxsist/glance">GitHub ↗</a><a href="index.html" target="_top">All designs</a>
+    </div>
+  </footer>
+</body>
+</html>

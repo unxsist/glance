@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Glance — Afterglow</title>
+  <link rel="icon" href="../docs/site/img/favicon.png">
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="afterglow.css">
+  <script defer src="common.js"></script>
+  <script defer src="showroom.js"></script>
+</head>
+<body id="top">
+  <div class="scene">
+    <div class="horizon" aria-hidden="true">
+      <div class="skyline"></div>
+      <div class="sun"></div>
+      <div class="floor"></div>
+    </div>
+    <header>
+      <div class="wrap row">
+        <a class="logo" href="#top"><img src="../docs/site/art/emblem.png" alt="">Glance</a>
+        <nav id="nav" aria-label="Main">
+          <a href="#cases">Showroom</a><a href="#app">How it works</a><a href="../docs/flash/index.html">Flash a board</a><a href="../docs/guide/index.html">Docs</a>
+        </nav>
+        <div class="row links">
+          <a class="github" href="https://github.com/unxsist/glance" aria-label="GitHub"><img src="assets/github.svg" alt=""></a>
+          <button class="cta peach" data-open="download">Download <span class="arrow">↓</span></button>
+          <button class="menu" aria-label="Menu" aria-expanded="false" aria-controls="nav">☰</button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <section id="cases" aria-label="Printable case showroom">
+        <div class="title">
+          <div class="word">
+            <h1>Glance</h1>
+            <span class="star" aria-hidden="true">✦</span><span class="star" aria-hidden="true">✦</span>
+          </div>
+          <p>A tiny touchscreen for your coding agents.</p>
+        </div>
+        <div class="carousel wrap" role="group" aria-label="Browse cases">
+          <button type="button" class="prev" aria-label="Previous case">←</button>
+          <div class="models">
+            <button type="button" class="model" data-case="pod"><img src="assets/pod.webp" alt="Pod"></button>
+            <button type="button" class="model" data-case="console"><img src="assets/console.webp" alt="Console"></button>
+            <button type="button" class="model" data-case="terminal"><img src="assets/terminal.webp" alt="Terminal"></button>
+            <button type="button" class="model" data-case="radio"><img src="assets/radio.webp" alt="Radio"></button>
+            <button type="button" class="model" data-case="link"><img src="assets/link.webp" alt="Link"></button>
+          </div>
+          <button type="button" class="next" aria-label="Next case">→</button>
+        </div>
+        <div class="details">
+          <div class="positions" role="group" aria-label="Select case"></div>
+          <div class="case-name" aria-live="polite">
+            <span class="mono" id="counter"></span>
+            <h2 id="name"></h2>
+            <a class="case-link">Print files <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <section class="section wrap tour" id="app">
+    <div>
+      <div class="mono">✦ &nbsp; The desktop app</div>
+      <h2>One tap from<br>your keyboard.</h2>
+      <p>Glance puts Claude Code, Codex and OpenCode on a 2.4″ or 2.8″ ESP32 display. Approve a request, check a print job or skip a track. The app streams each page over USB or Wi-Fi.</p>
+      <div class="actions">
+        <button class="cta peach" data-open="download">Get Glance <span class="arrow">↓</span></button>
+        <button class="cta outline" data-open="demo">Watch demo <img src="../docs/site/img/icons/play.png" alt=""></button>
+      </div>
+    </div>
+    <img class="app" src="../docs/site/img/app/app-boards.webp" alt="Glance desktop app running a virtual board" loading="lazy">
+  </section>
+  <section class="section wrap collection">
+    <div class="mono">✦ &nbsp; Screen collection</div>
+    <h2>What’s on your desk?</h2>
+    <div class="gallery">
+      <a href="../docs/guide/agents/index.html"><img src="../docs/site/screens/agents.png" alt="" loading="lazy">Coding agents ↗</a>
+      <a href="../docs/guide/deck/index.html"><img src="../docs/site/screens/deck.png" alt="" loading="lazy">Key deck ↗</a>
+      <a href="../docs/guide/printer/index.html"><img src="../docs/site/screens/printer.png" alt="" loading="lazy">3D printer ↗</a>
+      <a href="../docs/guide/screens/index.html"><img src="../docs/site/screens/playing.png" alt="" loading="lazy">Now playing ↗</a>
+    </div>
+  </section>
+  <footer>
+    <div class="wrap row">
+      <a class="logo" href="#top"><img src="../docs/site/art/emblem.png" alt="">Glance</a>
+      <a href="../docs/guide/index.html">Documentation</a><a href="https://github.com/unxsist/glance">GitHub ↗</a><a href="index.html" target="_top">All designs</a>
+    </div>
+  </footer>
+</body>
+</html>
