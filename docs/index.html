@@ -10,112 +10,132 @@
 <meta property="og:image" content="https://unxsist.github.io/glance/img/readme/social.jpg">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0a0d12">
+<meta name="theme-color" content="#060a12">
 <link rel="icon" href="site/img/favicon.png">
 <link rel="apple-touch-icon" href="site/img/touch-icon.png">
-<link rel="preload" href="site/fonts/Orbitron.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="site/fonts/ChakraPetch-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="site/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="site/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site/css/site.css">
-<script>document.documentElement.className = "js";</script>
+<script defer src="site/js/navigation.js"></script>
+<link rel="stylesheet" href="site/css/home.css">
+<link rel="preload" href="site/img/bg/night-shift.webp" as="image">
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
-<div class="bg" aria-hidden="true"><div class="drift"><i class="city"></i><i class="sky"></i></div><i class="grain"></i></div>
 
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="./" aria-label="Glance, home"><img src="site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
-    <nav aria-label="Sections">
-      <a href="#cases">Live cases</a>
-      <a href="#does">What it does</a>
-      <a href="#app">The app</a>
-      <a href="#family">Case family</a>
-      <a href="#start">Start</a>
+    <a class="brand" href="./" aria-label="Glance, home"><img src="site/img/mark.webp" width="37" height="37" alt=""><b>GLANCE</b></a>
+    <nav aria-label="Site">
+      <a href="#does">Overview</a>
+      <a href="#app">Desktop app</a>
+      <a href="#cases">Cases</a>
+      <a href="#start">Setup</a>
       <a href="guide/">Docs</a>
     </nav>
     <div class="tools">
       <button class="iconbtn" type="button" id="motion" aria-pressed="false" aria-label="Pause all motion on this page" title="Pause all motion"><i class="ic i-pause"></i></button>
-      <a class="btn sm gh" href="https://github.com/unxsist/glance"><i class="ic s16 i-git"></i>GitHub</a>
-      <a class="btn sm pri" href="#get" data-get><i class="ic s16 i-deploy"></i>Download</a>
+      <a class="gh" href="https://github.com/unxsist/glance"><img src="site/img/icons/github.svg" width="19" height="19" alt="">GitHub</a>
+      <a class="btn sm flash" href="flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
     </div>
   </div>
 </header>
 
 <main id="main">
 
-<!-- ============================ what Glance is ============================ -->
 <section class="hero" aria-labelledby="h-hero">
   <div class="wrap">
-    <div>
-      <p class="eyebrow rv"><i class="dot beat"></i> Open source · macOS · Linux · Windows</p>
-      <h1 id="h-hero" class="rv" style="--d:1">Desk displays for your <em>coding agents</em></h1>
-      <p class="lead rv" style="--d:2">Approve your agents by touch, and keep your keys, printer, music and home beside your keyboard. Glance runs on Cheap Yellow Display touch boards, the 2.4″ ESP32-2432S024 and the 2.8″ ESP32-2432S028R, screens that cost a few euros. Your computer draws every page and streams it; the board sends touches back. Three side by side are one screen.</p>
-      <div class="ctas rv" style="--d:3">
-        <a class="btn lg pri" href="#get" data-get><i class="ic i-deploy"></i><span data-get-label>Download the app</span></a>
-        <a class="btn lg" href="flash/"><i class="ic i-bolt"></i>Flash a board</a>
-        <a class="lnk" href="#try">Or try it without a board</a>
+    <div class="intro">
+      <p class="eyebrow"><i class="dot beat"></i>Open source <span>/</span> ESP32 touch display</p>
+      <h1 id="h-hero">Your agents,<br><em>within reach<span>.</span></em></h1>
+      <p class="lead">Turn a tiny touchscreen into a desk display for your coding agents. Track sessions, answer questions and approve requests with a tap.</p>
+      <div class="ctas">
+        <a class="btn pri lg" href="#get" data-get><span class="download-icon" aria-hidden="true">↓</span>Get Glance</a>
+        <a class="btn lg" href="site/media/app-tour.mp4" data-demo><i class="ic s16 i-play"></i>Watch demo</a>
+      </div>
+      <p class="platforms">macOS <b>·</b> Windows <b>·</b> Linux</p>
+    </div>
+    <div class="pod-demo" role="group" aria-label="Glance screen previews">
+      <div class="showcase">
+        <button type="button" class="pod" aria-label="Next display page" disabled>
+          <img src="site/img/lineup/pod.webp" width="895" height="655" fetchpriority="high" alt="Glance Pod on its dock with a pulse trace on the screen.">
+          <span class="projection scr" hidden><img src="site/screens/pulse.png" width="320" height="240" alt=""></span>
+        </button>
+      </div>
+      <div class="pod-controls" hidden>
+        <button type="button" aria-label="Previous page">←</button>
+        <div>
+          <div class="readout mono" aria-live="polite"><span></span><b></b></div>
+          <div class="screen-picker" role="group" aria-label="Choose a screen"></div>
+        </div>
+        <button type="button" aria-label="Next page">→</button>
       </div>
     </div>
-    <figure class="shot rv" style="--d:2">
-      <div class="frame">
-        <img src="site/img/hero-pod.webp" srcset="site/img/hero-pod-900.webp 900w, site/img/hero-pod.webp 1680w" sizes="(max-width: 900px) 94vw, 560px" width="1680" height="1260" alt="A Glance board in the Pod case on its dock, standing on a dark desk in front of blurred city lights. Its screen shows the pulse page: a green heartbeat trace, 21 tokens a second, 39 percent CPU." fetchpriority="high">
-        <i class="sweep"></i>
-      </div>
-      <figcaption>The Pod case with the pulse page.</figcaption>
-    </figure>
   </div>
-  <div class="wrap">
-    <div class="trio">
-      <div class="card rv"><i class="ic s28 i-allow"></i><h3>Approve any coding agent by touch</h3><p>Claude Code, Codex and OpenCode sessions in one list. Permission requests and questions are answered on the board.</p></div>
-      <div class="card rv" style="--d:1"><i class="ic s28 i-monitor"></i><h3>Several boards as one screen</h3><p>Pages, clocks and video run across two to four boards, lined up across the bezels.</p></div>
-      <div class="card rv" style="--d:2"><i class="ic s28 i-sparkle"></i><h3>Pages made from a sentence</h3><p>Your own coding agent writes the page, Glance checks what it draws, and you approve the code.</p></div>
-    </div>
-  </div>
-  <div class="wrap">
-    <div class="getapp card cut rv" id="get">
-      <div class="getapp-head">
-        <span class="lbl acc">Install</span>
-        <h2 id="h-get">Get the app</h2>
-        <p>One free app for macOS, Windows and Linux. It carries the engine and the firmware: install it, plug in a board, and the board shows up. A board that still needs Glance gets it from the app's Flash view.</p>
-      </div>
-      <div class="os-grid">
-        <div class="os" data-os="mac">
-          <h3>macOS</h3>
-          <p class="req">Apple Silicon, macOS 26 or later</p>
-          <p>Paste this line into Terminal:</p>
-          <div class="cmd"><code class="code" tabindex="0">curl -fsSL https://raw.githubusercontent.com/unxsist/glance/main/install.sh | bash</code><button class="btn sm cp" type="button" data-copy="curl -fsSL https://raw.githubusercontent.com/unxsist/glance/main/install.sh | bash">Copy</button></div>
-          <p class="alt">It puts Glance.app in <code>~/Applications</code> and opens it. Or <a href="https://github.com/unxsist/glance/releases/latest/download/Glance-desktop-macos.tar.gz">download the .tar.gz</a>.</p>
-        </div>
-        <div class="os" data-os="windows">
-          <h3>Windows</h3>
-          <p class="req">64-bit Windows</p>
-          <a class="btn pri" href="https://github.com/unxsist/glance/releases/latest/download/Glance-desktop-windows-x64-setup.exe"><i class="ic s16 i-deploy"></i>Download for Windows</a>
-          <p class="alt">Run it. If Windows asks, choose <b>More info</b>, then <b>Run anyway</b>. Also as an <a href="https://github.com/unxsist/glance/releases/latest/download/Glance-desktop-windows-x64.msi">.msi</a>. Wi-Fi boards need Windows 11.</p>
-        </div>
-        <div class="os" data-os="linux">
-          <h3>Linux</h3>
-          <p class="req">Debian, Ubuntu and their relatives, 64-bit</p>
-          <a class="btn pri" href="https://github.com/unxsist/glance/releases/latest/download/Glance-desktop-linux-amd64.deb"><i class="ic s16 i-deploy"></i>Download the .deb</a>
-          <p class="alt">Install it with <code>sudo apt install ./Glance-desktop-linux-amd64.deb</code>. For the board on USB, your user needs to be in the <code>dialout</code> group.</p>
-        </div>
-      </div>
-      <p class="getapp-foot"><a href="guide/desktop-app/">How the app works</a>. On a Mac there is also a <a href="guide/mac-app/#install">menu bar app</a>. Without a window, <code>glanced run</code> is the same engine on all three (<a href="guide/runtime/">Runtime</a>). <a class="lnk" href="https://github.com/unxsist/glance/releases/latest">Every file of the latest release</a></p>
+  <div class="partners">
+    <div class="wrap">
+      <span class="lbl">Works with</span>
+      <a href="guide/agents/"><img src="site/img/icons/claude.svg" width="26" height="26" alt="">Claude Code</a>
+      <a href="guide/agents/"><img src="site/img/icons/codex.svg" width="26" height="26" alt="">Codex</a>
+      <a href="guide/opencode/"><img src="site/img/icons/opencode.svg" width="26" height="26" alt="">OpenCode</a>
+      <a href="guide/t3/"><strong>T3</strong> Code</a>
     </div>
   </div>
 </section>
 
-<!-- ============================ three live cases ============================ -->
+<dialog id="demo" aria-label="Glance desktop tour">
+  <div class="modal-head"><h2>Glance desktop tour</h2><button aria-label="Close tour">×</button></div>
+  <video controls playsinline preload="none" poster="site/img/app/app-tour-poster.webp" aria-label="Switch board pages, approve an agent request and add a key" src="site/media/app-tour.mp4"></video>
+</dialog>
+<dialog id="download" aria-labelledby="download-title">
+  <div class="modal-head"><h2 id="download-title">Get Glance</h2><button aria-label="Close downloads">×</button></div>
+  <p>The free desktop app includes the firmware. Try a virtual board before plugging one in.</p>
+  <div class="packages"></div>
+  <p><a href="#get">Installation steps</a> &nbsp;·&nbsp; <a href="https://github.com/unxsist/glance/releases/latest">All downloads ↗</a></p>
+</dialog>
+
+<!-- The five printable cases, followed by the three interactive models. -->
 <section id="cases" aria-labelledby="h-cases">
-  <div class="wrap">
+  <div class="showroom">
+    <div class="horizon" aria-hidden="true">
+      <div class="skyline"></div><div class="sun"></div><div class="floor"></div>
+    </div>
+    <div class="showroom-title">
+      <span class="lbl acc">01 &nbsp; / &nbsp; Printable cases</span>
+      <h2 id="h-cases">Pick a case<span>.</span></h2>
+      <p>Five designs for the 2.4″ and 2.8″ boards. <a href="#family">Compare sizes ↓</a> &nbsp;·&nbsp; <a href="cases/">All cases ↗</a></p>
+    </div>
+    <div class="carousel wrap" role="group" aria-label="Browse cases">
+      <button type="button" class="prev" aria-label="Previous case">←</button>
+      <div class="models">
+        <button type="button" class="model" data-case="pod"><img src="site/img/lineup/pod.webp" alt="Pod" loading="lazy"></button>
+        <button type="button" class="model" data-case="console"><img src="site/img/lineup/console.webp" alt="Console" loading="lazy"></button>
+        <button type="button" class="model" data-case="terminal"><img src="site/img/lineup/terminal.webp" alt="Terminal" loading="lazy"></button>
+        <button type="button" class="model" data-case="radio"><img src="site/img/lineup/radio.webp" alt="Radio" loading="lazy"></button>
+        <button type="button" class="model" data-case="link"><img src="site/img/lineup/link.webp" alt="Link" loading="lazy"></button>
+      </div>
+      <button type="button" class="next" aria-label="Next case">→</button>
+    </div>
+    <div class="details">
+      <div class="positions" role="group" aria-label="Select case"></div>
+      <div class="case-name" aria-live="polite">
+        <span class="mono"></span>
+        <h3></h3>
+        <a class="case-link">Print files ↗</a>
+      </div>
+      <a class="inspect"></a>
+    </div>
+  </div>
+  <div class="wrap" id="live">
     <div class="sh rv">
-      <span class="lbl acc">01 · Live cases</span>
-      <h2 id="h-cases">Pick one up and turn it</h2>
+      <span class="lbl acc">Live 3D</span>
+      <h2>Pick one up and turn it</h2>
       <p>Three of the five printable cases, live in your browser. The models are the print files themselves, the board sits inside, and the screen plays real Glance pages. Drag to turn, tap the screen to flick to the next page, and switch each between the 2.4" and the 2.8" board.</p>
     </div>
 
     <div class="stations">
 
-      <article class="station card cut rv" aria-labelledby="c-terminal">
+      <article class="station card cut rv" id="live-terminal" aria-labelledby="c-terminal">
         <div class="stage" data-case="terminal" data-pages="agents permission pet limits pulse">
           <div class="stage-view">
             <img class="room" src="site/img/stage/terminal-room.webp" width="1280" height="853" loading="lazy" decoding="async" alt="">
@@ -152,7 +172,7 @@
         </div>
       </article>
 
-      <article class="station card cut rv" aria-labelledby="c-console">
+      <article class="station card cut rv" id="live-console" aria-labelledby="c-console">
         <div class="stage" data-case="console" data-pages="deck deck-home deck-desk printer overhead">
           <div class="stage-view">
             <img class="room" src="site/img/stage/console-room.webp" width="1280" height="853" loading="lazy" decoding="async" alt="">
@@ -167,7 +187,7 @@
           </div>
         </div>
         <div class="info">
-          <div class="n"><h3 id="c-console">Console</h3><span>case 4 of 5</span></div>
+          <div class="n"><h3 id="c-console">Console</h3><span>case 2 of 5</span></div>
           <p class="role">For the key deck</p>
           <p>A low control-desk wedge: the screen lies back at 28° like a section of a mixing desk, between two thick end cheeks. Under the four columns of keys are four white fields you write on with a pencil.</p>
           <div>
@@ -189,7 +209,7 @@
         </div>
       </article>
 
-      <article class="station card cut rv" aria-labelledby="c-radio">
+      <article class="station card cut rv" id="live-radio" aria-labelledby="c-radio">
         <div class="stage" data-case="radio" data-pages="playing orbital matrix focus">
           <div class="stage-view">
             <img class="room" src="site/img/stage/radio-room.webp" width="1280" height="853" loading="lazy" decoding="async" alt="">
@@ -204,7 +224,7 @@
           </div>
         </div>
         <div class="info">
-          <div class="n"><h3 id="c-radio">Radio</h3><span>case 5 of 5</span></div>
+          <div class="n"><h3 id="c-radio">Radio</h3><span>case 4 of 5</span></div>
           <p class="role">For now playing</p>
           <p>A portable-radio block: grille and screen side by side under a carrying bar, a tuning scale above the screen. Behind the grille is a pocket for a small speaker, <span data-only="24">and behind the board room for a flat cell.</span><span data-only="28" hidden>and the board's LED shows as a pilot light in a small round window in the back.</span></p>
           <div>
@@ -235,8 +255,14 @@
   <div class="wrap">
     <div class="sh rv">
       <span class="lbl acc">02 · What it does</span>
-      <h2 id="h-does">Everything your agents do, at a glance</h2>
-      <p>Every screen on this page is Glance itself, playing its own pages.</p>
+      <h2 id="h-does">Your agents at a glance</h2>
+      <p>Your computer draws the pages and streams them over USB or Wi-Fi. The board sends your touches back.</p>
+    </div>
+
+    <div class="trio">
+      <div class="card rv"><i class="ic s28 i-allow"></i><h3>Approve requests by touch</h3><p>Claude Code, Codex and OpenCode sessions in one list. Permission requests and questions are answered on the board.</p></div>
+      <div class="card rv" style="--d:1"><i class="ic s28 i-monitor"></i><h3>Several boards as one screen</h3><p>Pages, clocks and video run across two to four boards, lined up across the bezels.</p></div>
+      <div class="card rv" style="--d:2"><i class="ic s28 i-sparkle"></i><h3>Pages made from a sentence</h3><p>Your own coding agent writes the page, Glance checks what it draws, and you approve the code.</p></div>
     </div>
 
     <div class="feat rv">
@@ -292,7 +318,7 @@
         <div class="scr ring" data-screen="printer"><img src="site/screens/printer.png" width="320" height="240" loading="lazy" alt="The printer page: 46 percent, layer 142 of 310, 1 hour 48 left, done at 15:15, nozzle, bed and chamber temperatures and eight filament slots in their colours."></div>
         <h3><i class="ic s16 i-temperature"></i>Your 3D printer</h3>
         <p>A Bambu Lab printer at a glance: percent and layer, time left, temperatures, every filament slot in its own colour. Glance talks to the printer itself over your network and only reads.</p>
-        <a class="lnk" href="guide/printer/">Printer</a>
+        <a class="lnk" href="guide/printer/">Printer</a> &nbsp; <a class="lnk" href="printlet/">Try Printlet</a>
       </article>
       <article class="tile card rv" style="--d:1">
         <div class="scr ring" data-screen="limits"><img src="site/screens/limits.png" width="320" height="240" loading="lazy" alt="The plan limits page: rings for Claude Code and Codex, each with a five-hour window and a week, and the time to each reset."></div>
@@ -367,7 +393,7 @@
     <div class="sh rv">
       <span class="lbl acc">03 · The app</span>
       <h2 id="h-app">One app for every desk</h2>
-      <p>The desktop app for macOS, Linux and Windows, in the look of this page: your boards with their live pictures, their own colours and pages, Wi-Fi and the wall; what your agents need with Allow and Deny, their hooks and your other machines; making a page and widgets; the deck editor, flashing a board, sharing your screen to a board, a self-test, the settings for every board and a tray icon. It carries the engine and the firmware on all three: download it, open it and plug in a board.</p>
+      <p>See every board, switch pages, answer agents and edit your key deck. The same app installs the firmware and manages USB and Wi-Fi connections on macOS, Windows and Linux.</p>
     </div>
     <div class="app">
       <figure class="slot vid card pad rv" data-slot="app-tour-video">
@@ -392,7 +418,35 @@
         <figcaption>Deck: the keys, live on the board as you edit them.</figcaption>
       </figure>
     </div>
-    <p class="rv" style="margin-top:20px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center"><a class="btn pri" href="#get"><i class="ic s16 i-deploy"></i>Download for macOS, Windows and Linux</a><a class="lnk" href="guide/desktop-app/">How the app works</a></p>
+    <div class="getapp card cut rv" id="get">
+      <div class="getapp-head">
+        <span class="lbl acc">Install</span>
+        <h2 id="h-get">Get the app</h2>
+        <p>One free app for macOS, Windows and Linux. It carries the engine and the firmware: install it, plug in a board, and the board shows up. A board that still needs Glance gets it from the app's Flash view.</p>
+      </div>
+      <div class="os-grid">
+        <div class="os" data-os="mac">
+          <h3>macOS</h3>
+          <p class="req">Apple Silicon, macOS 26 or later</p>
+          <p>Paste this line into Terminal:</p>
+          <div class="cmd"><code class="code" tabindex="0">curl -fsSL https://raw.githubusercontent.com/unxsist/glance/main/install.sh | bash</code><button class="btn sm cp" type="button" data-copy="curl -fsSL https://raw.githubusercontent.com/unxsist/glance/main/install.sh | bash">Copy</button></div>
+          <p class="alt">It puts Glance.app in <code>~/Applications</code> and opens it. Or <a href="https://github.com/unxsist/glance/releases/latest/download/Glance-desktop-macos.tar.gz">download the .tar.gz</a>.</p>
+        </div>
+        <div class="os" data-os="windows">
+          <h3>Windows</h3>
+          <p class="req">64-bit Windows</p>
+          <a class="btn pri" href="https://github.com/unxsist/glance/releases/latest/download/Glance-desktop-windows-x64-setup.exe"><i class="ic s16 i-deploy"></i>Download for Windows</a>
+          <p class="alt">Run it. If Windows asks, choose <b>More info</b>, then <b>Run anyway</b>. Also as an <a href="https://github.com/unxsist/glance/releases/latest/download/Glance-desktop-windows-x64.msi">.msi</a>. Wi-Fi boards need Windows 11.</p>
+        </div>
+        <div class="os" data-os="linux">
+          <h3>Linux</h3>
+          <p class="req">Debian, Ubuntu and their relatives, 64-bit</p>
+          <a class="btn pri" href="https://github.com/unxsist/glance/releases/latest/download/Glance-desktop-linux-amd64.deb"><i class="ic s16 i-deploy"></i>Download the .deb</a>
+          <p class="alt">Install it with <code>sudo apt install ./Glance-desktop-linux-amd64.deb</code>. For the board on USB, your user needs to be in the <code>dialout</code> group.</p>
+        </div>
+      </div>
+      <p class="getapp-foot"><a href="guide/desktop-app/">How the app works</a>. On a Mac there is also a <a href="guide/mac-app/#install">menu bar app</a>. Without a window, <code>glanced run</code> is the same engine on all three (<a href="guide/runtime/">Runtime</a>). <a class="lnk" href="https://github.com/unxsist/glance/releases/latest">Every file of the latest release</a></p>
+    </div>
   </div>
 </section>
 
@@ -400,8 +454,8 @@
 <section id="family" aria-labelledby="h-family">
   <div class="wrap">
     <div class="sh rv">
-      <span class="lbl acc">04 · Case family</span>
-      <h2 id="h-family">Five cases, two boards</h2>
+      <span class="lbl acc">04 · Hardware</span>
+      <h2 id="h-family">Compare board sizes</h2>
       <p>Every case comes for the 2.4″ and the 2.8″ board, holds it the same way, closes without screws, prints without supports and has its graphics printed into the first layers of the front. Each is made for one way of using Glance.</p>
     </div>
     <figure class="shot family-pic rv">
@@ -409,7 +463,7 @@
         <img src="site/img/family.webp" srcset="site/img/family-960.webp 960w, site/img/family.webp 1920w" sizes="(max-width: 1240px) 94vw, 1144px" width="1920" height="1080" loading="lazy" alt="All five cases on a dark desk: the ivory Terminal on its foot, three black Link frames in a row showing one clock, the teal Radio, the Console wedge with wooden cheeks and the black Pod on its dock.">
       </div>
     </figure>
-    <div class="cases">
+    <div class="cases fallback-cases">
       <article class="case card rv"><div class="pic"><img src="site/img/cases/pod.webp" width="960" height="720" loading="lazy" alt="The Pod: a slim black shell with cyan and white markings, leaning back in a dock."></div><div class="t"><h3>Pod</h3><p>The plain one: a slim shell round the board, with docks that lean one or two pods back on a desk.</p><a class="lnk" href="cases/pod/">2.4″ and 2.8″ files</a></div></article>
       <article class="case card rv" style="--d:1"><div class="pic"><img src="site/img/cases/link.webp" width="960" height="720" loading="lazy" alt="Link: three black frames keyed into a row, their screens showing 13, 28 and 01 as one clock."></div><div class="t"><h3>Link</h3><p>Frames that key together into a row or a grid of 2 to 6 boards, on feet or on the wall. For the wall.</p><a class="lnk" href="cases/link/">2.4″ and 2.8″ files</a></div></article>
       <article class="case card rv" style="--d:2"><div class="pic"><img src="site/img/cases/terminal.webp" width="960" height="720" loading="lazy" alt="Terminal: an ivory head like a small video terminal on a brown foot."></div><div class="t"><h3>Terminal</h3><p>A small video terminal on a foot, the screen in a dark mask. For the agent cockpit.</p><a class="lnk" href="cases/terminal/">2.4″ and 2.8″ files</a></div></article>
@@ -438,9 +492,9 @@
     </div>
     <div class="get">
       <div class="card pad rv">
-        <h3>Where to get them</h3>
+        <h3>Print files and instructions</h3>
         <p>Each case has its own page: the print files for both boards (an STL per colour, plus STEP and 3MF), a ready Bambu Studio project for the X1 Carbon with an AMS at each size, colours, print settings and assembly. The scripts that draw them are in the repository, to remix from.</p>
-        <p>Listings on MakerWorld and Printables are coming.</p>
+        <p>Turn the Pod into a miniature printer. <a href="printlet/">Play with Printlet</a> or print a version without a screen.</p>
         <p style="margin-top:18px"><a class="btn" href="cases/"><i class="ic s16 i-deploy"></i>Print files and instructions</a></p>
       </div>
       <div class="card pad rv" style="--d:1">
@@ -456,7 +510,7 @@
   <div class="wrap">
     <div class="sh rv">
       <span class="lbl acc">05 · Start</span>
-      <h2 id="h-start">Three steps to a board that runs</h2>
+      <h2 id="h-start">Set up your board</h2>
     </div>
     <div class="steps">
       <div class="step card cut rv">
@@ -473,7 +527,7 @@
         <i class="ic s28 i-monitor"></i>
         <h3>Install the app</h3>
         <p>One app for macOS, Windows and Linux, with the engine and the firmware inside. On a Mac it is one line in Terminal; on Windows and Linux an installer.</p>
-        <a class="btn pri" href="#get"><i class="ic s16 i-deploy"></i>Get the app</a>
+        <a class="btn pri" href="#get" data-get><i class="ic s16 i-deploy"></i>Get the app</a>
       </div>
       <div class="step card cut rv" style="--d:2">
         <i class="ic s28 i-bolt"></i>
@@ -498,9 +552,9 @@ swift build -c release &amp;&amp; .build/release/glanced demo --wall</code>
 <footer>
   <div class="wrap">
     <div>
-      <a class="brand" href="./" style="margin-bottom:16px"><img src="site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
-      <p>Desk displays for your coding agents: approve them by touch, and keep your keys, printer, music and home beside your keyboard, on 2.4″ and 2.8″ ESP32 boards that cost a few euros.</p>
-      <p>This site sets no cookies and loads nothing from other sites: its fonts, scripts and 3D library are served from here.</p>
+      <a class="brand" href="./" style="margin-bottom:16px"><img src="site/img/mark.webp" width="37" height="37" alt=""><b>GLANCE</b></a>
+      <p>A tiny touchscreen for your coding agents. Follow sessions, answer questions and approve requests from your desk.</p>
+      <p>This page sets no cookies. Its fonts, scripts and 3D library are hosted here.</p>
     </div>
     <div>
       <span class="lbl">Project</span>
@@ -530,7 +584,7 @@ swift build -c release &amp;&amp; .build/release/glanced demo --wall</code>
       </ul>
     </div>
     <div class="fine">
-      <span>Backdrops and icons are painted for the project.</span>
+      <span>Glance is open source. The printable cases are free for non-commercial use.</span>
     </div>
   </div>
 </footer>

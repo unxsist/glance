@@ -1,0 +1,17 @@
+{
+  "name": "Glance Round",
+  "version": "0.5.1",
+  "new_install_prompt_erase": true,
+  "new_install_improv_wait_time": 0,
+  "builds": [
+    {
+      "chipFamily": "ESP32-C3",
+      "parts": [
+        {
+          "path": "glance-esp32-round-c3.bin",
+          "offset": 0
+        }
+      ]
+    }
+  ]
+}

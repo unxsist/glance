@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glance Printlet · A tiny 3D printer that prints pixels</title>
+<meta name="description" content="Print a miniature 3D printer for your desk. Spin the spool and watch a pixel sculpture grow on an ESP32 screen. Run it on USB power or follow a real Bambu Lab print with Glance.">
+<meta property="og:title" content="Glance Printlet">
+<meta property="og:description" content="A tiny 3D printer that prints pixels. Get the case files and flash a 2.4″ or 2.8″ ESP32 display from your browser.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://unxsist.github.io/glance/printlet/pair.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#060a12">
+<link rel="icon" href="../site/img/favicon.png">
+<link rel="apple-touch-icon" href="../site/img/touch-icon.png">
+<link rel="preload" href="../site/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../site/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../site/css/site.css">
+<script defer src="../site/js/navigation.js"></script>
+<link rel="stylesheet" href="./printlet.css">
+<script defer src="./badge.js"></script>
+<script defer src="./simulator.js"></script>
+<script defer src="./printlet.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="bg" aria-hidden="true"></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../" aria-label="Glance home"><img src="../site/img/mark.webp" width="37" height="37" alt=""><b>GLANCE</b></a>
+    <nav aria-label="Printlet">
+      <a href="#try">Try it</a>
+      <a href="#print">Print files</a>
+      <a class="js-only" href="#design">Design</a>
+      <a href="../guide/printlet/">Build guide</a>
+      <a href="../cases/">All cases</a>
+    </nav>
+    <a class="btn sm flash" href="#flash"><i class="ic s16 i-bolt"></i>Flash Printlet</a>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+  <section class="intro" aria-labelledby="name">
+    <div class="headline">
+      <p class="kicker lbl acc">3D-printable desk toy</p>
+      <h1 id="name">Printlet</h1>
+      <p class="tagline">A tiny printer that prints <strong>pixels.</strong></p>
+    </div>
+    <figure class="product shot">
+      <a class="frame" href="./pair.webp" aria-label="Open full-size Printlet render">
+        <img src="./pair.webp" width="1600" height="1200" fetchpriority="high" alt="Two Printlets side by side. One has a printed robot on the bed and the other is printing its pixel twin.">
+        <img src="./hero.webp" width="1600" height="1200" hidden alt="Glance Printlet, a miniature 3D printer with a rolling spool, a small build plate and a screen inside the frame.">
+        <img src="./exploded.webp" width="1600" height="1200" alt="Exploded view of the printed parts around the ESP32 display." hidden>
+        <video preload="none" muted playsinline loop hidden src="./swap.mp4" aria-label="Seven-second animation showing the hand-operated head, robot swap and sped-up screen build."></video>
+        <span class="enlarge">Full size</span>
+      </a>
+      <figcaption class="views js-only" aria-label="Case view">
+        <button type="button" aria-pressed="true">Pair</button>
+        <button type="button" aria-pressed="false">Screen</button>
+        <button type="button" aria-pressed="false">Exploded</button>
+        <button type="button" aria-pressed="false">Play 7s</button>
+      </figcaption>
+    </figure>
+    <div class="pitch">
+      <p>Start with one spool and a moving desk toy. Spin the reel, slide the nozzle and swap the robot for an ESP32 screen. Watch it build a tiny friend on USB power or follow your real Bambu Lab print. <strong>Free software included.</strong></p>
+      <div class="ctas">
+        <a class="btn lg pri" href="#print"><i class="ic i-deploy"></i>Get print files</a>
+        <a class="btn lg" href="#try"><i class="ic i-play"></i>Play the demo</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="try" class="preview" aria-labelledby="try-title">
+    <div class="preview-head">
+      <p class="kicker lbl acc">Try it</p>
+      <h2 id="try-title">Try the touchscreen</h2>
+    </div>
+    <div class="sample">
+      <button class="board" type="button" aria-label="Try the Printlet screen" disabled>
+        <img class="bz" src="../site/media/bezel.webp" width="957" height="569" alt="">
+        <span class="sc">
+          <canvas width="320" height="240" hidden></canvas>
+          <img src="./standalone.png" width="320" height="240" alt="Standalone animation on the Printlet firmware.">
+          <img src="./screen.png" width="320" height="240" alt="The Glance Printlet page drawing a pixel sculpture at a sample print’s progress." hidden>
+        </span>
+      </button>
+      <p class="sample-caption mono"><span class="dot"></span><span id="screen-name" aria-live="polite">Standalone preview</span><span class="js-only">Choose a mode</span></p>
+      <div class="sim-keys" role="group" aria-label="Screen controls" hidden></div>
+    </div>
+    <div class="modes">
+      <div class="mode-pick" role="group" aria-label="Preview mode">
+        <button type="button" aria-pressed="true" disabled>
+          <i class="ic s22 i-usb"></i>
+          <span><b>Standalone</b>Tap the screen to switch between a robot, a winged heart and a cactus. Or start a 5, 15 or 25 minute timer. The real thing runs on a USB charger.</span>
+        </button>
+        <button type="button" aria-pressed="false" disabled>
+          <i class="ic s22 i-link"></i>
+          <span><b>With a Bambu Lab printer</b>Glance reads the job’s progress on your local network. The robot grows with your print. Tap through sample reports here to see a pause, fault and finish.</span>
+        </button>
+      </div>
+      <p class="compat">The demo runs locally. Live tracking needs <a href="../guide/printlet/#follow-a-real-print">Glance with the Printlet page</a> on a computer. The animation shows progress, never the actual toolpath.</p>
+    </div>
+  </section>
+
+  <section id="print" class="make" aria-labelledby="print-title">
+    <div class="make-head">
+      <p class="kicker lbl acc">01 &nbsp; / &nbsp; Print files</p>
+      <h2 id="print-title">Pick your build</h2>
+      <p>No screen? Start with the one-plate toy. It takes about 2 h 23 min and 82 g of PLA on an X1 Carbon. You can add a 2.4″ Pod later. For a screen build, choose the pack that matches your board.</p>
+    </div>
+    <a class="parts shot" href="./mono.webp" aria-label="Open the single-colour Printlet illustration">
+      <span class="frame">
+        <img src="./mono.webp" width="1600" height="1200" loading="lazy" alt="The one-spool build in turquoise, with relief details on the robot and the nozzle.">
+        <span class="enlarge">Full size</span>
+      </span>
+    </a>
+    <div class="packs">
+      <a href="./printlet-one-plate-x1c.3mf" download>
+        <strong>Toy</strong><span>One spool · no electronics</span><span class="mono">3MF</span><i class="ic i-deploy"></i>
+      </a>
+      <a href="./printlet-2.4in.zip" download>
+        <strong>2.4″</strong><span>ESP32-2432S024</span><span class="mono">ZIP</span><i class="ic i-deploy"></i>
+      </a>
+      <a href="./printlet-2.8in.zip" download>
+        <strong>2.8″</strong><span>ESP32-2432S028R</span><span class="mono">ZIP</span><i class="ic i-deploy"></i>
+      </a>
+      <p>The ZIPs include X1C projects, STLs, STEP files and firmware. <a href="../guide/printlet/">See assembly and plate choices</a> or <a href="./Build-Printlet.pdf">save the two-page guide</a>. CAD and slicer checks passed. Physical testing is pending.</p>
+    </div>
+  </section>
+
+  <section id="design" class="js-only make" aria-labelledby="badge-title">
+    <div class="make-head">
+      <p class="kicker lbl acc">Bonus &nbsp; / &nbsp; Pixel insert</p>
+      <h2 id="badge-title">Print your own pixels</h2>
+      <p>Type up to three initials or draw on the grid. The raised pixels sit on a little plaque that slots into the bed in place of the robot.</p>
+    </div>
+    <div class="parts editor">
+      <canvas id="pixels" tabindex="0" width="600" height="390" aria-label="Draw pixels. Use the arrow keys to move and space to toggle a pixel."></canvas>
+      <span class="mono">46 × 32.9 mm &nbsp; / &nbsp; 4 mm thick</span>
+    </div>
+    <div class="packs">
+      <div class="badge-tools">
+        <label for="initials">Initials</label>
+        <input id="initials" value="HI!" maxlength="3" autocomplete="off" spellcheck="false">
+        <button id="clear-badge" class="btn sm" type="button">Clear</button>
+      </div>
+      <button id="save-badge" class="btn pri" type="button"><i class="ic i-deploy"></i>Download my STL</button>
+      <p>Print flat with the pixels up. For a second colour, change filament after 3 mm. Everything stays in this browser.</p>
+    </div>
+  </section>
+
+  <section id="flash" aria-labelledby="flash-title">
+    <div class="sh">
+      <p class="kicker lbl acc">02 &nbsp; / &nbsp; Firmware</p>
+      <h2 id="flash-title">Flash Printlet</h2>
+      <p>Only the screen build needs firmware. This edition runs the animation and timer on the board. Installing it replaces the previous firmware and can erase all saved settings.</p>
+    </div>
+
+    <p id="installer-error" class="warn" role="alert" hidden></p>
+    <div class="installer js-only">
+      <fieldset>
+        <legend>1. Choose your board</legend>
+        <div class="board-list">
+          <label class="board-opt card">
+            <input type="radio" name="board" value="2432s024" autocomplete="off">
+            <i class="mark" aria-hidden="true"></i>
+            <span class="scr" style="--w:48.96;--h:36.72" aria-hidden="true"><i>2.4″</i></span>
+            <span class="txt">
+              <b>2.4″ ESP32-2432S024</b>
+              <span class="hint">61 mm screen diagonal. Look for <code>ESP32-024</code> and one USB-C port.</span>
+            </span>
+          </label>
+          <label class="board-opt card">
+            <input type="radio" name="board" value="2432s028" autocomplete="off">
+            <i class="mark" aria-hidden="true"></i>
+            <span class="scr" style="--w:57.6;--h:43.2" aria-hidden="true"><i>2.8″</i></span>
+            <span class="txt">
+              <b>2.8″ ESP32-2432S028R</b>
+              <span class="hint">71 mm screen diagonal. Micro-USB, sometimes with a second USB-C port.</span>
+            </span>
+          </label>
+        </div>
+      </fieldset>
+      <div class="connect card cut">
+        <h3>2. Connect and install</h3>
+        <ol>
+          <li>Use desktop Chrome or Edge. Close Glance and any serial monitors. <span id="cable">Connect only the board you want to flash.</span></li>
+          <li>Click Install and choose the board’s USB serial port, often called CH340. Confirm the installation and leave the cable in until it finishes.</li>
+        </ol>
+        <label class="erase"><input type="checkbox" id="consent" autocomplete="off" disabled>
+          <span>I’m ready to replace the firmware and erase the data on <strong id="target">the selected board</strong>.</span>
+        </label>
+        <div class="install">
+          <button id="pending" class="btn lg" type="button" disabled>Install Printlet</button>
+          <esp-web-install-button manifest="./firmware/manifest-2432s024.json" id="install-2432s024" hidden>
+            <button type="button" slot="activate" disabled>Install Printlet · 2.4″</button>
+          </esp-web-install-button>
+          <esp-web-install-button manifest="./firmware/manifest-2432s028.json" id="install-2432s028" hidden>
+            <button type="button" slot="activate" disabled>Install Printlet · 2.8″</button>
+          </esp-web-install-button>
+          <span id="installer-status" role="status">Choose your board first.</span>
+        </div>
+      </div>
+    </div>
+    <noscript><p class="warn">Enable JavaScript in desktop Chrome or Edge to use Web Serial, or download a firmware image below.</p></noscript>
+    <div class="fallback">
+      <span>Manual install <span class="mono">· offset 0x0</span></span>
+      <a href="./firmware/printlet-2432s024.bin" download>2.4″ BIN <span class="mono">· 2432S024</span></a>
+      <a href="./firmware/printlet-2432s028.bin" download>2.8″ BIN <span class="mono">· 2432S028R</span></a>
+      <a href="../guide/printlet-firmware/">Firmware guide</a>
+      <a href="../flash/">Restore regular Glance</a>
+    </div>
+    <details>
+      <summary>Can’t see the serial port?</summary>
+      <p>Try a different USB data cable. On a two-port 2.8″ board, use micro-USB or a USB-A to USB-C cable. USB-C to USB-C won’t work on that revision. If connecting still fails, hold BOOT, tap RESET (EN), release BOOT and try again.</p>
+    </details>
+  </section>
+
+  <section class="finish" aria-labelledby="finish-title">
+    <p class="kicker lbl acc">03 &nbsp; / &nbsp; First print</p>
+    <h2 id="finish-title">Power it up</h2>
+    <div class="finish-options">
+      <div>
+        <h3><i class="ic i-usb"></i>USB power only</h3>
+        <p>Plug Printlet into a USB charger. The animation starts on its own. On touch models, tap the character to change it or use the timer to turn the build into a countdown.</p>
+      </div>
+      <div>
+        <h3><i class="ic i-link"></i>Follow your printer</h3>
+        <p>Connect the board to a computer running a Printlet-capable build of Glance. <a href="../guide/printer/#setting-it-up">Add your Bambu Lab printer</a> on the same network and choose the Printlet page. Glance reads status and never controls the printer.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="../" aria-label="Glance home"><img src="../site/img/mark.webp" width="37" height="37" alt=""><b>GLANCE</b></a>
+    <nav aria-label="More about Glance">
+      <a href="../guide/printlet/">Build guide</a>
+      <a href="../guide/printlet-firmware/">Firmware</a>
+      <a href="../cases/">More cases</a>
+      <a href="../credits/">Credits</a>
+    </nav>
+    <p>This page loads ESP Web Tools from unpkg.com when you select a board in a supported browser. Everything else comes from this site.</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,8 +1,7 @@
 # Third-party work served by this site
 
-The site loads nothing from other sites. What is not the project's own work is
-copied here and listed below. The one exception is on the flasher page, at the
-end of this list.
+Glance hosts the fonts, brand marks and 3D viewer locally. The firmware installers
+load ESP Web Tools from unpkg.com.
 
 ## three.js
 
@@ -22,15 +21,24 @@ end of this list.
 
 ## Fonts
 
-All three are under the SIL Open Font License 1.1. The `.woff2` files are the
-`.ttf` files next to them in the WOFF2 container: the same fonts, complete and
-unchanged, only compressed.
+All five typefaces use the SIL Open Font License 1.1. The Inter and Space Grotesk
+files are the Latin variable fonts distributed by [Fontsource](https://fontsource.org/).
+The other WOFF2 files contain the full fonts from the matching TTF files.
 
 | Font | Files in `../fonts/` | Licence text |
 | --- | --- | --- |
+| Space Grotesk | `space-grotesk.woff2` | `../fonts/space-grotesk-OFL.txt` |
+| Inter | `inter.woff2` | `../fonts/inter-OFL.txt` |
 | Orbitron | `Orbitron.ttf`, `Orbitron.woff2` | `../fonts/Orbitron-OFL.txt` |
 | Chakra Petch | `ChakraPetch-Medium.*`, `ChakraPetch-Bold.*` | `../fonts/ChakraPetch-OFL.txt` |
 | Share Tech Mono | `ShareTechMono-Regular.*` | `../fonts/ShareTechMono-OFL.txt` |
+
+## Brand marks
+
+- The GitHub, Claude and OpenCode marks in `../img/icons/` come from [Simple Icons](https://simpleicons.org/) under CC0.
+- The Codex mark comes from [Lobe Icons](https://github.com/lobehub/lobe-icons) under the MIT licence, © 2023 LobeHub. See `lobe-icons-LICENSE.txt`.
+
+Brand names and marks belong to their respective owners.
 
 ## In the firmware images (`flash/`)
 
@@ -47,12 +55,11 @@ hashes in its `README.md`).
 - https://github.com/lovyan03/LovyanGFX
 - https://github.com/Mbed-TLS/mbedtls
 
-## Not copied here: ESP Web Tools (flasher page only)
+## ESP Web Tools
 
-`docs/flash/index.html` loads the installer button from
-`https://unpkg.com/esp-web-tools@10.4.0/`. It is the only request the site
-makes to another site, and only on that page. ESP Web Tools is under the
-Apache License 2.0: https://github.com/esphome/esp-web-tools
+The browser installers for Glance, Printlet and Round use
+[ESP Web Tools](https://github.com/esphome/esp-web-tools) 10.4.0 from
+unpkg.com under the Apache License 2.0.
 
 ## The project's own work
 

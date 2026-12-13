@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build a Printlet · Glance</title>
+<meta name="description" content="Build a Printlet: Glance documentation.">
+<meta name="theme-color" content="#060a12">
+<link rel="icon" href="../../site/img/favicon.png">
+<link rel="apple-touch-icon" href="../../site/img/touch-icon.png">
+<link rel="preload" href="../../site/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../site/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../site/css/site.css">
+<script defer src="../../site/js/navigation.js"></script>
+<link rel="stylesheet" href="../../site/css/docs.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="bg quiet" aria-hidden="true"></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Glance, home"><img src="../../site/img/mark.webp" width="37" height="37" alt=""><b>GLANCE</b></a>
+    <nav aria-label="Site">
+      <a href="../../#does">Overview</a>
+      <a href="../../#app">Desktop app</a>
+      <a href="../../cases/">Cases</a>
+      <a href="../../#start">Setup</a>
+      <a href="../../guide/" aria-current="true">Docs</a>
+    </nav>
+    <div class="tools">
+      <a class="gh" href="https://github.com/unxsist/glance"><img src="../../site/img/icons/github.svg" width="19" height="19" alt="">GitHub</a>
+      <a class="btn sm flash" href="../../flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="docs-main is-guide">
+  <div class="wrap doc-grid">
+    <aside class="doc-side">
+    <details class="side" open>
+      <summary><span class="lbl">Documents</span><span class="here">Build a Printlet</span></summary>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../desktop-app/">The desktop app</a></li><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="../mac-app/">The Mac menu bar app</a></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="../wireless/">Boards on Wi-Fi</a></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="../t3/">T3 Code</a></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="./" aria-current="page">Build a Printlet</a><ol><li><a href="#choose-a-print">Choose a print</a></li><li><a href="#assemble-the-frame">Assemble the frame</a></li><li><a href="#make-your-own-insert">Make your own insert</a></li><li><a href="#add-a-display">Add a display</a></li><li><a href="#follow-a-real-print">Follow a real print</a></li></ol></li><li><a href="../printlet-firmware/">Printlet firmware</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/radio/">Radio</a></li><li><a href="../../cases/link/">Link</a></li></ul></li></ul></nav>
+    </details>
+    </aside>
+    <article class="prose">
+<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-sparkle"></i>Pages</p><h1>Build a Printlet</h1></header><p>Start with a tiny mechanical 3D printer. Spin the spool, slide the head and swap the printed robot for a little screen. All moving parts are hand operated. The animation lives on the screen.</p>
+<p><a href="../../printlet/">Get the files, try the touchscreen and design an insert</a>. The software is free. The display and USB cable are optional hardware you supply.</p>
+<p><img src="../../printlet/pair.webp" alt="The robot version next to the screen version, shown in a CAD illustration" loading="lazy" decoding="async" width="1600" height="1200"></p>
+<h2 id="choose-a-print">Choose a print <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#choose-a-print">#</a></h2>
+<p>The projects use a Bambu Lab X1 Carbon with a 0.4 mm nozzle, textured PEI, 0.20 mm layers, 3 walls and 15% infill. No supports. These times and weights come from Bambu Studio and include purge. CAD and slicing checks passed. The fit and motion still need a physical test print.</p>
+<div class="tbl"><table>
+<thead>
+<tr>
+<th>Build</th>
+<th>File and plates</th>
+<th>Time</th>
+<th>Material</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One spool, no electronics</td>
+<td><a href="../../printlet/printlet-one-plate-x1c.3mf">One-plate 3MF</a>, all nine parts</td>
+<td>2 h 23 min</td>
+<td>82.3 g PLA</td>
+</tr>
+<tr>
+<td>Colour robot</td>
+<td><a href="../../printlet/printlet-2.4in.zip">2.4″ pack</a>, plates 1, 2, 3</td>
+<td>About 3 h 11 min</td>
+<td>90 g PLA</td>
+</tr>
+<tr>
+<td>2.4″ screen</td>
+<td><a href="../../printlet/printlet-2.4in.zip">2.4″ pack</a>, plates 1, 2, 4</td>
+<td>About 3 h 29 min</td>
+<td>104.3 g PLA</td>
+</tr>
+<tr>
+<td>2.8″ screen</td>
+<td><a href="../../printlet/printlet-2.8in.zip">2.8″ pack</a>, plates 1, 2, 4</td>
+<td>About 3 h 42 min</td>
+<td>116.1 g PLA</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>No AMS</strong> — the one-plate project uses a recessed face and grille. The frame fits a 2.4″ Pod if you upgrade later. For a 2.8″ build without an AMS, use the larger pack and substitute the two mono parts for the colour robot and nozzle.</li>
+<li><strong>Have a Pod already?</strong> Print plates 1 and 2 for the matching size. A standard Glance Pod lifts straight in. Leave its old dock behind.</li>
+<li><strong>Optional parts</strong> — add plate 3 for the interchangeable colour robot. Plate 5 holds only the LED light bar (2.4″) or pipe (2.8″), printed in clear PETG at 100% infill. It takes about 11 minutes and 0.5 g. Swap spools between plates as needed.</li>
+<li><strong>Another slicer</strong> — use the individual part files in the ZIP. Keep their supplied orientations. Load the STLs of each colour part together as a multipart object. The inlays occupy the first 0.6 mm. For one spool use the mono robot and nozzle in place of their multicolour equivalents. For a single-colour Pod, assign every volume of the face to the same spool.</li>
+</ul>
+<h2 id="assemble-the-frame">Assemble the frame <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#assemble-the-frame">#</a></h2>
+<p><img src="../../printlet/exploded.webp" alt="Assembly order with the Pod behind the upright frame, spool above and plate at the front" loading="lazy" decoding="async" width="1600" height="1200"></p>
+<ol>
+<li><strong>Start with the arch flat.</strong> Face the rail towards you and put the spool mount at the top left. From the open right end, slide the nozzle onto the rail with its point down. The left end is closed. The head can slide back out on the right.</li>
+<li><strong>Stack the spool.</strong> Put one perforated disc on the mount, then the ribbed drum and the second disc. Push the split end of the pin through the stack from the front until both tips clear the back. Support the mount while pressing. Test the spin before continuing.</li>
+<li><strong>Seat the arch.</strong> With PRINTLET facing you, press the two square feet straight into the matching holes. The groove and nozzle face forward. Press on the posts, away from the reel.</li>
+<li><strong>Fit the bed.</strong> The two pegs go into the front holes. The narrow pull tab points towards you. The bed stays removable.</li>
+<li><strong>Add a character.</strong> Slide the nozzle to one side for clearance. Insert the robot’s foot in the short, wide slot with its face towards you. The long, thin slot can take a paper label. Lift the robot straight up before swapping it out.</li>
+</ol>
+<p>If a sliding fit binds, clear any first-layer lip and check for a seam on the rail or mating edge. Do not force the split pin or a Pod latch. Keep the small removable pieces away from young children.</p>
+<h2 id="make-your-own-insert">Make your own insert <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#make-your-own-insert">#</a></h2>
+<p><a href="../../printlet/#design">Draw on the grid</a> or type up to three characters. Download the STL and slice it as supplied, pixels up. The flat back runs to 3 mm and the pixels to 4 mm. For a two-colour design without an AMS, switch filament after the 3 mm layer. The tongue measures 23 × 3 × 4 mm. It fits the same slot on both beds.</p>
+<h2 id="add-a-display">Add a display <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#add-a-display">#</a></h2>
+<p>The 2.4″ pack fits the ESP32-2432S024. The 2.8″ pack fits the ESP32-2432S028R. Check the code on the PCB, connector layout and size before printing. Both panels have 320 × 240 pixels. A board without touch plays the show automatically.</p>
+<ol>
+<li><a href="../printlet-firmware/">Flash and test the bare board</a>, then unplug it. Remove any microSD card.</li>
+<li>If using the clear part, fit it from inside the face on 2.4″ or through the cover from inside on 2.8″.</li>
+<li>Place the printed face on a soft cloth, graphics down. Lower the board onto its four pins with the screen down and the USB sockets at the notch.</li>
+<li>Hook the cover tabs into the USB side first. Swing the cover down until the other three catches engage.</li>
+<li>Lift out the robot. Lower the closed Pod behind the arch, between the rear stops and front lip. USB exits on the left. Connect USB power. The Pod lifts out for access to BOOT and RESET.</li>
+</ol>
+<h2 id="follow-a-real-print">Follow a real print <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#follow-a-real-print">#</a></h2>
+<p>Live tracking requires a Glance build that includes the <strong>Printlet</strong> page. If it’s missing from your list of pages, use the regular <a href="../printer/">Printer page</a> to follow a job. Both regular Glance firmware and the Printlet edition accept the host connection.</p>
+<ol>
+<li>Connect the display by USB to the computer running Glance. <a href="../printer/#setting-it-up">Add the printer</a> on your local network with <code>glancectl printer add</code>.</li>
+<li>Add <strong>Printlet</strong> from the board’s available pages and open it. Its page ID is <code>printlet</code>. The command <code>glancectl printer show</code> opens the separate dashboard.</li>
+<li>Tap to change the robot into a cat bot without resetting the job. Swipe vertically to select another printer for five minutes. Swipe sideways to change pages.</li>
+</ol>
+<p><img src="../../printlet/screen.png" alt="Sample job at 86 percent with 23 minutes left" loading="lazy" decoding="async" width="320" height="240"> <img src="../../printlet/printlet-paused.png" alt="Paused job" loading="lazy" decoding="async" width="320" height="240"> <img src="../../printlet/printlet-cat.png" alt="Cat bot after a completed print" loading="lazy" decoding="async" width="320" height="240"></p>
+<p>Height follows the reported percentage. The model and nozzle motion are decorative. Pauses, faults and stale reports stop the build. A finish report triggers confetti. Glance reads status and cannot move, pause or start your printer.</p>
+<p>Without a configured printer, the host plays a labelled demo. Hold to restart it. For the standalone models and countdown, disconnect the host and use the Printlet firmware on USB power.</p>
+
+<nav class="prevnext" aria-label="Next and previous"><a class="card pn prev" href="../printer/"><span class="lbl">Previous</span><b>Printer</b></a><a class="card pn next" href="../printlet-firmware/"><span class="lbl">Next</span><b>Printlet firmware</b></a></nav>
+    </article>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="../../" style="margin-bottom:16px"><img src="../../site/img/mark.webp" width="37" height="37" alt=""><b>GLANCE</b></a>
+      <p>A tiny touchscreen for your coding agents. Follow sessions, answer questions and approve requests from your desk.</p>
+      <p>This page sets no cookies. Its fonts, scripts and 3D library are hosted here.</p>
+    </div>
+    <div>
+      <span class="lbl">Project</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance">Source on GitHub</a></li>
+        <li><a href="../../guide/">Documentation</a></li>
+        <li><a href="https://github.com/unxsist/glance/releases">Changelog</a></li>
+        <li><a href="https://github.com/unxsist/glance/issues">Issues</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Get going</span>
+      <ul>
+        <li><a href="../../flash/">Flash a board</a></li>
+        <li><a href="../../#cases">Case showroom</a></li>
+        <li><a href="../../#try">Try it without a board</a></li>
+        <li><a href="../../guide/desktop-app/">Desktop app</a></li>
+        <li><a href="../../guide/mac-app/#install">Menu bar app (Mac)</a></li>
+        <li><a href="../../cases/">Printable cases</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Licences</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance/blob/main/LICENSE">Code: MIT</a></li>
+        <li><a href="https://github.com/unxsist/glance/blob/main/hardware/LICENSE">Cases: CC BY-NC 4.0</a></li>
+        <li><a href="../../credits/">Fonts and libraries</a></li>
+      </ul>
+    </div>
+    <div class="fine">
+      <span>Glance is open source. The printable cases are free for non-commercial use.</span>
+    </div>
+  </div>
+</footer>
+<script src="../../site/js/docs.js" defer></script>
+</body>
+</html>

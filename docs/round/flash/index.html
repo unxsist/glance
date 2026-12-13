@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flash Glance Round · ESP32-C3</title>
+<meta name="description" content="Install Glance Round on the GUITION 1.28-inch ESP32-C3 round touch display over USB.">
+<meta name="theme-color" content="#060a12">
+<link rel="icon" href="../../site/img/favicon.png">
+<link rel="preload" href="../../site/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../site/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../site/css/site.css">
+<script defer src="../../site/js/navigation.js"></script>
+<link rel="stylesheet" href="./flash.css">
+<script src="./install.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the installer</a>
+<div class="bg" aria-hidden="true"></div>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Glance home"><img src="../../site/img/mark.webp" width="37" height="37" alt=""><b>GLANCE</b></a>
+    <nav aria-label="Site">
+      <a href="../../guide/">Docs</a>
+      <a href="../../flash/">2.4″ / 2.8″ boards</a>
+      <a href="./" aria-current="true">Round installer</a>
+    </nav>
+    <a class="btn sm flash" href="../../#get">Get Glance</a>
+  </div>
+</header>
+
+<main id="main" class="flash-main">
+  <div class="wrap">
+    <div class="intro">
+      <img src="../../site/art/emblem.png" width="148" height="148" alt="">
+      <div>
+        <p class="strip">ESP32-C3 &nbsp; / &nbsp; Experimental firmware</p>
+        <h1>Flash Glance <em>Round</em></h1>
+        <p class="lead">Install over USB on the 1.28″ GUITION round touch display. This image replaces the factory demo.</p>
+      </div>
+    </div>
+
+    <div class="flash-grid">
+      <section class="panel caution" aria-labelledby="check-title">
+        <h2 class="att" id="check-title"><i class="ic s16 i-settings"></i>Check your board</h2>
+        <p>Look for <strong>ESP32-2424S012C-I</strong> or <strong>JC2424S012C</strong> with a 240 × 240 touch display and 4 MB of flash. The bare touch option in <a href="https://www.aliexpress.com/item/1005008268789940.html">this listing</a> appears to match. Hardware testing is pending.</p>
+        <p>The installer checks the chip family. Other boards share the same USB ID, and the installer can’t identify the display or touch wiring. Stop if you’re unsure.</p>
+        <p class="fine">Rectangular display? Use the <a href="../../flash/">2.4″ / 2.8″ installer</a>.</p>
+      </section>
+
+      <section class="panel connect" aria-labelledby="install-title">
+        <h2 id="install-title"><i class="ic s16 i-usb"></i>Install over USB</h2>
+        <ol>
+          <li>Use desktop Chrome or Edge. Quit Glance and close any serial monitors.</li>
+          <li>Disconnect other boards. Plug in the round display with a USB-C data cable.</li>
+          <li>Click <strong>Install Glance Round</strong> and choose <strong>USB JTAG/serial debug unit</strong> (<code>303a:1001</code>). Leave it connected until installation finishes.</li>
+        </ol>
+        <label class="confirm">
+          <input id="consent" type="checkbox" autocomplete="off" disabled>
+          <span>I’ve checked my 1.28″ ESP32-C3 touch board. I’m ready to replace its firmware and erase its saved data.</span>
+        </label>
+        <div class="install">
+          <button type="button" id="pending" disabled>Install Glance Round</button>
+          <esp-web-install-button manifest="./manifest.json" hidden>
+            <button type="button" slot="activate" disabled>Install Glance Round</button>
+          </esp-web-install-button>
+          <span class="ver" id="version"></span>
+        </div>
+        <p class="fine" role="status" id="status">Enable JavaScript to use the browser installer.</p>
+      </section>
+
+      <section aria-labelledby="manual-title">
+        <h2 id="manual-title"><i class="ic s16 i-deploy"></i>Manual install</h2>
+        <p><a id="download" href="glance-esp32-round-c3.bin" download>Download the Round BIN</a> for esptool. Select <code>esp32c3</code> and write the merged image at <code>0x0</code>. It includes the bootloader.</p>
+      </section>
+      <section aria-labelledby="retry-title">
+        <h2 id="retry-title"><i class="ic s16 i-link"></i>Can’t connect?</h2>
+        <p>Try a different data cable. To enter download mode, hold <strong>BOOT</strong>, tap <strong>RST</strong>, then release <strong>BOOT</strong>. Click Install again and select the port that appears.</p>
+      </section>
+      <section aria-labelledby="after-title">
+        <h2 id="after-title"><i class="ic s16 i-done"></i>After installation</h2>
+        <p>Close the installer to release the port. If the screen stays blank, tap <strong>RST</strong> with BOOT released. Press <strong>BOOT</strong> briefly to rotate the display, then open a version of Glance that supports Round.</p>
+      </section>
+    </div>
+  </div>
+</main>
+<footer>
+  <div class="wrap">
+    <p>Confirming the erase warning loads ESP Web Tools from unpkg.com.</p>
+    <a href="../../credits/">Credits</a>
+    <a href="https://github.com/unxsist/glance">Source on GitHub</a>
+  </div>
+</footer>
+</body>
+</html>

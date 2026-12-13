@@ -1,0 +1,322 @@
+/* Printlet uses the shared Night Shift palette, type, icons and board bezel. */
+:root {
+  --space: clamp(54px, 6vw, 88px);
+  --gap: clamp(30px, 5vw, 78px);
+}
+[hidden] { display: none !important }
+h2 { text-wrap: balance; letter-spacing: -.045em }
+h3, legend { font: 700 20px/1.3 var(--text); letter-spacing: 0; text-transform: none; color: var(--txt) }
+p { text-wrap: pretty }
+section { padding: var(--space) 0 }
+section + section { border-top: 1px solid var(--line2) }
+section:target { border-color: var(--ring) }
+.kicker, .sh .kicker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 15px;
+  font: 14px/1.25 var(--mono);
+  color: var(--acc);
+  letter-spacing: .13em;
+}
+.kicker::after {
+  content: "";
+  width: 64px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--acc), transparent);
+  opacity: .7;
+}
+.sh { max-width: 780px; margin-bottom: 32px }
+.sh .kicker { margin-bottom: 0 }
+
+/* On a phone, the product sits between the headline and the pitch. */
+.intro, .make, .preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: 1fr auto auto 1fr;
+  column-gap: var(--gap);
+}
+.intro {
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  padding-top: clamp(34px, 4vw, 62px);
+  column-gap: clamp(30px, 3.5vw, 56px);
+}
+.headline { grid-row: 2 }
+h1 { line-height: 1.24; margin: -5px 0 6px -.035em; font-size: clamp(42px, 5.85vw, 76px); letter-spacing: -.06em }
+.tagline { font-size: clamp(19px, 2.05vw, 27px); line-height: 1.25; color: var(--txt); margin: 0 }
+.tagline strong { color: var(--acc) }
+.pitch { grid-row: 3; color: var(--soft); font-size: clamp(17px, 1.5vw, 19.5px); line-height: 1.55 }
+.pitch p { max-width: 45ch; margin: 22px 0 32px }
+.product, .parts { position: relative; align-self: center; grid-area: 1 / 2 / -1 / 3 }
+.product { filter: drop-shadow(0 26px 36px rgba(0,0,0,.4)) }
+.shot .frame, .sc { display: block; position: relative }
+.shot .frame { aspect-ratio: 4/3; cursor: zoom-in; background: var(--well) }
+.shot .frame img { height: 100%; object-fit: cover }
+.shot .frame::after { background: none }
+.shot .frame:focus-visible { outline-offset: -3px }
+.shot .enlarge {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  place-items: center;
+  padding: 9px 12px;
+  font: 600 13px/1.2 var(--text);
+  color: var(--txt);
+  border-radius: 7px;
+  background: rgba(6,9,12,.73);
+  box-shadow: inset 0 0 0 1px var(--line2);
+}
+.shot:hover .enlarge { color: var(--acc); box-shadow: inset 0 0 0 1px var(--ring) }
+.views {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  display: flex;
+  padding: 3px;
+  border-radius: 3px;
+  background: rgba(6,9,12,.82);
+  box-shadow: inset 0 0 0 1px var(--line2);
+  backdrop-filter: blur(6px);
+}
+.views button {
+  background: transparent;
+  color: var(--body);
+  border: none;
+  border-radius: 7px;
+  font: 700 14px/1 var(--text);
+  cursor: pointer;
+  min-height: 38px;
+  padding: 0 13px;
+}
+.views button:hover { color: white }
+.views [aria-pressed=true] { background: var(--acc); color: #04222a }
+.views [aria-pressed=true]:hover { color: #04222a }
+.product img { animation: focus-view .32s var(--ease) }
+@keyframes focus-view { from { opacity: .65 } }
+
+/* The screen swap reveals the actual 320 × 240 stills in rows. */
+.preview-head, .make-head { grid-area: 2 / 2 / 3 / 3 }
+.sample, .parts { grid-area: 1 / 1 / -1 / 2; align-self: center }
+.sample { min-width: 0 }
+.sample .board {
+  display: block;
+  background: transparent;
+  border: 0;
+  width: 100%;
+  margin: auto;
+  padding: 0;
+  cursor: pointer;
+}
+.sample .sc { overflow: hidden }
+.sample .sc img { image-rendering: pixelated; animation: layers .48s steps(32,end) }
+@keyframes layers { from { clip-path: inset(100% 0 0) } to { clip-path: inset(0) } }
+.sample-caption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+  color: var(--soft);
+  margin: 22px 0 0;
+}
+.sample-caption .js-only { margin-left: auto; color: var(--acc) }
+.modes, .packs { grid-area: 3 / 2 / 4 / 3; min-width: 0 }
+.mode-pick { display: grid; gap: 10px; margin: 24px 0 16px }
+.mode-pick button {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 17px 20px;
+  text-align: left;
+  font: 500 16px/1.5 var(--text);
+  color: var(--soft);
+  border-radius: 3px;
+  border: 1px solid var(--line2);
+  background: rgba(18,24,33,.52);
+  cursor: pointer;
+  transition: background .25s, border-color .25s;
+}
+.mode-pick b { display: block; font-size: 18px; margin-bottom: 3px }
+.mode-pick .ic { margin-top: 3px }
+.mode-pick button:hover { background: rgba(79,216,238,.04); border-color: var(--ring) }
+.mode-pick [aria-pressed=true] { background: rgba(79,216,238,.075); border-color: var(--ring); box-shadow: inset 2px 0 0 var(--acc) }
+.mode-pick [aria-pressed=true] .ic { color: var(--acc) }
+.compat { font-size: 15px; color: var(--soft); line-height: 1.5; margin: 0 }
+.no-js button { cursor: default }
+
+.make-head { grid-column: 1 }
+.make-head p:last-child { color: var(--soft); margin: 15px 0 24px }
+.parts { grid-column: 2 }
+.packs { grid-column: 1; display: grid; gap: 10px }
+.packs > a {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  background: rgba(79,216,238,.05);
+  padding: 18px 22px;
+  border: 1px solid rgba(79,216,238,.3);
+  border-radius: 3px;
+  text-decoration: none;
+  font-weight: 700;
+  color: var(--body);
+}
+.packs > a:hover { border-color: var(--acc); background: rgba(79,216,238,.1) }
+.packs strong { font: 700 22px/1.3 var(--display); min-width: 62px }
+.packs .mono { margin-left: auto; color: var(--acc) }
+.packs .ic { color: var(--acc) }
+.packs p { color: var(--soft); margin: 12px 0 0 }
+
+.installer, .finish-options { display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); gap: 24px }
+fieldset, legend { margin: 0; border: 0; padding: 0; min-width: 0 }
+legend { margin-bottom: 16px }
+.board-list { display: grid; gap: 12px }
+.board-opt .scr { --k: 1.6px; justify-self: center }
+.board-opt { grid-template-columns: 105px minmax(0,1fr); min-height: 144px }
+.board-opt .txt { overflow-wrap: anywhere }
+.board-opt:hover { background: rgba(79,216,238,.06) }
+.board-opt.on { background: rgba(79,216,238,.15) }
+.connect { padding: 24px 28px; align-self: start }
+.connect ol { color: var(--soft); font-size: 16px; padding-left: 1.3em }
+.connect li + li { margin-top: .45em }
+.connect li::marker { font-family: var(--mono); color: var(--acc) }
+.erase {
+  display: flex;
+  gap: 12px;
+  padding: 14px 16px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--att);
+  background: rgba(240,185,74,.065);
+  border-left: 2px solid currentColor;
+  cursor: pointer;
+}
+.erase input { flex: none; margin: 3px 0 0; width: 18px; height: 18px; accent-color: var(--att) }
+.erase strong { color: inherit }
+.install { gap: 10px 16px; margin-top: 18px }
+.install button { white-space: normal; line-height: 1.25 }
+.install #installer-status:empty { display: none }
+.install button:disabled { color: var(--soft); cursor: not-allowed; filter: none; box-shadow: inset 0 0 0 1px var(--line) }
+#installer-status { color: var(--soft); font-size: 15px; line-height: 1.45 }
+#installer-error { margin: 0; padding: 14px 18px; border-left: 2px solid currentColor; background: rgba(240,185,74,.065); font-size: 16px }
+.fallback {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 26px;
+  border-top: 1px solid var(--line);
+  padding: 20px 0;
+  margin-top: 26px;
+  color: var(--soft);
+  font-size: 16px;
+}
+.fallback a:last-child { margin-left: auto }
+.fallback a span { color: var(--soft) }
+details { border-top: 1px solid var(--line); font-size: 16px }
+summary { cursor: pointer; color: var(--txt); font-weight: 700; padding-top: 16px }
+summary::marker { color: var(--acc) }
+details p { color: var(--soft); max-width: 70ch; margin: 12px 0 0 }
+.finish-options { margin-top: 32px; gap: var(--gap); grid-template-columns: repeat(2,minmax(0,1fr)) }
+.finish h3 { display: flex; align-items: center; gap: 10px }
+.finish .ic { color: var(--acc) }
+.finish-options p { margin: 8px 0 0; color: var(--soft) }
+footer { margin-top: 0 }
+footer .wrap { display: flex; align-items: center; flex-wrap: wrap; gap: 24px; padding-top: 32px; padding-bottom: 26px }
+footer nav { display: flex; flex-wrap: wrap; gap: 10px 24px; font-size: 15px }
+footer nav a { color: var(--body) }
+footer p { flex: 1 1 100%; margin: 0 }
+
+@media (max-width: 1080px) {
+  .board-opt { grid-template-columns: 84px minmax(0,1fr); gap: 16px }
+  .board-opt .scr { --k: 1.26px }
+  .ctas .btn { padding: 0 19px }
+  .mode-pick button { padding: 16px; gap: 12px }
+  .fallback a:last-child { margin: 0 }
+}
+@media (max-width: 860px) {
+  .intro, .preview, .make, .installer, .finish-options {
+    grid-template-columns: minmax(0,1fr);
+    grid-template-rows: none;
+    gap: 24px;
+  }
+  .intro > *, .preview > *, .make > * { grid-area: auto }
+  .intro, .preview, .make, #flash, .finish { max-width: 660px; margin: auto }
+  h1 { font-size: clamp(44px, 11vw, 72px); margin-bottom: 6px }
+  .tagline { font-size: clamp(19px, 5vw, 26px) }
+  .pitch p, .make-head p:last-child { margin: 0 0 20px; max-width: none }
+  .make-head p:last-child { margin: 14px 0 0 }
+  .mode-pick { margin-top: 0 }
+  .sample-caption { margin-top: 16px }
+  .kicker, .sh .kicker { font-size: 13px }
+  .sh { margin-bottom: 24px }
+  .board-opt { min-height: 120px }
+  .connect { padding: 22px }
+  .fallback { gap: 10px 20px }
+  .fallback > span { flex-basis: 100% }
+}
+@media (max-width: 620px) {
+  .intro { padding-top: 28px; gap: 20px }
+  .ctas .btn { flex: 1 1 auto; min-height: 48px; padding: 0 14px }
+  .shot .enlarge { top: 10px; right: 12px; padding: 7px 10px }
+  .views { position: static; width: fit-content; margin: 10px auto 0 }
+  .views button { min-height: 36px; font-size: 13px; padding: 0 12px }
+  .packs > a { gap: 10px; padding: 16px 14px; font-size: 15px }
+  .packs strong { font-size: 18px; min-width: 46px }
+  .board-opt { grid-template-columns: 68px minmax(0,1fr); gap: 16px; padding-right: 40px !important }
+  .board-opt .mark { right: 14px; top: 22px }
+  .board-opt .scr { --k: 1.06px }
+  .board-opt .scr i { font-size: 13px }
+  .connect { padding: 20px 16px }
+  .erase { padding: 12px }
+  .install > *, .install button { width: 100% }
+  .fallback a { min-height: 34px }
+  .finish-options { margin-top: 24px }
+}
+@media (max-width: 365px) {
+  .brand { gap: 7px }
+  .brand b { font-size: 13px; letter-spacing: .17em }
+  .top .btn { padding: 0 10px; gap: 5px }
+  .sample-caption { font-size: 12px; gap: 6px }
+  .board-opt { grid-template-columns: 1fr; min-height: 0 }
+  .board-opt .scr { display: none }
+  .packs > a { gap: 7px; padding: 16px 10px }
+  .ctas .btn { font-size: 15px; padding: 0 12px; gap: 6px }
+}
+
+.sample .sc canvas { image-rendering: pixelated }
+.sim-keys { display: flex; gap: 7px; margin: 14px auto 0 }
+.sim-keys button {
+  flex: 1;
+  background: #101c25;
+  border: 1px solid var(--ring);
+  color: var(--acc);
+  min-height: 44px;
+  font: 700 16px var(--text);
+  cursor: pointer;
+}
+.sim-keys button:hover, .sim-keys button:focus-visible { color: #04222a; background: var(--acc) }
+.sample-caption { flex-wrap: wrap }
+@media (max-width: 470px) {
+  .views button { padding: 0 8px }
+  .sim-keys button { font-size: 14px; padding: 2px }
+  .packs span:not(.mono) { max-width: 42vw }
+}
+.editor { text-align: center; color: var(--soft); font-size: 13px }
+#pixels {
+  width: 100%; height: auto; margin-bottom: 12px; touch-action: none;
+  cursor: crosshair; outline: 1px solid var(--ring);
+}
+#pixels:focus-visible { outline: 2px solid var(--acc) }
+.badge-tools { display: flex; gap: 12px; align-items: center }
+#initials {
+  width: 6em; background: var(--well); border: 1px solid var(--line2); color: var(--txt);
+  font: 20px var(--mono); letter-spacing: .2em; padding: 8px 12px;
+}
+#save-badge:disabled { opacity: .5; cursor: default }
+
+.product video { width: 100%; height: 100%; object-fit: contain; background: #88a6bb }
+.product .frame:has(video:not([hidden])) .enlarge { top: 10px; right: 10px }
+.product:has(video:not([hidden])) .views { bottom: 8px; left: 8px }
+#save-badge .ic { color: inherit }
+dialog { background: transparent; padding: 0; border: 0; cursor: zoom-out; max-width: 95vw }
+dialog::backdrop { background: rgba(3,8,15,.9) }
+dialog img, dialog video { max-width: 95vw; max-height: 92vh }
+@media (max-width: 390px) { .views button { font-size: 12px; padding: 0 7px } }

@@ -1,0 +1,12 @@
+{
+  "name": "Glance Printlet for ESP32-2432S028R",
+  "version": "0.5.1",
+  "new_install_prompt_erase": true,
+  "new_install_improv_wait_time": 0,
+  "builds": [
+    {
+      "chipFamily": "ESP32",
+      "parts": [{ "path": "printlet-2432s028.bin", "offset": 0 }]
+    }
+  ]
+}

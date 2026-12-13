@@ -101,9 +101,29 @@ rest. After changing a model or the lighting in `../js/showroom.js`, serve
 
 ## Fonts (`../fonts/`)
 
-The `.woff2` files are the `.ttf` files in the WOFF2 container
+Orbitron, Chakra Petch and Share Tech Mono come from the matching `.ttf` files
 (`fonttools ttLib.woff2 compress FONT.ttf`). They are not subset: Orbitron's
 licence reserves its name for the unmodified font.
+
+The Night Shift headings use Space Grotesk, and body text uses Inter. The
+variable Latin WOFF2 files and OFL notices come from the Fontsource packages
+`@fontsource-variable/space-grotesk` and `@fontsource-variable/inter`. Keep
+`../vendor/THIRD_PARTY.md` and the generated credits in sync with any changes.
+
+## Homepage and navigation
+
+The header and mobile menu use `../css/site.css` and `../js/navigation.js`.
+Change the header in `build_docs.py` for guides, cases and credits. The homepage,
+regular flasher, Printlet and Round installer have their own HTML.
+
+The city in `../img/bg/night-shift.webp` comes from `art/src/scenes/city.jpg`.
+The case carousel and Pod use the marketing kit’s transparent renders in
+`../img/lineup/`. If you change the Pod camera or crop, update the LCD corners
+in `fitScreen` in `../js/home.js`. The hero and live boards share the screen
+player and motion controls. After changing the shared CSS or fonts, run
+`python3 scripts/package-printlet.py` from the repository root to refresh
+the offline demos in both Printlet packs. Repackaging requires the generated
+print files and Bambu projects under `hardware/cases/printlet/`.
 
 ## The app (`../img/app/`, `../media/app-tour.mp4`)
 

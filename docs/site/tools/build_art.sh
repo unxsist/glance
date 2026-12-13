@@ -10,11 +10,20 @@
 set -euo pipefail
 kit="$1"; ui="$2"
 here="$(cd "$(dirname "$0")" && pwd)"; out="$here/../img"
-mkdir -p "$out/cases" "$out/stage" "$out/app" "$out/icons" "$out/bg"
+mkdir -p "$out/lineup" "$out/cases" "$out/stage" "$out/app" "$out/icons" "$out/bg"
 W() { magick "$1" -auto-orient -strip -resize "$2" -define webp:method=6 -quality "$3" "$4"; }
 C() { magick "$1" -auto-orient -strip -gravity north -crop 94%x94%+0+0 +repage -resize "$2" -define webp:method=6 -quality "$3" "$4"; }
 
-# hero: the Pod on the painted desk
+# Night Shift and Afterglow. Keep the Pod crop in sync with fitScreen in home.js.
+magick "$here/../../../art/src/scenes/city.jpg" -strip -quality 83 "$out/bg/night-shift.webp"
+magick "$here/../art/emblem.png" -strip -resize 96x96 -define webp:lossless=true "$out/mark.webp"
+magick "$kit/art/backdrops/family_skyline.png" -strip -quality 91 "$out/bg/skyline.webp"
+for spec in pod:895x655+160+327 terminal:784x787+231+258 console:922x506+143+387 link:876x337+155+462 radio:903x764+128+255; do
+  c="${spec%:*}"
+  magick "$kit/masters/$c/lineup.png" -crop "${spec#*:}" +repage -strip -quality 93 "$out/lineup/$c.webp"
+done
+
+# the Pod on the painted desk
 C "$kit/printables/pod/02-hero.jpg" 1680x 80 "$out/hero-pod.webp"
 C "$kit/printables/pod/02-hero.jpg" 900x 78 "$out/hero-pod-900.webp"
 # the five together

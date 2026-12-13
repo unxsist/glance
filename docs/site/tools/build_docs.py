@@ -43,7 +43,7 @@ REPO = Path(__file__).resolve().parents[3]
 DOCS = REPO / "docs"
 GH = "https://github.com/unxsist/glance"
 RELEASES = GH + "/releases"
-CASES = ["pod", "link", "terminal", "console", "radio"]
+CASES = ["pod", "console", "terminal", "radio", "link"]
 LIVE = {"terminal", "console", "radio"}  # the three cases on the home page
 
 # Short names for the sidebar and for links whose text is a file name.
@@ -52,6 +52,7 @@ SHORT = {
     "serial": "Serial and flashing", "wireless": "Boards on Wi-Fi", "wall": "A wall of boards",
     "cockpit": "Agent cockpit", "agents": "Agents", "opencode": "OpenCode", "t3": "T3 Code",
     "agent-api": "Agent API", "screens": "Desk pages", "deck": "Deck", "printer": "Printer",
+    "printlet": "Build a Printlet", "printlet-firmware": "Printlet firmware",
     "overhead": "Overhead", "widgets": "Widgets", "make": "Make a page",
     "widget-brief": "The widget brief", "hud-kit": "HUD kit", "protocol": "Wire protocol",
 }
@@ -619,38 +620,38 @@ def head(page: Page, root: str, desc: str) -> str:
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{t} · Glance</title>
 <meta name="description" content="{html.escape(desc, quote=True)}">
-<meta name="theme-color" content="#0a0d12">
+<meta name="theme-color" content="#060a12">
 <link rel="icon" href="{root}site/img/favicon.png">
 <link rel="apple-touch-icon" href="{root}site/img/touch-icon.png">
-<link rel="preload" href="{root}site/fonts/Orbitron.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="{root}site/fonts/ChakraPetch-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{root}site/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{root}site/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{root}site/css/site.css">
+<script defer src="{root}site/js/navigation.js"></script>
 <link rel="stylesheet" href="{root}site/css/docs.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
-<div class="bg quiet" aria-hidden="true"><div class="drift"><i class="city"></i><i class="sky"></i></div><i class="grain"></i></div>
+<div class="bg quiet" aria-hidden="true"></div>
 '''
 
 
 def topbar(root: str, current: str) -> str:
-    def nav(href, label, key):
-        cur = ' aria-current="true"' if key == current else ""
-        return f'<a href="{href}"{cur}>{label}</a>'
+    cases_current = ' aria-current="true"' if current == "cases" else ""
+    docs_current = ' aria-current="true"' if current == "docs" else ""
     return f'''
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="{root}" aria-label="Glance, home"><img src="{root}site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+    <a class="brand" href="{root}" aria-label="Glance, home"><img src="{root}site/img/mark.webp" width="37" height="37" alt=""><b>GLANCE</b></a>
     <nav aria-label="Site">
-      {nav(root, "Home", "home")}
-      {nav(root + "#cases", "Live cases", "live")}
-      {nav(root + "guide/", "Docs", "docs")}
-      {nav(root + "cases/", "Cases", "cases")}
-      {nav(root + "flash/", "Flasher", "flash")}
+      <a href="{root}#does">Overview</a>
+      <a href="{root}#app">Desktop app</a>
+      <a href="{root}cases/"{cases_current}>Cases</a>
+      <a href="{root}#start">Setup</a>
+      <a href="{root}guide/"{docs_current}>Docs</a>
     </nav>
     <div class="tools">
-      <a class="btn sm" href="{root}flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
-      <a class="btn sm gh" href="{GH}"><i class="ic s16 i-git"></i>GitHub</a>
+      <a class="gh" href="{GH}"><img src="{root}site/img/icons/github.svg" width="19" height="19" alt="">GitHub</a>
+      <a class="btn sm flash" href="{root}flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
     </div>
   </div>
 </header>
@@ -662,9 +663,9 @@ def footer(root: str) -> str:
 <footer>
   <div class="wrap">
     <div>
-      <a class="brand" href="{root}" style="margin-bottom:16px"><img src="{root}site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
-      <p>Desk displays for your coding agents: approve them by touch, and keep your keys, printer, music and home beside your keyboard, on 2.4″ and 2.8″ ESP32 boards that cost a few euros.</p>
-      <p>This site sets no cookies and loads nothing from other sites: its fonts, scripts and 3D library are served from here.</p>
+      <a class="brand" href="{root}" style="margin-bottom:16px"><img src="{root}site/img/mark.webp" width="37" height="37" alt=""><b>GLANCE</b></a>
+      <p>A tiny touchscreen for your coding agents. Follow sessions, answer questions and approve requests from your desk.</p>
+      <p>This page sets no cookies. Its fonts, scripts and 3D library are hosted here.</p>
     </div>
     <div>
       <span class="lbl">Project</span>
@@ -679,6 +680,7 @@ def footer(root: str) -> str:
       <span class="lbl">Get going</span>
       <ul>
         <li><a href="{root}flash/">Flash a board</a></li>
+        <li><a href="{root}#cases">Case showroom</a></li>
         <li><a href="{root}#try">Try it without a board</a></li>
         <li><a href="{root}guide/desktop-app/">Desktop app</a></li>
         <li><a href="{root}guide/mac-app/#install">Menu bar app (Mac)</a></li>
@@ -694,7 +696,7 @@ def footer(root: str) -> str:
       </ul>
     </div>
     <div class="fine">
-      <span>Backdrops and icons are painted for the project.</span>
+      <span>Glance is open source. The printable cases are free for non-commercial use.</span>
     </div>
   </div>
 </footer>
@@ -722,7 +724,7 @@ def sidebar(page: Page, pages: list[Page], groups) -> str:
     at = 1 if page.kind in ("case", "cases-index") else len(out)
     out.insert(at, '<li class="grp"><span class="lbl">Printable cases</span><ul>' +
                "".join(entry(t, "All cases" if t.kind == "cases-index" else t.title.replace("Glance ", "")) for t in cases) + "</ul></li>")
-    label = page.title.replace("Glance ", "") if page.kind != "guide-index" else "Documents"
+    label = page.title.replace("Glance ", "") if page.kind != "guide-index" else "All guides"
     return f'''<details class="side" open>
       <summary><span class="lbl">Documents</span><span class="here">{html.escape(SHORT.get(page.key, label))}</span></summary>
       <nav aria-label="Documents"><ul>{"".join(out)}</ul></nav>
@@ -758,7 +760,7 @@ def write_page(page: Page, pages, groups, seq):
     if page.kind == "case":
         hero_img = f"{root}site/img/cases/{page.key}.webp"
         role = CASE_ROLES.get(page.key, "")
-        live = (f'<a class="btn" href="{root}#cases"><i class="ic s16 i-play"></i>See it live</a>' if page.key in LIVE else "")
+        live = (f'<a class="btn" href="{root}#live-{page.key}"><i class="ic s16 i-play"></i>View in 3D</a>' if page.key in LIVE else "")
         n = CASES.index(page.key) + 1
         top = f'''
   <section class="case-hero">
@@ -839,7 +841,7 @@ def index_body(page: Page, groups) -> str:
     # "Pictures" is about the repository's folders, for contributors; the site leaves it out
     rest = re.sub(r'<h2 id="pictures">.*?(?=<h2 |$)', "", rest, flags=re.S)
     lead = f'<div class="lead">{page.lead}</div>'
-    return (f'<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-code"></i>Documentation</p><h1>Glance documentation</h1>{lead}</header>'
+    return (f'<header class="doc-head"><p class="eyebrow"><i class="dot"></i>Glance &nbsp;/&nbsp; Guides</p><h1>Documentation</h1>{lead}</header>'
             + "".join(cards) + rest)
 
 
@@ -850,7 +852,8 @@ def cases_body(page: Page) -> str:
     # the README's own table of cases is replaced by the cards
     body = re.sub(r'<div class="tbl"><table>(?:(?!</table>).)*?/hero\.webp.*?</table></div>', "", page.body, count=1, flags=re.S)
     return (f'<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-lamp"></i>Printable cases</p><h1>{html.escape(page.title)}</h1>'
-            f'<div class="lead">{page.lead}</div></header><div class="doc-cards cases5 top">{cards}</div>' + body)
+            f'<div class="lead">{page.lead}</div></header><div class="doc-cards cases5 case-overview">{cards}</div>'
+            '<p><a href="../printlet/">Printlet</a> turns the Pod into a tiny 3D printer. Try the touchscreen or print the one-spool version without a board.</p>' + body)
 
 
 # ---------------------------------------------------------------------------------------------

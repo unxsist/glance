@@ -5,31 +5,32 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Mac menu bar app · Glance</title>
 <meta name="description" content="The Mac menu bar app: Glance documentation.">
-<meta name="theme-color" content="#0a0d12">
+<meta name="theme-color" content="#060a12">
 <link rel="icon" href="../../site/img/favicon.png">
 <link rel="apple-touch-icon" href="../../site/img/touch-icon.png">
-<link rel="preload" href="../../site/fonts/Orbitron.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="../../site/fonts/ChakraPetch-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../site/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../site/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../site/css/site.css">
+<script defer src="../../site/js/navigation.js"></script>
 <link rel="stylesheet" href="../../site/css/docs.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
-<div class="bg quiet" aria-hidden="true"><div class="drift"><i class="city"></i><i class="sky"></i></div><i class="grain"></i></div>
+<div class="bg quiet" aria-hidden="true"></div>
 
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="../../" aria-label="Glance, home"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+    <a class="brand" href="../../" aria-label="Glance, home"><img src="../../site/img/mark.webp" width="37" height="37" alt=""><b>GLANCE</b></a>
     <nav aria-label="Site">
-      <a href="../../">Home</a>
-      <a href="../../#cases">Live cases</a>
-      <a href="../../guide/" aria-current="true">Docs</a>
+      <a href="../../#does">Overview</a>
+      <a href="../../#app">Desktop app</a>
       <a href="../../cases/">Cases</a>
-      <a href="../../flash/">Flasher</a>
+      <a href="../../#start">Setup</a>
+      <a href="../../guide/" aria-current="true">Docs</a>
     </nav>
     <div class="tools">
-      <a class="btn sm" href="../../flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
-      <a class="btn sm gh" href="https://github.com/unxsist/glance"><i class="ic s16 i-git"></i>GitHub</a>
+      <a class="gh" href="https://github.com/unxsist/glance"><img src="../../site/img/icons/github.svg" width="19" height="19" alt="">GitHub</a>
+      <a class="btn sm flash" href="../../flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
     </div>
   </div>
 </header>
@@ -39,7 +40,7 @@
     <aside class="doc-side">
     <details class="side" open>
       <summary><span class="lbl">Documents</span><span class="here">The Mac menu bar app</span></summary>
-      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../desktop-app/">The desktop app</a></li><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="./" aria-current="page">The Mac menu bar app</a><ol><li><a href="#install">Install</a></li><li><a href="#menu-bar">Menu bar</a></li><li><a href="#the-studio">The studio</a></li><li><a href="#screen-mirror">Screen mirror</a></li><li><a href="#self-test">Self-test</a></li><li><a href="#building">Building</a></li><li><a href="#releasing">Releasing</a></li><li><a href="#screenshots">Screenshots</a></li></ol></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="../wireless/">Boards on Wi-Fi</a></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="../t3/">T3 Code</a></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/link/">Link</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/radio/">Radio</a></li></ul></li></ul></nav>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../desktop-app/">The desktop app</a></li><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="./" aria-current="page">The Mac menu bar app</a><ol><li><a href="#install">Install</a></li><li><a href="#menu-bar">Menu bar</a></li><li><a href="#the-studio">The studio</a></li><li><a href="#screen-mirror">Screen mirror</a></li><li><a href="#self-test">Self-test</a></li><li><a href="#building">Building</a></li><li><a href="#releasing">Releasing</a></li><li><a href="#screenshots">Screenshots</a></li></ol></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="../wireless/">Boards on Wi-Fi</a></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="../t3/">T3 Code</a></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../printlet/">Build a Printlet</a></li><li><a href="../printlet-firmware/">Printlet firmware</a></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/radio/">Radio</a></li><li><a href="../../cases/link/">Link</a></li></ul></li></ul></nav>
     </details>
     </aside>
     <article class="prose">
@@ -188,9 +189,9 @@
 <footer>
   <div class="wrap">
     <div>
-      <a class="brand" href="../../" style="margin-bottom:16px"><img src="../../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
-      <p>Desk displays for your coding agents: approve them by touch, and keep your keys, printer, music and home beside your keyboard, on 2.4″ and 2.8″ ESP32 boards that cost a few euros.</p>
-      <p>This site sets no cookies and loads nothing from other sites: its fonts, scripts and 3D library are served from here.</p>
+      <a class="brand" href="../../" style="margin-bottom:16px"><img src="../../site/img/mark.webp" width="37" height="37" alt=""><b>GLANCE</b></a>
+      <p>A tiny touchscreen for your coding agents. Follow sessions, answer questions and approve requests from your desk.</p>
+      <p>This page sets no cookies. Its fonts, scripts and 3D library are hosted here.</p>
     </div>
     <div>
       <span class="lbl">Project</span>
@@ -205,6 +206,7 @@
       <span class="lbl">Get going</span>
       <ul>
         <li><a href="../../flash/">Flash a board</a></li>
+        <li><a href="../../#cases">Case showroom</a></li>
         <li><a href="../../#try">Try it without a board</a></li>
         <li><a href="../../guide/desktop-app/">Desktop app</a></li>
         <li><a href="../../guide/mac-app/#install">Menu bar app (Mac)</a></li>
@@ -220,7 +222,7 @@
       </ul>
     </div>
     <div class="fine">
-      <span>Backdrops and icons are painted for the project.</span>
+      <span>Glance is open source. The printable cases are free for non-commercial use.</span>
     </div>
   </div>
 </footer>

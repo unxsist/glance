@@ -3,7 +3,16 @@
   const side = document.querySelector(".side");
   const narrow = matchMedia("(max-width: 900px)");
   // On a phone the list of documents starts folded; on a wide screen it is always open.
-  const fit = () => { if (side) side.open = !narrow.matches; };
+  const fit = () => {
+    if (!side) return;
+    side.open = !narrow.matches;
+    const link = side.querySelector('[aria-current="page"]');
+    if (side.open && link) {
+      const rail = side.closest(".doc-side");
+      const offset = link.getBoundingClientRect().top - rail.getBoundingClientRect().top;
+      if (offset > rail.clientHeight - 80) rail.scrollTop += offset - 48;
+    }
+  };
   fit();
   narrow.addEventListener("change", fit);
   side?.addEventListener("click", (e) => {

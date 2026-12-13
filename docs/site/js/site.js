@@ -2,6 +2,7 @@
 // pointer, the boards play their pages, and the three live cases load when you
 // reach them. Without this file the page is complete and still.
 
+import "./home.js";
 import { ScreenPlayer, watch, calm } from "./screens.js";
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -25,21 +26,21 @@ addEventListener("scroll", () => {
 }, { passive: true });
 
 // ---- where you are, in the bar
-const links = new Map($$('.top nav a[href^="#"]').map((a) => [a.getAttribute("href").slice(1), a]));
-if (links.size) {
-  const here = new IntersectionObserver((entries) => {
-    for (const e of entries) {
-      if (!e.isIntersecting) continue;
-      for (const [id, a] of links) a.toggleAttribute("aria-current", false), id === e.target.id && a.setAttribute("aria-current", "true");
+const links = new Map($$('.top nav a[href^="#"]').map(a => [a.hash.slice(1), a]));
+const here = new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    if (!entry.isIntersecting) continue;
+    // Both the carousel and the board-size comparison belong to Cases.
+    const id = entry.target.id === "family" ? "cases" : entry.target.id;
+    for (const [key, link] of links) {
+      if (key === id) link.setAttribute("aria-current", "location");
+      else link.removeAttribute("aria-current");
     }
-  }, { rootMargin: "-40% 0px -55% 0px" });
-  for (const id of links.keys()) { const s = document.getElementById(id); if (s) here.observe(s); }
-  // back at the top, above the first section: nothing is current
-  const hero = document.querySelector(".hero");
-  if (hero) new IntersectionObserver((es) => { if (es[0].isIntersecting) for (const a of links.values()) a.removeAttribute("aria-current"); }, { rootMargin: "-40% 0px -55% 0px" }).observe(hero);
-}
+  }
+}, { rootMargin: "-40% 0px -59% 0px" });
+$$("main > section").forEach(section => here.observe(section));
 
-// ---- get the app: light the visitor's own system, and name it on the buttons
+// ---- get the app: highlight the visitor's own system
 {
   const ua = navigator.userAgent;
   const plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "";
@@ -48,12 +49,7 @@ if (links.size) {
     : /Win/i.test(plat) || /Windows/i.test(ua) ? "windows"
     : /Mac/i.test(plat) || /Macintosh/i.test(ua) ? "mac"
     : /Linux|X11|CrOS/i.test(plat + " " + ua) ? "linux" : null;
-  const names = { mac: "macOS", windows: "Windows", linux: "Linux" };
-  if (os) {
-    const card = document.querySelector(`.os[data-os="${os}"]`);
-    if (card) card.classList.add("mine");
-    for (const l of $$("[data-get-label]")) l.textContent = `Get Glance for ${names[os]}`;
-  }
+  if (os) $(`.os[data-os="${os}"]`)?.classList.add("mine");
   for (const b of $$("button[data-copy]")) {
     b.addEventListener("click", async () => {
       const text = b.dataset.copy;
@@ -103,7 +99,7 @@ const boards = new IntersectionObserver((entries) => {
 $$("[data-screen]").forEach((slot) => boards.observe(slot));
 
 // ---- films play while they are in view
-const films = $$("video");
+const films = $$("video[loop]");
 const filmWatch = new IntersectionObserver((entries) => {
   for (const e of entries) {
     const v = e.target;

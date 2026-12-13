@@ -5,31 +5,32 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Printable cases for Glance · Glance</title>
 <meta name="description" content="Cases for both boards Glance runs on: the ESP32-2432S024 (2.4&quot;) and the ESP32-2432S028 (2.8&quot;, the &quot;Cheap Yellow Display&quot;, in its micro-USB and its USB-C revision). One family of five, and every case c">
-<meta name="theme-color" content="#0a0d12">
+<meta name="theme-color" content="#060a12">
 <link rel="icon" href="../site/img/favicon.png">
 <link rel="apple-touch-icon" href="../site/img/touch-icon.png">
-<link rel="preload" href="../site/fonts/Orbitron.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="../site/fonts/ChakraPetch-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../site/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../site/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../site/css/site.css">
+<script defer src="../site/js/navigation.js"></script>
 <link rel="stylesheet" href="../site/css/docs.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
-<div class="bg quiet" aria-hidden="true"><div class="drift"><i class="city"></i><i class="sky"></i></div><i class="grain"></i></div>
+<div class="bg quiet" aria-hidden="true"></div>
 
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="../" aria-label="Glance, home"><img src="../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+    <a class="brand" href="../" aria-label="Glance, home"><img src="../site/img/mark.webp" width="37" height="37" alt=""><b>GLANCE</b></a>
     <nav aria-label="Site">
-      <a href="../">Home</a>
-      <a href="../#cases">Live cases</a>
-      <a href="../guide/">Docs</a>
+      <a href="../#does">Overview</a>
+      <a href="../#app">Desktop app</a>
       <a href="../cases/" aria-current="true">Cases</a>
-      <a href="../flash/">Flasher</a>
+      <a href="../#start">Setup</a>
+      <a href="../guide/">Docs</a>
     </nav>
     <div class="tools">
-      <a class="btn sm" href="../flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
-      <a class="btn sm gh" href="https://github.com/unxsist/glance"><i class="ic s16 i-git"></i>GitHub</a>
+      <a class="gh" href="https://github.com/unxsist/glance"><img src="../site/img/icons/github.svg" width="19" height="19" alt="">GitHub</a>
+      <a class="btn sm flash" href="../flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
     </div>
   </div>
 </header>
@@ -39,7 +40,7 @@
     <aside class="doc-side">
     <details class="side" open>
       <summary><span class="lbl">Documents</span><span class="here">Printable cases for Glance</span></summary>
-      <nav aria-label="Documents"><ul><li class="top-link"><a href="../guide/">All documents</a></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="./" aria-current="page">All cases</a><ol><li><a href="#which-board-which-files">Which board, which files</a></li><li><a href="#the-two-boards">The two boards</a></li><li><a href="#files">Files</a></li><li><a href="#how-the-family-shares-its-parts">How the family shares its parts</a></li><li><a href="#building-and-checking">Building and checking</a></li><li><a href="#bambu-studio-projects">Bambu Studio projects</a></li><li><a href="#pictures">Pictures</a></li><li><a href="#licence">Licence</a></li></ol></li><li><a href="pod/">Pod and dock</a></li><li><a href="link/">Link</a></li><li><a href="terminal/">Terminal</a></li><li><a href="console/">Console</a></li><li><a href="radio/">Radio</a></li></ul></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../guide/desktop-app/">The desktop app</a></li><li><a href="../guide/runtime/">Runtime</a></li><li><a href="../guide/web-studio/">Web studio</a></li><li><a href="../guide/mac-app/">The Mac menu bar app</a></li><li><a href="../guide/serial/">Serial and flashing</a></li><li><a href="../guide/wireless/">Boards on Wi-Fi</a></li><li><a href="../guide/wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../guide/cockpit/">Agent cockpit</a></li><li><a href="../guide/agents/">Agents</a></li><li><a href="../guide/opencode/">OpenCode</a></li><li><a href="../guide/t3/">T3 Code</a></li><li><a href="../guide/agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../guide/screens/">Desk pages</a></li><li><a href="../guide/deck/">Deck</a></li><li><a href="../guide/printer/">Printer</a></li><li><a href="../guide/overhead/">Overhead</a></li><li><a href="../guide/widgets/">Widgets</a></li><li><a href="../guide/make/">Make a page</a></li><li><a href="../guide/widget-brief/">The widget brief</a></li><li><a href="../guide/hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../guide/protocol/">Wire protocol</a></li></ul></li></ul></nav>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../guide/">All documents</a></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="./" aria-current="page">All cases</a><ol><li><a href="#which-board-which-files">Which board, which files</a></li><li><a href="#the-two-boards">The two boards</a></li><li><a href="#files">Files</a></li><li><a href="#how-the-family-shares-its-parts">How the family shares its parts</a></li><li><a href="#building-and-checking">Building and checking</a></li><li><a href="#bambu-studio-projects">Bambu Studio projects</a></li><li><a href="#pictures">Pictures</a></li><li><a href="#licence">Licence</a></li></ol></li><li><a href="pod/">Pod and dock</a></li><li><a href="console/">Console</a></li><li><a href="terminal/">Terminal</a></li><li><a href="radio/">Radio</a></li><li><a href="link/">Link</a></li></ul></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../guide/desktop-app/">The desktop app</a></li><li><a href="../guide/runtime/">Runtime</a></li><li><a href="../guide/web-studio/">Web studio</a></li><li><a href="../guide/mac-app/">The Mac menu bar app</a></li><li><a href="../guide/serial/">Serial and flashing</a></li><li><a href="../guide/wireless/">Boards on Wi-Fi</a></li><li><a href="../guide/wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../guide/cockpit/">Agent cockpit</a></li><li><a href="../guide/agents/">Agents</a></li><li><a href="../guide/opencode/">OpenCode</a></li><li><a href="../guide/t3/">T3 Code</a></li><li><a href="../guide/agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../guide/screens/">Desk pages</a></li><li><a href="../guide/deck/">Deck</a></li><li><a href="../guide/printer/">Printer</a></li><li><a href="../guide/printlet/">Build a Printlet</a></li><li><a href="../guide/printlet-firmware/">Printlet firmware</a></li><li><a href="../guide/overhead/">Overhead</a></li><li><a href="../guide/widgets/">Widgets</a></li><li><a href="../guide/make/">Make a page</a></li><li><a href="../guide/widget-brief/">The widget brief</a></li><li><a href="../guide/hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../guide/protocol/">Wire protocol</a></li></ul></li></ul></nav>
     </details>
     </aside>
     <article class="prose">
@@ -48,7 +49,7 @@
 micro-USB and its USB-C revision). One family of five, and every case comes in
 both sizes. Every case holds the board the same way, closes without screws,
 prints without supports and has its graphics printed into the first layers of
-the front.</div></header><div class="doc-cards cases5 top"><a class="card doc-card case-mini" href="pod/"><img src="../site/img/cases/pod.webp" width="960" height="720" alt="" loading="lazy"><b>Pod and dock</b><span>The plain one, with a dock for one or two</span></a><a class="card doc-card case-mini" href="link/"><img src="../site/img/cases/link.webp" width="960" height="720" alt="" loading="lazy"><b>Link</b><span>Frames that key into a row or a wall</span></a><a class="card doc-card case-mini" href="terminal/"><img src="../site/img/cases/terminal.webp" width="960" height="720" alt="" loading="lazy"><b>Terminal</b><span>A small video terminal for the agent cockpit</span></a><a class="card doc-card case-mini" href="console/"><img src="../site/img/cases/console.webp" width="960" height="720" alt="" loading="lazy"><b>Console</b><span>A control-desk wedge for the key deck</span></a><a class="card doc-card case-mini" href="radio/"><img src="../site/img/cases/radio.webp" width="960" height="720" alt="" loading="lazy"><b>Radio</b><span>A portable radio for now playing</span></a></div><p><img src="../site/img/docs/hardware-img-family.webp" alt="The five cases, each in both sizes" loading="lazy" decoding="async" width="1400" height="1444"></p>
+the front.</div></header><div class="doc-cards cases5 case-overview"><a class="card doc-card case-mini" href="pod/"><img src="../site/img/cases/pod.webp" width="960" height="720" alt="" loading="lazy"><b>Pod and dock</b><span>The plain one, with a dock for one or two</span></a><a class="card doc-card case-mini" href="console/"><img src="../site/img/cases/console.webp" width="960" height="720" alt="" loading="lazy"><b>Console</b><span>A control-desk wedge for the key deck</span></a><a class="card doc-card case-mini" href="terminal/"><img src="../site/img/cases/terminal.webp" width="960" height="720" alt="" loading="lazy"><b>Terminal</b><span>A small video terminal for the agent cockpit</span></a><a class="card doc-card case-mini" href="radio/"><img src="../site/img/cases/radio.webp" width="960" height="720" alt="" loading="lazy"><b>Radio</b><span>A portable radio for now playing</span></a><a class="card doc-card case-mini" href="link/"><img src="../site/img/cases/link.webp" width="960" height="720" alt="" loading="lazy"><b>Link</b><span>Frames that key into a row or a wall</span></a></div><p><a href="../printlet/">Printlet</a> turns the Pod into a tiny 3D printer. Try the touchscreen or print the one-spool version without a board.</p><p><img src="../site/img/docs/hardware-img-family.webp" alt="The five cases, each in both sizes" loading="lazy" decoding="async" width="1400" height="1444"></p>
 
 <h2 id="which-board-which-files">Which board, which files <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#which-board-which-files">#</a></h2>
 <div class="tbl"><table>
@@ -483,9 +484,9 @@ remix them freely with credit, do not sell the files or prints. See
 <footer>
   <div class="wrap">
     <div>
-      <a class="brand" href="../" style="margin-bottom:16px"><img src="../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
-      <p>Desk displays for your coding agents: approve them by touch, and keep your keys, printer, music and home beside your keyboard, on 2.4″ and 2.8″ ESP32 boards that cost a few euros.</p>
-      <p>This site sets no cookies and loads nothing from other sites: its fonts, scripts and 3D library are served from here.</p>
+      <a class="brand" href="../" style="margin-bottom:16px"><img src="../site/img/mark.webp" width="37" height="37" alt=""><b>GLANCE</b></a>
+      <p>A tiny touchscreen for your coding agents. Follow sessions, answer questions and approve requests from your desk.</p>
+      <p>This page sets no cookies. Its fonts, scripts and 3D library are hosted here.</p>
     </div>
     <div>
       <span class="lbl">Project</span>
@@ -500,6 +501,7 @@ remix them freely with credit, do not sell the files or prints. See
       <span class="lbl">Get going</span>
       <ul>
         <li><a href="../flash/">Flash a board</a></li>
+        <li><a href="../#cases">Case showroom</a></li>
         <li><a href="../#try">Try it without a board</a></li>
         <li><a href="../guide/desktop-app/">Desktop app</a></li>
         <li><a href="../guide/mac-app/#install">Menu bar app (Mac)</a></li>
@@ -515,7 +517,7 @@ remix them freely with credit, do not sell the files or prints. See
       </ul>
     </div>
     <div class="fine">
-      <span>Backdrops and icons are painted for the project.</span>
+      <span>Glance is open source. The printable cases are free for non-commercial use.</span>
     </div>
   </div>
 </footer>

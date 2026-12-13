@@ -1,6 +1,6 @@
 # Glance documentation
 
-Start with the [project README](../README.md) for what Glance is and how to try it without a board. The project site is [unxsist.github.io/glance](https://unxsist.github.io/glance/), and the firmware installer is at [unxsist.github.io/glance/flash](https://unxsist.github.io/glance/flash/). Changes per release are in [CHANGELOG.md](../CHANGELOG.md).
+Start with the [desktop app](desktop-app.md) to try a virtual board. If you have a display, [install the firmware](https://unxsist.github.io/glance/flash/) and [connect your agents](agents.md). See the [project overview](../README.md) and [release notes](../CHANGELOG.md).
 
 ## Running Glance
 
@@ -31,6 +31,8 @@ Start with the [project README](../README.md) for what Glance is and how to try 
 | [screens.md](screens.md) | The desk pages: clock faces, burn, vitals, matrix, life, focus, media (photos and video), radar, pulse, deck and now playing |
 | [deck.md](deck.md) | The key deck: `deck.json`, every action, live key state, Home Assistant keys, what needs approval and why, recipes |
 | [printer.md](printer.md) | The printer page: a Bambu Lab printer's job, temperatures and filament; `glancectl printer`, how Glance connects and what it trusts, the `/v1/printers` API |
+| [printlet.md](printlet.md) | Build a miniature printer, design a removable insert and follow a real print |
+| [printlet-firmware.md](printlet-firmware.md) | Flash the standalone animation and visual timer, or restore the idle clock |
 | [overhead.md](overhead.md) | The overhead page: the aircraft in the sky around you; `glancectl overhead`, what is sent to which service and how often, how the location is rounded, the `/v1/overhead` API |
 | [widgets.md](widgets.md) | Writing your own pages as scripts: the output contract, the header, touches, environment, the TypeScript helper |
 | [make.md](make.md) | Making a page by describing it: your coding agent writes the widget, Glance checks it, you install it; trust, settings, the `/v1/make` API, results |
@@ -47,5 +49,5 @@ Start with the [project README](../README.md) for what Glance is and how to try 
 
 - `img/readme/`: the README pictures and the social card. `scripts/make-demo-media.sh` makes all of them: the stills from the simulator, and the hero and `feature-*` media by filming the real engine with virtual boards (`scripts/media/showcase.sh`).
 - `img/cockpit/`, `img/agents/`, `img/screens/`, `img/agent-api/`, `img/make/`, `img/wall/`, `img/web/`, `img/mac/`, `img/desktop/`: renders and screenshots used in the documents above.
-- `site/`: the project site's art, fonts and media (`index.html`). New site art is painted with GPT image (see `CLAUDE.md`, Art); `site/media/desk-wide.jpg` and `../art/src/scenes/city.jpg` come from `art/jobs/showcase.prompt`.
+- `site/` contains the project site’s shared design, fonts and media. See `site/tools/README.md` for instructions on regenerating pages and updating artwork. The Art section of `CLAUDE.md` covers painting new scenes with GPT Image. The original city scene in `../art/src/scenes/city.jpg` and `site/media/desk-wide.jpg` come from `art/jobs/showcase.prompt`.
 - `flash/`: the browser flasher and the firmware images it installs, one per board (`flash/2432s028/` for the 2.8").

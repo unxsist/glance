@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Printlet firmware · Glance</title>
+<meta name="description" content="Printlet firmware: Glance documentation.">
+<meta name="theme-color" content="#060a12">
+<link rel="icon" href="../../site/img/favicon.png">
+<link rel="apple-touch-icon" href="../../site/img/touch-icon.png">
+<link rel="preload" href="../../site/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../../site/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../site/css/site.css">
+<script defer src="../../site/js/navigation.js"></script>
+<link rel="stylesheet" href="../../site/css/docs.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<div class="bg quiet" aria-hidden="true"></div>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../../" aria-label="Glance, home"><img src="../../site/img/mark.webp" width="37" height="37" alt=""><b>GLANCE</b></a>
+    <nav aria-label="Site">
+      <a href="../../#does">Overview</a>
+      <a href="../../#app">Desktop app</a>
+      <a href="../../cases/">Cases</a>
+      <a href="../../#start">Setup</a>
+      <a href="../../guide/" aria-current="true">Docs</a>
+    </nav>
+    <div class="tools">
+      <a class="gh" href="https://github.com/unxsist/glance"><img src="../../site/img/icons/github.svg" width="19" height="19" alt="">GitHub</a>
+      <a class="btn sm flash" href="../../flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="docs-main is-guide">
+  <div class="wrap doc-grid">
+    <aside class="doc-side">
+    <details class="side" open>
+      <summary><span class="lbl">Documents</span><span class="here">Printlet firmware</span></summary>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../desktop-app/">The desktop app</a></li><li><a href="../runtime/">Runtime</a></li><li><a href="../web-studio/">Web studio</a></li><li><a href="../mac-app/">The Mac menu bar app</a></li><li><a href="../serial/">Serial and flashing</a></li><li><a href="../wireless/">Boards on Wi-Fi</a></li><li><a href="../wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../cockpit/">Agent cockpit</a></li><li><a href="../agents/">Agents</a></li><li><a href="../opencode/">OpenCode</a></li><li><a href="../t3/">T3 Code</a></li><li><a href="../agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../screens/">Desk pages</a></li><li><a href="../deck/">Deck</a></li><li><a href="../printer/">Printer</a></li><li><a href="../printlet/">Build a Printlet</a></li><li><a href="./" aria-current="page">Printlet firmware</a><ol><li><a href="#install">Install</a></li><li><a href="#play">Play</a></li><li><a href="#rebuild">Rebuild</a></li></ol></li><li><a href="../overhead/">Overhead</a></li><li><a href="../widgets/">Widgets</a></li><li><a href="../make/">Make a page</a></li><li><a href="../widget-brief/">The widget brief</a></li><li><a href="../hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../../cases/">All cases</a></li><li><a href="../../cases/pod/">Pod and dock</a></li><li><a href="../../cases/console/">Console</a></li><li><a href="../../cases/terminal/">Terminal</a></li><li><a href="../../cases/radio/">Radio</a></li><li><a href="../../cases/link/">Link</a></li></ul></li></ul></nav>
+    </details>
+    </aside>
+    <article class="prose">
+<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-sparkle"></i>Pages</p><h1>Printlet firmware</h1></header><p>This optional edition replaces Glance’s idle clock with a tiny printer and a visual countdown. It runs on USB power. A computer is needed to install it once. The animation needs no Wi-Fi, account or printer.</p>
+<p><img src="../../printlet/standalone.png" alt="Standalone robot at 86 percent" loading="lazy" decoding="async" width="320" height="240"></p>
+<h2 id="install">Install <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#install">#</a></h2>
+<ol>
+<li>Read the PCB label. Choose the 2.4″ ESP32-2432S024 or the 2.8″ ESP32-2432S028R. The binaries are different. Do not use a lookalike with another controller or pinout.</li>
+<li>Quit Glance and close serial monitors. Use a USB data cable. For a dual-port 2.8″ board use micro-USB or USB-A to USB-C.</li>
+<li>Open the <a href="../../printlet/#flash">Printlet installer</a> in desktop Chrome or Edge. Choose the matching board. <strong>Installing replaces its software. Erase removes saved calibration and network settings.</strong> Only proceed if you can lose that data.</li>
+<li>Choose the correct serial port, confirm installation and wait for completion before unplugging. If needed, hold BOOT, tap RESET and release BOOT to enter the loader. Tap RESET after flashing.</li>
+</ol>
+<p>For a manual install, use the merged image from the matching ZIP or the <a href="../../printlet/firmware/printlet-2432s024.bin">2.4″ BIN</a> or <a href="../../printlet/firmware/printlet-2432s028.bin">2.8″ BIN</a>. Flash the image at <strong>0x0</strong>. For example, with esptool 4 and a 2.4″ board, replace PORT with the actual USB serial port.</p>
+<div class="pre"><span class="lang">sh</span><pre><code>esptool.py --chip esp32 --port PORT write_flash 0x0 printlet-2432s024.bin
+</code></pre></div>
+<p><a href="../../flash/">Restore the regular Glance edition</a> to get its idle clock back. Updating via the standard desktop flasher also replaces Printlet.</p>
+<h2 id="play">Play <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#play">#</a></h2>
+<ul>
+<li><strong>Show</strong> — the robot, winged heart and cactus each take 22 seconds to build and celebrate for five. Tap the picture or <strong>Next</strong> to change models. Tap the percentage to pause or resume. On a board without touch the loop runs by itself.</li>
+<li><strong>Timer</strong> — tap <strong>Timer</strong>, then <strong>5M</strong>, <strong>15M</strong> or <strong>25M</strong>. Pause with a tap on the picture or <strong>Pause</strong>. <strong>Stop</strong> asks for confirmation. The countdown continues in that menu. At zero, <strong>Again</strong> repeats the session and <strong>Done</strong> returns to the show. There is no sound. Resetting or losing power clears the timer.</li>
+<li><strong>Connected</strong> — Glance takes over the panel while connected. A running timer continues and can finish while hidden. Use a charger for an uninterrupted countdown.</li>
+<li><strong>Display trouble</strong> — press BOOT during the opening splash to cycle drivers, then check the red, green and blue squares. Once the animation is running, short BOOT presses cycle through the network, diagnostics, touch test and calibration pages. See <a href="../serial/">serial and display details</a>.</li>
+</ul>
+<h2 id="rebuild">Rebuild <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#rebuild">#</a></h2>
+<p>These commands require a checkout with the Printlet firmware sources and build scripts. If <code>scripts/build-printlet-demo.sh</code> is missing, use the prebuilt images linked above.</p>
+<p>Run from the repository root. PlatformIO builds only the two regular editions by default. The Printlet flag keeps the alternate idle screen separate. The web preview uses the same C++ drawing and tap code, compiled with Zig via uv. The host checks need a C++ compiler and Node.js.</p>
+<div class="pre"><span class="lang">sh</span><pre><code>scripts/build-firmware.sh --printlet
+scripts/build-printlet-demo.sh
+scripts/test-printlet.sh
+</code></pre></div>
+<p><a href="../printlet/">Back to assembly and real printer setup</a>.</p>
+
+<nav class="prevnext" aria-label="Next and previous"><a class="card pn prev" href="../printlet/"><span class="lbl">Previous</span><b>Build a Printlet</b></a><a class="card pn next" href="../overhead/"><span class="lbl">Next</span><b>Overhead</b></a></nav>
+    </article>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>
+      <a class="brand" href="../../" style="margin-bottom:16px"><img src="../../site/img/mark.webp" width="37" height="37" alt=""><b>GLANCE</b></a>
+      <p>A tiny touchscreen for your coding agents. Follow sessions, answer questions and approve requests from your desk.</p>
+      <p>This page sets no cookies. Its fonts, scripts and 3D library are hosted here.</p>
+    </div>
+    <div>
+      <span class="lbl">Project</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance">Source on GitHub</a></li>
+        <li><a href="../../guide/">Documentation</a></li>
+        <li><a href="https://github.com/unxsist/glance/releases">Changelog</a></li>
+        <li><a href="https://github.com/unxsist/glance/issues">Issues</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Get going</span>
+      <ul>
+        <li><a href="../../flash/">Flash a board</a></li>
+        <li><a href="../../#cases">Case showroom</a></li>
+        <li><a href="../../#try">Try it without a board</a></li>
+        <li><a href="../../guide/desktop-app/">Desktop app</a></li>
+        <li><a href="../../guide/mac-app/#install">Menu bar app (Mac)</a></li>
+        <li><a href="../../cases/">Printable cases</a></li>
+      </ul>
+    </div>
+    <div>
+      <span class="lbl">Licences</span>
+      <ul>
+        <li><a href="https://github.com/unxsist/glance/blob/main/LICENSE">Code: MIT</a></li>
+        <li><a href="https://github.com/unxsist/glance/blob/main/hardware/LICENSE">Cases: CC BY-NC 4.0</a></li>
+        <li><a href="../../credits/">Fonts and libraries</a></li>
+      </ul>
+    </div>
+    <div class="fine">
+      <span>Glance is open source. The printable cases are free for non-commercial use.</span>
+    </div>
+  </div>
+</footer>
+<script src="../../site/js/docs.js" defer></script>
+</body>
+</html>

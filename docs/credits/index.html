@@ -4,32 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Third-party work served by this site · Glance</title>
-<meta name="description" content="The site loads nothing from other sites. What is not the project&#x27;s own work is copied here and listed below. The one exception is on the flasher page, at the end of this list.">
-<meta name="theme-color" content="#0a0d12">
+<meta name="description" content="Glance hosts the fonts, brand marks and 3D viewer locally. The firmware installers load ESP Web Tools from unpkg.com.">
+<meta name="theme-color" content="#060a12">
 <link rel="icon" href="../site/img/favicon.png">
 <link rel="apple-touch-icon" href="../site/img/touch-icon.png">
-<link rel="preload" href="../site/fonts/Orbitron.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="../site/fonts/ChakraPetch-Medium.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../site/fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../site/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../site/css/site.css">
+<script defer src="../site/js/navigation.js"></script>
 <link rel="stylesheet" href="../site/css/docs.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
-<div class="bg quiet" aria-hidden="true"><div class="drift"><i class="city"></i><i class="sky"></i></div><i class="grain"></i></div>
+<div class="bg quiet" aria-hidden="true"></div>
 
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="../" aria-label="Glance, home"><img src="../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
+    <a class="brand" href="../" aria-label="Glance, home"><img src="../site/img/mark.webp" width="37" height="37" alt=""><b>GLANCE</b></a>
     <nav aria-label="Site">
-      <a href="../">Home</a>
-      <a href="../#cases">Live cases</a>
-      <a href="../guide/" aria-current="true">Docs</a>
+      <a href="../#does">Overview</a>
+      <a href="../#app">Desktop app</a>
       <a href="../cases/">Cases</a>
-      <a href="../flash/">Flasher</a>
+      <a href="../#start">Setup</a>
+      <a href="../guide/" aria-current="true">Docs</a>
     </nav>
     <div class="tools">
-      <a class="btn sm" href="../flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
-      <a class="btn sm gh" href="https://github.com/unxsist/glance"><i class="ic s16 i-git"></i>GitHub</a>
+      <a class="gh" href="https://github.com/unxsist/glance"><img src="../site/img/icons/github.svg" width="19" height="19" alt="">GitHub</a>
+      <a class="btn sm flash" href="../flash/"><i class="ic s16 i-bolt"></i>Flash a board</a>
     </div>
   </div>
 </header>
@@ -39,13 +40,12 @@
     <aside class="doc-side">
     <details class="side" open>
       <summary><span class="lbl">Documents</span><span class="here">Third-party work served by this site</span></summary>
-      <nav aria-label="Documents"><ul><li class="top-link"><a href="../guide/">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../guide/desktop-app/">The desktop app</a></li><li><a href="../guide/runtime/">Runtime</a></li><li><a href="../guide/web-studio/">Web studio</a></li><li><a href="../guide/mac-app/">The Mac menu bar app</a></li><li><a href="../guide/serial/">Serial and flashing</a></li><li><a href="../guide/wireless/">Boards on Wi-Fi</a></li><li><a href="../guide/wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../guide/cockpit/">Agent cockpit</a></li><li><a href="../guide/agents/">Agents</a></li><li><a href="../guide/opencode/">OpenCode</a></li><li><a href="../guide/t3/">T3 Code</a></li><li><a href="../guide/agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../guide/screens/">Desk pages</a></li><li><a href="../guide/deck/">Deck</a></li><li><a href="../guide/printer/">Printer</a></li><li><a href="../guide/overhead/">Overhead</a></li><li><a href="../guide/widgets/">Widgets</a></li><li><a href="../guide/make/">Make a page</a></li><li><a href="../guide/widget-brief/">The widget brief</a></li><li><a href="../guide/hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../guide/protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../cases/">All cases</a></li><li><a href="../cases/pod/">Pod and dock</a></li><li><a href="../cases/link/">Link</a></li><li><a href="../cases/terminal/">Terminal</a></li><li><a href="../cases/console/">Console</a></li><li><a href="../cases/radio/">Radio</a></li></ul></li></ul></nav>
+      <nav aria-label="Documents"><ul><li class="top-link"><a href="../guide/">All documents</a></li><li class="grp"><span class="lbl">Running Glance</span><ul><li><a href="../guide/desktop-app/">The desktop app</a></li><li><a href="../guide/runtime/">Runtime</a></li><li><a href="../guide/web-studio/">Web studio</a></li><li><a href="../guide/mac-app/">The Mac menu bar app</a></li><li><a href="../guide/serial/">Serial and flashing</a></li><li><a href="../guide/wireless/">Boards on Wi-Fi</a></li><li><a href="../guide/wall/">A wall of boards</a></li></ul></li><li class="grp"><span class="lbl">Agents</span><ul><li><a href="../guide/cockpit/">Agent cockpit</a></li><li><a href="../guide/agents/">Agents</a></li><li><a href="../guide/opencode/">OpenCode</a></li><li><a href="../guide/t3/">T3 Code</a></li><li><a href="../guide/agent-api/">Agent API</a></li></ul></li><li class="grp"><span class="lbl">Pages</span><ul><li><a href="../guide/screens/">Desk pages</a></li><li><a href="../guide/deck/">Deck</a></li><li><a href="../guide/printer/">Printer</a></li><li><a href="../guide/printlet/">Build a Printlet</a></li><li><a href="../guide/printlet-firmware/">Printlet firmware</a></li><li><a href="../guide/overhead/">Overhead</a></li><li><a href="../guide/widgets/">Widgets</a></li><li><a href="../guide/make/">Make a page</a></li><li><a href="../guide/widget-brief/">The widget brief</a></li><li><a href="../guide/hud-kit/">HUD kit</a></li></ul></li><li class="grp"><span class="lbl">The link</span><ul><li><a href="../guide/protocol/">Wire protocol</a></li></ul></li><li class="grp"><span class="lbl">Printable cases</span><ul><li><a href="../cases/">All cases</a></li><li><a href="../cases/pod/">Pod and dock</a></li><li><a href="../cases/console/">Console</a></li><li><a href="../cases/terminal/">Terminal</a></li><li><a href="../cases/radio/">Radio</a></li><li><a href="../cases/link/">Link</a></li></ul></li></ul></nav>
     </details>
     </aside>
     <article class="prose">
-<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-code"></i>Site</p><h1>Third-party work served by this site</h1><div class="lead">The site loads nothing from other sites. What is not the project's own work is
-copied here and listed below. The one exception is on the flasher page, at the
-end of this list.</div></header><h2 id="threejs">three.js <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#threejs">#</a></h2>
+<header class="doc-head"><p class="eyebrow"><i class="ic s16 i-code"></i>Site</p><h1>Third-party work served by this site</h1><div class="lead">Glance hosts the fonts, brand marks and 3D viewer locally. The firmware installers
+load ESP Web Tools from unpkg.com.</div></header><h2 id="threejs">three.js <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#threejs">#</a></h2>
 <ul>
 <li>File: <code>three/three.glance.min.js</code> (three.js r172, the parts the live cases
 use, bundled into one file together with its glTF loader).</li>
@@ -62,9 +62,9 @@ three.js r172, meshoptimizer 0.18).</li>
 <li>Source: https://github.com/zeux/meshoptimizer</li>
 </ul>
 <h2 id="fonts">Fonts <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#fonts">#</a></h2>
-<p>All three are under the SIL Open Font License 1.1. The <code>.woff2</code> files are the
-<code>.ttf</code> files next to them in the WOFF2 container: the same fonts, complete and
-unchanged, only compressed.</p>
+<p>All five typefaces use the SIL Open Font License 1.1. The Inter and Space Grotesk
+files are the Latin variable fonts distributed by <a href="https://fontsource.org/">Fontsource</a>.
+The other WOFF2 files contain the full fonts from the matching TTF files.</p>
 <div class="tbl"><table>
 <thead>
 <tr>
@@ -74,6 +74,16 @@ unchanged, only compressed.</p>
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>Space Grotesk</td>
+<td><code>space-grotesk.woff2</code></td>
+<td><code>../fonts/space-grotesk-OFL.txt</code></td>
+</tr>
+<tr>
+<td>Inter</td>
+<td><code>inter.woff2</code></td>
+<td><code>../fonts/inter-OFL.txt</code></td>
+</tr>
 <tr>
 <td>Orbitron</td>
 <td><code>Orbitron.ttf</code>, <code>Orbitron.woff2</code></td>
@@ -91,6 +101,12 @@ unchanged, only compressed.</p>
 </tr>
 </tbody>
 </table></div>
+<h2 id="brand-marks">Brand marks <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#brand-marks">#</a></h2>
+<ul>
+<li>The GitHub, Claude and OpenCode marks in <code>../img/icons/</code> come from <a href="https://simpleicons.org/">Simple Icons</a> under CC0.</li>
+<li>The Codex mark comes from <a href="https://github.com/lobehub/lobe-icons">Lobe Icons</a> under the MIT licence, © 2023 LobeHub. See <code>lobe-icons-LICENSE.txt</code>.</li>
+</ul>
+<p>Brand names and marks belong to their respective owners.</p>
 <h2 id="in-the-firmware-images-flash">In the firmware images (<code>flash/</code>) <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#in-the-firmware-images-flash">#</a></h2>
 <p>The board images the flasher writes are built from <code>firmware/</code> with
 arduino-esp32 2.0.17 (LGPL-2.1, on ESP-IDF, Apache License 2.0) and
@@ -105,11 +121,10 @@ hashes in its <code>README.md</code>).</p>
 <li>https://github.com/lovyan03/LovyanGFX</li>
 <li>https://github.com/Mbed-TLS/mbedtls</li>
 </ul>
-<h2 id="not-copied-here-esp-web-tools-flasher-page-only">Not copied here: ESP Web Tools (flasher page only) <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#not-copied-here-esp-web-tools-flasher-page-only">#</a></h2>
-<p><code>docs/flash/index.html</code> loads the installer button from
-<code>https://unpkg.com/esp-web-tools@10.4.0/</code>. It is the only request the site
-makes to another site, and only on that page. ESP Web Tools is under the
-Apache License 2.0: https://github.com/esphome/esp-web-tools</p>
+<h2 id="esp-web-tools">ESP Web Tools <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#esp-web-tools">#</a></h2>
+<p>The browser installers for Glance, Printlet and Round use
+<a href="https://github.com/esphome/esp-web-tools">ESP Web Tools</a> 10.4.0 from
+unpkg.com under the Apache License 2.0.</p>
 <h2 id="the-projects-own-work">The project's own work <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#the-projects-own-work">#</a></h2>
 <p>Everything else under <code>docs/site/</code> belongs to the project: the code is MIT
 (<code>LICENSE</code> at the top of the repository), the case models in <code>models/</code> are
@@ -123,9 +138,9 @@ made from the case files and are CC BY-NC 4.0 like them (<code>hardware/LICENSE<
 <footer>
   <div class="wrap">
     <div>
-      <a class="brand" href="../" style="margin-bottom:16px"><img src="../site/img/emblem.webp" width="30" height="30" alt=""><b>GLANCE</b></a>
-      <p>Desk displays for your coding agents: approve them by touch, and keep your keys, printer, music and home beside your keyboard, on 2.4″ and 2.8″ ESP32 boards that cost a few euros.</p>
-      <p>This site sets no cookies and loads nothing from other sites: its fonts, scripts and 3D library are served from here.</p>
+      <a class="brand" href="../" style="margin-bottom:16px"><img src="../site/img/mark.webp" width="37" height="37" alt=""><b>GLANCE</b></a>
+      <p>A tiny touchscreen for your coding agents. Follow sessions, answer questions and approve requests from your desk.</p>
+      <p>This page sets no cookies. Its fonts, scripts and 3D library are hosted here.</p>
     </div>
     <div>
       <span class="lbl">Project</span>
@@ -140,6 +155,7 @@ made from the case files and are CC BY-NC 4.0 like them (<code>hardware/LICENSE<
       <span class="lbl">Get going</span>
       <ul>
         <li><a href="../flash/">Flash a board</a></li>
+        <li><a href="../#cases">Case showroom</a></li>
         <li><a href="../#try">Try it without a board</a></li>
         <li><a href="../guide/desktop-app/">Desktop app</a></li>
         <li><a href="../guide/mac-app/#install">Menu bar app (Mac)</a></li>
@@ -155,7 +171,7 @@ made from the case files and are CC BY-NC 4.0 like them (<code>hardware/LICENSE<
       </ul>
     </div>
     <div class="fine">
-      <span>Backdrops and icons are painted for the project.</span>
+      <span>Glance is open source. The printable cases are free for non-commercial use.</span>
     </div>
   </div>
 </footer>
