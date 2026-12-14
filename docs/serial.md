@@ -422,10 +422,10 @@ transistors pull GPIO0, which is BOOT, low while DTR is on and RTS off.
 Holding DTR for 300 ms during the splash while writing to the port did the
 same to firmware 0.5.1 on that board.
 
-Since then BOOT on the splash steps the driver only when nothing arrives on
-the serial port: a person fixing a blank screen has no program talking to
-the board, while a program that opens a port to find out what is on it
-writes to it. The press must also be a click (30 ms to 1 s) begun during the
+Since firmware 0.5.2, BOOT on the splash steps the driver only when nothing
+arrives on the serial port: a person fixing a blank screen has no program
+talking to the board, while a program that opens a port to find out what is
+on it writes to it. The press must also be a click (30 ms to 1 s) begun during the
 splash, and the driver is only stepped half a second after the release, so
 that bytes right after it still count. After a byte the LED goes out and
 the splash says `SERIAL PORT IN USE: BOOT IGNORED`. The long press that

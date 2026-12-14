@@ -299,11 +299,11 @@ const doctorLines = [
   { level: "ok", area: "system", text: "Linux x86_64, engine 0.9.0" },
   { level: "ok", area: "config", text: "~/.config/glance/config.json" },
   { level: "ok", area: "assets", text: "fonts and pictures found" },
-  { level: "ok", area: "firmware", text: "stable 0.5.1 for 2432s024 and 2432s028" },
+  { level: "ok", area: "firmware", text: "stable 0.5.2 for 2432s024 and 2432s028" },
   { level: "ok", area: "cli", text: "glancectl on PATH" },
   { level: "ok", area: "serial", text: "1 port: /dev/ttyUSB0 (CH340)" },
-  { level: "ok", area: "board", text: "Desk: live on USB, firmware 0.5.1, 12 fps" },
-  { level: "ok", area: "board", text: "Shelf: live on Wi-Fi, firmware 0.5.1, signal -58 dBm" },
+  { level: "ok", area: "board", text: "Desk: live on USB, firmware 0.5.2, 12 fps" },
+  { level: "ok", area: "board", text: "Shelf: live on Wi-Fi, firmware 0.5.2, signal -58 dBm" },
   { level: "ok", area: "wifi", text: "listening on UDP and TCP 47475, 1 board paired" },
   { level: "ok", area: "control", text: "http://127.0.0.1:47474 (this computer only)" },
   { level: "ok", area: "opencode", text: "http://127.0.0.1:4096: live" },
@@ -563,7 +563,7 @@ export class DemoEngine {
         pages: b.pages.map((p) => ({ id: p.id, name: p.name, summary: "", source: "catalog" })),
         brightness: b.brightness, flipped: b.flipped, autoDim: b.autoDim === true, nightDim: this.settings.nightDim.has(b.id), attention: b.page === "cockpit" ? waiting : 0,
         identified: true,
-        firmware: b.transport === "virtual" ? null : { version: "0.5.1", panel: "ST7789", touch: "XPT2046", uid: b.id, model: "ESP32-2432S024", modelId: "2432s024", screen: '2.4"' },
+        firmware: b.transport === "virtual" ? null : { version: "0.5.2", panel: "ST7789", touch: "XPT2046", uid: b.id, model: "ESP32-2432S024", modelId: "2432s024", screen: '2.4"' },
         link: { fps: 12, bps: 21000, frames: 48210, bytes: 91234567, timeouts: 0, errors: 0, rate: b.baud },
       })),
       wall: this.wallState(),
@@ -600,7 +600,7 @@ export class DemoEngine {
       ports: this.ports,
       firmware: {
         channels: ["stable"],
-        stable: { version: "0.5.1", models: { "2432s024": { version: "0.5.1" }, "2432s028": { version: "0.5.1" } } },
+        stable: { version: "0.5.2", models: { "2432s024": { version: "0.5.2" }, "2432s028": { version: "0.5.2" } } },
         preview: null,
         models: [
           { id: "2432s024", model: "ESP32-2432S024", screen: '2.4"' },
@@ -779,7 +779,7 @@ export class DemoEngine {
       }
       case "flash": {
         // As the engine: stable is the only firmware there is.
-        if (command.channel !== "stable") return { ok: false, error: `there is no ${command.channel} firmware, only stable (0.5.1)` };
+        if (command.channel !== "stable") return { ok: false, error: `there is no ${command.channel} firmware, only stable (0.5.2)` };
         if (!this.ports.some((p) => p.path === command.port)) return { ok: false, error: `nothing is plugged in on ${command.port}` };
         if (this.flashes.get(command.port)?.phase === "running") return { ok: false, error: `${command.port} is being flashed` };
         // As the engine: the model asked for, else the board on that port (the sample's are all 2.4"), else the 2.4".
