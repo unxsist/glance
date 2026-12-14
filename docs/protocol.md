@@ -514,6 +514,14 @@ the driver (auto, ILI9341, ST7789; the RGB LED lights white, red, green). The
 inverted (white, red, green, then yellow, magenta, cyan), so a batch that
 shows a negative picture is one press sequence away from the right one.
 
+A program on the serial port can press BOOT too: on these boards DTR pulls
+GPIO0 low ([serial.md](serial.md#boot-pressed-by-a-program)). So the press
+must be a click (30 ms to 1 s; the choice follows half a second after the
+release), and it only counts while nothing arrives on the serial port. Once
+a byte arrives the LED goes out, the splash says `SERIAL PORT IN USE: BOOT
+IGNORED` and presses do nothing until the splash is over. With a host
+connected, set the keys with `CONFIG` instead.
+
 ## 8. State machines and timing
 
 Device (firmware and `VirtualBoard`):
@@ -535,6 +543,10 @@ Device (firmware and `VirtualBoard`):
   `BUTTON` long press). Like `ROTATE`, it clears the screen and sends `INFO`
   with the `idle` flag when the host was drawing. Short presses are sent as
   `BUTTON` events; while idle they also step through the firmware's own pages.
+  The long press is still sent but changes nothing on the board while bytes
+  that make no valid packet arrive on serial (within 1.5 s): that is a program
+  other than Glance on the port, which can hold BOOT down through DTR
+  ([serial.md](serial.md#boot-pressed-by-a-program)).
 - `TOUCH` reports are sent whenever the panel is touched, also while idle.
 
 Host (`BoardSession`):

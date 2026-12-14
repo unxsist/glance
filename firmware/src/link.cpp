@@ -41,6 +41,10 @@ static bool hunted = false;
 static bool settled_pending = false;
 static bool announce_boot = false;
 static bool heard_since_boot = false;
+// For link_foreign_bytes: when bytes last arrived on serial, and when the
+// last valid packet did. 0 is "never" (millis() is past it by then).
+static uint32_t serial_rx_ms = 0, serial_packet_ms = 0;
+static const uint32_t kForeignMs = 1500;
 
 void link_open() {
     Serial.setRxBufferSize(16384);
@@ -60,6 +64,15 @@ static void set_baud(uint32_t baud) {
 }
 
 bool link_started() { return started; }
+
+bool link_foreign_bytes() {
+    uint32_t now = millis();
+    // A host sends at least once a second (or the board goes idle), and a
+    // frame that takes several polls to arrive ends in a packet within that.
+    bool recent_bytes = serial_rx_ms != 0 && now - serial_rx_ms < kForeignMs;
+    bool recent_packet = serial_packet_ms != 0 && now - serial_packet_ms < kForeignMs;
+    return recent_bytes && !recent_packet;
+}
 
 // Output goes to the host that is talking: over Wi-Fi when that link is up
 // (it never is while a host talks over USB), else over serial.
@@ -588,6 +601,8 @@ void link_poll() {
             }
         }
     }
+    if (got_bytes) serial_rx_ms = millis();
+    if (got_packet) serial_packet_ms = millis();
     if (settled_pending) {
         settled_pending = false;
         if (announce_boot) link_send_info(GP_INFO_BOOT);

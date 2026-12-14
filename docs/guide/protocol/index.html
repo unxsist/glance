@@ -815,6 +815,12 @@ the driver (auto, ILI9341, ST7789; the RGB LED lights white, red, green). The
 2.8&quot; image steps the driver and then the same three with the colours
 inverted (white, red, green, then yellow, magenta, cyan), so a batch that
 shows a negative picture is one press sequence away from the right one.</p>
+<p>A program on the serial port can press BOOT too: on these boards DTR pulls
+GPIO0 low (<a href="../serial/#boot-pressed-by-a-program">Serial and flashing</a>). So the press
+must be a click (30 ms to 1 s; the choice follows half a second after the
+release), and it only counts while nothing arrives on the serial port. Once
+a byte arrives the LED goes out, the splash says <code>SERIAL PORT IN USE: BOOT IGNORED</code> and presses do nothing until the splash is over. With a host
+connected, set the keys with <code>CONFIG</code> instead.</p>
 <h2 id="8-state-machines-and-timing">8. State machines and timing <a class="header-anchor" aria-hidden="true" tabindex="-1" href="#8-state-machines-and-timing">#</a></h2>
 <p>Device (firmware and <code>VirtualBoard</code>):</p>
 <ul>
@@ -834,7 +840,11 @@ fully) and then applies the <code>DRAW</code>.</li>
 <li>A long press (1.5 s) of BOOT turns the picture 180 degrees locally (sent as
 <code>BUTTON</code> long press). Like <code>ROTATE</code>, it clears the screen and sends <code>INFO</code>
 with the <code>idle</code> flag when the host was drawing. Short presses are sent as
-<code>BUTTON</code> events; while idle they also step through the firmware's own pages.</li>
+<code>BUTTON</code> events; while idle they also step through the firmware's own pages.
+The long press is still sent but changes nothing on the board while bytes
+that make no valid packet arrive on serial (within 1.5 s): that is a program
+other than Glance on the port, which can hold BOOT down through DTR
+(<a href="../serial/#boot-pressed-by-a-program">Serial and flashing</a>).</li>
 <li><code>TOUCH</code> reports are sent whenever the panel is touched, also while idle.</li>
 </ul>
 <p>Host (<code>BoardSession</code>):</p>

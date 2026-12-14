@@ -24,7 +24,7 @@ esptool.py --chip esp32 --port PORT write_flash 0x0 printlet-2432s024.bin
 - **Show** — the robot, winged heart and cactus each take 22 seconds to build and celebrate for five. Tap the picture or **Next** to change models. Tap the percentage to pause or resume. On a board without touch the loop runs by itself.
 - **Timer** — tap **Timer**, then **5M**, **15M** or **25M**. Pause with a tap on the picture or **Pause**. **Stop** asks for confirmation. The countdown continues in that menu. At zero, **Again** repeats the session and **Done** returns to the show. There is no sound. Resetting or losing power clears the timer.
 - **Connected** — Glance takes over the panel while connected. A running timer continues and can finish while hidden. Use a charger for an uninterrupted countdown.
-- **Display trouble** — press BOOT during the opening splash to cycle drivers, then check the red, green and blue squares. Once the animation is running, short BOOT presses cycle through the network, diagnostics, touch test and calibration pages. See [serial and display details](serial.md).
+- **Display trouble** — click BOOT during the opening splash to cycle drivers, then check the red, green and blue squares. Nothing else may be talking to the board's port then: use a charger, or quit Glance and programs such as SignalRGB. Once the animation is running, short BOOT presses cycle through the network, diagnostics, touch test and calibration pages. See [serial and display details](serial.md).
 
 ## Rebuild
 

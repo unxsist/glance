@@ -5,17 +5,20 @@
 // Blind bring-up aids, in boot order:
 //   - plain-text boot log on serial (921600 baud) before the packet link;
 //   - splash with firmware version, detected display and touch, R/G/B bars;
-//   - press BOOT while the splash says so (first 2.5 s) to cycle the display
+//   - click BOOT while the splash says so (first 2.5 s) to cycle the display
 //     driver (auto, ILI9341, ST7789; on the 2.8" then the same three with the
 //     colours inverted), saved in flash. Holding BOOT *through* power-up
-//     does not work: the ESP32 then enters its flashing mode;
+//     does not work: the ESP32 then enters its flashing mode. Nothing may be
+//     talking to the serial port meanwhile (bootpress.h says why);
 //   - idle pages (short BOOT press): clock or "waiting for Glance" with
 //     diagnostics, network (Wi-Fi state, forget), diagnostics, touch test,
 //     touch calibration;
 //   - long BOOT press (1.5 s) at any time turns the picture 180 degrees,
-//     except on the network page, where it forgets the network.
+//     except on the network page, where it forgets the network; not while
+//     a program other than Glance is sending to the port.
 #include <Arduino.h>
 
+#include "bootpress.h"
 #include "config.h"
 #include "device.h"
 #include "display.h"
@@ -105,7 +108,7 @@ static void send_button(uint8_t event) {
 }
 
 static void poll_button() {
-    static bool stable = false, last_raw = false, long_fired = false;
+    static bool stable = false, last_raw = false, long_fired = false, foreign = false;
     static uint32_t changed_at = 0, pressed_at = 0;
     uint32_t now = millis();
     bool raw = button_down();
@@ -118,6 +121,7 @@ static void poll_button() {
         if (stable) {
             pressed_at = now;
             long_fired = false;
+            foreign = link_foreign_bytes();
             send_button(0);
         } else {
             send_button(1);
@@ -127,10 +131,17 @@ static void poll_button() {
             }
         }
     }
+    if (stable && !long_fired) foreign = foreign || link_foreign_bytes();
     if (stable && !long_fired && now - pressed_at >= timing::long_press_ms) {
         long_fired = true;
         send_button(3);
-        if (!(dev.idle && ui_idle_long_press())) {
+        // A program probing the port holds BOOT down through DTR as long as
+        // it keeps the port open (bootpress.h), long enough to turn the
+        // picture or forget the network. One that sends bytes Glance cannot
+        // read is not a person at the board.
+        if (foreign) {
+            link_log(1, "BOOT long press ignored: something other than Glance is sending to the serial port");
+        } else if (!(dev.idle && ui_idle_long_press())) {
             app_set_flipped(!settings.flipped);
             link_log(0, "rotation %s by BOOT long press", settings.flipped ? "flipped" : "normal");
         }
@@ -139,57 +150,66 @@ static void poll_button() {
 
 // ---- Boot ---------------------------------------------------------------------
 
-static void driver_window() {
-    // Pressing BOOT while the splash is up steps the display driver and
-    // restarts with it. The LED shows the choice in case the panel shows
-    // nothing usable: white auto, red ILI9341, green ST7789.
+// Steps the display driver (and on the 2.8" the colours), saves it and
+// restarts with it. The LED shows the choice in case the panel shows nothing
+// usable: white auto, red ILI9341, green ST7789.
+[[noreturn]] static void step_display_driver() {
 #if GLANCE_BOARD_ID == 1
     // The 2.8" goes on through the same three with the colours inverted
     // (yellow, magenta, cyan): rzeldent's Rv2 board definition drives its
     // ILI9341 that way, and a negative picture is the first thing a batch
     // like that would show.
+    const uint8_t step = (uint8_t)((settings.panel_driver + (settings.invert == 1 ? 3 : 0) + 1) % 6);
+    settings.panel_driver = step % 3;
+    settings.invert = step >= 3 ? 1 : -1;
+    settings_save();
+    static const char *names[3] = {"AUTO", "ILI9341", "ST7789"};
+    static const uint32_t rgb[6] = {0xFFFFFF, 0xFF0000, 0x00FF00, 0xFFFF00, 0xFF00FF, 0x00FFFF};
+    uint32_t c = rgb[step];
+    app_set_led(c >> 16, (c >> 8) & 0xFF, c & 0xFF);
+    link_log(0, "display driver set to %s, colours %s, by BOOT; restarting", names[step % 3],
+             step >= 3 ? "inverted" : "normal");
+    ui_display_choice(names[step % 3], step >= 3 ? "COLOURS INVERTED" : "COLOURS NORMAL", colors::accent);
+#else
+    settings.panel_driver = (settings.panel_driver + 1) % 3;
+    settings_save();
+    static const char *names[3] = {"AUTO", "ILI9341", "ST7789"};
+    static const uint32_t rgb[3] = {0xFFFFFF, 0xFF0000, 0x00FF00};
+    uint32_t c = rgb[settings.panel_driver];
+    app_set_led(c >> 16, (c >> 8) & 0xFF, c & 0xFF);
+    link_log(0, "display driver set to %s by BOOT; restarting", names[settings.panel_driver]);
+    ui_driver_choice(names[settings.panel_driver], colors::accent);
+#endif
+    delay(1500);
+    Serial.flush();
+    ESP.restart();
+    for (;;) {
+    }
+}
+
+// The splash, and a click of BOOT meanwhile steps the display driver. The
+// LED is blue while a click counts. A program talking to the serial port can
+// press BOOT through DTR, so once anything arrives on the port the LED goes
+// out and BOOT is ignored until the splash is over (bootpress.h).
+static void driver_window() {
+#if GLANCE_BOARD_ID == 1
     ui_splash("PRESS BOOT NOW: DISPLAY DRIVER / COLOURS");
 #else
     ui_splash("PRESS BOOT NOW TO CHANGE THE DISPLAY DRIVER");
 #endif
     app_set_led(0, 0, 80);
-    uint32_t start = millis();
-    // Only a fresh press counts. A button that is already down when the
-    // window opens is someone holding BOOT to flash the board, and stepping
-    // the driver then would leave it forced to the wrong one.
-    bool armed = !button_down();
-    while (millis() - start < timing::driver_window_ms) {
-        if (!armed) {
-            armed = !button_down();
-        } else if (button_down()) {
-            delay(30);
-            if (!button_down()) continue;
-#if GLANCE_BOARD_ID == 1
-            const uint8_t step = (uint8_t)((settings.panel_driver + (settings.invert == 1 ? 3 : 0) + 1) % 6);
-            settings.panel_driver = step % 3;
-            settings.invert = step >= 3 ? 1 : -1;
-            settings_save();
-            static const char *names[3] = {"AUTO", "ILI9341", "ST7789"};
-            static const uint32_t rgb[6] = {0xFFFFFF, 0xFF0000, 0x00FF00, 0xFFFF00, 0xFF00FF, 0x00FFFF};
-            uint32_t c = rgb[step];
-            app_set_led(c >> 16, (c >> 8) & 0xFF, c & 0xFF);
-            link_log(0, "display driver set to %s, colours %s, by BOOT; restarting", names[step % 3],
-                     step >= 3 ? "inverted" : "normal");
-            ui_display_choice(names[step % 3], step >= 3 ? "COLOURS INVERTED" : "COLOURS NORMAL", colors::accent);
-#else
-            settings.panel_driver = (settings.panel_driver + 1) % 3;
-            settings_save();
-            static const char *names[3] = {"AUTO", "ILI9341", "ST7789"};
-            static const uint32_t rgb[3] = {0xFFFFFF, 0xFF0000, 0x00FF00};
-            uint32_t c = rgb[settings.panel_driver];
-            app_set_led(c >> 16, (c >> 8) & 0xFF, c & 0xFF);
-            link_log(0, "display driver set to %s by BOOT; restarting", names[settings.panel_driver]);
-            ui_driver_choice(names[settings.panel_driver], colors::accent);
-#endif
-            while (button_down()) delay(10);
-            delay(1500);
-            Serial.flush();
-            ESP.restart();
+    bootpress_t press;
+    bootpress_open(&press, millis(), timing::driver_window_ms, button_down());
+    for (;;) {
+        // Nothing reads the port before link_begin, so whatever arrived
+        // since link_open is still waiting there.
+        bootpress_event_t e = bootpress_poll(&press, millis(), button_down(), Serial.available() > 0);
+        if (e == BOOTPRESS_CLOSE) break;
+        if (e == BOOTPRESS_STEP) step_display_driver();
+        if (e == BOOTPRESS_BUSY) {
+            app_set_led(0, 0, 0);
+            link_log(0, "serial port in use: BOOT does not change the display driver now");
+            ui_splash("SERIAL PORT IN USE: BOOT IGNORED");
         }
         delay(10);
     }

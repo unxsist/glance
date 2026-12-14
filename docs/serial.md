@@ -36,7 +36,8 @@ turned half a turn (as in LovyanGFX's own entry for it), so both batches show
 the same picture and share one touch mapping. Colours are BGR without
 inversion on both, as LovyanGFX's entries for the board set them. A batch
 that shows a negative picture is put right on the board itself, with the
-BOOT step on the splash, or with `CONFIG` key 3; red and blue swapped is key 4
+BOOT step on the splash (with nothing talking to the port: see "BOOT pressed
+by a program" below), or with `CONFIG` key 3; red and blue swapped is key 4
 ([protocol.md](protocol.md#7-config-keys)).
 
 ## The link
@@ -407,6 +408,39 @@ an ST7789-family chip, BGR, no inversion. Firmware 0.1.0 only knew
 portrait picture with red and blue swapped (the ILI9341's power command C0h
 is the ST7789's LCMCTRL). Since 0.1.1 every panel with a real RDDID is an
 ST7789.
+
+### BOOT pressed by a program
+
+The same picture came back on a 2.4" board on Windows, and the boot log
+said why: `RDDID B38181 -> ST7789`, then `display ILI9341 (set)`. The panel
+was detected right, but the driver had been stepped to ILI9341 by BOOT on
+the splash, and the setting stays in flash. Nobody had pressed it.
+SignalRGB, which looks for LED strips on every COM port, had opened the
+board's port eight times (`Failed to get Serial number. Retry Count: 1` to
+`8` in its log), and a program can press BOOT: the board's auto-reset
+transistors pull GPIO0, which is BOOT, low while DTR is on and RTS off.
+Holding DTR for 300 ms during the splash while writing to the port did the
+same to firmware 0.5.1 on that board.
+
+Since then BOOT on the splash steps the driver only when nothing arrives on
+the serial port: a person fixing a blank screen has no program talking to
+the board, while a program that opens a port to find out what is on it
+writes to it. The press must also be a click (30 ms to 1 s) begun during the
+splash, and the driver is only stepped half a second after the release, so
+that bytes right after it still count. After a byte the LED goes out and
+the splash says `SERIAL PORT IN USE: BOOT IGNORED`. The long press that
+turns the picture (or forgets the network) is ignored too while bytes that
+make no Glance packet arrive. `firmware/src/bootpress.h` has the rules and
+`firmware/host/bootpress_test.c` checks them; on the board, a probe (DTR
+held, bytes written) changed nothing, while a click on a quiet line still
+stepped the driver.
+
+To change the driver with BOOT, power the board from a charger, or quit
+Glance and programs such as SignalRGB first. Over the port it is `CONFIG`
+key 1 ([protocol.md](protocol.md#7-config-keys)), with Glance closed. Back
+to auto-detect: `glance-proto send PORT config 1 0`, then
+`glance-proto send PORT reboot` (macOS, Linux), or on Windows
+`python firmware/tools/probe.py COM3 --send config:1:0 --send reboot`.
 
 ### Download mode from Windows
 

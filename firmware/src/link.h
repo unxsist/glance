@@ -21,6 +21,9 @@ void link_net_begin();
 void link_net_forget();
 // Reads and handles whatever arrived. Call every loop.
 void link_poll();
+// Bytes have arrived on serial lately (1.5 s) and none of them made a valid
+// packet in that time: a program other than Glance is talking to the port.
+bool link_foreign_bytes();
 
 void link_send(uint8_t type, const uint8_t *payload, size_t len);
 void link_send_info(uint8_t extra_flags);

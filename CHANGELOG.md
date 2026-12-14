@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **A program on the board's port can no longer change its display driver.** On Windows, SignalRGB, looking for LED strips on every COM port, could step a 2.4" board with an ST7789 panel to the ILI9341 driver: the picture came out mirrored, sideways, with red and blue swapped and a strip of noise, and stayed that way after unplugging. The board's BOOT button is wired to the USB bridge's DTR line too, so a program that opens the port can press it while the splash is up, and the choice stays in flash. The firmware now steps the driver only for a click of BOOT while nothing arrives on the port, and ignores a long press (turn the picture, forget the network) while a program other than Glance sends to it. To change the driver with BOOT, use a charger or quit Glance and such programs first: while a program talks to the port the LED goes out and the splash says SERIAL PORT IN USE. A board stuck this way is put right by stepping on to auto with BOOT, or with `CONFIG` key 1. Details: [docs/serial.md](docs/serial.md#boot-pressed-by-a-program).
+- `firmware/tools/probe.py` no longer stops at the first `INFO` from a 2.4" board.
+
 ## 0.9.0
 
 The desktop app's Boards view is redone around your boards and the pages each one goes through, the app's window wears the colours you pick, and Glance finds T3 Code when only its Mac app is installed. The covers of every case hold firmer.

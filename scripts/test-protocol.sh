@@ -37,6 +37,10 @@ lib="$root/firmware/lib/glance_proto/src"
     -o "$work/inflatetest" "$root/firmware/host/inflatetest.c" "$lib/glance_inflate.c" -lz
 "$work/replay" --selftest
 "$work/inflatetest" selftest
+# The splash's BOOT press, which a program on the port can fake through DTR.
+"$cc" -std=c99 -Wall -Wextra -Werror -pedantic -O1 -g "${san[@]}" -I"$root/firmware/src" \
+    -o "$work/bootpress" "$root/firmware/host/bootpress_test.c" "$root/firmware/src/bootpress.c"
+"$work/bootpress"
 
 echo "== Swift: build glance-proto and write streams"
 cd "$root/app"
